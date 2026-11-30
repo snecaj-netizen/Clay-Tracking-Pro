@@ -1,7 +1,6 @@
 
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import html2canvas from 'html2canvas';
 import { Competition, User } from '../types';
 import { isMakeABreak } from '../lib/makeABreak';
 
@@ -38,6 +37,7 @@ const ShareCard: React.FC<ShareCardProps> = ({ competition, societies, user, onC
       // Piccola attesa per il rendering con le nuove dimensioni
       await new Promise(resolve => setTimeout(resolve, 300));
 
+      const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(cardRef.current, {
         useCORS: true,
         scale: 4, // Aumentato per una risoluzione ancora migliore

@@ -1,13 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 
+interface UpdateData {
+  bootId: string;
+  buildHash: string;
+  hasMajorUpdate?: boolean;
+  changeDescription?: string;
+}
+
 const UpdateNotification: React.FC = () => {
   const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateData | null>(null);
   const runningVersion = useRef<{ bootId: string; buildHash: string } | null>(null);
 
   const checkForUpdates = async () => {
     try {
-      // Force fetching completely without caching by using query param + cache headers
       const response = await fetch(`/api/app-version?t=${Date.now()}`, { 
         cache: 'no-store',
         headers: {
@@ -18,21 +25,20 @@ const UpdateNotification: React.FC = () => {
       });
       if (!response.ok) return;
       
-      const data = await response.json();
+      const data: UpdateData = await response.json();
       if (!data || !data.bootId) return;
       
       if (!runningVersion.current) {
-        // First fetch establishes the baseline version for this tab session
         runningVersion.current = {
           bootId: data.bootId,
           buildHash: data.buildHash
         };
       } else {
-        // Subsequent checks check if server is running a different code hash or is restarted
         if (
           runningVersion.current.bootId !== data.bootId ||
           runningVersion.current.buildHash !== data.buildHash
         ) {
+          setUpdateInfo(data);
           setUpdateAvailable(true);
         }
       }
@@ -44,20 +50,15 @@ const UpdateNotification: React.FC = () => {
   };
 
   useEffect(() => {
-    // Check instantly on mount
     checkForUpdates();
-
-    // Setup periodic polling every 60 seconds
     const interval = setInterval(checkForUpdates, 60000);
     
-    // Also trigger update check when user returns/switches to this tab
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         checkForUpdates();
       }
     };
     
-    // Trigger update check when device recovers connection
     const handleOnline = () => {
       checkForUpdates();
     };
@@ -74,7 +75,6 @@ const UpdateNotification: React.FC = () => {
 
   const handleUpdate = async () => {
     try {
-      // 1. Unregister all service workers to force downloading the new code bundles
       if ('serviceWorker' in navigator) {
         const registrations = await navigator.serviceWorker.getRegistrations();
         for (const registration of registrations) {
@@ -82,7 +82,6 @@ const UpdateNotification: React.FC = () => {
         }
       }
       
-      // 2. Erase client-side cache buckets
       if ('caches' in window) {
         const cacheNames = await caches.keys();
         for (const cacheName of cacheNames) {
@@ -90,13 +89,11 @@ const UpdateNotification: React.FC = () => {
         }
       }
 
-      // 3. Clear session storage
       sessionStorage.clear();
     } catch (error) {
       console.error('Errore durante la pulizia della cache:', error);
     }
 
-    // 4. Reload page from server with clean base origin + cache-busting timestamp
     const url = new URL(window.location.origin);
     url.searchParams.set('v', Date.now().toString());
     window.location.href = url.toString();
@@ -113,7 +110,6 @@ const UpdateNotification: React.FC = () => {
           className="fixed bottom-24 left-4 right-4 sm:left-auto sm:right-8 sm:w-96 z-[2000]"
         >
           <div className="bg-slate-900 border border-orange-500/40 rounded-2xl p-5 shadow-2xl shadow-orange-950/40 backdrop-blur-xl relative overflow-hidden">
-            {/* Soft decorative visual blob */}
             <div className="absolute top-0 right-0 w-32 h-32 bg-orange-500/5 blur-3xl rounded-full -mr-16 -mt-16 pointer-events-none" />
             
             <div className="flex items-start gap-4">
@@ -125,16 +121,24 @@ const UpdateNotification: React.FC = () => {
               
               <div className="flex-1 min-w-0">
                 <h4 className="text-white font-bold text-sm tracking-tight mb-1">Nuova Versione Disponibile</h4>
-                <p className="text-slate-300 text-xs leading-relaxed mb-3">
-                  È disponibile un aggiornamento con importanti miglioramenti:
-                </p>
-
-                <ul className="space-y-1 mb-4 text-[11px] text-slate-300">
-                  <li className="flex items-start gap-1.5">
-                    <span className="text-orange-400 font-bold">•</span>
-                    <span><strong>Home Page Admin:</strong> Aggiunto pulsante rapido per accedere direttamente alla sezione Magazzino.</span>
-                  </li>
-                </ul>
+                
+                {updateInfo?.hasMajorUpdate && updateInfo.changeDescription ? (
+                  <>
+                    <p className="text-slate-300 text-xs leading-relaxed mb-2">
+                      Nuove funzionalità e miglioramenti importanti:
+                    </p>
+                    <ul className="space-y-1 mb-4 text-[11px] text-slate-300">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-orange-400 font-bold">•</span>
+                        <span>{updateInfo.changeDescription}</span>
+                      </li>
+                    </ul>
+                  </>
+                ) : (
+                  <p className="text-slate-300 text-xs leading-relaxed mb-4">
+                    Sono stati fatti dei miglioramenti generali di stabilità, velocità e prestazioni.
+                  </p>
+                )}
                 
                 <div className="flex gap-2.5">
                   <button 

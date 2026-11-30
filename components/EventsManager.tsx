@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import * as XLSX from 'xlsx';
 import { SocietyEvent, Discipline } from '../types';
+
+const isPdfPosterUrl = (url?: string | null) => !!url && (url.startsWith('data:application/pdf') || url.includes('type=pdf'));
 import { Target, Clock } from 'lucide-react';
 import SocietySearch from './SocietySearch';
 import EventResultsManager from './EventResultsManager';
@@ -1763,7 +1764,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     }
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (filteredEvents.length === 0) {
       if (triggerToast) {
         triggerToast(t('no_events_to_export'), 'info');
@@ -1771,6 +1772,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       return;
     }
 
+    const XLSX = await import('xlsx');
     const exportData = filteredEvents.map(ev => ({
       [t('competition_name_label')]: ev.name,
       [t('competition_type')]: ev.type,
@@ -1791,7 +1793,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     XLSX.writeFile(wb, t('event_export_filename'));
   };
 
-  const handleDownloadTemplate = () => {
+  const handleDownloadTemplate = async () => {
+    const XLSX = await import('xlsx');
     const templateData = [
       {
         'Nome Gara': '1° Gran Premio Compak Sporting',
@@ -1854,6 +1857,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     const reader = new FileReader();
     reader.onload = async (evt) => {
       try {
+        const XLSX = await import('xlsx');
         const bstr = evt.target?.result;
         const wb = XLSX.read(bstr, { type: 'binary', cellDates: true });
         const wsname = wb.SheetNames[0];
@@ -2683,7 +2687,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                         </label>
                         {posterUrl && (
                           <div className="w-12 h-12 rounded-lg overflow-hidden border border-slate-800 flex items-center justify-center bg-slate-900">
-                            {posterUrl.startsWith('data:application/pdf') ? (
+                            {isPdfPosterUrl(posterUrl) ? (
                               <i className="fas fa-file-pdf text-2xl text-red-500"></i>
                             ) : (
                               <img src={posterUrl} alt={t('poster_image')} className="w-full h-full object-cover" />
@@ -3147,7 +3151,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     onClick={() => setViewingPosterUrl({ url: selectedEvent.poster_url!, name: selectedEvent.name })}
                     className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-900 aspect-video relative group cursor-pointer"
                   >
-                    {selectedEvent.poster_url.startsWith('data:application/pdf') ? (
+                    {isPdfPosterUrl(selectedEvent.poster_url) ? (
                       <div className="w-full h-full flex flex-col items-center justify-center gap-3">
                         <i className="fas fa-file-pdf text-5xl text-red-500"></i>
                         <span className="text-xs font-bold text-slate-400">{t('pdf_document')}</span>
@@ -3391,7 +3395,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
           </div>
 
           <div className="w-full max-w-5xl h-[80vh] flex items-center justify-center" onClick={e => e.stopPropagation()}>
-            {viewingPosterUrl.url.startsWith('data:application/pdf') ? (
+            {isPdfPosterUrl(viewingPosterUrl.url) ? (
               <iframe 
                 src={viewingPosterUrl.url} 
                 className="w-full h-full rounded-2xl bg-white shadow-2xl"

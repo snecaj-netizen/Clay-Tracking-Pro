@@ -1,6 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import html2canvas from 'html2canvas';
 import QRCode from 'qrcode';
 import { SocietyEvent } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -85,6 +84,7 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
       // Give browser time to complete layout
       await new Promise(resolve => setTimeout(resolve, 350));
 
+      const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(cardRef.current, {
         useCORS: true,
         scale: 4, // Retains high resolution
@@ -185,7 +185,7 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
             </div>
 
             {/* Poster / Thumbnail if available inside the card */}
-            {event.poster_url && !event.poster_url.startsWith('data:application/pdf') && (
+            {event.poster_url && !event.poster_url.startsWith('data:application/pdf') && !event.poster_url.includes('type=pdf') && (
               <div className="w-full max-h-[160px] rounded-3xl overflow-hidden mb-6 border border-white shadow-md">
                 <img src={event.poster_url} alt="Locandina" className="w-full h-full object-cover" crossOrigin="anonymous" />
               </div>

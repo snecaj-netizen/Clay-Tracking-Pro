@@ -1,7 +1,7 @@
-import { jsPDF } from 'jspdf';
 import QRCode from 'qrcode';
 
 export const generatePortalFlyer = async (societyName: string, portalUrl: string, lang: 'it' | 'en' = 'it') => {
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',

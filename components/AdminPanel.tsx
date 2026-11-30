@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import Settings from './Settings';
-import EventsManager from './EventsManager';
 import HallOfFame from './HallOfFame';
 import SocietySearch from './SocietySearch';
 import FitavScoreSheet from './FitavScoreSheet';
@@ -9,11 +8,12 @@ import { EventControlManager } from './EventControlManager';
 import ShareCard from './ShareCard';
 import FAQSection from './FAQSection';
 import ExpandingFAB from './ExpandingFAB';
-import UserManagement from './admin/UserManagement';
-import ResultsManagement from './admin/ResultsManagement';
-import SocietyManagement from './admin/SocietyManagement';
-import TeamManagement from './admin/TeamManagement';
-import { RegionalChampionships } from './admin/RegionalChampionships';
+const EventsManager = lazy(() => import('./EventsManager'));
+const UserManagement = lazy(() => import('./admin/UserManagement'));
+const ResultsManagement = lazy(() => import('./admin/ResultsManagement'));
+const SocietyManagement = lazy(() => import('./admin/SocietyManagement'));
+const TeamManagement = lazy(() => import('./admin/TeamManagement'));
+const RegionalChampionships = lazy(() => import('./admin/RegionalChampionships').then(m => ({ default: m.RegionalChampionships })));
 import { Competition, Cartridge, CartridgeType, AppData, User } from '../types';
 import { AdminProvider, useAdmin } from '../contexts/AdminContext';
 import { useUI } from '../contexts/UIContext';
@@ -1144,16 +1144,20 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
           )}
         </div>
       ) : activeTab === 'team' ? (
-        <TeamManagement 
-          currentUser={currentUser}
-          token={token}
-          fetchAllResults={fetchAllResults}
-        />
+        <Suspense fallback={<div className="flex justify-center p-12"><i className="fas fa-circle-notch fa-spin text-orange-500 text-2xl"></i></div>}>
+          <TeamManagement 
+            currentUser={currentUser}
+            token={token}
+            fetchAllResults={fetchAllResults}
+          />
+        </Suspense>
       ) : activeTab === 'societies' ? (
-        <SocietyManagement 
-          currentUser={currentUser}
-          token={token}
-        />
+        <Suspense fallback={<div className="flex justify-center p-12"><i className="fas fa-circle-notch fa-spin text-orange-500 text-2xl"></i></div>}>
+          <SocietyManagement 
+            currentUser={currentUser}
+            token={token}
+          />
+        </Suspense>
       ) : activeTab === 'event-control' ? (
 
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -1162,43 +1166,51 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
           />
         </div>
       ) : activeTab === 'events' ? (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <EventsManager 
-            user={currentUser} 
-            token={token} 
-            societies={societies} 
-            restrictToSociety={true}
-            isSubPage={true}
-            onRefresh={onRefresh}
-            onCreateTeam={(ev) => {
-              setActiveTab('team');
-              setShowTeamForm(true);
-              setNewTeamCompetitionName(ev.name || '');
-              setNewTeamDiscipline(ev.discipline || '');
-              setNewTeamSociety(ev.location || '');
-              setNewTeamDate(ev.start_date ? ev.start_date.split('T')[0] : new Date().toISOString().split('T')[0]);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
-        </div>
+        <Suspense fallback={<div className="flex justify-center p-12"><i className="fas fa-circle-notch fa-spin text-orange-500 text-2xl"></i></div>}>
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <EventsManager 
+              user={currentUser} 
+              token={token} 
+              societies={societies} 
+              restrictToSociety={true}
+              isSubPage={true}
+              onRefresh={onRefresh}
+              onCreateTeam={(ev) => {
+                setActiveTab('team');
+                setShowTeamForm(true);
+                setNewTeamCompetitionName(ev.name || '');
+                setNewTeamDiscipline(ev.discipline || '');
+                setNewTeamSociety(ev.location || '');
+                setNewTeamDate(ev.start_date ? ev.start_date.split('T')[0] : new Date().toISOString().split('T')[0]);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          </div>
+        </Suspense>
       ) : activeTab === 'regional-championships' ? (
-        <RegionalChampionships 
-          user={currentUser}
-          token={token}
-        />
+        <Suspense fallback={<div className="flex justify-center p-12"><i className="fas fa-circle-notch fa-spin text-orange-500 text-2xl"></i></div>}>
+          <RegionalChampionships 
+            user={currentUser}
+            token={token}
+          />
+        </Suspense>
       ) : activeTab === 'results' ? (
-        <ResultsManagement 
-          currentUser={currentUser}
-          token={token}
-          onEditCompetition={onEditCompetition}
-          onDeleteCompetition={onDeleteCompetition}
-        />
+        <Suspense fallback={<div className="flex justify-center p-12"><i className="fas fa-circle-notch fa-spin text-orange-500 text-2xl"></i></div>}>
+          <ResultsManagement 
+            currentUser={currentUser}
+            token={token}
+            onEditCompetition={onEditCompetition}
+            onDeleteCompetition={onDeleteCompetition}
+          />
+        </Suspense>
       ) : (
-        <UserManagement 
-          currentUser={currentUser}
-          token={token}
-          onUserUpdate={onUserUpdate}
-        />
+        <Suspense fallback={<div className="flex justify-center p-12"><i className="fas fa-circle-notch fa-spin text-orange-500 text-2xl"></i></div>}>
+          <UserManagement 
+            currentUser={currentUser}
+            token={token}
+            onUserUpdate={onUserUpdate}
+          />
+        </Suspense>
       )}
       {/* Floating Add Button for Competitions */}
       <ExpandingFAB 

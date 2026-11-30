@@ -127,6 +127,55 @@ const escapeHtml = (str: any): string => {
     .replace(/'/g, '&#39;');
 };
 
+const stripPosterForList = (posterUrl: any, apiPath: string): string | null => {
+  if (!posterUrl || typeof posterUrl !== 'string') return null;
+  if (posterUrl.startsWith('data:application/pdf')) return `${apiPath}?type=pdf`;
+  if (posterUrl.startsWith('data:')) return apiPath;
+  return posterUrl;
+};
+
+const stripLogoForList = (logo: any, societyId: number | string): string | null => {
+  if (!logo || typeof logo !== 'string') return null;
+  if (logo.startsWith('data:')) return `/api/societies/${encodeURIComponent(String(societyId))}/logo`;
+  return logo;
+};
+
+const stripSeriesImagesForList = (rawSeriesImages: any, compId: string): (string | null)[] | undefined => {
+  if (!rawSeriesImages) return undefined;
+  try {
+    const arr = typeof rawSeriesImages === 'string' ? JSON.parse(rawSeriesImages) : rawSeriesImages;
+    if (!Array.isArray(arr)) return undefined;
+    return arr.map((img: any, idx: number) => {
+      if (!img || typeof img !== 'string') return null;
+      if (img.startsWith('data:')) return `/api/competitions/${encodeURIComponent(compId)}/series-image/${idx}`;
+      return img;
+    });
+  } catch {
+    return undefined;
+  }
+};
+
+const sendMediaResponse = (res: any, dataOrUrl: string | null | undefined, cacheControl: string) => {
+  if (!dataOrUrl || typeof dataOrUrl !== 'string') {
+    return res.status(404).send('Not found');
+  }
+  if (!dataOrUrl.startsWith('data:')) {
+    return res.redirect(dataOrUrl);
+  }
+  const commaIdx = dataOrUrl.indexOf(',');
+  if (commaIdx === -1) {
+    return res.status(404).send('Invalid media');
+  }
+  const header = dataOrUrl.slice(5, commaIdx);
+  const base64Data = dataOrUrl.slice(commaIdx + 1);
+  const mime = header.split(';')[0] || 'application/octet-stream';
+  const isBase64 = header.includes(';base64');
+  const buf = isBase64 ? Buffer.from(base64Data, 'base64') : Buffer.from(decodeURIComponent(base64Data), 'utf8');
+  res.setHeader('Content-Type', mime);
+  res.setHeader('Cache-Control', cacheControl);
+  return res.send(buf);
+};
+
 const isAllowedOrigin = (origin: string): boolean => {
   if (!origin) return false;
   if (process.env.APP_URL && origin === process.env.APP_URL.replace(/\/+$/, '')) return true;
@@ -608,18 +657,14 @@ const sendUnregistrationEmail = async (email: string, name: string, eventName: s
 };
 
 const getAuthCookieOptions = (req: any) => {
-  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
-  const opts: any = {
+  return {
     httpOnly: true,
-    secure: isHttps,
-    sameSite: isHttps ? 'none' : 'lax',
+    secure: true,
+    sameSite: 'none' as const,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
+    partitioned: true,
   };
-  if (isHttps) {
-    opts.partitioned = true;
-  }
-  return opts;
 };
 
 app.use(cors({
@@ -1099,6 +1144,8 @@ const initDB = async () => {
       await pool.query("CREATE INDEX IF NOT EXISTS idx_event_registrations_user_id ON event_registrations(user_id)");
       await pool.query("CREATE INDEX IF NOT EXISTS idx_event_squads_event_id ON event_squads(event_id)");
       await pool.query("CREATE INDEX IF NOT EXISTS idx_event_squad_members_registration_id ON event_squad_members(registration_id)");
+      await pool.query("CREATE INDEX IF NOT EXISTS idx_events_public_start_date ON events(is_public, start_date DESC)");
+      await pool.query("CREATE INDEX IF NOT EXISTS idx_competitions_user_hidden ON competitions(user_id, hidden_from_user)");
     } catch (e) {
       console.log("Error adding columns or indexes to tables:", e);
     }
@@ -1975,7 +2022,9 @@ app.get('/api/health', (req, res) => {
 app.get('/api/app-version', (req, res) => {
   res.json({
     bootId: SERVER_BOOT_ID,
-    buildHash: CLIENT_BUILD_HASH
+    buildHash: CLIENT_BUILD_HASH,
+    hasMajorUpdate: process.env.MAJOR_UPDATE === 'true',
+    changeDescription: process.env.UPDATE_DESCRIPTION || ''
   });
 });
 
@@ -2516,6 +2565,7 @@ app.post('/api/auth/login', authLoginLimiter, async (req, res) => {
     res.cookie('auth_token', token, getAuthCookieOptions(req));
     res.json({ 
       authenticated: true,
+      token,
       user: { 
         id: user.id, 
         name: user.name, 
@@ -4575,7 +4625,22 @@ app.get('/api/societies', authenticateToken, async (req: any, res) => {
     query += ` ORDER BY s.name ASC `;
     
     const { rows } = await pool.query(query);
-    res.json(rows);
+    res.json(rows.map((row: any) => ({
+      ...row,
+      logo: stripLogoForList(row.logo, row.id)
+    })));
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/societies/:id/logo', authenticateToken, async (req: any, res) => {
+  try {
+    const { rows } = await pool.query("SELECT logo FROM societies WHERE id = $1", [req.params.id]);
+    if (rows.length === 0 || !rows[0].logo) {
+      return res.status(404).send('Logo non trovato');
+    }
+    return sendMediaResponse(res, rows[0].logo, 'private, max-age=86400');
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -4621,9 +4686,10 @@ app.put('/api/admin/societies/:id', authenticateToken, requireAdminOrSociety, as
       }
     }
 
+    const isApiLogoRef = typeof logo === 'string' && logo.startsWith('/api/societies/');
     await pool.query(
-      "UPDATE societies SET name = $1, code = $2, email = $3, address = $4, city = $5, region = $6, zip_code = $7, phone = $8, mobile = $9, website = $10, contact_name = $11, logo = $12, opening_hours = $13, disciplines = $14, lat = $15, lng = $16, google_maps_link = $17 WHERE id = $18",
-      [upperName, code, email || null, address, city, region, zip_code, phone, mobile, website, contact_name, logo || null, opening_hours || null, disciplines || null, lat || null, lng || null, google_maps_link || null, req.params.id]
+      "UPDATE societies SET name = $1, code = $2, email = $3, address = $4, city = $5, region = $6, zip_code = $7, phone = $8, mobile = $9, website = $10, contact_name = $11, logo = CASE WHEN $19 THEN logo ELSE $12 END, opening_hours = $13, disciplines = $14, lat = $15, lng = $16, google_maps_link = $17 WHERE id = $18",
+      [upperName, code, email || null, address, city, region, zip_code, phone, mobile, website, contact_name, isApiLogoRef ? null : (logo || null), opening_hours || null, disciplines || null, lat || null, lng || null, google_maps_link || null, req.params.id, isApiLogoRef]
     );
     res.json({ success: true });
   } catch (err: any) {
@@ -5700,14 +5766,19 @@ app.get('/api/events', authenticateToken, async (req: any, res) => {
       return res.json(events);
     }
 
-    // 1. Fetch regular events with result count
+    // 1. Fetch events with pre-aggregated result & registration counts
     let eventQuery = `
-      SELECT DISTINCT ON (e.id) e.*, COALESCE(e.society_code, s.code) as society_code, s.region as society_region,
-      (SELECT COUNT(*)::INTEGER FROM competitions c WHERE c.event_id = e.id) as result_count,
-      (SELECT COUNT(*)::INTEGER FROM event_registrations r WHERE r.event_id = e.id) as registration_count,
-      (SELECT COUNT(*)::INTEGER FROM event_registrations r WHERE r.event_id = e.id AND r.user_id = $1) > 0 as is_registered
+      SELECT DISTINCT ON (e.id) e.*,
+        COALESCE(e.society_code, s.code) as society_code,
+        s.region as society_region,
+        COALESCE(rc.cnt, 0) as result_count,
+        COALESCE(rg.cnt, 0) as registration_count,
+        (ur.event_id IS NOT NULL) as is_registered
       FROM events e
       LEFT JOIN societies s ON LOWER(TRIM(e.location)) = LOWER(TRIM(s.name)) OR LOWER(TRIM(e.location)) = LOWER(TRIM(s.code)) OR LOWER(TRIM(e.society_code)) = LOWER(TRIM(s.code))
+      LEFT JOIN (SELECT event_id, COUNT(*)::INTEGER as cnt FROM competitions WHERE event_id IS NOT NULL GROUP BY event_id) rc ON rc.event_id = e.id
+      LEFT JOIN (SELECT event_id, COUNT(*)::INTEGER as cnt FROM event_registrations GROUP BY event_id) rg ON rg.event_id = e.id
+      LEFT JOIN (SELECT DISTINCT event_id FROM event_registrations WHERE user_id = $1) ur ON ur.event_id = e.id
     `;
     let eventParams: any[] = [req.user.id];
 
@@ -5726,19 +5797,42 @@ app.get('/api/events', authenticateToken, async (req: any, res) => {
     eventQuery += " ORDER BY e.id";
 
     const { rows: events } = await pool.query(eventQuery, eventParams);
-    console.log('API: /api/events fetched events count:', events.length, 'for user:', req.user.email, 'role:', req.user.role);
 
     const mappedEvents = events.map((ev: any) => ({
       ...ev,
+      poster_url: stripPosterForList(ev.poster_url, `/api/events/${encodeURIComponent(ev.id)}/poster`),
       region: ev.region || ev.society_region
     }));
 
-    // 4. Combine and sort
-    const allEvents = [...mappedEvents].sort((a, b) => {
+    const allEvents = mappedEvents.sort((a, b) => {
       return new Date(b.start_date).getTime() - new Date(a.start_date).getTime();
     });
 
     res.json(allEvents);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/events/:id/poster', authenticateToken, async (req: any, res) => {
+  try {
+    const { rows } = await pool.query(
+      "SELECT poster_url, location, visibility, created_by, is_public FROM events WHERE id = $1",
+      [req.params.id]
+    );
+    if (rows.length === 0) return res.status(404).send('Gara non trovata');
+    const ev = rows[0];
+    const hasAccess =
+      req.user.role === 'admin' ||
+      ev.is_public ||
+      ev.visibility === 'Pubblica' ||
+      ev.location === req.user.society ||
+      ev.created_by === req.user.id;
+    if (!hasAccess) return res.status(403).send('Non autorizzato');
+    if (req.query.raw === '1') {
+      return res.json({ poster_url: ev.poster_url || '' });
+    }
+    return sendMediaResponse(res, ev.poster_url, 'private, max-age=3600');
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -6752,7 +6846,10 @@ app.get('/api/user/registrations', authenticateToken, async (req: any, res) => {
        ORDER BY r.registration_day DESC`,
       [req.user.id]
     );
-    res.json(result.rows);
+    res.json(result.rows.map((row: any) => ({
+      ...row,
+      event_poster_url: stripPosterForList(row.event_poster_url, `/api/events/${encodeURIComponent(row.event_id)}/poster`)
+    })));
   } catch (error: any) {
     console.error('Error fetching user registrations:', error);
     res.status(500).json({ error: 'Failed to fetch registrations: ' + error.message });
@@ -7709,7 +7806,9 @@ app.post('/api/events', authenticateToken, async (req: any, res) => {
         name = EXCLUDED.name, type = EXCLUDED.type, visibility = EXCLUDED.visibility, 
         discipline = EXCLUDED.discipline, location = EXCLUDED.location, targets = EXCLUDED.targets, 
         start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date, cost = EXCLUDED.cost, 
-        notes = EXCLUDED.notes, poster_url = EXCLUDED.poster_url, registration_link = EXCLUDED.registration_link,
+        notes = EXCLUDED.notes,
+        poster_url = CASE WHEN EXCLUDED.poster_url LIKE '/api/%' THEN events.poster_url ELSE EXCLUDED.poster_url END,
+        registration_link = EXCLUDED.registration_link,
         prize_settings = EXCLUDED.prize_settings, ranking_logic = EXCLUDED.ranking_logic,
         ranking_preference_override = EXCLUDED.ranking_preference_override,
         has_society_ranking = EXCLUDED.has_society_ranking,
@@ -7889,6 +7988,8 @@ app.put('/api/events/:id', authenticateToken, async (req: any, res) => {
       }
     }
 
+    const isApiPosterRef = typeof poster_url === 'string' && (poster_url.startsWith('/api/events/') || poster_url.startsWith('/api/public/events/'));
+
     // Use COALESCE to keep existing values if not provided in body (for partial updates like prize_settings)
     await pool.query(
       `UPDATE events SET 
@@ -7921,7 +8022,7 @@ app.put('/api/events/:id', authenticateToken, async (req: any, res) => {
       WHERE id = $25`,
       [
         name, type, visibility, discipline, location, targets, start_date, end_date, 
-        cost, notes, poster_url, registration_link, prize_settings, ranking_logic, 
+        cost, notes, isApiPosterRef ? null : poster_url, registration_link, prize_settings, ranking_logic, 
         ranking_preference_override, has_society_ranking, has_team_ranking, is_public, processedRegion, 
         total_fields, total_rounds, use_fields_capacity, start_time, end_time,
         req.params.id, show_time_slot_to_shooters === undefined ? true : show_time_slot_to_shooters,
@@ -8230,39 +8331,50 @@ const sendAdminCompactNotification = async (entityType: 'gara' | 'sfida', name: 
 };
 // Public endpoints for results portal
 app.get('/api/public/events', async (req, res) => {
-  const requestId = Math.random().toString(36).substring(7);
-  console.log(`[${new Date().toISOString()}] [${requestId}] PUBLIC FETCH: GET /api/public/events from ${req.ip}`);
   try {
     const query = `
       SELECT 
         e.*, 
         s.code as society_code,
         u.name as creator_name,
-        (SELECT COUNT(*)::INTEGER FROM competitions c WHERE c.event_id = e.id) as result_count
+        COALESCE(rc.cnt, 0) as result_count
       FROM events e 
       LEFT JOIN users u ON e.created_by = u.id
       LEFT JOIN societies s ON LOWER(TRIM(e.location)) = LOWER(TRIM(s.name))
+      LEFT JOIN (SELECT event_id, COUNT(*)::INTEGER as cnt FROM competitions WHERE event_id IS NOT NULL GROUP BY event_id) rc ON rc.event_id = e.id
       WHERE COALESCE(e.is_public, FALSE) = TRUE
       ORDER BY e.start_date DESC
     `;
-    
-    console.log(`[${new Date().toISOString()}] [${requestId}] PUBLIC FETCH: Executing query...`);
     const { rows: events } = await pool.query(query);
-    console.log(`[${new Date().toISOString()}] [${requestId}] PUBLIC FETCH: Query executed, found ${events.length} rows`);
-    res.json(events);
+    res.json(events.map((ev: any) => ({
+      ...ev,
+      poster_url: stripPosterForList(ev.poster_url, `/api/public/events/${encodeURIComponent(ev.id)}/poster`)
+    })));
   } catch (err: any) {
-    console.error(`[${new Date().toISOString()}] [${requestId}] PUBLIC FETCH ERROR:`, {
-      message: err.message,
-      stack: err.stack,
-      code: err.code,
-      detail: err.detail
-    });
-    // Send a clearer message to the client
+    console.error('PUBLIC FETCH ERROR:', err.message);
     res.status(500).json({ 
       error: 'Failed to fetch public events', 
       details: err.message,
       code: err.code 
     });
+  }
+});
+
+app.get('/api/public/events/:id/poster', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      "SELECT poster_url FROM events WHERE id = $1 AND COALESCE(is_public, FALSE) = TRUE",
+      [req.params.id]
+    );
+    if (rows.length === 0 || !rows[0].poster_url) {
+      return res.status(404).send('Locandina non trovata');
+    }
+    if (req.query.raw === '1') {
+      return res.json({ poster_url: rows[0].poster_url });
+    }
+    return sendMediaResponse(res, rows[0].poster_url, 'public, max-age=3600');
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
   }
 });
 
@@ -8414,7 +8526,7 @@ app.get('/api/competitions', authenticateToken, async (req: any, res) => {
       weather: row.weather ? JSON.parse(row.weather) : undefined,
       scores: JSON.parse(row.scores),
       detailedScores: row.detailedscores ? JSON.parse(row.detailedscores) : undefined,
-      seriesImages: row.seriesimages ? JSON.parse(row.seriesimages) : undefined,
+      seriesImages: stripSeriesImagesForList(row.seriesimages, row.id),
       seriesFields: row.series_fields ? JSON.parse(row.series_fields) : undefined,
       usedCartridges: row.usedcartridges ? JSON.parse(row.usedcartridges) : undefined,
       chokes: row.chokes ? JSON.parse(row.chokes) : undefined,
@@ -8425,6 +8537,32 @@ app.get('/api/competitions', authenticateToken, async (req: any, res) => {
       ranking_preference: row.ranking_preference
     }));
     res.json(comps);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/competitions/:id/series-image/:idx', authenticateToken, async (req: any, res) => {
+  try {
+    const idx = parseInt(req.params.idx, 10);
+    if (isNaN(idx) || idx < 0) return res.status(400).send('Indice non valido');
+    const { rows } = await pool.query(
+      `SELECT c.user_id, c.seriesimages, u.society as owner_society
+       FROM competitions c
+       JOIN users u ON c.user_id = u.id
+       WHERE c.id = $1`,
+      [req.params.id]
+    );
+    if (rows.length === 0) return res.status(404).send('Non trovato');
+    const row = rows[0];
+    const hasAccess =
+      req.user.role === 'admin' ||
+      row.user_id === req.user.id ||
+      (req.user.role === 'society' && row.owner_society === req.user.society);
+    if (!hasAccess) return res.status(403).send('Non autorizzato');
+    const arr = row.seriesimages ? (typeof row.seriesimages === 'string' ? JSON.parse(row.seriesimages) : row.seriesimages) : [];
+    const img = Array.isArray(arr) ? arr[idx] : null;
+    return sendMediaResponse(res, img, 'private, max-age=86400');
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -8628,12 +8766,33 @@ app.post('/api/competitions', authenticateToken, async (req: any, res) => {
       }
     }
 
+    let existingSeriesArrPost: any[] = [];
     if (finalId) {
-      const { rows: existingById } = await pool.query('SELECT user_id FROM competitions WHERE id = $1', [finalId]);
-      if (existingById.length > 0 && existingById[0].user_id !== targetUserId && req.user.role !== 'admin') {
-        return res.status(403).json({ error: 'Non autorizzato a sovrascrivere questa competizione.' });
+      const { rows: existingById } = await pool.query('SELECT user_id, seriesimages FROM competitions WHERE id = $1', [finalId]);
+      if (existingById.length > 0) {
+        if (existingById[0].user_id !== targetUserId && req.user.role !== 'admin') {
+          return res.status(403).json({ error: 'Non autorizzato a sovrascrivere questa competizione.' });
+        }
+        if (existingById[0].seriesimages) {
+          try {
+            existingSeriesArrPost = typeof existingById[0].seriesimages === 'string'
+              ? JSON.parse(existingById[0].seriesimages)
+              : existingById[0].seriesimages;
+            if (!Array.isArray(existingSeriesArrPost)) existingSeriesArrPost = [];
+          } catch {
+            existingSeriesArrPost = [];
+          }
+        }
       }
     }
+
+    const mergedPostSeriesImages = Array.isArray(c.seriesImages)
+      ? c.seriesImages.map((slot: any, idx: number) =>
+          typeof slot === 'string' && slot.startsWith('/api/competitions/')
+            ? (existingSeriesArrPost[idx] ?? null)
+            : slot
+        )
+      : c.seriesImages;
 
     await pool.query(
       `INSERT INTO competitions (id, user_id, name, date, enddate, location, discipline, level, totalscore, totaltargets, averageperseries, position, cost, win, notes, weather, scores, detailedscores, seriesimages, usedcartridges, chokes, event_id, shoot_off, category_at_time, qualification_at_time, society_at_time, ranking_preference, ranking_preference_override, hidden_from_user, team_id, team_name, series_fields) 
@@ -8647,7 +8806,7 @@ app.post('/api/competitions', authenticateToken, async (req: any, res) => {
        notes = COALESCE(competitions.notes, EXCLUDED.notes), 
        weather = COALESCE(competitions.weather, EXCLUDED.weather), 
        scores = EXCLUDED.scores, detailedscores = EXCLUDED.detailedscores, 
-       seriesimages = COALESCE(competitions.seriesimages, EXCLUDED.seriesimages), 
+       seriesimages = COALESCE(EXCLUDED.seriesimages, competitions.seriesimages), 
        usedcartridges = COALESCE(competitions.usedcartridges, EXCLUDED.usedcartridges), 
        chokes = COALESCE(competitions.chokes, EXCLUDED.chokes),
        event_id = COALESCE(EXCLUDED.event_id, competitions.event_id), 
@@ -8664,7 +8823,7 @@ app.post('/api/competitions', authenticateToken, async (req: any, res) => {
         c.weather ? JSON.stringify(c.weather) : null,
         JSON.stringify(c.scores),
         c.detailedScores ? JSON.stringify(c.detailedScores) : null,
-        c.seriesImages ? JSON.stringify(c.seriesImages) : null,
+        mergedPostSeriesImages ? JSON.stringify(mergedPostSeriesImages) : null,
         c.usedCartridges ? JSON.stringify(c.usedCartridges) : null,
         c.chokes ? JSON.stringify(c.chokes) : null,
         c.eventId || null,
@@ -8816,7 +8975,26 @@ app.put('/api/competitions/:id', authenticateToken, async (req: any, res) => {
     }
 
     let weather = c.weather ? JSON.stringify(c.weather) : (existing.weather ? (typeof existing.weather === 'string' ? existing.weather : JSON.stringify(existing.weather)) : null);
-    let seriesImages = c.seriesImages ? JSON.stringify(c.seriesImages) : (existing.seriesimages ? (typeof existing.seriesimages === 'string' ? existing.seriesimages : JSON.stringify(existing.seriesimages)) : null);
+    let existingSeriesArr: any[] = [];
+    if (existing.seriesimages) {
+      try {
+        existingSeriesArr = typeof existing.seriesimages === 'string' ? JSON.parse(existing.seriesimages) : existing.seriesimages;
+        if (!Array.isArray(existingSeriesArr)) existingSeriesArr = [];
+      } catch {
+        existingSeriesArr = [];
+      }
+    }
+    let seriesImages = c.seriesImages
+      ? JSON.stringify(
+          Array.isArray(c.seriesImages)
+            ? c.seriesImages.map((slot: any, idx: number) =>
+                typeof slot === 'string' && slot.startsWith('/api/competitions/')
+                  ? (existingSeriesArr[idx] ?? null)
+                  : slot
+              )
+            : c.seriesImages
+        )
+      : (existing.seriesimages ? (typeof existing.seriesimages === 'string' ? existing.seriesimages : JSON.stringify(existing.seriesimages)) : null);
     let usedCartridges = c.usedCartridges ? JSON.stringify(c.usedCartridges) : (existing.usedcartridges ? (typeof existing.usedcartridges === 'string' ? existing.usedcartridges : JSON.stringify(existing.usedcartridges)) : null);
     let chokes = c.chokes ? JSON.stringify(c.chokes) : (existing.chokes ? (typeof existing.chokes === 'string' ? existing.chokes : JSON.stringify(existing.chokes)) : null);
 
@@ -10224,8 +10402,21 @@ async function setupVite(app: any) {
 
 function serveStatic(app: any) {
   const buildPath = path.resolve(process.cwd(), 'dist');
-  app.use(express.static(buildPath));
+  app.use('/assets', express.static(path.join(buildPath, 'assets'), {
+    maxAge: '1y',
+    immutable: true
+  }));
+  app.use(express.static(buildPath, {
+    setHeaders: (res: any, filePath: string) => {
+      if (filePath.endsWith('index.html') || filePath.endsWith('sw.js') || filePath.endsWith('registerSW.js') || filePath.endsWith('manifest.webmanifest')) {
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+      }
+    }
+  }));
   app.use((req: any, res: any) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.sendFile(path.resolve(buildPath, 'index.html'));
   });
 }

@@ -153,7 +153,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
           throw new Error((data as any).error || (data as any).message || `Errore di autenticazione (${res.status})`);
         }
 
-        onLogin('session', data.user);
+        onLogin(data.token || 'session', data.user);
       } else {
         // Registration
         if (!regData.password || regData.password.length < 8) {

@@ -32,40 +32,22 @@ import HomePage from '../components/HomePage';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
 
-import DashboardComp from '../components/Dashboard';
-import CompetitionFormComp from '../components/CompetitionForm';
-import HistoryListComp from '../components/HistoryList';
-import WarehouseComp from '../components/Warehouse';
-import AdminPanelComp from '../components/AdminPanel';
-import EventsManagerComp from '../components/EventsManager';
-import AICoachPageComp from '../components/AICoachPage';
-import LeTueGarePageComp from '../components/LeTueGarePage';
-import GarePageComp from '../components/GarePage';
-import LaMiaSocietaPageComp from '../components/LaMiaSocietaPage';
-import AdminPageViewComp from '../components/AdminPageView';
-import SocietyDetailModalComp from '../components/SocietyDetailModal';
-import NotificationsPageComp from '../components/NotificationsPage';
-import { EventRegistrationModal as EventRegistrationModalComp } from '../components/EventRegistrationModal';
-import NotificationsManagerComp from '../components/NotificationsManager';
-import PublicPortalComp from '../components/PublicPortal';
-
-// Pre-resolve lazy components with in-memory bundled imports for offline reliability
-const Dashboard = reactLazy(() => Promise.resolve({ default: DashboardComp }));
-const CompetitionForm = reactLazy(() => Promise.resolve({ default: CompetitionFormComp }));
-const HistoryList = reactLazy(() => Promise.resolve({ default: HistoryListComp }));
-const Warehouse = reactLazy(() => Promise.resolve({ default: WarehouseComp }));
-const AdminPanel = reactLazy(() => Promise.resolve({ default: AdminPanelComp }));
-const EventsManager = reactLazy(() => Promise.resolve({ default: EventsManagerComp }));
-const AICoachPage = reactLazy(() => Promise.resolve({ default: AICoachPageComp }));
-const LeTueGarePage = reactLazy(() => Promise.resolve({ default: LeTueGarePageComp }));
-const GarePage = reactLazy(() => Promise.resolve({ default: GarePageComp }));
-const LaMiaSocietaPage = reactLazy(() => Promise.resolve({ default: LaMiaSocietaPageComp }));
-const AdminPageView = reactLazy(() => Promise.resolve({ default: AdminPageViewComp }));
-const SocietyDetailModal = reactLazy(() => Promise.resolve({ default: SocietyDetailModalComp }));
-const NotificationsPage = reactLazy(() => Promise.resolve({ default: NotificationsPageComp }));
-const EventRegistrationModal = reactLazy(() => Promise.resolve({ default: EventRegistrationModalComp }));
-const NotificationsManager = reactLazy(() => Promise.resolve({ default: NotificationsManagerComp }));
-const PublicPortal = reactLazy(() => Promise.resolve({ default: PublicPortalComp }));
+const Dashboard = lazy(() => import('../components/Dashboard'));
+const CompetitionForm = lazy(() => import('../components/CompetitionForm'));
+const HistoryList = lazy(() => import('../components/HistoryList'));
+const Warehouse = lazy(() => import('../components/Warehouse'));
+const AdminPanel = lazy(() => import('../components/AdminPanel'));
+const EventsManager = lazy(() => import('../components/EventsManager'));
+const AICoachPage = lazy(() => import('../components/AICoachPage'));
+const LeTueGarePage = lazy(() => import('../components/LeTueGarePage'));
+const GarePage = lazy(() => import('../components/GarePage'));
+const LaMiaSocietaPage = lazy(() => import('../components/LaMiaSocietaPage'));
+const AdminPageView = lazy(() => import('../components/AdminPageView'));
+const SocietyDetailModal = lazy(() => import('../components/SocietyDetailModal'));
+const NotificationsPage = lazy(() => import('../components/NotificationsPage'));
+const EventRegistrationModal = lazy(() => import('../components/EventRegistrationModal').then(m => ({ default: m.EventRegistrationModal })));
+const NotificationsManager = lazy(() => import('../components/NotificationsManager'));
+const PublicPortal = lazy(() => import('../components/PublicPortal'));
 
 const LoadingFallback = () => (
   <div className="flex items-center justify-center p-20">
@@ -117,8 +99,7 @@ const App: React.FC = () => {
   
   const [token, setToken] = useState<string | null>(() => {
     try {
-      const savedUser = localStorage.getItem('auth_user');
-      return (!navigator.onLine && savedUser) ? 'session' : null;
+      return localStorage.getItem('auth_token') || localStorage.getItem('auth_user') || null;
     } catch (_) {
       return null;
     }
@@ -132,11 +113,15 @@ const App: React.FC = () => {
     }
   });
 
+  const lastFetchAtRef = React.useRef<number>(0);
+  const profileCheckedAtRef = React.useRef<number>(0);
+
   useEffect(() => {
     let active = true;
     const verifySession = async () => {
       if (!navigator.onLine) return;
       try {
+        profileCheckedAtRef.current = Date.now();
         const res = await fetch('/api/user/profile', { credentials: 'include' });
         if (!active) return;
         if (res.ok) {
@@ -488,9 +473,13 @@ const App: React.FC = () => {
     }
     
     setError(null);
+    lastFetchAtRef.current = Date.now();
     try {
-      // Refresh user profile asynchronously
-      fetchUserProfile(signal);
+      // Refresh user profile only if not just verified during boot
+      if (Date.now() - profileCheckedAtRef.current > 30000) {
+        profileCheckedAtRef.current = Date.now();
+        fetchUserProfile(signal);
+      }
 
       // Helper to fetch an endpoint and update state immediately upon arrival
       const fetchAndSet = async (
@@ -588,18 +577,21 @@ const App: React.FC = () => {
         fetchAndSet('/api/user/registrations', setUserRegistrations)
       ];
 
-      // 2. Fetch non-critical secondary collections in the background
-      const backgroundPromises = [
-        fetchAndSet('/api/cartridges', setCartridges),
-        fetchAndSet('/api/societies', setSocieties),
-        fetchAndSet('/api/cartridge-types', setCartridgeTypes)
-      ];
-
       // Wait for critical views data to finish loading and clear the main loader immediately
       await Promise.allSettled(criticalPromises);
       setLoading(false);
 
-      // Let the remaining background requests finish as they complete
+      // 2. Fetch secondary collections after critical data completes so they don't contend for sockets
+      const backgroundPromises = [
+        fetchAndSet('/api/societies', setSocieties),
+      ];
+      if (user?.role !== 'society') {
+        backgroundPromises.push(
+          fetchAndSet('/api/cartridges', setCartridges),
+          fetchAndSet('/api/cartridge-types', setCartridgeTypes)
+        );
+      }
+
       await Promise.allSettled(backgroundPromises);
 
     } catch (err: any) {
@@ -744,7 +736,11 @@ const App: React.FC = () => {
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible' && navigator.onLine) {
-        syncOfflineData().then(() => fetchData());
+        syncOfflineData().then(() => {
+          if (Date.now() - lastFetchAtRef.current > 45000) {
+            fetchData();
+          }
+        });
       }
     };
 
@@ -789,9 +785,14 @@ const App: React.FC = () => {
     }
   }, [view, user]);
 
-  const handleLogin = (_newToken: string, newUser: any) => {
+  const handleLogin = (newToken: string, newUser: any) => {
     localStorage.setItem('auth_user', JSON.stringify(newUser));
-    setToken('session');
+    if (newToken && newToken !== 'session') {
+      localStorage.setItem('auth_token', newToken);
+      setToken(newToken);
+    } else {
+      setToken('session');
+    }
     setUser(newUser);
     
     // Automatically set language to English for international users
@@ -830,6 +831,7 @@ const App: React.FC = () => {
           await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
         } catch {}
         localStorage.removeItem('auth_user');
+        localStorage.removeItem('auth_token');
         localStorage.removeItem('manual_lang_selection');
         sessionStorage.removeItem('settings_unlocked');
         setToken(null);
@@ -1925,26 +1927,28 @@ const App: React.FC = () => {
         />
       )}
       
-      {globalSelectedSociety && (
-        <SocietyDetailModal 
-          society={globalSelectedSociety}
-          onClose={() => setGlobalSelectedSociety(null)}
-          currentUser={user}
-        />
-      )}
-      
       <UpdateNotification />
-      
-      {editingRegistration && (
-        <EventRegistrationModal 
-          key={`edit-${editingRegistration.id}`}
-          event={events.find(e => e.id === editingRegistration.event_id) || { id: editingRegistration.event_id, name: editingRegistration.event_name } as any}
-          user={user}
-          initialData={editingRegistration}
-          onClose={() => setEditingRegistration(null)}
-          onSuccess={handleRegistrationSuccess}
-        />
-      )}
+
+      <Suspense fallback={null}>
+        {globalSelectedSociety && (
+          <SocietyDetailModal 
+            society={globalSelectedSociety}
+            onClose={() => setGlobalSelectedSociety(null)}
+            currentUser={user}
+          />
+        )}
+        
+        {editingRegistration && (
+          <EventRegistrationModal 
+            key={`edit-${editingRegistration.id}`}
+            event={events.find(e => e.id === editingRegistration.event_id) || { id: editingRegistration.event_id, name: editingRegistration.event_name } as any}
+            user={user}
+            initialData={editingRegistration}
+            onClose={() => setEditingRegistration(null)}
+            onSuccess={handleRegistrationSuccess}
+          />
+        )}
+      </Suspense>
     </div>
   );
 };

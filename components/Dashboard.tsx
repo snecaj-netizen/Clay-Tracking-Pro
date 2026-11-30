@@ -1,7 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import * as XLSX from 'xlsx';
 import { Competition, Discipline } from '../types';
 import StatsCharts from './StatsCharts';
 import ShareCard from './ShareCard';
@@ -215,9 +214,10 @@ const Dashboard: React.FC<DashboardProps> = ({
     fetchRegionalStandings(false);
   }, [user]);
 
-  const handleDownloadDashboardExcel = (rankingData: any) => {
+  const handleDownloadDashboardExcel = async (rankingData: any) => {
     if (!rankingData) return;
     try {
+      const XLSX = await import('xlsx');
       const champ = rankingData.championship || {};
       const wb = XLSX.utils.book_new();
 
