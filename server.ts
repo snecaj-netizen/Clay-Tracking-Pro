@@ -88,6 +88,7 @@ async function callGeminiWithRetry(
 // import { createServer as createViteServer } from 'vite'; // Removed top-level import
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 3000;
 
 const SERVER_BOOT_ID = crypto.randomBytes(16).toString('hex');
@@ -111,7 +112,77 @@ try {
 // 1. IMMEDIATE HEALTH CHECK (Must be first)
 app.get('/ping', (req, res) => res.send('pong'));
 
-const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-key-clay-tracker';
+const JWT_SECRET = process.env.JWT_SECRET || (() => {
+  console.warn('⚠️ JWT_SECRET non configurata: uso di una chiave casuale temporanea in memoria.');
+  return crypto.randomBytes(32).toString('hex');
+})();
+
+const escapeHtml = (str: any): string => {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+};
+
+const isAllowedOrigin = (origin: string): boolean => {
+  if (!origin) return false;
+  if (process.env.APP_URL && origin === process.env.APP_URL.replace(/\/+$/, '')) return true;
+  try {
+    const parsed = new URL(origin);
+    const hostname = parsed.hostname.toLowerCase();
+    if (hostname === 'localhost' || hostname === '127.0.0.1') return true;
+    if (hostname.endsWith('.railway.app') || hostname.endsWith('.up.railway.app')) return true;
+    if (hostname.endsWith('.run.app') || hostname.endsWith('.aistudio.google.com') || hostname.endsWith('.usercontent.goog')) return true;
+  } catch {
+    return false;
+  }
+  return false;
+};
+
+const getSafeAppUrl = (host?: string): string => {
+  if (process.env.APP_URL) return process.env.APP_URL.replace(/\/+$/, '');
+  if (host && /^[a-zA-Z0-9.-]+(:\d+)?$/.test(host)) {
+    const proto = host.startsWith('localhost') || host.startsWith('127.0.0.1') ? 'http' : 'https';
+    return `${proto}://${host}`;
+  }
+  return 'https://clay-tracking-pro-production-3fe8.up.railway.app';
+};
+
+const rateLimitBuckets = new Map<string, { count: number; resetAt: number }>();
+const createRateLimiter = (keyPrefix: string, maxRequests: number, windowMs: number) => {
+  return (req: any, res: any, next: any) => {
+    const now = Date.now();
+    if (rateLimitBuckets.size > 5000) {
+      for (const [k, v] of rateLimitBuckets.entries()) {
+        if (v.resetAt <= now) rateLimitBuckets.delete(k);
+      }
+    }
+    const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
+    const key = `${keyPrefix}:${clientIp}`;
+    const current = rateLimitBuckets.get(key);
+    if (!current || current.resetAt <= now) {
+      rateLimitBuckets.set(key, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+    if (current.count >= maxRequests) {
+      const retryAfterSec = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      return res.status(429).json({
+        error: 'Troppi tentativi. Riprova tra qualche minuto.',
+        message: 'Troppi tentativi. Riprova tra qualche minuto.'
+      });
+    }
+    current.count++;
+    next();
+  };
+};
+const authLoginLimiter = createRateLimiter('auth_login', 15, 15 * 60 * 1000);
+const authRegisterLimiter = createRateLimiter('auth_register', 8, 60 * 60 * 1000);
+const authResendLimiter = createRateLimiter('auth_resend', 5, 15 * 60 * 1000);
+const settingsUnlockLimiter = createRateLimiter('settings_unlock', 10, 15 * 60 * 1000);
 
 const normalizeCategoryBackend = (catStr: any): string => {
   if (!catStr) return '2*';
@@ -231,11 +302,12 @@ const sendVerificationEmail = async (email: string, name: string, token: string,
   }
 
   const isEn = lang === 'en';
-  const appUrl = process.env.APP_URL || (host ? `https://${host}` : 'https://clay-tracking-pro-production-3fe8.up.railway.app');
-  const verificationUrl = `${appUrl}/verify-email?token=${token}`;
+  const appUrl = getSafeAppUrl(host);
+  const verificationUrl = `${appUrl}/verify-email?token=${encodeURIComponent(token)}`;
+  const safeName = escapeHtml(name);
 
   const subject = isEn ? 'Verify your account - Clay Performance' : 'Verifica il tuo account - Clay Performance';
-  const greeting = isEn ? `Hello ${name},` : `Ciao ${name},`;
+  const greeting = isEn ? `Hello ${safeName},` : `Ciao ${safeName},`;
   const welcomeMsg = isEn 
     ? 'Welcome to Clay Performance! To activate your account and start tracking your results, confirm your email by clicking the button below.' 
     : 'Benvenuto in Clay Performance! Per attivare il tuo account e iniziare a tracciare i tuoi risultati, conferma la tua email cliccando sul tasto qui sotto.';
@@ -535,10 +607,57 @@ const sendUnregistrationEmail = async (email: string, name: string, eventName: s
   }
 };
 
-app.use(cors());
+const getAuthCookieOptions = (req: any) => {
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const opts: any = {
+    httpOnly: true,
+    secure: isHttps,
+    sameSite: isHttps ? 'none' : 'lax',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: '/',
+  };
+  if (isHttps) {
+    opts.partitioned = true;
+  }
+  return opts;
+};
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    if (isAllowedOrigin(origin)) return callback(null, true);
+    return callback(null, false);
+  },
+  credentials: true,
+}));
 app.use(compression());
 app.use(express.json({ limit: '50mb' }));
 app.use(cookieParser());
+app.use('/api', (req: any, res: any, next: any) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  if (['/auth/login', '/auth/register', '/auth/resend-verification', '/auth/logout'].includes(req.path)) {
+    return next();
+  }
+  const hasCookieToken = Boolean(req.cookies?.auth_token);
+  const authHeader = req.headers['authorization'];
+  const bearerVal = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1]?.trim() : null;
+  const hasRealBearer = Boolean(bearerVal && bearerVal !== 'null' && bearerVal !== 'undefined' && bearerVal !== 'session');
+  if (hasCookieToken && !hasRealBearer) {
+    const xrw = req.headers['x-requested-with'];
+    const origin = req.headers['origin'];
+    const host = req.get('host');
+    let sameHostOrigin = false;
+    if (origin && host) {
+      try {
+        sameHostOrigin = new URL(origin).host === host;
+      } catch {}
+    }
+    if ((origin && !sameHostOrigin && !isAllowedOrigin(origin)) || (xrw !== 'fetch' && !sameHostOrigin)) {
+      return res.status(403).json({ error: 'Richiesta cross-site non autorizzata.' });
+    }
+  }
+  next();
+});
 app.use((req, res, next) => {
   console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
   next();
@@ -842,7 +961,15 @@ const initDB = async () => {
     try {
       await pool.query("UPDATE users SET name = UPPER(TRIM(name)), surname = UPPER(TRIM(surname)) WHERE name != UPPER(TRIM(name)) OR surname != UPPER(TRIM(surname))");
       await pool.query("UPDATE users SET society = UPPER(TRIM(society)) WHERE society IS NOT NULL AND society != UPPER(TRIM(society))");
-      await pool.query("UPDATE societies SET name = UPPER(TRIM(name)) WHERE name != UPPER(TRIM(name))");
+      await pool.query(`
+        UPDATE societies s
+        SET name = UPPER(TRIM(s.name))
+        WHERE s.name != UPPER(TRIM(s.name))
+          AND NOT EXISTS (
+            SELECT 1 FROM societies s2
+            WHERE s2.id <> s.id AND UPPER(TRIM(s2.name)) = UPPER(TRIM(s.name))
+          )
+      `);
     } catch (e) {
       console.log("Error during name uppercase normalization:", e);
     }
@@ -1105,8 +1232,8 @@ const initDB = async () => {
       // Create virtual society for international shooters
       await pool.query(`
         INSERT INTO societies (name, code, city, region) 
-        VALUES ('International Shooters', 'INT00', 'Virtual', 'International')
-        ON CONFLICT (name) DO NOTHING
+        VALUES ('INTERNATIONAL SHOOTERS', 'INT00', 'Virtual', 'International')
+        ON CONFLICT DO NOTHING
       `);
     } catch (e) {
       console.log("Column contact_name, logo, opening_hours or disciplines might already exist or error adding it:", e);
@@ -1413,13 +1540,18 @@ const initDB = async () => {
     // Create default admin user if not exists
     const { rows } = await pool.query("SELECT * FROM users WHERE email = $1", ['snecaj@gmail.com']);
     if (rows.length === 0) {
+      const initialAdminPass = process.env.INITIAL_ADMIN_PASSWORD || crypto.randomBytes(12).toString('base64url');
       const salt = bcrypt.genSaltSync(10);
-      const hash = bcrypt.hashSync('admin', salt);
+      const hash = bcrypt.hashSync(initialAdminPass, salt);
       await pool.query(
         "INSERT INTO users (name, surname, email, password, role, email_verified) VALUES ($1, $2, $3, $4, $5, $6)",
         ['Admin', 'User', 'snecaj@gmail.com', hash, 'admin', true]
       );
-      console.log("✅ Default admin user created: snecaj@gmail.com / admin (verified)");
+      console.log(
+        process.env.INITIAL_ADMIN_PASSWORD
+          ? "✅ Default admin user created for snecaj@gmail.com from INITIAL_ADMIN_PASSWORD."
+          : "⚠️ Default admin user created for snecaj@gmail.com with a random initial password (set INITIAL_ADMIN_PASSWORD or update via DB)."
+      );
     } else {
       // Admin exists, ensure it is verified if it's the master admin
       if (rows[0].email === 'snecaj@gmail.com' && !rows[0].email_verified) {
@@ -1787,15 +1919,40 @@ const initDB = async () => {
 // Authentication Middleware
 const authenticateToken = (req: any, res: any, next: any) => {
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1]?.trim() : null;
+  const token = (bearerToken && bearerToken !== 'null' && bearerToken !== 'undefined' && bearerToken !== 'session')
+    ? bearerToken
+    : req.cookies?.auth_token;
 
-  if (token == null) return res.sendStatus(401);
+  if (!token) return res.sendStatus(401);
 
-  jwt.verify(token, JWT_SECRET, (err: any, user: any) => {
-    if (err) return res.sendStatus(403);
-    req.user = user;
-    activeUsers.set(user.id, Date.now());
-    next();
+  jwt.verify(token, JWT_SECRET, async (err: any, decoded: any) => {
+    if (err || !decoded?.id) return res.sendStatus(403);
+    try {
+      const { rows } = await pool.query(
+        'SELECT id, name, surname, email, role, society, status FROM users WHERE id = $1',
+        [decoded.id]
+      );
+      if (rows.length === 0) return res.sendStatus(401);
+      const dbUser = rows[0];
+      if (dbUser.status && dbUser.status !== 'active') {
+        return res.status(403).json({ error: 'Account non attivo o sospeso.' });
+      }
+      req.user = {
+        id: dbUser.id,
+        name: dbUser.name,
+        surname: dbUser.surname,
+        email: dbUser.email,
+        role: dbUser.role,
+        society: dbUser.society,
+        status: dbUser.status
+      };
+      activeUsers.set(dbUser.id, Date.now());
+      next();
+    } catch (dbErr) {
+      console.error('Auth DB verification error:', dbErr);
+      return res.sendStatus(500);
+    }
   });
 };
 
@@ -2137,7 +2294,7 @@ const getTargetUserIds = async (targetType: string, targetId: string | null) => 
 };
 
 // Auth Routes
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', authRegisterLimiter, async (req, res) => {
   const { 
     name, surname, email, password, 
     birth_date, phone, 
@@ -2147,6 +2304,13 @@ app.post('/api/auth/register', async (req, res) => {
   } = req.body;
 
   try {
+    if (!password || String(password).trim().length < 8) {
+      return res.status(400).json({ error: 'La password deve contenere almeno 8 caratteri.' });
+    }
+    if (!email || !String(email).includes('@')) {
+      return res.status(400).json({ error: 'Inserisci un indirizzo email valido.' });
+    }
+
     let finalShooterCode = shooter_code;
     let finalSociety = society;
     let finalCategory = category;
@@ -2179,9 +2343,8 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(400).json({ error: 'Un account con questo codice tiratore esiste già.' });
     }
 
-    const finalPassword = password || finalShooterCode;
     const salt = bcrypt.genSaltSync(10);
-    const hash = bcrypt.hashSync(finalPassword, salt);
+    const hash = bcrypt.hashSync(String(password), salt);
     const verificationToken = crypto.randomBytes(32).toString('hex');
     const userLanguage = language || (!!is_international ? 'en' : 'it');
     
@@ -2276,68 +2439,63 @@ app.get('/verify-email', async (req, res) => {
   }
 });
 
-app.post('/api/auth/resend-verification', async (req, res) => {
+app.post('/api/auth/resend-verification', authResendLimiter, async (req, res) => {
   const { email } = req.body;
-  console.log(`[DEBUG] Attempting to resend verification to: ${email}`);
   try {
     const { rows } = await pool.query("SELECT id, name, email_verified FROM users WHERE LOWER(email) = LOWER($1)", [email]);
     if (rows.length === 0) {
-      console.log(`[DEBUG] User not found for email: ${email}`);
-      return res.status(404).json({ error: 'Utente non trovato' });
+      // Return generic success to avoid email enumeration
+      return res.json({ success: true });
     }
     if (rows[0].email_verified) {
-      console.log(`[DEBUG] Email already verified: ${email}`);
       return res.status(400).json({ error: 'Email già verificata' });
     }
 
     const verificationToken = crypto.randomBytes(32).toString('hex');
     await pool.query("UPDATE users SET verification_token = $1 WHERE id = $2", [verificationToken, rows[0].id]);
     await sendVerificationEmail(email, rows[0].name, verificationToken, req.get('host'));
-    console.log(`[DEBUG] Verification email successfully processed for: ${email}`);
     res.json({ success: true });
   } catch (err) {
-    console.error(`[DEBUG] Error resending verification:`, err);
+    console.error(`Error resending verification:`, err);
     res.status(500).json({ error: 'Errore durante l\'invio.' });
   }
 });
 
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authLoginLimiter, async (req, res) => {
   const { email, password } = req.body;
-  console.log(`Login attempt for: ${email} on database: ${process.env.DATABASE_URL?.substring(0, 30)}...`);
+  if (!email || !password) {
+    return res.status(400).json({ error: 'Inserisci email/codice e password.' });
+  }
   try {
-    // Look up by either email OR shooter_code (which becomes the primary unique identifier)
     const { rows } = await pool.query(
       `SELECT u.*, s.region as society_region 
        FROM users u 
        LEFT JOIN societies s ON LOWER(TRIM(u.society)) = LOWER(TRIM(s.name)) OR LOWER(TRIM(u.society)) = LOWER(TRIM(s.code))
        WHERE LOWER(u.email) = LOWER($1) OR LOWER(u.shooter_code) = LOWER($1)`, 
-      [email]
+      [String(email).trim()]
     );
 
     let user = null;
     if (rows.length === 1) {
       user = rows[0];
     } else if (rows.length > 1) {
-      // Find the user whose password hash matches the given credentials
       for (const r of rows) {
-        if (bcrypt.compareSync(password, r.password)) {
+        if (bcrypt.compareSync(String(password), r.password)) {
           user = r;
           break;
         }
       }
-      // If none matches, fallback to the first one so we can show standard password error
       if (!user) {
         user = rows[0];
       }
     }
 
-    if (!user) {
-      console.log(`Login failed: User not found (${email})`);
-      return res.status(400).json({ error: 'User not found' });
+    const validPassword = user ? bcrypt.compareSync(String(password), user.password) : false;
+    if (!user || !validPassword) {
+      return res.status(401).json({ error: 'Credenziali non valide' });
     }
 
     if (user.status === 'suspended') {
-      console.log(`Login failed: User suspended (${email})`);
       return res.status(403).json({ 
         error: 'Account sospeso', 
         message: 'Il tuo account è stato sospeso. Contatta l\'amministratore per maggiori informazioni.' 
@@ -2345,39 +2503,19 @@ app.post('/api/auth/login', async (req, res) => {
     }
 
     if (user.status === 'pending') {
-      console.log(`Login failed: User pending approval (${email})`);
       return res.status(403).json({ 
         error: 'In attesa di approvazione', 
         message: 'Il tuo account è stato creato con successo, ma è in attesa di approvazione da parte di un amministratore. Riceverai una mail non appena l\'accesso sarà abilitato.' 
       });
     }
 
-    const validPassword = bcrypt.compareSync(password, user.password);
-    if (!validPassword) {
-      console.log(`Login failed: Invalid password (${email})`);
-      return res.status(400).json({ error: 'Invalid password' });
-    }
-
-    // Verification check as a warning in UI rather than hard block
-    /* Removed hard block to allow initial access for auto-generated accounts */
-    /*
-    if (!user.email_verified && user.role !== 'admin') {
-      console.log(`Login blocked: Email not verified for ${email}`);
-      return res.status(401).json({ 
-        error: 'Email non verificata', 
-        message: 'Devi verificare la tua email prima di poter accedere. Controlla la tua casella di posta o richiedi un nuovo invio.' 
-      });
-    }
-    */
-
-    console.log(`Login successful: ${email}`);
-    // Update login count and last login
     await pool.query("UPDATE users SET login_count = login_count + 1, last_login = CURRENT_TIMESTAMP WHERE id = $1", [user.id]);
     await pool.query("INSERT INTO login_logs (user_id) VALUES ($1)", [user.id]);
 
     const token = jwt.sign({ id: user.id, email: user.email, role: user.role, society: user.society }, JWT_SECRET, { expiresIn: '7d' });
+    res.cookie('auth_token', token, getAuthCookieOptions(req));
     res.json({ 
-      token, 
+      authenticated: true,
       user: { 
         id: user.id, 
         name: user.name, 
@@ -2407,8 +2545,15 @@ app.post('/api/auth/login', async (req, res) => {
       } 
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Errore durante l\'autenticazione.' });
   }
+});
+
+app.post('/api/auth/logout', (req: any, res: any) => {
+  const opts = getAuthCookieOptions(req);
+  delete opts.maxAge;
+  res.clearCookie('auth_token', opts);
+  res.json({ success: true });
 });
 app.get('/api/user/profile', authenticateToken, async (req: any, res) => {
   try {
@@ -2458,7 +2603,7 @@ app.get('/api/user/profile', authenticateToken, async (req: any, res) => {
   app.put('/api/user/profile', authenticateToken, async (req: any, res) => {
   const { 
     name, surname, email, password, category, qualification, society, shooter_code, avatar, birth_date, phone,
-    nationality, international_id, original_club, email_verified, language,
+    nationality, international_id, original_club, language,
     shotgun_brand, shotgun_model, cartridge_brand, cartridge_model
   } = req.body;
   
@@ -2469,9 +2614,21 @@ app.get('/api/user/profile', authenticateToken, async (req: any, res) => {
   const upperOriginalClub = original_club ? original_club.toUpperCase().trim() : null;
 
   try {
-    const existingUserRes = await pool.query("SELECT email_verified FROM users WHERE id = $1", [req.user.id]);
+    const existingUserRes = await pool.query("SELECT email, email_verified FROM users WHERE id = $1", [req.user.id]);
+    const currentEmail = existingUserRes.rows[0]?.email || '';
     const currentEmailVerified = existingUserRes.rows[0]?.email_verified || false;
-    const targetEmailVerified = email_verified !== undefined ? !!email_verified : currentEmailVerified;
+    const emailChanged = Boolean(email && String(email).trim().toLowerCase() !== String(currentEmail).trim().toLowerCase());
+    const targetEmailVerified = emailChanged ? false : currentEmailVerified;
+
+    if (shooter_code) {
+      const { rows: codeCheck } = await pool.query(
+        "SELECT id FROM users WHERE LOWER(shooter_code) = LOWER($1) AND id <> $2",
+        [shooter_code, req.user.id]
+      );
+      if (codeCheck.length > 0) {
+        return res.status(400).json({ error: 'Codice tiratore già in uso da un altro account.' });
+      }
+    }
 
     if (password) {
       const salt = bcrypt.genSaltSync(10);
@@ -3090,7 +3247,7 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
     }
   }
 
-  const finalRole = role || 'user';
+  const finalRole = req.user.role === 'admin' ? (role || 'user') : 'user';
   if ((finalRole === 'user' || finalRole === 'society') && !finalShooterCode) {
     return res.status(400).json({ error: 'Il campo codice tiratore/codice società è obbligatorio.' });
   }
@@ -3099,6 +3256,7 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
     if (role && role !== 'user') {
       return res.status(403).json({ error: 'Le società possono creare solo tiratori' });
     }
+    finalSociety = req.user.society;
   }
 
   // Enforce unique shooter_code on creation if provided
@@ -3116,7 +3274,7 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
     }
   }
 
-  const actualPassword = password || finalShooterCode || 'ClayTracker123!';
+  const actualPassword = password || crypto.randomBytes(10).toString('base64url');
   const salt = bcrypt.genSaltSync(10);
   const hash = bcrypt.hashSync(actualPassword, salt);
 
@@ -3336,9 +3494,14 @@ app.post('/api/admin/users/update-categories', authenticateToken, requireAdminOr
         continue;
       }
 
-      const { rows } = await client.query("SELECT id FROM users WHERE LOWER(shooter_code) = LOWER($1)", [u.shooter_code]);
+      const { rows } = await client.query("SELECT id, role, society FROM users WHERE LOWER(shooter_code) = LOWER($1)", [u.shooter_code]);
       if (rows.length === 0) {
         results.missing++;
+        continue;
+      }
+
+      if (req.user.role === 'society' && (rows[0].role === 'admin' || rows[0].society !== req.user.society)) {
+        results.errors++;
         continue;
       }
 
@@ -3453,6 +3616,11 @@ app.post('/api/admin/users/import', authenticateToken, requireAdminOrSociety, as
 
         if (existingUserObj) {
           const old = existingUserObj;
+
+          if (req.user.role === 'society' && (old.role === 'admin' || (old.society && old.society !== req.user.society))) {
+            results.errors++;
+            continue;
+          }
 
           // If the user already exists (matched by shooter_code), skip profile replacement to avoid losing
           // any custom changes, except that we allow updating qualification to 'LAD' if they match female names
@@ -3595,12 +3763,14 @@ app.post('/api/admin/users/import', authenticateToken, requireAdminOrSociety, as
           });
         } else {
           // Create new
+          const insertRole = req.user.role === 'admin' ? (u.role || 'user') : 'user';
+          const rawInitialPass = u.password || crypto.randomBytes(10).toString('base64url');
           const salt = bcrypt.genSaltSync(10);
-          const hash = bcrypt.hashSync(u.password || u.shooter_code || 'Password123!', salt);
+          const hash = bcrypt.hashSync(rawInitialPass, salt);
           await client.query(
             "INSERT INTO users (name, surname, email, password, role, category, qualification, society, shooter_code, birth_date, phone, status, is_international, nationality, international_id, original_club, email_verified, discipline_categories) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'active', $12, $13, $14, $15, $16, $17)",
             [
-              u.name, u.surname, u.email, hash, u.role || 'user', u.category, finalQual, societyName, u.shooter_code, u.birth_date || null, u.phone || null,
+              u.name, u.surname, u.email, hash, insertRole, u.category, finalQual, societyName, u.shooter_code, u.birth_date || null, u.phone || null,
               !!u.is_international, u.nationality || null, u.international_id || null, u.original_club || null, !!u.email_verified,
               u.discipline_categories || null
             ]
@@ -3809,13 +3979,17 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
       if (userCheck.rows[0].society !== req.user.society) {
         return res.status(403).json({ error: 'Le società possono modificare solo i propri tiratori o la propria utenza' });
       }
-      if (role && role !== 'user' && role !== 'society') {
-        return res.status(403).json({ error: 'Le società possono gestire solo tiratori' });
+      if (role && role !== userCheck.rows[0].role) {
+        return res.status(403).json({ error: 'Le società non possono cambiare il ruolo degli utenti' });
       }
       if (status && status !== userCheck.rows[0].status) {
         return res.status(403).json({ error: 'Le società non possono cambiare lo stato degli utenti' });
       }
     }
+
+    const effectiveRole = req.user.role === 'admin' ? finalRole : userCheck.rows[0].role;
+    const effectiveSociety = req.user.role === 'admin' ? upperSociety : req.user.society;
+    const effectiveStatus = req.user.role === 'admin' ? (status || 'active') : userCheck.rows[0].status;
 
     if (password) {
       const salt = bcrypt.genSaltSync(10);
@@ -3823,7 +3997,7 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
       await pool.query(
         "UPDATE users SET name = $1, surname = $2, email = $3, role = $4, password = $5, category = $6, qualification = $7, society = $8, shooter_code = $9, avatar = $10, birth_date = $11, phone = $12, status = $13, is_international = $14, is_cacciatore = $25, nationality = $15, international_id = $16, original_club = $17, email_verified = $18, language = $20, shotgun_brand = $21, shotgun_model = $22, cartridge_brand = $23, cartridge_model = $24, discipline_categories = $26 WHERE id = $19",
         [
-          upperName, upperSurname, email, role, hash, category, finalQualification, upperSociety, shooter_code, avatar || null, birth_date || null, phone || null, status || 'active',
+          upperName, upperSurname, email, effectiveRole, hash, category, finalQualification, effectiveSociety, shooter_code, avatar || null, birth_date || null, phone || null, effectiveStatus,
           !!is_international, nationality || null, international_id || null, upperOriginalClub, targetEmailVerified,
           req.params.id, language || 'it',
           shotgun_brand || null, shotgun_model || null, cartridge_brand || null, cartridge_model || null,
@@ -3834,7 +4008,7 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
       await pool.query(
         "UPDATE users SET name = $1, surname = $2, email = $3, role = $4, category = $5, qualification = $6, society = $7, shooter_code = $8, avatar = $9, birth_date = $10, phone = $11, status = $12, is_international = $13, is_cacciatore = $24, nationality = $14, international_id = $15, original_club = $16, email_verified = $17, language = $19, shotgun_brand = $20, shotgun_model = $21, cartridge_brand = $22, cartridge_model = $23, discipline_categories = $25 WHERE id = $18",
         [
-          upperName, upperSurname, email, role, category, finalQualification, upperSociety, shooter_code, avatar || null, birth_date || null, phone || null, status || 'active',
+          upperName, upperSurname, email, effectiveRole, category, finalQualification, effectiveSociety, shooter_code, avatar || null, birth_date || null, phone || null, effectiveStatus,
           !!is_international, nationality || null, international_id || null, upperOriginalClub, targetEmailVerified,
           req.params.id, language || 'it',
           shotgun_brand || null, shotgun_model || null, cartridge_brand || null, cartridge_model || null,
@@ -4395,7 +4569,7 @@ app.get('/api/societies', authenticateToken, async (req: any, res) => {
     `;
     
     if (!isAdmin) {
-      query += ` WHERE s.name != 'International Shooters' `;
+      query += ` WHERE UPPER(s.name) != 'INTERNATIONAL SHOOTERS' `;
     }
     
     query += ` ORDER BY s.name ASC `;
@@ -4760,8 +4934,15 @@ app.delete('/api/admin/challenges/:id', authenticateToken, requireAdminOrSociety
 // Friendly Challenges ("Sfide tra Amici") Routes
 app.get('/api/shooters-list', authenticateToken, async (req: any, res) => {
   try {
+    if (req.user.role === 'admin' || req.user.role === 'society') {
+      const { rows } = await pool.query(
+        "SELECT id, name, surname, category, qualification, society, shooter_code, email FROM users WHERE role != 'society' ORDER BY surname, name"
+      );
+      return res.json(rows);
+    }
     const { rows } = await pool.query(
-      "SELECT id, name, surname, category, qualification, society, shooter_code, email FROM users WHERE role != 'society' ORDER BY surname, name"
+      "SELECT id, name, surname, category, qualification, society, CASE WHEN id = $1 THEN shooter_code ELSE NULL END as shooter_code FROM users WHERE role != 'society' ORDER BY surname, name",
+      [req.user.id]
     );
     res.json(rows);
   } catch (err: any) {
@@ -5369,6 +5550,10 @@ app.post('/api/teams/:id/send-competition', authenticateToken, requireAdminOrSoc
     }
 
     const team = teamRows[0];
+    if (req.user.role === 'society' && team.society !== req.user.society) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Non autorizzato per questa squadra' });
+    }
 
     // Find if there is an event matching the competition_name
     const { rows: eventRows } = await client.query(
@@ -5465,6 +5650,14 @@ app.put('/api/teams/:teamId/members/:userId/score', authenticateToken, requireAd
   const { score } = req.body;
   
   try {
+    const { rows: teamCheck } = await pool.query("SELECT society FROM teams WHERE id = $1", [teamId]);
+    if (teamCheck.length === 0) {
+      return res.status(404).json({ error: "Squadra non trovata." });
+    }
+    if (req.user.role === 'society' && teamCheck[0].society !== req.user.society) {
+      return res.status(403).json({ error: "Non autorizzato a modificare questa squadra." });
+    }
+
     // 1. Check if competition exists
     const { rows: compRows } = await pool.query(
       "SELECT id FROM competitions WHERE team_id = $1 AND user_id = $2",
@@ -5884,20 +6077,34 @@ app.put('/api/events/:id/teams/:teamId', authenticateToken, async (req: any, res
 });
 
 app.post('/api/events/:id/teams/:teamId/send', authenticateToken, async (req: any, res) => {
+  if (req.user.role !== 'admin' && req.user.role !== 'society') {
+    return res.status(403).json({ error: 'Non autorizzato ad inviare squadre.' });
+  }
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     const { id: eventId, teamId } = req.params;
     
-    await client.query('UPDATE teams SET is_sent = TRUE WHERE id = $1', [teamId]);
-    
-    // Fetch event details for emails
-    const eventRes = await client.query('SELECT name, location, start_date FROM events WHERE id = $1', [eventId]);
-    if (eventRes.rows.length === 0) throw new Error('Evento non trovato');
+    // Fetch event and team details for ownership check and emails
+    const eventRes = await client.query('SELECT name, location, created_by, start_date FROM events WHERE id = $1', [eventId]);
+    if (eventRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Evento non trovato' });
+    }
     const event = eventRes.rows[0];
 
-    const teamRes = await client.query('SELECT date FROM teams WHERE id = $1', [teamId]);
+    const teamRes = await client.query('SELECT date, society FROM teams WHERE id = $1', [teamId]);
+    if (teamRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Squadra non trovata' });
+    }
+    if (req.user.role === 'society' && teamRes.rows[0].society !== req.user.society && event.location !== req.user.society && event.created_by !== req.user.id) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Non autorizzato a gestire questa squadra.' });
+    }
     const teamDate = teamRes.rows[0]?.date || '-';
+
+    await client.query('UPDATE teams SET is_sent = TRUE WHERE id = $1', [teamId]);
 
     const membersRes = await client.query(`
       SELECT tm.user_id, u.name, u.surname, u.email, u.email_verified, u.language, u.phone,
@@ -5984,17 +6191,35 @@ app.post('/api/events/:id/teams/:teamId/send', authenticateToken, async (req: an
 });
 
 app.post('/api/events/:id/teams/:teamId/withdraw', authenticateToken, async (req: any, res) => {
+  if (req.user.role !== 'admin' && req.user.role !== 'society') {
+    return res.status(403).json({ error: 'Non autorizzato a ritirare squadre.' });
+  }
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     const { id: eventId, teamId } = req.params;
+
+    // Fetch event and team details for ownership check and emails
+    const eventRes = await client.query('SELECT name, location, created_by FROM events WHERE id = $1', [eventId]);
+    if (eventRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Evento non trovato' });
+    }
+    const event = eventRes.rows[0];
+
+    const teamRes = await client.query('SELECT date, society FROM teams WHERE id = $1', [teamId]);
+    if (teamRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Squadra non trovata' });
+    }
+    if (req.user.role === 'society' && teamRes.rows[0].society !== req.user.society && event.location !== req.user.society && event.created_by !== req.user.id) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Non autorizzato a ritirare questa squadra.' });
+    }
+    const teamDate = teamRes.rows[0]?.date || '-';
     
     // 1. Update team status
     await client.query('UPDATE teams SET is_sent = FALSE WHERE id = $1', [teamId]);
-
-    // Fetch event details for emails
-    const eventRes = await client.query('SELECT name, location FROM events WHERE id = $1', [eventId]);
-    const event = eventRes.rows[0];
 
     // 2. Fetch members to send cancellation emails
     const membersRes = await client.query(`
@@ -6003,9 +6228,6 @@ app.post('/api/events/:id/teams/:teamId/withdraw', authenticateToken, async (req
       JOIN users u ON tm.user_id = u.id
       WHERE tm.team_id = $1
     `, [teamId]);
-    
-    const teamRes = await client.query('SELECT date FROM teams WHERE id = $1', [teamId]);
-    const teamDate = teamRes.rows[0]?.date || '-';
 
     for (const m of membersRes.rows) {
       if (!m.user_id) continue;
@@ -6098,6 +6320,10 @@ app.delete('/api/events/:id/teams/:teamId', authenticateToken, async (req: any, 
 app.get('/api/events/:id/results', authenticateToken, async (req: any, res) => {
   try {
     const eventId = req.params.id;
+    const evRes = await pool.query('SELECT location, created_by FROM events WHERE id = $1', [eventId]);
+    const evRow = evRes.rows[0];
+    const isManager = req.user.role === 'admin' || (req.user.role === 'society' && evRow && (evRow.location === req.user.society || evRow.created_by === req.user.id));
+
     // Include all registered shooters, even if they don't have a result yet
     const results = await pool.query(`
       SELECT DISTINCT ON (u.id)
@@ -6132,18 +6358,24 @@ app.get('/api/events/:id/results', authenticateToken, async (req: any, res) => {
       ORDER BY u.id, c.id DESC NULLS LAST, c.totalscore DESC NULLS LAST, c.shoot_off DESC NULLS LAST
     `, [eventId]);
     
-    // Parse JSON fields
-    const parsedResults = results.rows.map(r => ({
-      ...r,
-      scores: r.scores ? (typeof r.scores === 'string' ? JSON.parse(r.scores) : r.scores) : [],
-      detailedScores: r.detailedscores ? (typeof r.detailedscores === 'string' ? JSON.parse(r.detailedscores) : r.detailedscores) : null,
-      seriesFields: r.series_fields ? (typeof r.series_fields === 'string' ? JSON.parse(r.series_fields) : r.series_fields) : null,
-      weather: r.weather ? (typeof r.weather === 'string' ? JSON.parse(r.weather) : r.weather) : null,
-      seriesImages: r.seriesimages ? (typeof r.seriesimages === 'string' ? JSON.parse(r.seriesimages) : r.seriesimages) : null,
-      usedCartridges: r.usedcartridges ? (typeof r.usedcartridges === 'string' ? JSON.parse(r.usedcartridges) : r.usedcartridges) : null,
-      chokes: r.chokes ? (typeof r.chokes === 'string' ? JSON.parse(r.chokes) : r.chokes) : null,
-      is_registered_only: !r.id // if c.id is null, it's just a registration
-    }));
+    // Parse JSON fields and redact sensitive PII for non-manager users
+    const parsedResults = results.rows.map(r => {
+      const isSelf = r.user_id === req.user.id;
+      return {
+        ...r,
+        shooter_code: (isManager || isSelf) ? r.shooter_code : null,
+        registration_notes: (isManager || isSelf) ? r.registration_notes : null,
+        registration_phone: (isManager || isSelf) ? r.registration_phone : null,
+        scores: r.scores ? (typeof r.scores === 'string' ? JSON.parse(r.scores) : r.scores) : [],
+        detailedScores: r.detailedscores ? (typeof r.detailedscores === 'string' ? JSON.parse(r.detailedscores) : r.detailedscores) : null,
+        seriesFields: r.series_fields ? (typeof r.series_fields === 'string' ? JSON.parse(r.series_fields) : r.series_fields) : null,
+        weather: r.weather ? (typeof r.weather === 'string' ? JSON.parse(r.weather) : r.weather) : null,
+        seriesImages: r.seriesimages ? (typeof r.seriesimages === 'string' ? JSON.parse(r.seriesimages) : r.seriesimages) : null,
+        usedCartridges: r.usedcartridges ? (typeof r.usedcartridges === 'string' ? JSON.parse(r.usedcartridges) : r.usedcartridges) : null,
+        chokes: r.chokes ? (typeof r.chokes === 'string' ? JSON.parse(r.chokes) : r.chokes) : null,
+        is_registered_only: !r.id
+      };
+    });
 
     res.json(parsedResults);
   } catch (err: any) {
@@ -6157,6 +6389,9 @@ app.delete('/api/events/:id/results', authenticateToken, async (req: any, res) =
   try {
     const eventId = req.params.id;
     if (req.user.role !== 'admin') {
+      if (req.user.role !== 'society') {
+        return res.status(403).json({ error: 'Non autorizzato a eliminare i risultati di questa gara.' });
+      }
       const eventRes = await pool.query('SELECT location, created_by FROM events WHERE id = $1', [eventId]);
       if (eventRes.rows.length === 0) return res.status(404).json({ error: 'Evento non trovato' });
       const ev = eventRes.rows[0];
@@ -6248,8 +6483,21 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
 
     // Determine the target user ID
     let targetUserId = req.user.id;
-    if (user_id && (req.user.role === 'admin' || req.user.role === 'society')) {
-      targetUserId = Number(user_id);
+    if (user_id && Number(user_id) !== req.user.id) {
+      if (req.user.role === 'admin') {
+        targetUserId = Number(user_id);
+      } else if (req.user.role === 'society') {
+        const targetUserCheck = await pool.query('SELECT society FROM users WHERE id = $1', [Number(user_id)]);
+        if (targetUserCheck.rows.length === 0) {
+          return res.status(404).json({ error: 'Tiratore non trovato.' });
+        }
+        if (eventObj.location !== req.user.society && targetUserCheck.rows[0].society !== req.user.society) {
+          return res.status(403).json({ error: 'Non autorizzato a iscrivere tiratori di altre società a gare esterne.' });
+        }
+        targetUserId = Number(user_id);
+      } else {
+        return res.status(403).json({ error: 'Non autorizzato a iscrivere altri utenti.' });
+      }
     }
 
     const { teammate_ids, addToSquad } = req.body;
@@ -6515,6 +6763,10 @@ app.get('/api/user/registrations', authenticateToken, async (req: any, res) => {
 app.get('/api/events/:id/registrations', authenticateToken, async (req: any, res) => {
   const { id } = req.params;
   try {
+    const evRes = await pool.query('SELECT location, created_by FROM events WHERE id = $1', [id]);
+    const evRow = evRes.rows[0];
+    const isManager = req.user.role === 'admin' || (req.user.role === 'society' && evRow && (evRow.location === req.user.society || evRow.created_by === req.user.id));
+
     const result = await pool.query(
       `SELECT 
         r.id, r.event_id, r.user_id, r.registration_day, r.registration_type, 
@@ -6528,7 +6780,19 @@ app.get('/api/events/:id/registrations', authenticateToken, async (req: any, res
        WHERE r.event_id = $1`,
       [id]
     );
-    res.json(result.rows);
+
+    const safeRows = result.rows.map(r => {
+      const isSelf = r.user_id === req.user.id;
+      if (isManager || isSelf) return r;
+      return {
+        ...r,
+        phone: null,
+        email: null,
+        notes: null,
+        shooter_code: null
+      };
+    });
+    res.json(safeRows);
   } catch (error) {
     console.error('Error fetching registrations:', error);
     res.status(500).json({ error: 'Failed to fetch registrations' });
@@ -6884,9 +7148,14 @@ app.post('/api/events/:id/squads/generate', authenticateToken, async (req: any, 
     if (!event.is_management_enabled && req.user.role !== 'admin') {
       return res.status(403).json({ error: 'La gestione batterie per questa gara non è attiva.' });
     }
+    if (event.status === 'validated' && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Questa gara è convalidata e le batterie non possono essere modificate.' });
+    }
 
-    if (req.user.role !== 'admin' && req.user.role !== 'society') {
-      return res.status(403).json({ error: 'Unauthorized' });
+    if (req.user.role !== 'admin') {
+      if (req.user.role !== 'society' || (event.location !== req.user.society && event.created_by !== req.user.id)) {
+        return res.status(403).json({ error: 'Unauthorized' });
+      }
     }
 
     // Get registrations filtered by day if requested
@@ -7155,6 +7424,16 @@ app.post('/api/events/:id/squads/duplicate-rounds', authenticateToken, async (re
     if (eventResult.rows.length === 0) return res.status(404).json({ error: 'Event not found' });
     const event = eventResult.rows[0];
 
+    if (!event.is_management_enabled && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'La gestione batterie per questa gara non è attiva.' });
+    }
+    if (event.status === 'validated' && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Questa gara è convalidata e le batterie non possono essere modificate.' });
+    }
+    if (req.user.role !== 'admin' && (req.user.role !== 'society' || (event.location !== req.user.society && event.created_by !== req.user.id))) {
+      return res.status(403).json({ error: 'Non autorizzato a gestire le batterie di questo evento.' });
+    }
+
     const totalRounds = event.total_rounds || 1;
     const totalFields = event.total_fields || 1;
 
@@ -7320,14 +7599,18 @@ app.put('/api/events/:id/squads/update-members', authenticateToken, async (req: 
   const { squads } = req.body;
 
   try {
-    // Check if management is enabled
-    const eventResult = await pool.query('SELECT is_management_enabled FROM events WHERE id = $1', [id]);
+    // Check if management is enabled and verify ownership
+    const eventResult = await pool.query('SELECT is_management_enabled, status, location, created_by FROM events WHERE id = $1', [id]);
     if (eventResult.rows.length === 0) return res.status(404).json({ error: 'Evento non trovato' });
-    if (!eventResult.rows[0].is_management_enabled && req.user.role !== 'admin') {
+    const ev = eventResult.rows[0];
+    if (!ev.is_management_enabled && req.user.role !== 'admin') {
       return res.status(403).json({ error: 'La gestione batterie per questa gara non è attiva.' });
     }
+    if (ev.status === 'validated' && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Questa gara è convalidata e le batterie non possono essere modificate.' });
+    }
 
-    if (req.user.role !== 'admin' && req.user.role !== 'society') {
+    if (req.user.role !== 'admin' && (req.user.role !== 'society' || (ev.location !== req.user.society && ev.created_by !== req.user.id))) {
       return res.status(403).json({ error: 'Unauthorized' });
     }
 
@@ -7402,6 +7685,17 @@ app.post('/api/events', authenticateToken, async (req: any, res) => {
   }
   
   try {
+    if (id) {
+      const { rows: existingEv } = await pool.query("SELECT location, created_by, status FROM events WHERE id = $1", [id]);
+      if (existingEv.length > 0) {
+        if (existingEv[0].status === 'validated' && req.user.role !== 'admin') {
+          return res.status(403).json({ error: 'Questa gara è convalidata e non può essere modificata.' });
+        }
+        if (req.user.role === 'society' && existingEv[0].location !== req.user.society && existingEv[0].created_by !== req.user.id) {
+          return res.status(403).json({ error: 'Non autorizzato a sovrascrivere questo evento.' });
+        }
+      }
+    }
     await pool.query(
       `INSERT INTO events (
         id, name, type, visibility, discipline, location, targets, start_date, end_date, 
@@ -7494,8 +7788,11 @@ app.patch('/api/events/:id/toggle-public', authenticateToken, async (req: any, r
   const { id } = req.params;
 
   try {
-    const { rows: events } = await pool.query("SELECT is_public, location, region FROM events WHERE id = $1", [id]);
+    const { rows: events } = await pool.query("SELECT is_public, location, region, created_by FROM events WHERE id = $1", [id]);
     if (events.length === 0) return res.status(404).json({ error: 'Gara non trovata' });
+    if (req.user.role === 'society' && events[0].location !== req.user.society && events[0].created_by !== req.user.id) {
+      return res.status(403).json({ error: 'Non autorizzato a modificare la visibilità di questo evento.' });
+    }
 
     const currentPublic = events[0].is_public;
     const location = events[0].location;
@@ -7529,8 +7826,11 @@ app.patch('/api/events/:id/toggle-odt', authenticateToken, async (req: any, res)
   const { id } = req.params;
 
   try {
-    const { rows: events } = await pool.query("SELECT is_odt_public FROM events WHERE id = $1", [id]);
+    const { rows: events } = await pool.query("SELECT is_odt_public, location, created_by FROM events WHERE id = $1", [id]);
     if (events.length === 0) return res.status(404).json({ error: 'Gara non trovata' });
+    if (req.user.role === 'society' && events[0].location !== req.user.society && events[0].created_by !== req.user.id) {
+      return res.status(403).json({ error: 'Non autorizzato a modificare l\'ODT di questo evento.' });
+    }
 
     const currentOdtPublic = events[0].is_odt_public || false;
 
@@ -8001,6 +8301,11 @@ app.get('/api/public/events/:id/results', async (req, res) => {
 app.get('/api/public/events/:id/squads', async (req, res) => {
   const { id } = req.params;
   try {
+    const evCheck = await pool.query('SELECT is_public, is_odt_public FROM events WHERE id = $1', [id]);
+    if (evCheck.rows.length === 0 || !evCheck.rows[0].is_public || !evCheck.rows[0].is_odt_public) {
+      return res.status(404).json({ error: 'Ordine di tiro non pubblico o evento non trovato.' });
+    }
+
     const squadsResult = await pool.query(
       'SELECT * FROM event_squads WHERE event_id = $1 ORDER BY squad_number',
       [id]
@@ -8009,7 +8314,7 @@ app.get('/api/public/events/:id/squads', async (req, res) => {
 
     for (const squad of squads) {
       const membersResult = await pool.query(
-        `SELECT m.position, m.bib_number, r.id as registration_id, u.name as first_name, u.surname as last_name, u.shooter_code, u.society, u.category, u.qualification
+        `SELECT m.position, m.bib_number, r.id as registration_id, u.name as first_name, u.surname as last_name, u.society, u.category, u.qualification
          FROM event_squad_members m
          JOIN event_registrations r ON m.registration_id = r.id
          JOIN users u ON r.user_id = u.id
@@ -8323,6 +8628,13 @@ app.post('/api/competitions', authenticateToken, async (req: any, res) => {
       }
     }
 
+    if (finalId) {
+      const { rows: existingById } = await pool.query('SELECT user_id FROM competitions WHERE id = $1', [finalId]);
+      if (existingById.length > 0 && existingById[0].user_id !== targetUserId && req.user.role !== 'admin') {
+        return res.status(403).json({ error: 'Non autorizzato a sovrascrivere questa competizione.' });
+      }
+    }
+
     await pool.query(
       `INSERT INTO competitions (id, user_id, name, date, enddate, location, discipline, level, totalscore, totaltargets, averageperseries, position, cost, win, notes, weather, scores, detailedscores, seriesimages, usedcartridges, chokes, event_id, shoot_off, category_at_time, qualification_at_time, society_at_time, ranking_preference, ranking_preference_override, hidden_from_user, team_id, team_name, series_fields) 
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, FALSE, $29, $30, $31)
@@ -8449,7 +8761,7 @@ app.put('/api/competitions/:id', authenticateToken, async (req: any, res) => {
     let finalTeamName = teamName || existing.team_name;
     let seriesFields = c.seriesFields !== undefined ? c.seriesFields : (existing.series_fields ? (typeof existing.series_fields === 'string' ? JSON.parse(existing.series_fields) : existing.series_fields) : null);
 
-    const isEventManagement = req.query.from_event_management === 'true';
+    const isEventManagement = req.query.from_event_management === 'true' && (req.user.role === 'admin' || req.user.role === 'society');
 
     // If updating a competition linked to an official event outside Event Management, PREVENT overwriting official event header metadata (name, date, location, discipline)
     if (compEventId && !isEventManagement) {
@@ -8458,7 +8770,7 @@ app.put('/api/competitions/:id', authenticateToken, async (req: any, res) => {
       endDate = existing.enddate || null;
       location = existing.location;
       discipline = existing.discipline;
-      // Allow scores, detailedScores, totalScore, totalTargets, averagePerSeries, position, shootOff, and seriesFields to be updated if provided in body
+      // Allow scores, detailedScores, totalScore, totalTargets, averagePerSeries, and seriesFields to be updated if provided in body
       if (c.scores === undefined) {
         scores = existing.scores ? (typeof existing.scores === 'string' ? JSON.parse(existing.scores) : existing.scores) : [];
       }
@@ -8474,10 +8786,10 @@ app.put('/api/competitions/:id', authenticateToken, async (req: any, res) => {
       if (c.averagePerSeries === undefined) {
         averagePerSeries = existing.averageperseries !== null ? existing.averageperseries : 0;
       }
-      if (c.position === undefined) {
+      if (isUser || c.position === undefined) {
         position = existing.position || null;
       }
-      if (c.shootOff === undefined) {
+      if (isUser || c.shootOff === undefined) {
         shootOff = existing.shoot_off;
       }
       if (c.seriesFields === undefined) {
@@ -8686,12 +8998,20 @@ app.delete('/api/competitions/:id', authenticateToken, async (req: any, res) => 
     let result;
 
     if (isEventManagement && (req.user.role === 'admin' || req.user.role === 'society')) {
-      if (req.user.role === 'society' && compEventId) {
-        const eventCheck = await pool.query('SELECT location, created_by FROM events WHERE id = $1', [compEventId]);
-        if (eventCheck.rows.length > 0) {
-          const ev = eventCheck.rows[0];
-          if (ev.location !== req.user.society && ev.created_by !== req.user.id) {
-            return res.status(403).json({ error: 'I risultati di una gara possono essere eliminati solo dalla società ospitante o da un Admin.' });
+      if (req.user.role === 'society') {
+        if (compEventId) {
+          const eventCheck = await pool.query('SELECT location, created_by FROM events WHERE id = $1', [compEventId]);
+          if (eventCheck.rows.length > 0) {
+            const ev = eventCheck.rows[0];
+            if (ev.location !== req.user.society && ev.created_by !== req.user.id) {
+              return res.status(403).json({ error: 'I risultati di una gara possono essere eliminati solo dalla società ospitante o da un Admin.' });
+            }
+          }
+        } else {
+          const ownerCheck = await pool.query('SELECT society FROM users WHERE id = $1', [compUserId]);
+          const isTheirShooter = ownerCheck.rows.length > 0 && ownerCheck.rows[0].society === req.user.society;
+          if (!isTheirShooter && compLocation !== req.user.society && compUserId !== req.user.id) {
+            return res.status(403).json({ error: 'Non autorizzato a eliminare questo risultato.' });
           }
         }
       }
@@ -8700,7 +9020,14 @@ app.delete('/api/competitions/:id', authenticateToken, async (req: any, res) => 
       // Personal history deletion (from "Le tue gare" or by standard user)
       if (compEventId) {
         // Linked to an official event -> DO NOT DELETE FROM DB! Just hide from user's personal view
-        result = await pool.query("UPDATE competitions SET hidden_from_user = TRUE WHERE id=$1", [req.params.id]);
+        if (req.user.role === 'admin') {
+          result = await pool.query("UPDATE competitions SET hidden_from_user = TRUE WHERE id=$1", [req.params.id]);
+        } else {
+          result = await pool.query("UPDATE competitions SET hidden_from_user = TRUE WHERE id=$1 AND user_id=$2", [req.params.id, req.user.id]);
+          if (result.rowCount === 0) {
+            return res.status(404).json({ error: 'Gara non trovata o non autorizzato.' });
+          }
+        }
       } else {
         // Unlinked personal entry -> Safe to delete from DB
         if (req.user.role === 'admin') {
@@ -9555,7 +9882,8 @@ app.post('/api/cartridges', authenticateToken, async (req: any, res) => {
        purchasedate = EXCLUDED.purchasedate, producer = EXCLUDED.producer, model = EXCLUDED.model, 
        leadnumber = EXCLUDED.leadnumber, grams = EXCLUDED.grams, quantity = EXCLUDED.quantity, 
        initialquantity = EXCLUDED.initialquantity, cost = EXCLUDED.cost, armory = EXCLUDED.armory, 
-       imageurl = EXCLUDED.imageurl, type_id = EXCLUDED.type_id`,
+       imageurl = EXCLUDED.imageurl, type_id = EXCLUDED.type_id
+       WHERE cartridges.user_id = $2`,
       [c.id, req.user.id, c.purchaseDate, c.producer, c.model, c.leadNumber, c.grams, c.quantity, c.initialQuantity, c.cost, c.armory || null, c.imageUrl || null, c.typeId || null]
     );
     res.json({ success: true });
@@ -9587,7 +9915,8 @@ app.post('/api/cartridges/bulk', authenticateToken, async (req: any, res) => {
          cost = EXCLUDED.cost,
          armory = EXCLUDED.armory,
          imageurl = EXCLUDED.imageurl,
-         type_id = EXCLUDED.type_id`,
+         type_id = EXCLUDED.type_id
+         WHERE cartridges.user_id = $2`,
         [c.id, req.user.id, c.purchaseDate, c.producer, c.model, c.leadNumber, c.grams, c.quantity, c.initialQuantity, c.cost, c.armory || null, c.imageUrl || null, c.typeId || null]
       );
     }
@@ -9626,7 +9955,7 @@ app.delete('/api/cartridges/:id', authenticateToken, async (req: any, res) => {
   }
 });
 
-app.post('/api/admin/parse-pdf', authenticateToken, async (req: any, res) => {
+app.post('/api/admin/parse-pdf', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
   const { pdfBase64, numSeries, targetsPerSeries } = req.body;
   if (!pdfBase64) {
     return res.status(400).json({ error: "Dati PDF base64 mancanti" });
@@ -9728,12 +10057,14 @@ app.post('/api/import', authenticateToken, async (req: any, res) => {
     
     if (cartridgeTypes && Array.isArray(cartridgeTypes)) {
       for (const t of cartridgeTypes) {
+        const ownerId = (req.user.role === 'admin' && t.createdBy) ? t.createdBy : req.user.id;
         await client.query(
           `INSERT INTO cartridge_types (id, producer, model, leadnumber, grams, imageurl, created_by) 
            VALUES ($1, $2, $3, $4, $5, $6, $7)
            ON CONFLICT (id) DO UPDATE SET 
-           producer=$2, model=$3, leadnumber=$4, grams=$5, imageurl=$6, created_by=$7`,
-          [t.id, t.producer, t.model, t.leadNumber, t.grams, t.imageUrl || null, t.createdBy || req.user.id]
+           producer=$2, model=$3, leadnumber=$4, grams=$5, imageurl=$6
+           WHERE cartridge_types.created_by = $7`,
+          [t.id, t.producer, t.model, t.leadNumber, t.grams, t.imageUrl || null, ownerId]
         );
       }
     }
@@ -9745,7 +10076,8 @@ app.post('/api/import', authenticateToken, async (req: any, res) => {
           `INSERT INTO competitions (id, user_id, name, date, enddate, location, discipline, level, totalscore, totaltargets, averageperseries, position, cost, win, notes, weather, scores, detailedscores, seriesimages, usedcartridges, chokes, team_name, team_id, series_fields) 
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
            ON CONFLICT (id) DO UPDATE SET 
-           name=$3, date=$4, enddate=$5, location=$6, discipline=$7, level=$8, totalscore=$9, totaltargets=$10, averageperseries=$11, position=$12, cost=$13, win=$14, notes=$15, weather=$16, scores=$17, detailedscores=$18, seriesimages=$19, usedcartridges=$20, chokes=$21, team_name=$22, team_id=$23, series_fields=$24`,
+           name=$3, date=$4, enddate=$5, location=$6, discipline=$7, level=$8, totalscore=$9, totaltargets=$10, averageperseries=$11, position=$12, cost=$13, win=$14, notes=$15, weather=$16, scores=$17, detailedscores=$18, seriesimages=$19, usedcartridges=$20, chokes=$21, team_name=$22, team_id=$23, series_fields=$24
+           WHERE competitions.user_id = $2`,
           [
             c.id, userId, c.name, c.date, c.endDate || null, c.location, c.discipline, c.level, 
             c.totalScore, c.totalTargets, c.averagePerSeries, c.position || null, c.cost || 0, c.win || 0, c.notes || null,
@@ -9799,6 +10131,32 @@ app.get('/api/settings', async (req, res) => {
   } catch (err) {
     console.error('Error fetching settings:', err);
     res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+app.post('/api/admin/settings/unlock', authenticateToken, requireAdmin, settingsUnlockLimiter, async (req: any, res: any) => {
+  const { password } = req.body;
+  if (!password || typeof password !== 'string') {
+    return res.status(400).json({ error: 'Password richiesta.' });
+  }
+  try {
+    const configuredPasscode = process.env.SETTINGS_PASSCODE;
+    if (configuredPasscode) {
+      const providedHash = crypto.createHash('sha256').update(password).digest();
+      const expectedHash = crypto.createHash('sha256').update(configuredPasscode).digest();
+      if (!crypto.timingSafeEqual(providedHash, expectedHash)) {
+        return res.status(401).json({ error: 'Passcode errato.' });
+      }
+      return res.json({ unlocked: true });
+    }
+    const { rows } = await pool.query('SELECT password FROM users WHERE id = $1', [req.user.id]);
+    if (rows.length === 0 || !bcrypt.compareSync(password, rows[0].password)) {
+      return res.status(401).json({ error: 'Password amministratore errata.' });
+    }
+    res.json({ unlocked: true });
+  } catch (err) {
+    console.error('Error unlocking settings:', err);
+    res.status(500).json({ error: 'Errore interno' });
   }
 });
 
@@ -9881,6 +10239,14 @@ async function startApp() {
 
     // Setup Vite middleware / static serving
     await setupVite(app);
+
+    // Safe fallback error handler (never expose stack traces to clients)
+    app.use((err: any, req: any, res: any, _next: any) => {
+      console.error('Unhandled request error:', err?.message || err);
+      if (res.headersSent) return;
+      const status = typeof err?.status === 'number' && err.status >= 400 && err.status < 600 ? err.status : 500;
+      res.status(status).json({ error: status === 413 ? 'Payload troppo grande' : 'Errore interno del server' });
+    });
 
     // Initialize DB asynchronously in background so startup is non-blocking
     initDB().then(() => {

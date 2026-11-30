@@ -104,8 +104,7 @@ const Dashboard: React.FC<DashboardProps> = ({
   } | null>(null);
 
   const fetchRegionalStandings = async (forceRefetch = false) => {
-    const token = localStorage.getItem('auth_token') || localStorage.getItem('token');
-    if (!token || !user) return;
+    if (!user) return;
 
     // Skip auto-fetching if cached data exists and we are not forcing a refresh
     if (!forceRefetch && regionalStandings.length > 0) {
@@ -114,8 +113,7 @@ const Dashboard: React.FC<DashboardProps> = ({
 
     setIsRegLoading(true);
     try {
-      const headers = { 'Authorization': `Bearer ${token}` };
-      const res = await fetch('/api/regional-championships', { headers });
+      const res = await fetch('/api/regional-championships');
       if (res.ok) {
         const champs = await res.json();
         // Filter championships where region matches user registered region or is 'Tutte' AND is_visible is true
@@ -131,7 +129,7 @@ const Dashboard: React.FC<DashboardProps> = ({
         }
 
         const standingsPromises = matchingChamps.map(async (c: any) => {
-          const rRes = await fetch(`/api/regional-championships/${c.id}/ranking`, { headers });
+          const rRes = await fetch(`/api/regional-championships/${c.id}/ranking`);
           if (rRes.ok) {
             const rData = await rRes.json();
             // Find our shooter
@@ -801,12 +799,9 @@ const Dashboard: React.FC<DashboardProps> = ({
                           if (allData && !stand.isLightweightCache && Object.keys(allData).length > 0) {
                             setSelectedRegionalRanking(allData);
                           } else {
-                            const token = localStorage.getItem('auth_token') || localStorage.getItem('token');
-                            if (token && rc?.id) {
+                            if (user && rc?.id) {
                               try {
-                                const rRes = await fetch(`/api/regional-championships/${rc.id}/ranking`, {
-                                  headers: { 'Authorization': `Bearer ${token}` }
-                                });
+                                const rRes = await fetch(`/api/regional-championships/${rc.id}/ranking`);
                                 if (rRes.ok) {
                                   const fullData = await rRes.json();
                                   setSelectedRegionalRanking(fullData);

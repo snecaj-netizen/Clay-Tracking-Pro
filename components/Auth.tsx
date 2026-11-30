@@ -153,9 +153,12 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
           throw new Error((data as any).error || (data as any).message || `Errore di autenticazione (${res.status})`);
         }
 
-        onLogin(data.token, data.user);
+        onLogin('session', data.user);
       } else {
         // Registration
+        if (!regData.password || regData.password.length < 8) {
+          throw new Error(displayLang === 'it' ? 'La password deve contenere almeno 8 caratteri.' : 'Password must be at least 8 characters long.');
+        }
         if (regData.password !== regData.confirmPassword) {
           throw new Error(displayLang === 'it' ? 'Le password non coincidono.' : 'Passwords do not match.');
         }

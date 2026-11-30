@@ -128,18 +128,10 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
     setError(null);
     try {
       const [regRes, squadRes, resultsRes, teamsRes] = await Promise.all([
-        fetch(`/api/events/${event.id}/registrations`, {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` }
-        }),
-        fetch(`/api/events/${event.id}/squads`, {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` }
-        }),
-        fetch(`/api/events/${event.id}/results`, {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` }
-        }),
-        fetch(`/api/events/${event.id}/teams`, {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` }
-        })
+        fetch(`/api/events/${event.id}/registrations`),
+        fetch(`/api/events/${event.id}/squads`),
+        fetch(`/api/events/${event.id}/results`),
+        fetch(`/api/events/${event.id}/teams`)
       ]);
 
       if (!regRes.ok || !squadRes.ok || !resultsRes.ok || !teamsRes.ok) throw new Error('Errore nel caricamento dei dati');
@@ -178,10 +170,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
       async () => {
         try {
           const response = await fetch(`/api/events/${event.id}/registrations/${reg.id}`, {
-            method: 'DELETE',
-            headers: {
-              'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
-            }
+            method: 'DELETE'
           });
 
           if (!response.ok) {
@@ -205,8 +194,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
       const response = await fetch(`/api/events/${event.id}`, {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ 
           total_fields: fieldsCount,
@@ -233,8 +221,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
       const saveResponse = await fetch(`/api/events/${event.id}`, {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ 
           total_fields: fieldsCount,
@@ -250,8 +237,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
       const response = await fetch(`/api/events/${event.id}/squads/generate`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ 
           fieldsCount, 
@@ -325,8 +311,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
           const saveResponse = await fetch(`/api/events/${event.id}`, {
             method: 'PUT',
             headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+              'Content-Type': 'application/json'
             },
             body: JSON.stringify({ 
               total_fields: fieldsCount,
@@ -339,8 +324,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
           const response = await fetch(`/api/events/${event.id}/squads/duplicate-rounds`, {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+              'Content-Type': 'application/json'
             },
             body: JSON.stringify({ 
               registrationDay: dayToUse,
@@ -558,8 +542,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
       const response = await fetch(`/api/events/${event.id}/squads/update-members`, {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ 
           squads: updatedSquads,
@@ -569,12 +552,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
       if (!response.ok) throw new Error('Errore nel salvataggio automatico');
       
       // Refresh local state without triggering another effect
-      const regRes = await fetch(`/api/events/${event.id}/registrations`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` }
-      });
-      const squadRes = await fetch(`/api/events/${event.id}/squads`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` }
-      });
+      const regRes = await fetch(`/api/events/${event.id}/registrations`);
+      const squadRes = await fetch(`/api/events/${event.id}/squads`);
       
       if (regRes.ok && squadRes.ok) {
         const regData = await regRes.json();
@@ -638,8 +617,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
       const response = await fetch(`/api/events/${event.id}/squads/${squadId}/lock`, {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ is_locked: !currentLock })
       });

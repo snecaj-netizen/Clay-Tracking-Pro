@@ -467,7 +467,7 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
 
             {(currentView !== 'public-portal' || user) && (
               <NotificationBell 
-                token={localStorage.getItem('auth_token') || ''} 
+                token={user ? 'session' : ''} 
                 onToggle={handleNotificationToggle}
               />
             )}

@@ -25,9 +25,6 @@ const GeminiCoach: React.FC<GeminiCoachProps> = ({ competitions }) => {
     setLoading(true);
     
     try {
-      const token = localStorage.getItem('auth_token');
-      if (!token) throw new Error('Sessione scaduta');
-      
       const now = new Date();
       const todayStr = now.toISOString().split('T')[0];
 
@@ -76,8 +73,7 @@ const GeminiCoach: React.FC<GeminiCoachProps> = ({ competitions }) => {
       const response = await fetch('/api/ai/generate', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ prompt }),
         signal

@@ -101,9 +101,7 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
 
   useEffect(() => {
     if (currentUser?.role === 'admin' || currentUser?.role === 'society') {
-      fetch('/api/admin/users?all=true', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` }
-      })
+      fetch('/api/admin/users?all=true')
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) {
@@ -149,9 +147,7 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
   useEffect(() => {
     const fetchEvents = async () => {
       try {
-        const res = await fetch('/api/events', {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` }
-        });
+        const res = await fetch('/api/events');
         if (res.ok) {
           const data = await res.json();
           setEvents(data);

@@ -59,9 +59,7 @@ export const EventSquadManager: React.FC<EventSquadManagerProps> = ({
   const fetchSquads = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(`/api/events/${event.id}/squads`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` }
-      });
+      const response = await fetch(`/api/events/${event.id}/squads`);
       if (!response.ok) throw new Error(t('error_loading_squads'));
       const data = await response.json();
       setSquads(data);
@@ -83,8 +81,7 @@ export const EventSquadManager: React.FC<EventSquadManagerProps> = ({
       const response = await fetch(`/api/events/${event.id}/squads/generate`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ fieldsCount, startTime })
       });
@@ -103,8 +100,7 @@ export const EventSquadManager: React.FC<EventSquadManagerProps> = ({
       const response = await fetch(`/api/events/${event.id}/squads/update-members`, {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ squads })
       });

@@ -115,7 +115,14 @@ const App: React.FC = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [setIsHeaderVisible]);
   
-  const [token, setToken] = useState<string | null>(localStorage.getItem('auth_token'));
+  const [token, setToken] = useState<string | null>(() => {
+    try {
+      const savedUser = localStorage.getItem('auth_user');
+      return (!navigator.onLine && savedUser) ? 'session' : null;
+    } catch (_) {
+      return null;
+    }
+  });
   const [user, setUser] = useState<any>(() => {
     try {
       const saved = localStorage.getItem('auth_user');
@@ -124,6 +131,33 @@ const App: React.FC = () => {
       return null;
     }
   });
+
+  useEffect(() => {
+    let active = true;
+    const verifySession = async () => {
+      if (!navigator.onLine) return;
+      try {
+        const res = await fetch('/api/user/profile', { credentials: 'include' });
+        if (!active) return;
+        if (res.ok) {
+          const freshUser = await res.json();
+          setUser(freshUser);
+          setToken('session');
+          try {
+            localStorage.setItem('auth_user', JSON.stringify(freshUser));
+          } catch {}
+        } else if (res.status === 401 || res.status === 403) {
+          setToken(null);
+          setUser(null);
+          localStorage.removeItem('auth_user');
+        }
+      } catch {
+        // Keep cached state if offline/network transient error
+      }
+    };
+    verifySession();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     // Robust check for is_international
@@ -492,7 +526,6 @@ const App: React.FC = () => {
             signal 
           });
           if (res.status === 401 || res.status === 403) {
-            localStorage.removeItem('auth_token');
             localStorage.removeItem('auth_user');
             setToken(null);
             setUser(null);
@@ -756,10 +789,9 @@ const App: React.FC = () => {
     }
   }, [view, user]);
 
-  const handleLogin = (newToken: string, newUser: any) => {
-    localStorage.setItem('auth_token', newToken);
+  const handleLogin = (_newToken: string, newUser: any) => {
     localStorage.setItem('auth_user', JSON.stringify(newUser));
-    setToken(newToken);
+    setToken('session');
     setUser(newUser);
     
     // Automatically set language to English for international users
@@ -793,10 +825,13 @@ const App: React.FC = () => {
     triggerConfirm(
       t('logout'),
       t('confirm_logout'),
-      () => {
-        localStorage.removeItem('auth_token');
+      async () => {
+        try {
+          await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+        } catch {}
         localStorage.removeItem('auth_user');
         localStorage.removeItem('manual_lang_selection');
+        sessionStorage.removeItem('settings_unlocked');
         setToken(null);
         setUser(null);
         setCompetitions([]);

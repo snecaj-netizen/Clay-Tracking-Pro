@@ -103,12 +103,8 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
     const fetchData = async () => {
       try {
         const [regRes, squadRes] = await Promise.all([
-          fetch(`/api/events/${event.id}/registrations`, {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` }
-          }),
-          fetch(`/api/events/${event.id}/squads`, {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` }
-          })
+          fetch(`/api/events/${event.id}/registrations`),
+          fetch(`/api/events/${event.id}/squads`)
         ]);
         
         if (regRes.ok) {
@@ -319,9 +315,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
         const usersUrl = (user.role === 'admin' || user.role === 'society')
           ? `/api/admin/users?limit=10000&excludeRole=society${user.role === 'society' ? '&all=true' : ''}`
           : `/api/shooters-list`;
-        const res = await fetch(usersUrl, {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` }
-        });
+        const res = await fetch(usersUrl);
         if (res.ok) {
           const data = await res.json();
           const shootersData = data.users || data;
@@ -409,8 +403,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
           const response = await fetch(url, {
             method,
             headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+              'Content-Type': 'application/json'
             },
             body: JSON.stringify({
               ...formData,

@@ -28,9 +28,6 @@ const DashboardAIReport: React.FC<DashboardAIReportProps> = ({ competitions }) =
     setError(null);
     
     try {
-      const token = localStorage.getItem('auth_token');
-      if (!token) throw new Error('Sessione scaduta');
-
       // Sort and take last 10 completed competitions
       const lastComps = [...completedComps]
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
@@ -60,8 +57,7 @@ const DashboardAIReport: React.FC<DashboardAIReportProps> = ({ competitions }) =
       const response = await fetch('/api/ai/generate', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ prompt }),
         signal

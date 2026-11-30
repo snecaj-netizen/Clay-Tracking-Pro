@@ -72,13 +72,25 @@ const Settings: React.FC<SettingsProps> = ({
   const tiratoriAccess = normalizeAccess(resultsAccess.tiratori);
   const societaAccess = normalizeAccess(resultsAccess.societa);
 
-  const handleUnlock = (e: React.FormEvent) => {
+  const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === 'bledar') {
-      setIsUnlocked(true);
-      sessionStorage.setItem('settings_unlocked', 'true');
-      setPassError(false);
-    } else {
+    try {
+      const res = await fetch('/api/admin/settings/unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+      if (res.ok) {
+        setIsUnlocked(true);
+        sessionStorage.setItem('settings_unlocked', 'true');
+        setPassError(false);
+        setPassword('');
+      } else {
+        setPassError(true);
+        setPassword('');
+        setTimeout(() => setPassError(false), 2000);
+      }
+    } catch {
       setPassError(true);
       setPassword('');
       setTimeout(() => setPassError(false), 2000);

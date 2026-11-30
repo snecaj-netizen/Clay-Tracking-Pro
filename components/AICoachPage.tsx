@@ -140,9 +140,6 @@ const AICoachPage: React.FC<AICoachPageProps> = ({
     setCoachStatus('thinking');
 
     try {
-      const token = localStorage.getItem('auth_token');
-      if (!token) throw new Error('Sessione scaduta');
-      
       const isSociety = user?.role === 'society';
       
       // Prepare context
@@ -181,8 +178,7 @@ const AICoachPage: React.FC<AICoachPageProps> = ({
       const response = await fetch('/api/coach/chat', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           message: userMessage.text,
