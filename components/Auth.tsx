@@ -136,7 +136,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
         const text = await res.text();
         try {
           data = JSON.parse(text);
-        } catch (e) {
+        } catch {
           // If not JSON, use the raw text if short, otherwise use status
           if (text.length > 0 && text.length < 100) {
             throw new Error(text);
@@ -209,7 +209,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
         let data: any;
         try {
           data = await res.json();
-        } catch (e) {
+        } catch {
           throw new Error(displayLang === 'it' 
             ? `Errore del server (${res.status}). Riprova più tardi.` 
             : `Server error (${res.status}). Please try again later.`);

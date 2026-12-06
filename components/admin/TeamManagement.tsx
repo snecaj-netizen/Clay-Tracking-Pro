@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import ShooterSearch from '../ShooterSearch';
 import SocietySearch from '../SocietySearch';
 import { useAdmin } from '../../contexts/AdminContext';
 import { useUI } from '../../contexts/UIContext';
@@ -193,7 +192,7 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
   const { triggerConfirm, triggerToast } = useUI();
   const { t } = useLanguage();
   const {
-    societies, teamStats, setTeamStats, teams, setTeams, events, loading, backgroundLoading,
+    societies, teamStats, teams, events, loading, backgroundLoading,
     showTeamForm, setShowTeamForm, newTeamName, setNewTeamName, newTeamSize, setNewTeamSize, newTeamEventId, setNewTeamEventId,
     newTeamCompetitionName, setNewTeamCompetitionName, newTeamDiscipline, setNewTeamDiscipline, newTeamSociety, setNewTeamSociety,
     newTeamLocation, setNewTeamLocation, newTeamDate, setNewTeamDate, newTeamTargets, setNewTeamTargets,

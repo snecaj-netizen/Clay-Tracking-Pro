@@ -14,6 +14,7 @@ import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { compressImage } from '../lib/imageCompressor';
 import { EventControlManager } from './EventControlManager';
+import { hasSectionAccess } from '../lib/sectionAccess';
 
 interface EventsManagerProps {
   user: any;
@@ -281,13 +282,12 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   appSettings, onToggleFAB, isSubPage = false, hideHeader = false,
   initialEvents,
   viewMode: externalViewMode, onViewModeChange, showFilters: externalShowFilters, onShowFiltersChange,
-  onExportExcel, onImportExcel, onNewEvent,
   exportTrigger, importTrigger, templateTrigger, newEventTrigger,
   filterSociety: externalFilterSociety, onFilterSocietyChange,
   filterDiscipline: externalFilterDiscipline, onFilterDisciplineChange,
   filterYear: externalFilterYear, onFilterYearChange,
   filterMonth: externalFilterMonth, onFilterMonthChange,
-  filterActivation: externalFilterActivation, onFilterActivationChange,
+  filterActivation: externalFilterActivation,
   onSocietyClick,
   onRefresh
 }) => {
@@ -549,8 +549,6 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     return null;
   };
   
-  const resultsAccess = appSettings?.event_results_access || {};
-
   useEffect(() => {
     if (onToggleFAB) {
       onToggleFAB(!!managingEventDetail);
@@ -560,18 +558,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     };
   }, [managingEventDetail, onToggleFAB]);
 
-  const checkAccess = (access: any, userSociety: string | undefined) => {
-    if (typeof access === 'boolean') return access;
-    if (!access?.enabled) return false;
-    if (access.accessType === 'all') return true;
-    if (access.accessType === 'specific' && Array.isArray(access.allowedSocieties)) {
-      return access.allowedSocieties.some((s: string) => s?.trim().toLowerCase() === userSociety?.trim().toLowerCase());
-    }
-    return false;
-  };
-
-  const hasSocietaAccess = user?.role === 'admin' || checkAccess(resultsAccess.societa, user?.society);
-  const hasTiratoriAccess = user?.role === 'admin' || checkAccess(resultsAccess.tiratori, user?.society);
+  const hasSocietaAccess = user?.role === 'admin' || hasSectionAccess(appSettings, 'gare_risultati', user, 'society');
+  const hasTiratoriAccess = user?.role === 'admin' || hasSectionAccess(appSettings, 'gare_risultati', user, 'user');
 
   const [internalShowFilters, setInternalShowFilters] = useState(false);
   const showFilters = externalShowFilters !== undefined ? externalShowFilters : internalShowFilters;
@@ -594,9 +582,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   const filterMonth = externalFilterMonth !== undefined ? externalFilterMonth : internalFilterMonth;
   const setFilterMonth = onFilterMonthChange || setInternalFilterMonth;
 
-  const [internalFilterActivation, setInternalFilterActivation] = useState('');
+  const [internalFilterActivation] = useState('');
   const filterActivation = externalFilterActivation !== undefined ? externalFilterActivation : internalFilterActivation;
-  const setFilterActivation = onFilterActivationChange || setInternalFilterActivation;
 
   useEffect(() => {
     if (filterMonth) {
@@ -1403,16 +1390,6 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     return endDate.getTime() < today.getTime();
   };
 
-  const isOngoingEvent = (ev: SocietyEvent) => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const startDate = new Date(ev.start_date);
-    startDate.setHours(0, 0, 0, 0);
-    const endDate = new Date(ev.end_date);
-    endDate.setHours(0, 0, 0, 0);
-    return today >= startDate && today <= endDate;
-  };
-
   // Form states
   const [name, setName] = useState('');
   const [type, setType] = useState('Regionale');
@@ -1688,7 +1665,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             const err = await res.json();
             triggerToast?.(err.error || t('error_during_publication'), 'error');
           }
-        } catch (err) {
+        } catch {
           triggerToast?.(t('network_error_publication'), 'error');
         }
       }
@@ -1709,7 +1686,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
         const err = await res.json();
         triggerToast?.(err.error || t('error_label'), 'error');
       }
-    } catch (err) {
+    } catch {
       triggerToast?.(t('error_label'), 'error');
     }
   };

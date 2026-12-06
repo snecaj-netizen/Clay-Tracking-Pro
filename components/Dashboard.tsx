@@ -4,7 +4,6 @@ import { createPortal } from 'react-dom';
 import { Competition, Discipline } from '../types';
 import StatsCharts from './StatsCharts';
 import ShareCard from './ShareCard';
-import { useUI } from '../contexts/UIContext';
 import { calculateRTE } from '../ratingUtils';
 import { isMakeABreak } from '../lib/makeABreak';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -73,12 +72,10 @@ const Dashboard: React.FC<DashboardProps> = ({
   events = [], 
   onAddClick, 
   onCoachClick, 
-  onNavigate, 
   onEditRegistration,
   user 
 }) => {
   const { t, language } = useLanguage();
-  const { triggerToast } = useUI();
   const [shareData, setShareData] = useState<{ comp: Competition, isPerfect?: boolean } | null>(null);
   
   // Regional Championships Dashboard standings state with Session Storage caching
@@ -86,7 +83,7 @@ const Dashboard: React.FC<DashboardProps> = ({
     try {
       const cached = sessionStorage.getItem('clay_tracker_regional_standings');
       return cached ? JSON.parse(cached) : [];
-    } catch (e) {
+    } catch {
       return [];
     }
   });
@@ -199,7 +196,7 @@ const Dashboard: React.FC<DashboardProps> = ({
             sessionStorage.removeItem('clay_tracker_champs_list');
             sessionStorage.removeItem('clay_tracker_champs_events');
             sessionStorage.removeItem('clay_tracker_regional_standings');
-          } catch (cleanErr) {}
+          } catch {}
           console.warn('Unable to save standings cache to sessionStorage (quota exceeded):', e);
         }
       }
@@ -213,291 +210,6 @@ const Dashboard: React.FC<DashboardProps> = ({
   useEffect(() => {
     fetchRegionalStandings(false);
   }, [user]);
-
-  const handleDownloadDashboardExcel = async (rankingData: any) => {
-    if (!rankingData) return;
-    try {
-      const XLSX = await import('xlsx');
-      const champ = rankingData.championship || {};
-      const wb = XLSX.utils.book_new();
-
-      // --- SHEET 1: EXPERTLY FORMATTED SHOOTERS CHAMPIONSHIP BY CATEGORY / QUALIFICATION ---
-      const sortedGroupKeys = Object.keys(rankingData.groupedRankings || {}).sort();
-      
-      const trialsCount = [champ.trial1_event_id, champ.trial2_event_id, champ.trial3_event_id, champ.trial4_event_id].filter(Boolean).length;
-      const requiredTrials = champ.min_trials && champ.min_trials > 0 ? champ.min_trials : (trialsCount === 1 ? 1 : (champ.season === 'Invernale' ? 2 : 3));
-      const champInfoRows = [
-        ['🏆 CAMPIONATO REGIONALE - CLASSIFICA DETTAGLIATA INDIVIDUALE'],
-        [champ.name || ''],
-        [],
-        ['Disciplina F.I.T.A.V.:', champ.discipline || '', 'Regione:', champ.region || '', 'Anno:', champ.year || ''],
-        ['Regolamento Campionato:', `Sono necessarie almeno ${requiredTrials} prove su ${trialsCount} per il computo finale. Nel caso si effettuino più di ${requiredTrials} prove, le prove peggiori vengono scartate.`],
-        [],
-        []
-      ];
-
-      const shootersBodyRows: any[] = [];
-
-      sortedGroupKeys.forEach((groupKey) => {
-        const shootersInGroup = rankingData.groupedRankings[groupKey] || [];
-        if (shootersInGroup.length === 0) return;
-        
-        const [mode, value] = groupKey.split('_');
-        const modeLabel = mode === 'categoria' ? 'CATEGORIA' : 'QUALIFICA';
-        
-        // Visual Section Header for group
-        shootersBodyRows.push([]);
-        shootersBodyRows.push([`⭐ ${modeLabel}: ${value.toUpperCase()} (Tesserati Classificati: ${shootersInGroup.length})`]);
-        shootersBodyRows.push([
-          'Posizione',
-          'Cognome',
-          'Nome',
-          'Codice FITAV',
-          'Società Tesseramento',
-          'Regione',
-          'Penalità Totali',
-          'Piattelli Totali Colpiti',
-          'Prove Effettuate',
-          'Prova 1 Punteggio',
-          'Prova 1 Penalità',
-          'Prova 1 Scartata',
-          'Prova 2 Punteggio',
-          'Prova 2 Penalità',
-          'Prova 2 Scartata',
-          'Prova 3 Punteggio',
-          'Prova 3 Penalità',
-          'Prova 3 Scartata',
-          'Prova 4 Punteggio',
-          'Prova 4 Penalità',
-          'Prova 4 Scartata'
-        ]);
-
-        // Add shooters rows in this specific category / qualification
-        shootersInGroup.forEach((s: any) => {
-          const tScores = s.trialScores || {};
-          const tPenalties = s.trialPenalties || {};
-
-          shootersBodyRows.push([
-            s.position ? `${s.position}°` : 'Non Classificato (NC)',
-            s.surname || '',
-            s.name || '',
-            s.shooter_code || '',
-            s.society || '',
-            s.society_region || '',
-            s.totalPenalties !== undefined && s.totalPenalties !== null ? s.totalPenalties : 0,
-            s.totalTargetsHit !== undefined && s.totalTargetsHit !== null ? s.totalTargetsHit : 0,
-            s.participatedCount || 0,
-            tScores.trial1 !== undefined && tScores.trial1 !== null ? tScores.trial1 : '-',
-            tPenalties.trial1 !== undefined && tPenalties.trial1 !== null ? tPenalties.trial1 : '-',
-            s.discardedTrialIdx === 1 ? 'SÌ' : 'NO',
-            tScores.trial2 !== undefined && tScores.trial2 !== null ? tScores.trial2 : '-',
-            tPenalties.trial2 !== undefined && tPenalties.trial2 !== null ? tPenalties.trial2 : '-',
-            s.discardedTrialIdx === 2 ? 'SÌ' : 'NO',
-            tScores.trial3 !== undefined && tScores.trial3 !== null ? tScores.trial3 : '-',
-            tPenalties.trial3 !== undefined && tPenalties.trial3 !== null ? tPenalties.trial3 : '-',
-            s.discardedTrialIdx === 3 ? 'SÌ' : 'NO',
-            tScores.trial4 !== undefined && tScores.trial4 !== null ? tScores.trial4 : '-',
-            tPenalties.trial4 !== undefined && tPenalties.trial4 !== null ? tPenalties.trial4 : '-',
-            s.discardedTrialIdx === 4 ? 'SÌ' : 'NO'
-          ]);
-        });
-
-        shootersBodyRows.push([]); // separation spacer
-      });
-
-      // Include also non-classified shooters (NC) with less than 3 trials
-      const unclassifiedSec = rankingData.shooters ? rankingData.shooters.filter((s: any) => !s.isClassified && (s.participatedCount || 0) > 0) : [];
-      if (unclassifiedSec.length > 0) {
-        shootersBodyRows.push([]);
-        shootersBodyRows.push([`⚠️ TESSERATI NON CLASSIFICATI (Meno di ${requiredTrials} prove completate)`]);
-        shootersBodyRows.push([
-          'Posizione',
-          'Cognome',
-          'Nome',
-          'Codice FITAV',
-          'Società Tesseramento',
-          'Regione',
-          'Tipo Classifica',
-          'Categoria / Qualifica',
-          'Penalità Totali',
-          'Piattelli Totali Colpiti',
-          'Prove Effettuate',
-          'Prova 1 Punteggio',
-          'Prova 1 Penalità',
-          'Prova 2 Punteggio',
-          'Prova 2 Penalità',
-          'Prova 3 Punteggio',
-          'Prova 3 Penalità',
-          'Prova 4 Punteggio',
-          'Prova 4 Penalità'
-        ]);
-
-        unclassifiedSec.forEach((s: any) => {
-          const tScores = s.trialScores || {};
-          const tPenalties = s.trialPenalties || {};
-
-          shootersBodyRows.push([
-            'Non Classificato (NC)',
-            s.surname || '',
-            s.name || '',
-            s.shooter_code || '',
-            s.society || '',
-            s.society_region || '',
-            s.classificationMode === 'categoria' ? 'Categoria' : 'Qualifica',
-            s.classificationValue || '',
-            s.totalPenalties !== undefined && s.totalPenalties !== null ? s.totalPenalties : 0,
-            s.totalTargetsHit !== undefined && s.totalTargetsHit !== null ? s.totalTargetsHit : 0,
-            s.participatedCount || 0,
-            tScores.trial1 !== undefined && tScores.trial1 !== null ? tScores.trial1 : '-',
-            tPenalties.trial1 !== undefined && tPenalties.trial1 !== null ? tPenalties.trial1 : '-',
-            tScores.trial2 !== undefined && tScores.trial2 !== null ? tScores.trial2 : '-',
-            tPenalties.trial2 !== undefined && tPenalties.trial2 !== null ? tPenalties.trial2 : '-',
-            tScores.trial3 !== undefined && tScores.trial3 !== null ? tScores.trial3 : '-',
-            tPenalties.trial3 !== undefined && tPenalties.trial3 !== null ? tPenalties.trial3 : '-',
-            tScores.trial4 !== undefined && tScores.trial4 !== null ? tScores.trial4 : '-',
-            tPenalties.trial4 !== undefined && tPenalties.trial4 !== null ? tPenalties.trial4 : '-'
-          ]);
-        });
-      }
-
-      const allShooterAoARows = [...champInfoRows, ...shootersBodyRows];
-      const wsShooters = XLSX.utils.aoa_to_sheet(allShooterAoARows);
-
-      // Set spacious custom column widths to prevent truncation "###"
-      wsShooters['!cols'] = [
-        { wch: 20 }, // Posizione
-        { wch: 18 }, // Cognome
-        { wch: 18 }, // Nome
-        { wch: 15 }, // Codice FITAV
-        { wch: 30 }, // Società
-        { wch: 12 }, // Regione
-        { wch: 16 }, // Penalità o Tipo
-        { wch: 22 }, // Piattelli o Cat/Qual
-        { wch: 16 }, // Prove
-        { wch: 18 }, // Prova 1 Punteggio
-        { wch: 16 }, // Prova 1 Penalità
-        { wch: 16 }, // Prova 1 Scartata
-        { wch: 18 }, // Prova 2 Punteggio
-        { wch: 16 }, // Prova 2 Penalità
-        { wch: 16 }, // Prova 2 Scartata
-        { wch: 18 }, // Prova 3 Punteggio
-        { wch: 16 }, // Prova 3 Penalità
-        { wch: 16 }, // Prova 3 Scartata
-        { wch: 18 }, // Prova 4 Punteggio
-        { wch: 16 }, // Prova 4 Penalità
-        { wch: 16 }  // Prova 4 Scartata
-      ];
-
-      XLSX.utils.book_append_sheet(wb, wsShooters, 'Classifica Tiratori');
-
-      // --- SHEET 2: SOCIETIES RANKING ---
-      const socInfoRows = [
-        ['🏆 CAMPIONATO REGIONALE - CLASSIFICA SOCIETÀ TAV'],
-        [champ.name || ''],
-        [],
-        ['Disciplina F.I.T.A.V.:', champ.discipline || '', 'Regione:', champ.region || '', 'Anno:', champ.year || ''],
-        ['Regolamento Società:', `Somma dei punteggi dei migliori ${(champ.discipline || '').toLowerCase().includes('fossa') || (champ.discipline || '').toLowerCase().includes('trap') ? '6' : '3'} tiratori di ciascuna associazione per singola prova regionale.`],
-        [],
-        []
-      ];
-
-      const societiesRaw = (rankingData.classifiedSocieties || []).filter((s: any) => (s.participatedCount || 0) > 0);
-      const unsocRaw = (rankingData.societies || []).filter((s: any) => !s.isClassified && (s.participatedCount || 0) > 0);
-      const sortedSocieties = [...societiesRaw, ...unsocRaw];
-
-      const socBodyRows: any[] = [];
-      socBodyRows.push([
-        'Posizione',
-        'Società TAV',
-        'Penalità Totali',
-        'Punti Totali Colpiti (Squadra)',
-        'Prove Effettuate',
-        'Prova 1 Punteggio',
-        'Prova 1 Penalità',
-        'Prova 1 Scartata',
-        'Prova 2 Punteggio',
-        'Prova 2 Penalità',
-        'Prova 2 Scartata',
-        'Prova 3 Punteggio',
-        'Prova 3 Penalità',
-        'Prova 3 Scartata',
-        'Prova 4 Punteggio',
-        'Prova 4 Penalità',
-        'Prova 4 Scartata'
-      ]);
-
-      sortedSocieties.forEach(soc => {
-        const tScores = soc.trialScores || {};
-        const tPenalties = soc.trialPenalties || {};
-
-        socBodyRows.push([
-          soc.position ? `${soc.position}°` : 'Non Classificata (NC)',
-          soc.societyName || '',
-          soc.totalPenalties !== undefined && soc.totalPenalties !== null ? soc.totalPenalties : 0,
-          soc.totalScoreSum !== undefined && soc.totalScoreSum !== null ? soc.totalScoreSum : 0,
-          soc.participatedCount || 0,
-          tScores.trial1 !== undefined && tScores.trial1 !== null ? tScores.trial1 : '-',
-          tPenalties.trial1 !== undefined && tPenalties.trial1 !== null ? tPenalties.trial1 : '-',
-          soc.discardedTrialIdx === 1 ? 'SÌ' : 'NO',
-          tScores.trial2 !== undefined && tScores.trial2 !== null ? tScores.trial2 : '-',
-          tPenalties.trial2 !== undefined && tPenalties.trial2 !== null ? tPenalties.trial2 : '-',
-          soc.discardedTrialIdx === 2 ? 'SÌ' : 'NO',
-          tScores.trial3 !== undefined && tScores.trial3 !== null ? tScores.trial3 : '-',
-          tPenalties.trial3 !== undefined && tPenalties.trial3 !== null ? tPenalties.trial3 : '-',
-          soc.discardedTrialIdx === 3 ? 'SÌ' : 'NO',
-          tScores.trial4 !== undefined && tScores.trial4 !== null ? tScores.trial4 : '-',
-          tPenalties.trial4 !== undefined && tPenalties.trial4 !== null ? tPenalties.trial4 : '-',
-          soc.discardedTrialIdx === 4 ? 'SÌ' : 'NO'
-        ]);
-      });
-
-      const allSocAoARows = [...socInfoRows, ...socBodyRows];
-      const wsSocieties = XLSX.utils.aoa_to_sheet(allSocAoARows);
-
-      // Set nice column widths for sheet 2
-      wsSocieties['!cols'] = [
-        { wch: 22 }, // Posizione
-        { wch: 32 }, // Società TAV
-        { wch: 16 }, // Penalità Totali
-        { wch: 30 }, // Punti Totali Colpiti (Squadra)
-        { wch: 16 }, // Prove Effettuate
-        { wch: 18 }, // Prova 1 Punteggio
-        { wch: 16 }, // Prova 1 Penalità
-        { wch: 16 }, // Prova 1 Scartata
-        { wch: 18 }, // Prova 2 Punteggio
-        { wch: 16 }, // Prova 2 Penalità
-        { wch: 16 }, // Prova 2 Scartata
-        { wch: 18 }, // Prova 3 Punteggio
-        { wch: 16 }, // Prova 3 Penalità
-        { wch: 16 }, // Prova 3 Scartata
-        { wch: 18 }, // Prova 4 Punteggio
-        { wch: 16 }, // Prova 4 Penalità
-        { wch: 16 }  // Prova 4 Scartata
-      ];
-
-      XLSX.utils.book_append_sheet(wb, wsSocieties, 'Classifica Società');
-
-      const fileName = `${(champ.name || 'Campionato_Regionale').replace(/\s+/g, '_')}_Classifica.xlsx`;
-      
-      try {
-        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-        const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-      } catch (writeErr) {
-        console.error("Blob download failed on Dashboard, trying simple XLSX.writeFile:", writeErr);
-        XLSX.writeFile(wb, fileName);
-      }
-    } catch (err) {
-      console.error('Error generating Excel file on dashboard:', err);
-    }
-  };
 
   // Filtriamo solo le gare REALI (punteggio > 0) per le statistiche
   const upcomingCompetitions = React.useMemo(() => {
@@ -1107,8 +819,6 @@ const Dashboard: React.FC<DashboardProps> = ({
       {selectedRegionalRanking && (() => {
         const rc = selectedRegionalRanking.championship;
         const groupedRankings = selectedRegionalRanking.groupedRankings || {};
-        const trialsCount = [rc.trial1_event_id, rc.trial2_event_id, rc.trial3_event_id, rc.trial4_event_id].filter(Boolean).length;
-        const requiredTrials = rc.min_trials && rc.min_trials > 0 ? rc.min_trials : (trialsCount === 1 ? 1 : (rc.season === 'Invernale' ? 2 : 3));
         const classifiedSocieties = selectedRegionalRanking.classifiedSocieties || [];
         const unclassifiedSec = selectedRegionalRanking.shooters ? selectedRegionalRanking.shooters.filter((s: any) => !s.isClassified && (s.participatedCount || 0) > 0) : [];
 

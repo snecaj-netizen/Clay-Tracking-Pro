@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import EventsManager from './EventsManager';
-import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { hasSectionAccess } from '../lib/sectionAccess';
 
 interface UserEventsProps {
   user: any;
@@ -19,7 +19,6 @@ export const UserEvents: React.FC<UserEventsProps> = ({
   user, token, societies, onParticipate, onCreateTeam, initialEventId, onInitialEventHandled, appSettings, onRefresh
 }) => {
   const { t } = useLanguage();
-  const { triggerConfirm, triggerToast } = useUI();
   const [activeTab, setActiveTab] = useState<'list' | 'registration' | 'results'>('list');
   const [viewModeProp, setViewModeProp] = useState<'list' | 'registration' | 'results' | 'calendar'>('list');
 
@@ -29,17 +28,9 @@ export const UserEvents: React.FC<UserEventsProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const resultsAccess = appSettings?.event_results_access || {};
-  const checkAccess = (access: any, userSociety: string | undefined) => {
-    if (typeof access === 'boolean') return access;
-    if (!access?.enabled) return false;
-    if (access.accessType === 'all') return true;
-    if (access.accessType === 'specific' && Array.isArray(access.allowedSocieties)) {
-      return access.allowedSocieties.some((s: string) => s?.trim().toLowerCase() === userSociety?.trim().toLowerCase());
-    }
-    return false;
-  };
-  const hasTiratoriAccess = user?.role === 'admin' || checkAccess(resultsAccess.tiratori, user?.society);
+  const hasCalendarAccess = hasSectionAccess(appSettings, 'gare_calendario', user);
+  const hasRegistrationAccess = hasSectionAccess(appSettings, 'gare_iscrizione', user);
+  const hasResultsAccess = hasSectionAccess(appSettings, 'gare_risultati', user);
 
   return (
     <div className="space-y-4">
@@ -51,7 +42,6 @@ export const UserEvents: React.FC<UserEventsProps> = ({
             {t('events')}
           </h2>
           <div className="flex items-center gap-2">
-            {/* Placeholder for KPI if needed, or just the view switcher */}
             {activeTab === 'list' && (
               <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800 shrink-0">
                 <button 
@@ -76,19 +66,23 @@ export const UserEvents: React.FC<UserEventsProps> = ({
         </div>
 
         <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800 overflow-x-auto no-scrollbar scroll-shadows">
-          <button 
-            onClick={() => handleTabChange('list')} 
-            className={`flex-1 min-w-[100px] py-2 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap ${activeTab === 'list' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
-          >
-            {t('events_tab_upper')}
-          </button>
-          <button 
-            onClick={() => handleTabChange('registration')} 
-            className={`flex-1 min-w-[100px] py-2 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap ${activeTab === 'registration' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
-          >
-            {t('register_to_events_upper')}
-          </button>
-          {hasTiratoriAccess && (
+          {hasCalendarAccess && (
+            <button 
+              onClick={() => handleTabChange('list')} 
+              className={`flex-1 min-w-[100px] py-2 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap ${activeTab === 'list' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
+            >
+              {t('events_tab_upper')}
+            </button>
+          )}
+          {hasRegistrationAccess && (
+            <button 
+              onClick={() => handleTabChange('registration')} 
+              className={`flex-1 min-w-[100px] py-2 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap ${activeTab === 'registration' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
+            >
+              {t('register_to_events_upper')}
+            </button>
+          )}
+          {hasResultsAccess && (
             <button 
               onClick={() => handleTabChange('results')} 
               className={`flex-1 min-w-[100px] py-2 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap ${activeTab === 'results' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}

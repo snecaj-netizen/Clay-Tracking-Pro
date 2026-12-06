@@ -1,0 +1,835 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  APP_SECTIONS,
+  AppSectionDefinition,
+  SectionKey,
+  SectionReleaseConfig,
+  SectionReleasesMap,
+  getSectionConfig,
+} from '../../lib/sectionAccess';
+import { useAdmin } from '../../contexts/AdminContext';
+import { useUI } from '../../contexts/UIContext';
+
+interface FeatureReleasesManagerProps {
+  token: string;
+  appSettings: any;
+  onSettingsUpdate?: () => void;
+}
+
+export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
+  token,
+  appSettings,
+  onSettingsUpdate,
+}) => {
+  const { allUsers, fetchAllUsers, societies, fetchSocieties } = useAdmin();
+  const { triggerToast } = useUI();
+
+  const buildInitialMap = (settings: any): Record<SectionKey, SectionReleaseConfig> => {
+    const map = {} as Record<SectionKey, SectionReleaseConfig>;
+    for (const sec of APP_SECTIONS) {
+      map[sec.key] = getSectionConfig(settings, sec.key);
+    }
+    return map;
+  };
+
+  const [draftMap, setDraftMap] = useState<Record<SectionKey, SectionReleaseConfig>>(() =>
+    buildInitialMap(appSettings)
+  );
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const [groupFilter, setGroupFilter] = useState<'all' | 'tiratori' | 'gare' | 'societa'>('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [expandedKey, setExpandedKey] = useState<SectionKey | null>('gare_risultati');
+
+  // Search filters inside expanded editor
+  const [shooterQueryMap, setShooterQueryMap] = useState<Record<string, string>>({});
+  const [societyQueryMap, setSocietyQueryMap] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) {
+      setDraftMap(buildInitialMap(appSettings));
+    }
+  }, [appSettings, hasUnsavedChanges]);
+
+  useEffect(() => {
+    if (!allUsers || allUsers.length === 0) {
+      fetchAllUsers();
+    }
+    if (!societies || societies.length === 0) {
+      fetchSocieties(undefined, true);
+    }
+  }, [allUsers?.length, societies?.length, fetchAllUsers, fetchSocieties]);
+
+  const shootersList = useMemo(() => {
+    return (allUsers || []).filter((u: any) => u.role !== 'admin');
+  }, [allUsers]);
+
+  const sortedSocieties = useMemo(() => {
+    return [...(societies || [])].sort((a: any, b: any) =>
+      String(a.name || '').localeCompare(String(b.name || ''))
+    );
+  }, [societies]);
+
+  const updateSection = (
+    key: SectionKey,
+    updater: (prev: SectionReleaseConfig) => SectionReleaseConfig
+  ) => {
+    setDraftMap((prev) => ({
+      ...prev,
+      [key]: updater(prev[key]),
+    }));
+    setHasUnsavedChanges(true);
+  };
+
+  const handleSave = async () => {
+    if (!token) return;
+    setIsSaving(true);
+    try {
+      const payload: SectionReleasesMap = { ...draftMap };
+      const res = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ key: 'section_releases', value: payload }),
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Errore durante il salvataggio');
+      }
+      setHasUnsavedChanges(false);
+      onSettingsUpdate?.();
+      triggerToast('Regole di rilascio sezioni salvate con successo', 'success');
+    } catch (err: any) {
+      triggerToast(err.message || 'Errore durante il salvataggio', 'error');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleReset = () => {
+    setDraftMap(buildInitialMap(appSettings));
+    setHasUnsavedChanges(false);
+  };
+
+  const stats = useMemo(() => {
+    let total = APP_SECTIONS.length;
+    let allPublic = 0;
+    let selective = 0;
+    let adminOnly = 0;
+
+    for (const sec of APP_SECTIONS) {
+      const cfg = draftMap[sec.key];
+      if (!cfg || !cfg.globalEnabled || (!cfg.tiratori.enabled && !cfg.societa.enabled)) {
+        adminOnly++;
+        continue;
+      }
+      const tirAll = !sec.supportsTiratori || (cfg.tiratori.enabled && cfg.tiratori.mode === 'all');
+      const socAll = !sec.supportsSocieta || (cfg.societa.enabled && cfg.societa.mode === 'all');
+      if (tirAll && socAll) {
+        allPublic++;
+      } else {
+        selective++;
+      }
+    }
+
+    return { total, allPublic, selective, adminOnly };
+  }, [draftMap]);
+
+  const filteredSections = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return APP_SECTIONS.filter((sec) => {
+      if (groupFilter !== 'all' && sec.group !== groupFilter) return false;
+      if (!q) return true;
+      return (
+        sec.label.toLowerCase().includes(q) ||
+        sec.description.toLowerCase().includes(q) ||
+        sec.key.toLowerCase().includes(q)
+      );
+    });
+  }, [groupFilter, searchTerm]);
+
+  const describeStatus = (sec: AppSectionDefinition, cfg: SectionReleaseConfig) => {
+    if (!cfg.globalEnabled || (!cfg.tiratori.enabled && !cfg.societa.enabled)) {
+      return {
+        label: 'Solo Admin (Nascosta)',
+        tone: 'text-red-400',
+        icon: 'fa-lock',
+      };
+    }
+
+    const parts: string[] = [];
+    if (sec.supportsTiratori && cfg.tiratori.enabled) {
+      if (cfg.tiratori.mode === 'all') {
+        parts.push('Tutti i Tiratori');
+      } else {
+        const sCount = cfg.tiratori.allowedSocieties.length;
+        const uCount = cfg.tiratori.allowedUserIds.length;
+        const sub: string[] = [];
+        if (sCount > 0) sub.push(`${sCount} società`);
+        if (uCount > 0) sub.push(`${uCount} tirator${uCount === 1 ? 'e' : 'i'}`);
+        parts.push(sub.length > 0 ? `Tiratori (${sub.join(' + ')})` : 'Tiratori (nessuno selezionato)');
+      }
+    }
+    if (sec.supportsSocieta && cfg.societa.enabled) {
+      if (cfg.societa.mode === 'all') {
+        parts.push('Tutte le Società');
+      } else {
+        const sCount = cfg.societa.allowedSocieties.length;
+        parts.push(
+          sCount > 0 ? `${sCount} società specific${sCount === 1 ? 'a' : 'he'}` : 'Società (nessuna selezionata)'
+        );
+      }
+    }
+
+    const isFull =
+      (!sec.supportsTiratori || (cfg.tiratori.enabled && cfg.tiratori.mode === 'all')) &&
+      (!sec.supportsSocieta || (cfg.societa.enabled && cfg.societa.mode === 'all'));
+
+    return {
+      label: parts.join(' · '),
+      tone: isFull ? 'text-emerald-400' : 'text-amber-400',
+      icon: isFull ? 'fa-globe' : 'fa-user-check',
+    };
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header & Save Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-800">
+        <div>
+          <h2 className="text-xl font-bold text-white tracking-tight">
+            Rilascio Sezioni & Controllo Accessi
+          </h2>
+          <p className="text-sm text-slate-400 mt-1">
+            Attiva o limita singole sezioni dell&apos;app per ruolo, per società affiliata o per singolo tiratore. L&apos;amministratore mantiene sempre accesso completo.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          {hasUnsavedChanges && (
+            <button
+              type="button"
+              onClick={handleReset}
+              disabled={isSaving}
+              className="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+            >
+              Annulla modifiche
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={isSaving || !hasUnsavedChanges}
+            className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 flex items-center gap-2 ${
+              hasUnsavedChanges
+                ? 'bg-orange-600 hover:bg-orange-500 text-white shadow-lg shadow-orange-600/20'
+                : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
+            }`}
+          >
+            <i className={`fas ${isSaving ? 'fa-spinner fa-spin' : 'fa-save'}`}></i>
+            <span>{isSaving ? 'Salvataggio...' : hasUnsavedChanges ? 'Salva Configurazione' : 'Tutto Salvato'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Summary Metrics Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div className="text-xs font-medium text-slate-400">Sezioni Totali</div>
+          <div className="text-2xl font-bold text-white mt-1 tabular-nums">{stats.total}</div>
+        </div>
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div className="text-xs font-medium text-emerald-400">Rilasciate a Tutti</div>
+          <div className="text-2xl font-bold text-white mt-1 tabular-nums">{stats.allPublic}</div>
+        </div>
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div className="text-xs font-medium text-amber-400">Rilascio Selettivo</div>
+          <div className="text-2xl font-bold text-white mt-1 tabular-nums">{stats.selective}</div>
+        </div>
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div className="text-xs font-medium text-red-400">Solo Admin</div>
+          <div className="text-2xl font-bold text-white mt-1 tabular-nums">{stats.adminOnly}</div>
+        </div>
+      </div>
+
+      {/* Filter & Search Bar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-1 p-1 bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto no-scrollbar">
+          {[
+            { id: 'all', label: 'Tutte' },
+            { id: 'tiratori', label: 'Area Tiratori' },
+            { id: 'gare', label: 'Gare & Portale' },
+            { id: 'societa', label: 'Area Società' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setGroupFilter(tab.id as any)}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                groupFilter === tab.id
+                  ? 'bg-orange-600 text-white'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full sm:w-72">
+          <i className="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Cerca sezione..."
+            className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-sm text-white placeholder:text-slate-500 focus:border-orange-600 outline-none"
+          />
+        </div>
+      </div>
+
+      {/* Sections List */}
+      <div className="border border-slate-800 rounded-2xl divide-y divide-slate-800 bg-slate-900 overflow-hidden">
+        {filteredSections.map((sec) => {
+          const cfg = draftMap[sec.key];
+          const isExpanded = expandedKey === sec.key;
+          const status = describeStatus(sec, cfg);
+          const shooterQuery = (shooterQueryMap[sec.key] || '').trim().toLowerCase();
+          const societyQuery = (societyQueryMap[sec.key] || '').trim().toLowerCase();
+
+          const selectedShooters = shootersList.filter((u: any) =>
+            cfg.tiratori.allowedUserIds.includes(Number(u.id))
+          );
+
+          const matchingShooters =
+            shooterQuery.length >= 1
+              ? shootersList
+                  .filter((u: any) => {
+                    if (cfg.tiratori.allowedUserIds.includes(Number(u.id))) return false;
+                    const fullName = `${u.name || ''} ${u.surname || ''}`.toLowerCase();
+                    const reverseName = `${u.surname || ''} ${u.name || ''}`.toLowerCase();
+                    return (
+                      fullName.includes(shooterQuery) ||
+                      reverseName.includes(shooterQuery) ||
+                      String(u.email || '').toLowerCase().includes(shooterQuery) ||
+                      String(u.shooter_code || '').toLowerCase().includes(shooterQuery) ||
+                      String(u.society || '').toLowerCase().includes(shooterQuery)
+                    );
+                  })
+                  .slice(0, 8)
+              : [];
+
+          const matchingSocietiesForTiratori = sortedSocieties.filter((s: any) =>
+            !societyQuery
+              ? true
+              : String(s.name || '').toLowerCase().includes(societyQuery) ||
+                String(s.code || '').toLowerCase().includes(societyQuery)
+          );
+
+          const socQueryKey = `${sec.key}_soc`;
+          const socSearch = (societyQueryMap[socQueryKey] || '').trim().toLowerCase();
+          const matchingSocietiesForSocieta = sortedSocieties.filter((s: any) =>
+            !socSearch
+              ? true
+              : String(s.name || '').toLowerCase().includes(socSearch) ||
+                String(s.code || '').toLowerCase().includes(socSearch)
+          );
+
+          return (
+            <div key={sec.key} className="transition-colors">
+              {/* Row Header */}
+              <div className="p-4 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-800/30">
+                <button
+                  type="button"
+                  onClick={() => setExpandedKey(isExpanded ? null : sec.key)}
+                  className="flex-1 text-left min-w-0 group"
+                >
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className="text-sm font-bold text-white group-hover:text-orange-400 transition-colors">
+                      {sec.label}
+                    </span>
+                    <span className="text-slate-600" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className={`text-xs font-medium flex items-center gap-1.5 ${status.tone}`}>
+                      <i className={`fas ${status.icon} text-[11px]`}></i>
+                      {status.label}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1 truncate">{sec.description}</p>
+                </button>
+
+                <div className="flex items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSection(sec.key, (prev) => ({
+                        ...prev,
+                        globalEnabled: !prev.globalEnabled,
+                      }))
+                    }
+                    className={`px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${
+                      cfg.globalEnabled
+                        ? 'bg-emerald-600/15 border-emerald-500/40 text-emerald-400 hover:bg-emerald-600/25'
+                        : 'bg-slate-950 border-slate-700 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {cfg.globalEnabled ? 'Sezione Attiva' : 'Solo Admin'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setExpandedKey(isExpanded ? null : sec.key)}
+                    className="w-9 h-9 rounded-lg bg-slate-950 border border-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition-colors shrink-0"
+                    title={isExpanded ? 'Comprimi dettagli' : 'Configura destinatari'}
+                  >
+                    <i className={`fas fa-chevron-${isExpanded ? 'up' : 'down'} text-xs`}></i>
+                  </button>
+                </div>
+              </div>
+
+              {/* Expanded Configuration Panel */}
+              {isExpanded && (
+                <div className="px-4 sm:px-6 pb-6 pt-2 bg-slate-950/60 border-t border-slate-800/80 space-y-6">
+                  {!cfg.globalEnabled && (
+                    <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-900/50 text-xs text-red-300 flex items-center gap-2.5">
+                      <i className="fas fa-info-circle text-red-400"></i>
+                      <span>
+                        Questa sezione è impostata su <strong>Solo Admin</strong>: nessun tiratore o società potrà vederla finché non la attivi.
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* Canale Tiratori */}
+                    {sec.supportsTiratori && (
+                      <div className="border border-slate-800 rounded-xl p-5 bg-slate-900/60 space-y-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <h4 className="text-sm font-bold text-white">Accesso Tiratori</h4>
+                            <p className="text-xs text-slate-400 mt-0.5">
+                              Regole per utenti con ruolo Tiratore
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateSection(sec.key, (prev) => ({
+                                ...prev,
+                                tiratori: { ...prev.tiratori, enabled: !prev.tiratori.enabled },
+                              }))
+                            }
+                            className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${
+                              cfg.tiratori.enabled ? 'bg-orange-600' : 'bg-slate-700'
+                            }`}
+                            aria-label="Attiva accesso tiratori"
+                          >
+                            <span
+                              className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${
+                                cfg.tiratori.enabled ? 'left-7' : 'left-1'
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        {cfg.tiratori.enabled && (
+                          <div className="space-y-4 pt-3 border-t border-slate-800">
+                            <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-lg">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateSection(sec.key, (prev) => ({
+                                    ...prev,
+                                    tiratori: { ...prev.tiratori, mode: 'all' },
+                                  }))
+                                }
+                                className={`flex-1 py-2 px-3 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                                  cfg.tiratori.mode === 'all'
+                                    ? 'bg-orange-600 text-white'
+                                    : 'text-slate-400 hover:text-white'
+                                }`}
+                              >
+                                Tutti i Tiratori
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateSection(sec.key, (prev) => ({
+                                    ...prev,
+                                    tiratori: { ...prev.tiratori, mode: 'specific' },
+                                  }))
+                                }
+                                className={`flex-1 py-2 px-3 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                                  cfg.tiratori.mode === 'specific'
+                                    ? 'bg-orange-600 text-white'
+                                    : 'text-slate-400 hover:text-white'
+                                }`}
+                              >
+                                Selezione Mirata
+                              </button>
+                            </div>
+
+                            {cfg.tiratori.mode === 'specific' && (
+                              <div className="space-y-5">
+                                {/* 1. Singoli Tiratori */}
+                                <div className="space-y-2.5">
+                                  <div className="flex items-center justify-between">
+                                    <label className="text-xs font-semibold text-slate-300">
+                                      Singoli Tiratori Autorizzati ({selectedShooters.length})
+                                    </label>
+                                    {selectedShooters.length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          updateSection(sec.key, (prev) => ({
+                                            ...prev,
+                                            tiratori: { ...prev.tiratori, allowedUserIds: [] },
+                                          }))
+                                        }
+                                        className="text-xs text-slate-400 hover:text-red-400"
+                                      >
+                                        Rimuovi tutti
+                                      </button>
+                                    )}
+                                  </div>
+
+                                  <div className="relative">
+                                    <i className="fas fa-user-plus absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                                    <input
+                                      type="text"
+                                      value={shooterQueryMap[sec.key] || ''}
+                                      onChange={(e) =>
+                                        setShooterQueryMap((prev) => ({
+                                          ...prev,
+                                          [sec.key]: e.target.value,
+                                        }))
+                                      }
+                                      placeholder="Cerca tiratore per nome, tessera FITAV o email..."
+                                      className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-orange-600 outline-none"
+                                    />
+                                  </div>
+
+                                  {matchingShooters.length > 0 && (
+                                    <div className="border border-slate-800 rounded-lg bg-slate-950 divide-y divide-slate-800/80 max-h-48 overflow-y-auto">
+                                      {matchingShooters.map((u: any) => (
+                                        <button
+                                          key={u.id}
+                                          type="button"
+                                          onClick={() => {
+                                            updateSection(sec.key, (prev) => ({
+                                              ...prev,
+                                              tiratori: {
+                                                ...prev.tiratori,
+                                                allowedUserIds: [
+                                                  ...prev.tiratori.allowedUserIds,
+                                                  Number(u.id),
+                                                ],
+                                              },
+                                            }));
+                                            setShooterQueryMap((prev) => ({
+                                              ...prev,
+                                              [sec.key]: '',
+                                            }));
+                                          }}
+                                          className="w-full px-3 py-2 text-left hover:bg-slate-800/60 flex items-center justify-between gap-2 transition-colors"
+                                        >
+                                          <div className="min-w-0">
+                                            <div className="text-xs font-semibold text-white truncate">
+                                              {u.surname} {u.name}
+                                            </div>
+                                            <div className="text-[11px] text-slate-400 truncate">
+                                              {u.shooter_code || 'Senza codice'} · {u.society || 'Nessuna società'}
+                                            </div>
+                                          </div>
+                                          <span className="text-xs font-semibold text-orange-400 shrink-0">
+                                            + Aggiungi
+                                          </span>
+                                        </button>
+                                      ))}
+                                    </div>
+                                  )}
+
+                                  {selectedShooters.length > 0 ? (
+                                    <div className="border border-slate-800 rounded-lg divide-y divide-slate-800/80 max-h-44 overflow-y-auto bg-slate-950/60">
+                                      {selectedShooters.map((u: any) => (
+                                        <div
+                                          key={u.id}
+                                          className="px-3 py-2 flex items-center justify-between gap-2"
+                                        >
+                                          <div className="min-w-0">
+                                            <div className="text-xs font-medium text-white truncate">
+                                              {u.surname} {u.name}
+                                            </div>
+                                            <div className="text-[11px] text-slate-400 truncate">
+                                              {u.shooter_code || u.email} · {u.society || 'Nessuna società'}
+                                            </div>
+                                          </div>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              updateSection(sec.key, (prev) => ({
+                                                ...prev,
+                                                tiratori: {
+                                                  ...prev.tiratori,
+                                                  allowedUserIds: prev.tiratori.allowedUserIds.filter(
+                                                    (id) => id !== Number(u.id)
+                                                  ),
+                                                },
+                                              }))
+                                            }
+                                            className="text-slate-400 hover:text-red-400 px-2 py-1 text-xs shrink-0"
+                                            title="Rimuovi"
+                                          >
+                                            <i className="fas fa-times"></i>
+                                          </button>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <p className="text-[11px] text-slate-500">
+                                      Nessun singolo tiratore selezionato.
+                                    </p>
+                                  )}
+                                </div>
+
+                                {/* 2. Tiratori per Società */}
+                                <div className="space-y-2 pt-3 border-t border-slate-800/80">
+                                  <div className="flex items-center justify-between">
+                                    <label className="text-xs font-semibold text-slate-300">
+                                      Oppure tutti i tiratori di specifiche Società ({cfg.tiratori.allowedSocieties.length})
+                                    </label>
+                                    {cfg.tiratori.allowedSocieties.length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          updateSection(sec.key, (prev) => ({
+                                            ...prev,
+                                            tiratori: { ...prev.tiratori, allowedSocieties: [] },
+                                          }))
+                                        }
+                                        className="text-xs text-slate-400 hover:text-red-400"
+                                      >
+                                        Deseleziona
+                                      </button>
+                                    )}
+                                  </div>
+                                  <input
+                                    type="text"
+                                    value={societyQueryMap[sec.key] || ''}
+                                    onChange={(e) =>
+                                      setSocietyQueryMap((prev) => ({
+                                        ...prev,
+                                        [sec.key]: e.target.value,
+                                      }))
+                                    }
+                                    placeholder="Filtra società..."
+                                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-orange-600 outline-none"
+                                  />
+                                  <div className="max-h-44 overflow-y-auto border border-slate-800 rounded-lg divide-y divide-slate-800/60 bg-slate-950/60">
+                                    {matchingSocietiesForTiratori.map((soc: any) => {
+                                      const checked = cfg.tiratori.allowedSocieties.includes(soc.name);
+                                      return (
+                                        <label
+                                          key={soc.id}
+                                          className="flex items-center justify-between gap-3 px-3 py-2 hover:bg-slate-800/50 cursor-pointer"
+                                        >
+                                          <div className="flex items-center gap-2.5 min-w-0">
+                                            <input
+                                              type="checkbox"
+                                              checked={checked}
+                                              onChange={(e) => {
+                                                const next = e.target.checked
+                                                  ? [...cfg.tiratori.allowedSocieties, soc.name]
+                                                  : cfg.tiratori.allowedSocieties.filter(
+                                                      (name) => name !== soc.name
+                                                    );
+                                                updateSection(sec.key, (prev) => ({
+                                                  ...prev,
+                                                  tiratori: {
+                                                    ...prev.tiratori,
+                                                    allowedSocieties: next,
+                                                  },
+                                                }));
+                                              }}
+                                              className="w-4 h-4 accent-orange-600 rounded"
+                                            />
+                                            <span className="text-xs text-slate-200 truncate">
+                                              {soc.name}
+                                            </span>
+                                          </div>
+                                          {soc.code && (
+                                            <span className="text-[11px] font-mono text-slate-500 shrink-0">
+                                              {soc.code}
+                                            </span>
+                                          )}
+                                        </label>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Canale Società */}
+                    {sec.supportsSocieta && (
+                      <div className="border border-slate-800 rounded-xl p-5 bg-slate-900/60 space-y-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <h4 className="text-sm font-bold text-white">Accesso Società</h4>
+                            <p className="text-xs text-slate-400 mt-0.5">
+                              Regole per account con ruolo Società
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateSection(sec.key, (prev) => ({
+                                ...prev,
+                                societa: { ...prev.societa, enabled: !prev.societa.enabled },
+                              }))
+                            }
+                            className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${
+                              cfg.societa.enabled ? 'bg-orange-600' : 'bg-slate-700'
+                            }`}
+                            aria-label="Attiva accesso società"
+                          >
+                            <span
+                              className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${
+                                cfg.societa.enabled ? 'left-7' : 'left-1'
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        {cfg.societa.enabled && (
+                          <div className="space-y-4 pt-3 border-t border-slate-800">
+                            <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-lg">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateSection(sec.key, (prev) => ({
+                                    ...prev,
+                                    societa: { ...prev.societa, mode: 'all' },
+                                  }))
+                                }
+                                className={`flex-1 py-2 px-3 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                                  cfg.societa.mode === 'all'
+                                    ? 'bg-orange-600 text-white'
+                                    : 'text-slate-400 hover:text-white'
+                                }`}
+                              >
+                                Tutte le Società
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateSection(sec.key, (prev) => ({
+                                    ...prev,
+                                    societa: { ...prev.societa, mode: 'specific' },
+                                  }))
+                                }
+                                className={`flex-1 py-2 px-3 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                                  cfg.societa.mode === 'specific'
+                                    ? 'bg-orange-600 text-white'
+                                    : 'text-slate-400 hover:text-white'
+                                }`}
+                              >
+                                Singole Società
+                              </button>
+                            </div>
+
+                            {cfg.societa.mode === 'specific' && (
+                              <div className="space-y-2.5">
+                                <div className="flex items-center justify-between">
+                                  <label className="text-xs font-semibold text-slate-300">
+                                    Società Autorizzate ({cfg.societa.allowedSocieties.length})
+                                  </label>
+                                  {cfg.societa.allowedSocieties.length > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateSection(sec.key, (prev) => ({
+                                          ...prev,
+                                          societa: { ...prev.societa, allowedSocieties: [] },
+                                        }))
+                                      }
+                                      className="text-xs text-slate-400 hover:text-red-400"
+                                    >
+                                      Deseleziona tutte
+                                    </button>
+                                  )}
+                                </div>
+                                <input
+                                  type="text"
+                                  value={societyQueryMap[socQueryKey] || ''}
+                                  onChange={(e) =>
+                                    setSocietyQueryMap((prev) => ({
+                                      ...prev,
+                                      [socQueryKey]: e.target.value,
+                                    }))
+                                  }
+                                  placeholder="Cerca società per nome o codice..."
+                                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-orange-600 outline-none"
+                                />
+                                <div className="max-h-64 overflow-y-auto border border-slate-800 rounded-lg divide-y divide-slate-800/60 bg-slate-950/60">
+                                  {matchingSocietiesForSocieta.map((soc: any) => {
+                                    const checked = cfg.societa.allowedSocieties.includes(soc.name);
+                                    return (
+                                      <label
+                                        key={soc.id}
+                                        className="flex items-center justify-between gap-3 px-3 py-2 hover:bg-slate-800/50 cursor-pointer"
+                                      >
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                          <input
+                                            type="checkbox"
+                                            checked={checked}
+                                            onChange={(e) => {
+                                              const next = e.target.checked
+                                                ? [...cfg.societa.allowedSocieties, soc.name]
+                                                : cfg.societa.allowedSocieties.filter(
+                                                    (name) => name !== soc.name
+                                                  );
+                                              updateSection(sec.key, (prev) => ({
+                                                ...prev,
+                                                societa: { ...prev.societa, allowedSocieties: next },
+                                              }));
+                                            }}
+                                            className="w-4 h-4 accent-orange-600 rounded"
+                                          />
+                                          <span className="text-xs text-slate-200 truncate">
+                                            {soc.name}
+                                          </span>
+                                        </div>
+                                        {soc.code && (
+                                          <span className="text-[11px] font-mono text-slate-500 shrink-0">
+                                            {soc.code}
+                                          </span>
+                                        )}
+                                      </label>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+export default FeatureReleasesManager;

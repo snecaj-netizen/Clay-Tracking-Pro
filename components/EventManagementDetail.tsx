@@ -1,13 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { motion } from 'motion/react';
 import { 
-  Users, RefreshCw, Save, Clock, Target, ArrowRight, 
-  ChevronLeft, Mail, Phone, Shield, User, Calendar,
+  Users, RefreshCw, Save, Clock, Target, 
+  ChevronLeft, Mail, Phone, User, Calendar,
   Download, Trash2, Edit3, Search, Plus, AlertCircle, Printer, Lock, Unlock, X, Copy, AlertTriangle
 } from 'lucide-react';
 import { SocietyEvent, EventSquad, EventRegistration } from '../types';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 import FitavScoreSheet from './FitavScoreSheet';
 import ShootingOrderPreview from './ShootingOrderPreview';
@@ -116,12 +113,6 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
       return isUnassigned && (regDay === 'all' || !regDay || regDay === normalizedGenDay);
     });
   }, [registrations, squads, genDay]);
-
-  const isRound1Definitive = useMemo(() => {
-    const r1 = displayedSquads.filter(s => (s.round_number || 1) === 1);
-    if (r1.length === 0) return false;
-    return r1.every(s => s.is_locked);
-  }, [displayedSquads]);
 
   const fetchData = async () => {
     setIsLoading(true);
@@ -413,9 +404,9 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
 
   const [startTime, setStartTime] = useState(event.start_time || '08:00');
   const [endTime, setEndTime] = useState(event.end_time || '18:00');
-  const [error, setError] = useState<string | null>(null);
+  const [, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [, setHasUnsavedChanges] = useState(false);
   const [swapConfig, setSwapConfig] = useState<{
     fromSquadIndex: number;
     fromMemberIndex: number;
@@ -695,7 +686,6 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
     const existingTimes = new Set(daySquads.map(s => s.start_time));
     
     // Search for the first available 20-minute slot
-    let foundTime = false;
     const [startH, startM] = newStartTime.split(':').map(Number);
     const baseDate = new Date();
     baseDate.setHours(startH, startM, 0, 0);
@@ -706,7 +696,6 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
       const searchTimeStr = `${String(searchDate.getHours()).padStart(2, '0')}:${String(searchDate.getMinutes()).padStart(2, '0')}`;
       if (!existingTimes.has(searchTimeStr)) {
         newStartTime = searchTimeStr;
-        foundTime = true;
         break;
       }
     }
@@ -786,29 +775,6 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
       setSquads(prev => prev.filter(s => String(s.id) !== String(squadId)));
       setHasUnsavedChanges(true);
     }
-  };
-
-  const handleResetAll = () => {
-    const hasPopulated = squads.some(s => s.members.length > 0);
-    
-    if (triggerConfirm) {
-      triggerConfirm(
-        'Svuota Tutto',
-        hasPopulated 
-          ? `Attenzione: ci sono batterie che contengono tiratori. Procedendo, TUTTE le batterie verranno eliminate e i tiratori torneranno nell'elenco da assegnare. Vuoi continuare?`
-          : 'Sei sicuro di voler eliminare TUTTE le batterie? Questa operazione non può essere annullata.',
-        () => {
-          updateSquadsAndSave([]);
-          triggerToast?.('Tutte le batterie rimosse', 'success');
-        },
-        'Svuota Tutto',
-        'danger'
-      );
-    }
-  };
-
-  const handleToggleLock = (squadId: number | string) => {
-    // This is now replaced by toggleSquadLock but keeping the function definition empty or removed
   };
 
   const handleRemoveMemberFromSquad = (squadIndex: number, memberIndex: number) => {
@@ -1439,7 +1405,6 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                       const nd = normalizeDate(s.squad_day);
                       return !nd || nd === 'all';
                     }).map((squad) => {
-                      const sOriginalIdx = squads.findIndex(s => s.id === squad.id);
                       return (
                         <div key={squad.id} className="bg-slate-900/30 border border-red-900/20 rounded-3xl p-4 hover:border-red-900/40 transition-all group relative">
                           {/* Common Squad Card Body (Abstracting would be better but keeping it compatible with existing structure) */}
@@ -1910,14 +1875,6 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                           {socTeams.map(team => {
-                            const typeDef = (event.discipline === 'Club Cup (PC)' ? [
-                              { id: 'PC_A', name: 'SQUADRA A', size: 3 },
-                              { id: 'PC_B', name: 'SQUADRA B', size: 3 }
-                            ] : [
-                              { id: 'SP_A', name: 'SQUADRA A', size: 6 },
-                              { id: 'SP_B', name: 'SQUADRA B', size: 3 }
-                            ]).find(td => td.id === team.type);
-
                             return (
                               <div key={team.id} className="bg-slate-950/50 border border-slate-800 rounded-2xl overflow-hidden group hover:border-orange-500/30 transition-all flex flex-col shadow-xl">
                                 <div className="p-4 bg-slate-900 border-b border-slate-800 flex justify-between items-center">
@@ -2013,7 +1970,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                 } else {
                                   triggerToast?.('Errore durante la riapertura', 'error');
                                 }
-                              } catch (error) {
+                              } catch {
                                 triggerToast?.('Errore di rete', 'error');
                               }
                             }

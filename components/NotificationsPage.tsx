@@ -1,6 +1,5 @@
 import React from 'react';
 import NotificationsManager from './NotificationsManager';
-import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface NotificationsPageProps {
@@ -9,7 +8,6 @@ interface NotificationsPageProps {
 }
 
 const NotificationsPage: React.FC<NotificationsPageProps> = ({ token, userRole }) => {
-  const { triggerConfirm } = useUI();
   const { t } = useLanguage();
   return (
     <div className="space-y-4">

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -148,7 +148,7 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
   const { triggerConfirm, triggerToast } = useUI();
   const { t } = useLanguage();
   const {
-    societies, setSocieties, fetchSocieties, loading, backgroundLoading, error, setError,
+    societies, fetchSocieties, loading, backgroundLoading, error, setError,
     setShowUserForm, setEditingUser, setName, setSurname, setEmail, setRole, setSociety, setShooterCode, setPassword, setCategory, setQualification, setUserAvatar, setBirthDate, setActiveTab,
     showSocietyForm, setShowSocietyForm, editingSociety, setEditingSociety, societySearch, setSocietySearch, societyRegionSearch, setSocietyRegionSearch, societyViewMode, setSocietyViewMode, selectedSociety, setSelectedSociety,
     socName, setSocName, socCode, setSocCode, socEmail, setSocEmail, socWebsite, setSocWebsite, socGoogleMapsLink, setSocGoogleMapsLink, socContactName, setSocContactName, socAddress, setSocAddress, socCity, setSocCity, socRegion, setSocRegion, socZip, setSocZip, socPhone, setSocPhone, socMobile, setSocMobile, socLogo, setSocLogo, socOpeningHours, setSocOpeningHours, socDisciplines, setSocDisciplines,

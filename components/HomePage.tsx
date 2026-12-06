@@ -1,26 +1,46 @@
 
 import React from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { hasSectionAccess, SectionKey } from '../lib/sectionAccess';
 
 interface HomePageProps {
   user: any;
   onNavigate: (view: any, tab?: string) => void;
+  appSettings?: any;
 }
 
-const HomePage: React.FC<HomePageProps> = ({ user, onNavigate }) => {
+const HomePage: React.FC<HomePageProps> = ({ user, onNavigate, appSettings }) => {
   const { t } = useLanguage();
 
   const isSociety = user?.role === 'society';
-  const isAdmin = user?.role === 'admin';
 
-  const menuButtons = [
+  const menuButtons: {
+    id: string;
+    tab?: string;
+    label: string;
+    icon: string;
+    color: string;
+    description: string;
+    roles: string[];
+    sectionKey?: SectionKey | SectionKey[];
+  }[] = [
+    {
+      id: 'admin',
+      tab: 'overview',
+      label: 'Console Admin',
+      icon: 'fa-user-shield',
+      color: 'bg-orange-600',
+      description: 'Dashboard, utenti, società, rilascio sezioni e sistema',
+      roles: ['admin']
+    },
     {
       id: 'gare',
       label: t('events') || 'Elenco Gare',
       icon: 'fa-calendar-alt',
       color: 'bg-orange-600',
       description: t('events_desc') || 'Calendario ufficiale competizioni',
-      roles: ['user', 'society', 'admin']
+      roles: ['user', 'society', 'admin'],
+      sectionKey: 'gare_calendario'
     },
     {
       id: 'gare',
@@ -29,16 +49,8 @@ const HomePage: React.FC<HomePageProps> = ({ user, onNavigate }) => {
       icon: 'fa-tasks',
       color: 'bg-indigo-600',
       description: t('management_panel_desc') || 'Pannello di controllo gare',
-      roles: ['society', 'admin']
-    },
-    {
-      id: 'la-mia-societa',
-      tab: 'users',
-      label: t('user_management_label') || 'Gestione Utenti',
-      icon: 'fa-users-cog',
-      color: 'bg-teal-600',
-      description: t('user_management_desc') || 'Gestione profili, ruoli e abilitazioni utenti',
-      roles: ['admin']
+      roles: ['society', 'admin'],
+      sectionKey: 'society_gare'
     },
     {
       id: 'le-tue-gare',
@@ -47,7 +59,8 @@ const HomePage: React.FC<HomePageProps> = ({ user, onNavigate }) => {
       icon: 'fa-plus-circle',
       color: 'bg-slate-800',
       description: t('dashboard_desc') || 'Inserisci i tuoi risultati e allenamenti',
-      roles: ['user', 'admin']
+      roles: ['user', 'admin'],
+      sectionKey: 'le_tue_gare'
     },
     {
       id: 'warehouse',
@@ -55,7 +68,8 @@ const HomePage: React.FC<HomePageProps> = ({ user, onNavigate }) => {
       icon: 'fa-box-open',
       color: 'bg-amber-600',
       description: t('warehouse_desc') || 'Gestione scorte cartucce e magazzino',
-      roles: ['admin']
+      roles: ['user', 'admin'],
+      sectionKey: 'warehouse'
     },
     {
       id: 'le-tue-gare',
@@ -64,7 +78,8 @@ const HomePage: React.FC<HomePageProps> = ({ user, onNavigate }) => {
       icon: 'fa-users',
       color: 'bg-slate-800',
       description: 'Sfide in tempo reale sul campo con i tuoi amici',
-      roles: ['user', 'admin']
+      roles: ['user', 'admin'],
+      sectionKey: 'challenges'
     },
     {
       id: 'le-tue-gare',
@@ -73,7 +88,8 @@ const HomePage: React.FC<HomePageProps> = ({ user, onNavigate }) => {
       icon: 'fa-robot',
       color: 'bg-slate-800',
       description: t('ai_coach_analyzed') || 'Analisi intelligente delle tue prestazioni',
-      roles: ['user', 'society', 'admin']
+      roles: ['user', 'society', 'admin'],
+      sectionKey: 'ai_coach'
     },
     {
       id: 'gare',
@@ -82,7 +98,8 @@ const HomePage: React.FC<HomePageProps> = ({ user, onNavigate }) => {
       icon: 'fa-edit',
       color: 'bg-slate-800',
       description: t('open_registrations_desc') || 'Gare con iscrizioni aperte',
-      roles: ['user', 'admin']
+      roles: ['user', 'admin'],
+      sectionKey: 'gare_iscrizione'
     },
     {
       id: 'public-portal',
@@ -90,23 +107,28 @@ const HomePage: React.FC<HomePageProps> = ({ user, onNavigate }) => {
       icon: 'fa-trophy',
       color: 'bg-slate-800',
       description: t('results_desc') || 'Classifiche e punteggi in tempo reale',
-      roles: ['user', 'society', 'admin']
+      roles: ['user', 'society', 'admin'],
+      sectionKey: 'public_portal'
     },
     {
       id: isSociety ? 'la-mia-societa' : 'profile',
-      label: isSociety ? (t('my_society') || 'La mia Società') : (t('your_profile') || 'Il mio Profilo'),
+      tab: isSociety ? 'overview' : undefined,
+      label: isSociety ? 'Console Società' : (t('your_profile') || 'Il mio Profilo'),
       icon: isSociety ? 'fa-building' : 'fa-user-circle',
       color: 'bg-slate-800',
-      description: isSociety ? (t('managed_races_society_desc') || 'Gestisci le gare della tua società') : (t('profile_data') || 'Gestisci i tuoi dati e le impostazioni'),
+      description: isSociety ? 'Dashboard, tiratori, squadre e gare del club' : (t('profile_data') || 'Gestisci i tuoi dati e le impostazioni'),
       roles: ['user', 'society', 'admin']
     }
   ];
 
   const filteredButtons = menuButtons.filter(btn => {
-    // If user is not yet loaded, show buttons for 'user' as default
-    // If user has no role, default to 'user'
     const userRole = user?.role || 'user';
-    return btn.roles.includes(userRole);
+    if (!btn.roles.includes(userRole)) return false;
+    if (!btn.sectionKey) return true;
+    if (Array.isArray(btn.sectionKey)) {
+      return btn.sectionKey.some((k) => hasSectionAccess(appSettings, k, user));
+    }
+    return hasSectionAccess(appSettings, btn.sectionKey, user);
   });
 
   return (

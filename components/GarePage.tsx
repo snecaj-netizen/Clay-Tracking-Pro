@@ -1,12 +1,11 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import EventsManager from './EventsManager';
 import { RegionalChampionships } from './admin/RegionalChampionships';
-import { EventControlManager } from './EventControlManager';
 import { motion, AnimatePresence } from 'motion/react';
 import SocietySearch from './SocietySearch';
 import { Discipline } from '../types';
-import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { hasSectionAccess } from '../lib/sectionAccess';
 
 interface GarePageProps {
   user: any;
@@ -36,7 +35,6 @@ const GarePage: React.FC<GarePageProps> = ({
   initialEventId, onInitialEventHandled, initialViewMode, onInitialViewModeHandled, appSettings,
   onCreateEventTrigger, onToggleFAB, onTabChange, onSocietyClick, onRefresh
 }) => {
-  const { triggerConfirm, triggerToast } = useUI();
   const { t, language } = useLanguage();
   const [activeTab, setActiveTab] = useState<TabType>('eventi');
   const [viewMode, setViewMode] = useState<'list' | 'calendar' | 'results' | 'managed' | 'portal' | 'attivazione'>('list');
@@ -50,7 +48,6 @@ const GarePage: React.FC<GarePageProps> = ({
   const [filterYear, setFilterYear] = useState<string>(new Date().getFullYear().toString());
   const [filterMonth, setFilterMonth] = useState('');
   const [filterActivation, setFilterActivation] = useState('');
-  const [direction, setDirection] = useState(0);
   const tabsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -66,25 +63,38 @@ const GarePage: React.FC<GarePageProps> = ({
     }
   }, [activeTab]);
 
-  // Define tab order based on user role
+  // Define tab order based on user role & section releases
   const availableTabs = useMemo(() => {
-    const tabs: TabType[] = ['eventi'];
-    if (user?.role === 'society') tabs.push('le-tue-gare');
-    tabs.push('iscrizione');
-    tabs.push('risultati');
-    if (user?.role === 'admin' || user?.role === 'society') {
+    const tabs: TabType[] = [];
+    if (hasSectionAccess(appSettings, 'gare_calendario', user)) tabs.push('eventi');
+    if (user?.role === 'society' && hasSectionAccess(appSettings, 'society_gare', user)) tabs.push('le-tue-gare');
+    if (hasSectionAccess(appSettings, 'gare_iscrizione', user)) tabs.push('iscrizione');
+    if (hasSectionAccess(appSettings, 'gare_risultati', user)) tabs.push('risultati');
+    if ((user?.role === 'admin' || user?.role === 'society') && hasSectionAccess(appSettings, 'society_gare', user)) {
       tabs.push('gestione');
-      if (user?.role === 'admin') tabs.push('regionali');
+    }
+    if (user?.role === 'admin' || hasSectionAccess(appSettings, 'gare_regionali', user)) {
+      tabs.push('regionali');
     }
     return tabs;
-  }, [user?.role]);
+  }, [user, appSettings]);
 
   useEffect(() => {
     if (initialViewMode) {
-      setActiveTab(initialViewMode as any);
+      if (availableTabs.includes(initialViewMode as TabType)) {
+        setActiveTab(initialViewMode as TabType);
+      } else if (availableTabs.length > 0) {
+        setActiveTab(availableTabs[0]);
+      }
       if (onInitialViewModeHandled) onInitialViewModeHandled();
     }
-  }, [initialViewMode, onInitialViewModeHandled]);
+  }, [initialViewMode, onInitialViewModeHandled, availableTabs]);
+
+  useEffect(() => {
+    if (availableTabs.length > 0 && !availableTabs.includes(activeTab)) {
+      setActiveTab(availableTabs[0]);
+    }
+  }, [availableTabs, activeTab]);
 
   useEffect(() => {
     if (onTabChange) onTabChange(activeTab);
@@ -139,25 +149,8 @@ const GarePage: React.FC<GarePageProps> = ({
   }, [events]);
 
   const handleTabChange = (newTab: TabType) => {
-    const currentIndex = availableTabs.indexOf(activeTab);
-    const newIndex = availableTabs.indexOf(newTab);
-    setDirection(newIndex > currentIndex ? 1 : -1);
     setActiveTab(newTab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const goToPrevTab = () => {
-    const currentIndex = availableTabs.indexOf(activeTab);
-    if (currentIndex > 0) {
-      handleTabChange(availableTabs[currentIndex - 1]);
-    }
-  };
-
-  const goToNextTab = () => {
-    const currentIndex = availableTabs.indexOf(activeTab);
-    if (currentIndex < availableTabs.length - 1) {
-      handleTabChange(availableTabs[currentIndex + 1]);
-    }
   };
 
   const stats = useMemo(() => {
@@ -173,6 +166,15 @@ const GarePage: React.FC<GarePageProps> = ({
     
     return { totalEvents, openRegistrations };
   }, [events]);
+
+  if (availableTabs.length === 0) {
+    return (
+      <div className="py-20 text-center text-slate-400">
+        <i className="fas fa-lock text-2xl text-slate-600 mb-3 block"></i>
+        <p className="text-sm font-semibold">Nessuna sezione gare abilitata per il tuo account.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col">

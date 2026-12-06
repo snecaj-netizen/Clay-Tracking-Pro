@@ -1,6 +1,5 @@
 import React from 'react';
 import AdminPanel from './AdminPanel';
-import { useUI } from '../contexts/UIContext';
 
 interface AdminPageViewProps {
   user: any;
@@ -35,7 +34,6 @@ const AdminPageView: React.FC<AdminPageViewProps> = ({
   appSettings, fetchSettings, title, icon, initialTab, kpi1, kpi2, hideHeader,
   initialEventViewMode, onToggleFAB, onRefresh
 }) => {
-  const { triggerConfirm, triggerToast } = useUI();
   return (
     <div className="space-y-4">
       {/* Sticky Header Section */}

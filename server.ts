@@ -2208,9 +2208,8 @@ const sendPushNotification = async (
     }
 
     // Get Admin ID and settings
-    const { rows: adminRows } = await pool.query("SELECT id, language FROM users WHERE email = 'snecaj@gmail.com'");
+    const { rows: adminRows } = await pool.query("SELECT id FROM users WHERE email = 'snecaj@gmail.com'");
     const adminId = adminRows[0]?.id;
-    const adminLanguage = adminRows[0]?.language || 'it';
 
     if (!adminId) return;
 
@@ -6611,7 +6610,6 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
       groupNote = groupNote ? `${groupNote} | ${trioTag}` : trioTag;
     }
 
-    const isMBDiscipline = !!(eventObj.discipline && (eventObj.discipline.includes('MB') || eventObj.discipline.includes('Make a Break') || eventObj.discipline.toLowerCase().includes('make a break')));
     const maxSquadMembers = 6;
 
     const registeredRegIds: number[] = [];
@@ -6941,14 +6939,6 @@ app.put('/api/events/:eventId/registrations/:registrationId', authenticateToken,
     // Check existing registration to track history and detect changes
     const oldReg = await pool.query('SELECT registration_day, shooting_session, original_registration_day, original_shooting_session FROM event_registrations WHERE id = $1', [registrationId]);
     const { registration_day: oldDay, shooting_session: oldSession, original_registration_day: oldOrigDay, original_shooting_session: oldOrigSession } = oldReg.rows[0];
-
-    // Check if was already in a squad
-    const inSquadRes = await pool.query('SELECT squad_id FROM event_squad_members WHERE registration_id = $1', [registrationId]);
-    const wasInSquad = inSquadRes.rows.length > 0;
-
-    const updateFields = [];
-    const updateValues = [];
-    let fieldCount = 1;
 
     // Track original if not set yet (first modification)
     let newOrigRegDay = oldOrigDay;
@@ -7327,7 +7317,6 @@ app.post('/api/events/:id/squads/generate', authenticateToken, async (req: any, 
     // Structure to hold squads in memory: Map<time, Array<squad>>
     const finalSquads: Map<string, Array<{ field: number, members: number[] }>> = new Map();
 
-    const isMB = !!(event.discipline && (event.discipline.includes('MB') || event.discipline.includes('Make a Break') || event.discipline.toLowerCase().includes('make a break')));
     const squadCapacity = 6;
 
     // Pass 1: Assign preferred specific HH:MM times
@@ -7514,7 +7503,7 @@ app.post('/api/events/:id/squads/bulk-lock', authenticateToken, async (req: any,
 // Duplicate rounds logic
 app.post('/api/events/:id/squads/duplicate-rounds', authenticateToken, async (req: any, res) => {
   const { id } = req.params;
-  const { registrationDay, startTime } = req.body;
+  const { registrationDay } = req.body;
 
   try {
     const eventResult = await pool.query('SELECT * FROM events WHERE id = $1', [id]);
@@ -7693,7 +7682,6 @@ app.put('/api/events/:id/squads/:squadId/lock', authenticateToken, async (req: a
 // Update squad members
 app.put('/api/events/:id/squads/update-members', authenticateToken, async (req: any, res) => {
   const { id } = req.params;
-  const { squads } = req.body;
 
   try {
     // Check if management is enabled and verify ownership
@@ -8447,12 +8435,11 @@ app.get('/api/public/events/:id/squads', async (req, res) => {
 app.get('/api/public/events/:id/teams', async (req, res) => {
   try {
     const eventId = req.params.id;
-    // Get event name
-    const eventRes = await pool.query('SELECT name, is_public FROM events WHERE id = $1', [eventId]);
+    // Check event is public
+    const eventRes = await pool.query('SELECT is_public FROM events WHERE id = $1', [eventId]);
     if (eventRes.rows.length === 0 || !eventRes.rows[0].is_public) {
       return res.status(404).json({ error: 'Event not found or not public' });
     }
-    const eventName = eventRes.rows[0].name;
 
     const { rows: teams } = await pool.query(
       `SELECT t.*, 
@@ -10134,7 +10121,7 @@ app.delete('/api/cartridges/:id', authenticateToken, async (req: any, res) => {
 });
 
 app.post('/api/admin/parse-pdf', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
-  const { pdfBase64, numSeries, targetsPerSeries } = req.body;
+  const { pdfBase64, numSeries } = req.body;
   if (!pdfBase64) {
     return res.status(400).json({ error: "Dati PDF base64 mancanti" });
   }
@@ -10340,7 +10327,7 @@ app.post('/api/admin/settings/unlock', authenticateToken, requireAdmin, settings
 
 app.post('/api/admin/settings', authenticateToken, requireAdmin, async (req, res) => {
   const { key, value } = req.body;
-  if (!key || value === undefined) {
+  if (!key || typeof key !== 'string' || !/^[a-z0-9_]{1,64}$/i.test(key) || value === undefined) {
     return res.status(400).json({ error: 'Key and value are required' });
   }
   try {
@@ -10348,6 +10335,25 @@ app.post('/api/admin/settings', authenticateToken, requireAdmin, async (req, res
       "INSERT INTO app_settings (key, value, updated_at) VALUES ($1, $2, CURRENT_TIMESTAMP) ON CONFLICT (key) DO UPDATE SET value = $2, updated_at = CURRENT_TIMESTAMP",
       [key, JSON.stringify(value)]
     );
+
+    if (key === 'section_releases' && value && typeof value === 'object' && value.gare_risultati) {
+      const gr = value.gare_risultati;
+      const toLegacy = (rule: any) => ({
+        enabled: Boolean(gr.globalEnabled !== false && rule?.enabled),
+        accessType: rule?.mode === 'specific' ? 'specific' : 'all',
+        allowedSocieties: Array.isArray(rule?.allowedSocieties) ? rule.allowedSocieties : [],
+        allowedUserIds: Array.isArray(rule?.allowedUserIds) ? rule.allowedUserIds : [],
+      });
+      const legacyResultsAccess = {
+        tiratori: toLegacy(gr.tiratori),
+        societa: toLegacy(gr.societa),
+      };
+      await pool.query(
+        "INSERT INTO app_settings (key, value, updated_at) VALUES ('event_results_access', $1, CURRENT_TIMESTAMP) ON CONFLICT (key) DO UPDATE SET value = $1, updated_at = CURRENT_TIMESTAMP",
+        [JSON.stringify(legacyResultsAccess)]
+      );
+    }
+
     res.json({ success: true });
   } catch (err) {
     console.error('Error updating settings:', err);
@@ -10424,7 +10430,7 @@ function serveStatic(app: any) {
 async function startApp() {
   try {
     // Bind port 3000 immediately so container ingress and health checks respond instantly
-    const server = app.listen(PORT, "0.0.0.0", () => {
+    app.listen(PORT, "0.0.0.0", () => {
       console.log(`🚀 Server running on http://0.0.0.0:${PORT}`);
     });
 

@@ -14,7 +14,7 @@ interface ShootingOrderPreviewProps {
 }
 
 const ShootingOrderPreview: React.FC<ShootingOrderPreviewProps> = ({ event, squads, onClose, squadNumberMap, autoAction }) => {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {

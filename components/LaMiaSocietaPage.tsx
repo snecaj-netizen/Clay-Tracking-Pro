@@ -6,6 +6,7 @@ import AICoachPage from './AICoachPage';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { generatePortalFlyer } from '../lib/pdfUtils';
+import { hasSectionAccess } from '../lib/sectionAccess';
 
 interface LaMiaSocietaPageProps {
   user: any;
@@ -23,6 +24,15 @@ interface LaMiaSocietaPageProps {
   appSettings: any;
   fetchSettings: any;
   initialTab?: 'results' | 'users' | 'team' | 'halloffame' | 'profile' | 'settings';
+  prefillTeam?: {
+    competition_name: string;
+    discipline: string;
+    society: string;
+    date: string;
+    location: string;
+    targets?: number;
+  };
+  onPrefillTeamUsed?: () => void;
   onToggleFAB?: (hide: boolean) => void;
 }
 
@@ -42,12 +52,13 @@ const LaMiaSocietaPage: React.FC<LaMiaSocietaPageProps> = ({
   appSettings,
   fetchSettings,
   initialTab,
+  prefillTeam,
+  onPrefillTeamUsed,
   onToggleFAB
 }) => {
   const { language, t } = useLanguage();
-  const { triggerConfirm, triggerToast } = useUI();
+  const { triggerToast } = useUI();
   const [activeTab, setActiveTab] = useState<'results' | 'users' | 'team' | 'halloffame' | 'coach' | 'profile' | 'settings'>(initialTab || 'results');
-  const [direction, setDirection] = useState(0);
   const [stats, setStats] = useState({ users: 0, teams: 0 });
   const tabsRef = useRef<HTMLDivElement>(null);
 
@@ -64,35 +75,37 @@ const LaMiaSocietaPage: React.FC<LaMiaSocietaPageProps> = ({
     }
   }, [activeTab]);
 
-  const availableTabs: ('results' | 'users' | 'team' | 'halloffame' | 'coach' | 'profile' | 'settings')[] = ['results', 'users', 'team', 'halloffame', 'coach', 'profile', 'settings'];
+  const availableTabs = useMemo(() => {
+    const tabs: ('results' | 'users' | 'team' | 'halloffame' | 'coach' | 'profile' | 'settings')[] = [];
+    if (hasSectionAccess(appSettings, 'society_gare', user)) tabs.push('results');
+    if (hasSectionAccess(appSettings, 'society_shooters', user)) tabs.push('users');
+    if (hasSectionAccess(appSettings, 'society_teams', user)) tabs.push('team');
+    if (hasSectionAccess(appSettings, 'society_halloffame', user)) tabs.push('halloffame');
+    if (hasSectionAccess(appSettings, 'ai_coach', user)) tabs.push('coach');
+    tabs.push('profile', 'settings');
+    return tabs;
+  }, [appSettings, user]);
 
   const handleTabChange = (newTab: 'results' | 'users' | 'team' | 'halloffame' | 'coach' | 'profile' | 'settings') => {
-    const currentIndex = availableTabs.indexOf(activeTab);
-    const nextIndex = availableTabs.indexOf(newTab);
-    setDirection(nextIndex > currentIndex ? 1 : -1);
     setActiveTab(newTab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const goToPrevTab = () => {
-    const currentIndex = availableTabs.indexOf(activeTab);
-    if (currentIndex > 0) {
-      handleTabChange(availableTabs[currentIndex - 1]);
-    }
-  };
-
-  const goToNextTab = () => {
-    const currentIndex = availableTabs.indexOf(activeTab);
-    if (currentIndex < availableTabs.length - 1) {
-      handleTabChange(availableTabs[currentIndex + 1]);
-    }
-  };
-
   useEffect(() => {
     if (initialTab) {
-      setActiveTab(initialTab);
+      if (availableTabs.includes(initialTab as any)) {
+        setActiveTab(initialTab as any);
+      } else if (availableTabs.length > 0) {
+        setActiveTab(availableTabs[0]);
+      }
     }
-  }, [initialTab]);
+  }, [initialTab, availableTabs]);
+
+  useEffect(() => {
+    if (availableTabs.length > 0 && !availableTabs.includes(activeTab)) {
+      setActiveTab(availableTabs[0]);
+    }
+  }, [availableTabs, activeTab]);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -241,6 +254,8 @@ const LaMiaSocietaPage: React.FC<LaMiaSocietaPageProps> = ({
                 onReplayTour={setShowTour}
                 appSettings={appSettings}
                 onSettingsUpdate={fetchSettings}
+                prefillTeam={prefillTeam}
+                onPrefillTeamUsed={onPrefillTeamUsed}
                 onToggleFAB={onToggleFAB}
               />
             )}

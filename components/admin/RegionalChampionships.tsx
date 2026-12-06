@@ -5,16 +5,12 @@ import autoTable from 'jspdf-autotable';
 import { 
   Trophy, 
   Award, 
-  Calendar, 
   ChevronLeft, 
-  Download, 
   Plus, 
   Trash, 
   Edit, 
   MapPin, 
-  RotateCcw, 
   Building, 
-  Check, 
   Loader2, 
   Users,
   Eye,
@@ -23,18 +19,10 @@ import {
   FileText,
   Search,
   Compass,
-  Filter,
   ArrowUp
 } from 'lucide-react';
 import { useUI } from '../../contexts/UIContext';
-import { useLanguage } from '../../contexts/LanguageContext';
 import { Discipline } from '../../types';
-
-const formatDateStr = (dateStr: any) => {
-  if (!dateStr) return '---';
-  const d = new Date(dateStr);
-  return isNaN(d.getTime()) ? dateStr : d.toLocaleDateString('it-IT');
-};
 
 const formatEventDates = (startDate: any, endDate: any, singleDate?: any) => {
   const start = startDate ? new Date(startDate) : null;
@@ -87,9 +75,8 @@ interface RegionalChampionshipsProps {
   onBack?: () => void;
 }
 
-export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ user, token, onBack }) => {
+export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ user, token }) => {
   const { triggerToast, triggerConfirm } = useUI();
-  const { t } = useLanguage();
   
   const [championships, setChampionships] = useState<any[]>([]);
   const [events, setEvents] = useState<any[]>([]);
@@ -323,7 +310,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
           } else {
             triggerToast('Errore durante l\'eliminazione', 'error');
           }
-        } catch (err) {
+        } catch {
           triggerToast('Errore di connessione', 'error');
         }
       },
@@ -397,7 +384,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
         const errorData = await res.json();
         triggerToast(errorData.error || 'Errore nel salvataggio', 'error');
       }
-    } catch (err) {
+    } catch {
       triggerToast('Errore di connessione', 'error');
     }
   };
@@ -1061,7 +1048,6 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
     const requiredTrialsUI = rc.min_trials && rc.min_trials > 0 ? rc.min_trials : (trialsCountUI === 1 ? 1 : (rc.season === 'Invernale' ? 2 : 3));
     const societies = rankingData.classifiedSocieties || [];
     const unclassifiedSec = rankingData.shooters ? rankingData.shooters.filter((s: any) => !s.isClassified) : [];
-    const unclassifiedSoc = rankingData.societies ? rankingData.societies.filter((s : any) => !s.isClassified) : [];
 
     const allGroupKeys = Object.keys(groupedRankings).sort();
     const categoryKeys = allGroupKeys.filter(k => k.startsWith('categoria_'));
@@ -1151,7 +1137,6 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
         }`}>
           {[1, 2, 3, 4].filter(idx => rc.season === 'Estivo' || idx <= 3).map((trialIdx) => {
             const trialName = rc[`trial${trialIdx}_name` as keyof typeof rc];
-            const trialEvId = rc[`trial${trialIdx}_event_id` as keyof typeof rc];
             const evObj = [t1Obj, t2Obj, t3Obj, t4Obj][trialIdx - 1];
             const isDisputed = isEventDisputed(evObj);
 
@@ -2030,7 +2015,6 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
 
                 {[1, 2, 3, 4].filter(idx => formSeason === 'Estivo' || idx <= 3).map((trialIdx) => {
                   const evId = trialIdx === 1 ? trial1EventId : trialIdx === 2 ? trial2EventId : trialIdx === 3 ? trial3EventId : trial4EventId;
-                  const nameVal = trialIdx === 1 ? trial1Name : trialIdx === 2 ? trial2Name : trialIdx === 3 ? trial3Name : trial4Name;
                   const selectedEvent = events.find(e => e.id === evId);
 
                   return (
@@ -2075,12 +2059,6 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                               const searchTxt = (trialSearches[trialIdx] || '').toLowerCase().trim();
                               
                               const filtered = events.filter(e => {
-                                const cleanDisc = (str: string) => {
-                                  return (str || '')
-                                    .toLowerCase()
-                                    .replace(/\s*\(.*?\)\s*/g, '') // Rimuove sigle tra parentesi tipo (CK) o (FO)
-                                    .trim();
-                                };
                                 const matchesSearch = !searchTxt ||
                                   (e.name || '').toLowerCase().includes(searchTxt) ||
                                   (e.location || '').toLowerCase().includes(searchTxt);

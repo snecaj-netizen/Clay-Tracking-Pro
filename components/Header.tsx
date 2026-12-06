@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import NotificationBell from './NotificationBell';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useUI } from '../contexts/UIContext';
+import { hasSectionAccess } from '../lib/sectionAccess';
 
 interface HeaderProps {
   currentView: string;
@@ -92,43 +93,55 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
     setIsNotificationOpen(isOpen);
   }, []);
 
-  const resultsAccess = appSettings?.event_results_access || {};
+  const canSeeGare =
+    hasSectionAccess(appSettings, 'gare_calendario', user) ||
+    hasSectionAccess(appSettings, 'gare_iscrizione', user) ||
+    hasSectionAccess(appSettings, 'gare_risultati', user) ||
+    hasSectionAccess(appSettings, 'gare_regionali', user) ||
+    (user?.role === 'society' && hasSectionAccess(appSettings, 'society_gare', user));
 
-  const checkAccess = (access: any, userSociety: string | undefined) => {
-    if (typeof access === 'boolean') return access;
-    if (!access?.enabled) return false;
-    if (access.accessType === 'all') return true;
-    if (access.accessType === 'specific' && Array.isArray(access.allowedSocieties)) {
-      return access.allowedSocieties.some((s: string) => s?.trim().toLowerCase() === userSociety?.trim().toLowerCase());
-    }
-    return false;
-  };
+  const canSeeLeTueGare =
+    hasSectionAccess(appSettings, 'le_tue_gare', user) ||
+    hasSectionAccess(appSettings, 'report', user) ||
+    hasSectionAccess(appSettings, 'challenges', user) ||
+    hasSectionAccess(appSettings, 'ai_coach', user);
 
-  const hasSocietaAccess = user?.role === 'admin' || checkAccess(resultsAccess.societa, user?.society);
-  const hasTiratoriAccess = user?.role === 'admin' || checkAccess(resultsAccess.tiratori, user?.society);
+  const canSeeWarehouse = hasSectionAccess(appSettings, 'warehouse', user);
+  const canSeeSocieties = hasSectionAccess(appSettings, 'societies', user);
+  const canSeePublicPortal = hasSectionAccess(appSettings, 'public_portal', user);
+  const canSeeMySociety =
+    user?.role === 'admin' ||
+    (user?.role === 'society' &&
+      (hasSectionAccess(appSettings, 'society_gare', user) ||
+        hasSectionAccess(appSettings, 'society_shooters', user) ||
+        hasSectionAccess(appSettings, 'society_teams', user) ||
+        hasSectionAccess(appSettings, 'society_halloffame', user) ||
+        hasSectionAccess(appSettings, 'ai_coach', user)));
 
   const isAnyMenuOpen = isProfileOpen || isNotificationOpen || isSidebarOpen;
 
-  const menuItems = user?.role === 'society' ? [
-    { id: 'home', label: t('home'), icon: 'fa-home' },
-    { id: 'gare', label: t('events'), icon: 'fa-calendar-alt' },
-    { id: 'la-mia-societa', label: t('managed_races'), icon: 'fa-building' },
-    { id: 'societies', label: t('societies'), icon: 'fa-shield-alt' },
+  const rawMenuItems = user?.role === 'society' ? [
+    { id: 'home', label: t('home'), icon: 'fa-home', visible: true },
+    { id: 'gare', label: t('events'), icon: 'fa-calendar-alt', visible: canSeeGare },
+    { id: 'la-mia-societa', label: t('managed_races'), icon: 'fa-building', visible: canSeeMySociety },
+    { id: 'societies', label: t('societies'), icon: 'fa-shield-alt', visible: canSeeSocieties },
   ] : user?.role === 'admin' ? [
-    { id: 'home', label: t('home'), icon: 'fa-home' },
-    { id: 'le-tue-gare', label: t('your_results'), icon: 'fa-list-ul' },
-    { id: 'warehouse', label: t('warehouse'), icon: 'fa-box-open' },
-    { id: 'gare', label: t('events'), icon: 'fa-calendar-alt' },
-    { id: 'la-mia-societa', label: t('managed_races'), icon: 'fa-building' },
-    { id: 'societies', label: t('societies'), icon: 'fa-shield-alt' },
-    { id: 'admin', label: t('admin_panel') || 'Pannello Admin', icon: 'fa-users-cog' },
+    { id: 'home', label: t('home'), icon: 'fa-home', visible: true },
+    { id: 'admin', tab: 'overview', label: 'Console Admin', icon: 'fa-user-shield', visible: true },
+    { id: 'le-tue-gare', label: t('your_results'), icon: 'fa-list-ul', visible: true },
+    { id: 'warehouse', label: t('warehouse'), icon: 'fa-box-open', visible: true },
+    { id: 'gare', label: t('events'), icon: 'fa-calendar-alt', visible: true },
+    { id: 'la-mia-societa', label: t('managed_races'), icon: 'fa-building', visible: true },
+    { id: 'societies', label: t('societies'), icon: 'fa-shield-alt', visible: true },
   ] : [
-    { id: 'home', label: t('home'), icon: 'fa-home' },
-    { id: 'le-tue-gare', label: t('your_results'), icon: 'fa-list-ul' },
-    { id: 'warehouse', label: t('warehouse'), icon: 'fa-box-open' },
-    { id: 'gare', label: t('events'), icon: 'fa-calendar-alt' },
-    { id: 'societies', label: t('societies'), icon: 'fa-shield-alt' },
+    { id: 'home', label: t('home'), icon: 'fa-home', visible: true },
+    { id: 'le-tue-gare', label: t('your_results'), icon: 'fa-list-ul', visible: canSeeLeTueGare },
+    { id: 'warehouse', label: t('warehouse'), icon: 'fa-box-open', visible: canSeeWarehouse },
+    { id: 'gare', label: t('events'), icon: 'fa-calendar-alt', visible: canSeeGare },
+    { id: 'societies', label: t('societies'), icon: 'fa-shield-alt', visible: canSeeSocieties },
   ];
+
+  const menuItems = rawMenuItems.filter(item => item.visible);
 
   return (
     <>
@@ -344,28 +357,30 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
                       {t('your_profile')}
                     </button>
 
-                    <div className="px-4 py-2 flex gap-1">
-                      <button 
-                        onClick={() => { onNavigate('public-portal'); setIsProfileOpen(false); }}
-                        className="flex-1 flex items-center justify-center gap-2 py-3 px-3 bg-indigo-600/10 text-indigo-500 rounded-xl hover:bg-indigo-600 hover:text-white transition-all text-[10px] font-black uppercase tracking-widest border border-indigo-500/20 group/portal"
-                        title={t('results_portal')}
-                      >
-                        <i className="fas fa-external-link-alt"></i>
-                        {t('results_portal')}
-                      </button>
-                      <button 
-                        onClick={() => {
-                          const portalUrl = `${window.location.origin}/portal`;
-                          navigator.clipboard.writeText(portalUrl).then(() => {
-                            triggerToast(t('portal_link_copied'), 'success');
-                          });
-                        }}
-                        className="px-4 flex items-center justify-center bg-slate-800 [.light-theme_&]:bg-slate-100 text-slate-400 [.light-theme_&]:text-slate-500 rounded-xl hover:bg-slate-700 [.light-theme_&]:hover:bg-slate-200 hover:text-white [.light-theme_&]:hover:text-slate-900 transition-all border border-slate-700 [.light-theme_&]:border-slate-200 active:scale-95"
-                        title={t('copy_portal_link')}
-                      >
-                        <i className="fas fa-copy"></i>
-                      </button>
-                    </div>
+                    {canSeePublicPortal && (
+                      <div className="px-4 py-2 flex gap-1">
+                        <button 
+                          onClick={() => { onNavigate('public-portal'); setIsProfileOpen(false); }}
+                          className="flex-1 flex items-center justify-center gap-2 py-3 px-3 bg-indigo-600/10 text-indigo-500 rounded-xl hover:bg-indigo-600 hover:text-white transition-all text-[10px] font-black uppercase tracking-widest border border-indigo-500/20 group/portal"
+                          title={t('results_portal')}
+                        >
+                          <i className="fas fa-external-link-alt"></i>
+                          {t('results_portal')}
+                        </button>
+                        <button 
+                          onClick={() => {
+                            const portalUrl = `${window.location.origin}/portal`;
+                            navigator.clipboard.writeText(portalUrl).then(() => {
+                              triggerToast(t('portal_link_copied'), 'success');
+                            });
+                          }}
+                          className="px-4 flex items-center justify-center bg-slate-800 [.light-theme_&]:bg-slate-100 text-slate-400 [.light-theme_&]:text-slate-500 rounded-xl hover:bg-slate-700 [.light-theme_&]:hover:bg-slate-200 hover:text-white [.light-theme_&]:hover:text-slate-900 transition-all border border-slate-700 [.light-theme_&]:border-slate-200 active:scale-95"
+                          title={t('copy_portal_link')}
+                        >
+                          <i className="fas fa-copy"></i>
+                        </button>
+                      </div>
+                    )}
 
                     {/* Language Selector in Profile Menu */}
                     <div className="px-4 py-2 border-t border-slate-800/50 [.light-theme_&]:border-slate-100 mt-1">
@@ -390,39 +405,48 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
                     {(user?.role === 'admin' || user?.role === 'society') && (
                       <div className="py-1">
                         <div className="px-4 py-2 text-[10px] font-black text-slate-600 uppercase tracking-widest">{t('management')}</div>
-                        <button 
-                          onClick={() => { onNavigate('gare', 'gestione'); setIsProfileOpen(false); }}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-300 hover:bg-orange-600 hover:text-white transition-colors"
-                        >
-                          <i className="fas fa-calendar-alt w-5 text-orange-500 group-hover:text-white"></i>
-                          {t('manage_competitions_menu')}
-                        </button>
-                        {user?.role === 'admin' && (
+                        {user?.role === 'admin' ? (
                           <>
-                            {/* Admin panel was here */}
                             <button 
-                              onClick={() => { onNavigate('admin-control'); setIsProfileOpen(false); }}
-                              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-300 hover:bg-orange-600 hover:text-white transition-colors"
+                              onClick={() => { onNavigate('admin', 'overview'); setIsProfileOpen(false); }}
+                              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-300 [.light-theme_&]:text-slate-700 hover:bg-orange-600 hover:text-white transition-colors"
                             >
-                              <i className="fas fa-tasks w-5 text-orange-500 group-hover:text-white"></i>
-                              {t('race_activation')}
+                              <i className="fas fa-user-shield w-5 text-orange-500"></i>
+                              Console Admin
                             </button>
                             <button 
-                              onClick={() => { onNavigate('la-mia-societa', 'users'); setIsProfileOpen(false); }}
+                              onClick={() => { onNavigate('admin', 'releases'); setIsProfileOpen(false); }}
+                              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-300 [.light-theme_&]:text-slate-700 hover:bg-orange-600 hover:text-white transition-colors"
+                            >
+                              <i className="fas fa-sliders-h w-5 text-orange-500"></i>
+                              Rilascio Sezioni
+                            </button>
+                            <button 
+                              onClick={() => { onNavigate('admin', 'profile'); setIsProfileOpen(false); }}
+                              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-300 [.light-theme_&]:text-slate-700 hover:bg-slate-800 hover:text-white transition-colors"
+                            >
+                              <i className="fas fa-user-cog w-5 text-slate-500"></i>
+                              Profilo & Sistema
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button 
+                              onClick={() => { onNavigate('la-mia-societa', 'overview'); setIsProfileOpen(false); }}
+                              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-300 hover:bg-orange-600 hover:text-white transition-colors"
+                            >
+                              <i className="fas fa-building w-5 text-orange-500"></i>
+                              Console Società
+                            </button>
+                            <button 
+                              onClick={() => { onNavigate('la-mia-societa', 'profile'); setIsProfileOpen(false); }}
                               className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
                             >
-                              <i className="fas fa-users w-5 text-slate-500"></i>
-                              {t('user_management')}
+                              <i className="fas fa-user-cog w-5 text-slate-500"></i>
+                              Profilo & Sistema
                             </button>
                           </>
                         )}
-                        <button 
-                          onClick={() => { onNavigate('settings'); setIsProfileOpen(false); }}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
-                        >
-                          <i className="fas fa-cog w-5 text-slate-500"></i>
-                          {t('settings')}
-                        </button>
                       </div>
                     )}
 

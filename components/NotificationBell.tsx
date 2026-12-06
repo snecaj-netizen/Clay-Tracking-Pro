@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -118,7 +118,7 @@ export default function NotificationBell({ token, onToggle }: NotificationBellPr
       } else {
         throw new Error('Failed to update');
       }
-    } catch (err) {
+    } catch {
       triggerToast(t('settings_save_error'), 'error');
     }
   };

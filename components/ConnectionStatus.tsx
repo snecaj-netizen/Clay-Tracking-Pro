@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { WifiOff, Wifi, RefreshCw, Cloud, AlertCircle } from 'lucide-react';
+import { WifiOff, Wifi, RefreshCw, Cloud } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface ConnectionStatusProps {

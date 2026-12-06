@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import { SocietyEvent } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
-import { MapPin, Calendar, Crosshair, Euro, Share2, Download, X, Target } from 'lucide-react';
+import { Share2, Download } from 'lucide-react';
 
 interface CompetitionShareCardProps {
   event: SocietyEvent;
@@ -42,7 +42,7 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
         month: 'long',
         year: 'numeric'
       });
-    } catch (e) {
+    } catch {
       return dateStr;
     }
   };
@@ -63,7 +63,7 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
       const endPart = eDate.toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB', eOpt);
       
       return `${startPart} - ${endPart}`;
-    } catch (e) {
+    } catch {
       return `${getFormattedDate(start)} - ${getFormattedDate(end)}`;
     }
   };

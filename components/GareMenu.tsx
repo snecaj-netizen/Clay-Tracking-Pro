@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 import EventsManager from './EventsManager';
 import MyCompetitions from './MyCompetitions';
-import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface GareMenuProps {
@@ -29,7 +28,6 @@ const GareMenu: React.FC<GareMenuProps> = ({
   onParticipate, onCreateTeam, onDeleteCompetition, onEditCompetition, onSaveCompetition,
   onSocietyClick, onNavigate, initialEventId, onInitialEventHandled, appSettings, initialTab = 'list'
 }) => {
-  const { triggerConfirm, triggerToast } = useUI();
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<'list' | 'my-competitions' | 'managed' | 'registration'>(initialTab);
 

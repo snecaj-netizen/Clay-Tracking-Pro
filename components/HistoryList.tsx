@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Competition, CompetitionLevel, Discipline, getSeriesLayout, normalizeDiscipline, getDisciplineAcronym } from '../types';
-import { isMakeABreak, getMakeABreakTargetInfo } from '../lib/makeABreak';
+import { isMakeABreak } from '../lib/makeABreak';
 import SeriesPopup from './SeriesPopup';
 import ShareCard from './ShareCard';
 import { useUI } from '../contexts/UIContext';
@@ -31,14 +31,12 @@ interface HistoryListProps {
 
 const HistoryList: React.FC<HistoryListProps> = ({ 
   competitions, 
-  events = [], 
   societies, 
   onDelete, 
   onEdit, 
   onUpdate, 
   onSocietyClick, 
   user,
-  token,
   viewModeProp = 'list',
   showFiltersProp = false,
   onViewModeChange,
@@ -52,7 +50,7 @@ const HistoryList: React.FC<HistoryListProps> = ({
   hideHeader = false
 }) => {
   const { t, language } = useLanguage();
-  const { triggerConfirm, triggerToast } = useUI();
+  const { triggerConfirm } = useUI();
   const [internalViewMode, setInternalViewMode] = useState<'list' | 'calendar'>('list');
   const viewMode = viewModeProp || internalViewMode;
   const setViewMode = onViewModeChange || setInternalViewMode;

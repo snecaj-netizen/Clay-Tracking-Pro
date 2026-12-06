@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
 import SocietySearch from '../SocietySearch';
 import KPIDashboard from './KPIDashboard';
-import { User, UserRole, DashboardStats } from '../../types';
 import { useAdmin } from '../../contexts/AdminContext';
 import { useUI } from '../../contexts/UIContext';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -220,15 +219,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
     users, totalUsers, loading, backgroundLoading, error, setError, fetchUsers, fetchSocieties, societies,
     userSearchTerm, setUserSearchTerm, usersPage, setUsersPage, usersPerPage, setUsersPerPage, filterRole, setFilterRole,
     userFilterSociety, setUserFilterSociety,
-    showDashboard, setShowDashboard, fetchedDashboardStats, dashboardStats, kpiFilter, setKpiFilter,
+    showDashboard, setShowDashboard,
     showUserForm, setShowUserForm, editingUser, setEditingUser,
     name, setName, surname, setSurname, email, setEmail, password, setPassword,
     role, setRole, category, setCategory, qualification, setQualification,
     society, setSociety, shooterCode, setShooterCode, userAvatar, setUserAvatar,
     birthDate, setBirthDate, phone, setPhone,
     nationality, setNationality, internationalId, setInternationalId, originalClub, setOriginalClub, isInternational, setIsInternational, isCacciatore, setIsCacciatore, isEmailVerified, setIsEmailVerified,
-    shotgunBrand, setShotgunBrand, shotgunModel, setShotgunModel, cartridgeBrand, setCartridgeBrand, cartridgeModel, setCartridgeModel, disciplineCategories, setDisciplineCategories,
-    hideInternalFAB
+    shotgunBrand, setShotgunBrand, shotgunModel, setShotgunModel, cartridgeBrand, setCartridgeBrand, cartridgeModel, setCartridgeModel, disciplineCategories, setDisciplineCategories
   } = useAdmin();
 
   const [selectedUser, setSelectedUser] = useState<any>(null);
@@ -738,10 +736,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
       if (f.isDate) {
         if (oldVal) {
-          try { oldVal = new Date(oldVal).toISOString().split('T')[0]; } catch (e) {}
+          try { oldVal = new Date(oldVal).toISOString().split('T')[0]; } catch {}
         }
         if (newVal) {
-          try { newVal = new Date(newVal).toISOString().split('T')[0]; } catch (e) {}
+          try { newVal = new Date(newVal).toISOString().split('T')[0]; } catch {}
         }
       }
 
@@ -803,7 +801,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
           if (!res.ok) throw new Error(t('import_error_msg'));
           const validationData = await res.json();
           
-          const rowsWithChoices = validationData.map((v: any, index: number) => {
+          const rowsWithChoices = validationData.map((v: any) => {
             let initialAction: 'create' | 'update' = 'create';
             let initialEmail = v.user.email;
             
@@ -905,7 +903,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
           results.errors > 0 ? 'error' : 'success'
         );
       }
-    } catch (err) {
+    } catch {
       setError("Errore durante l'aggiornamento");
       if (triggerToast) triggerToast("Errore durante l'aggiornamento", 'error');
     } finally {

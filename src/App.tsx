@@ -37,7 +37,8 @@ const CompetitionForm = lazy(() => import('../components/CompetitionForm'));
 const HistoryList = lazy(() => import('../components/HistoryList'));
 const Warehouse = lazy(() => import('../components/Warehouse'));
 const AdminPanel = lazy(() => import('../components/AdminPanel'));
-const EventsManager = lazy(() => import('../components/EventsManager'));
+const AdminConsole = lazy(() => import('../components/admin/AdminConsole'));
+const SocietyConsole = lazy(() => import('../components/society/SocietyConsole'));
 const AICoachPage = lazy(() => import('../components/AICoachPage'));
 const LeTueGarePage = lazy(() => import('../components/LeTueGarePage'));
 const GarePage = lazy(() => import('../components/GarePage'));
@@ -46,8 +47,8 @@ const AdminPageView = lazy(() => import('../components/AdminPageView'));
 const SocietyDetailModal = lazy(() => import('../components/SocietyDetailModal'));
 const NotificationsPage = lazy(() => import('../components/NotificationsPage'));
 const EventRegistrationModal = lazy(() => import('../components/EventRegistrationModal').then(m => ({ default: m.EventRegistrationModal })));
-const NotificationsManager = lazy(() => import('../components/NotificationsManager'));
 const PublicPortal = lazy(() => import('../components/PublicPortal'));
+import { hasSectionAccess } from '../lib/sectionAccess';
 
 const LoadingFallback = () => (
   <div className="flex items-center justify-center p-20">
@@ -60,7 +61,7 @@ const App: React.FC = () => {
     triggerConfirm, triggerToast, triggerAlert,
     confirmConfig, setConfirmConfig, 
     toastConfig, setToastConfig,
-    isHeaderVisible, setIsHeaderVisible
+    setIsHeaderVisible
   } = useUI();
   const { t, language, setLanguage } = useLanguage();
 
@@ -289,7 +290,7 @@ const App: React.FC = () => {
           localStorage.setItem('auth_user', newUserStr);
         }
       }
-    } catch (err) {
+    } catch {
       // Ignore errors
     }
   }, [token, user]);
@@ -378,12 +379,22 @@ const App: React.FC = () => {
           } else if (newView === 'la-mia-societa' && user?.role === 'society') {
             setInitialAdminTab('users');
           } else if (newView === 'admin' && user?.role === 'admin') {
-            setInitialAdminTab('users');
+            setInitialAdminTab('overview');
           } else if (newView === 'admin-events') {
-            setInitialAdminTab('event-results');
-            setInitialEventViewMode('managed');
+            if (user?.role === 'admin') {
+              newView = 'admin';
+              setInitialAdminTab('events');
+            } else {
+              setInitialAdminTab('event-results');
+              setInitialEventViewMode('managed');
+            }
           } else if (newView === 'admin-control') {
-            setInitialAdminTab('event-control');
+            if (user?.role === 'admin') {
+              newView = 'admin';
+              setInitialAdminTab('event-control');
+            } else {
+              setInitialAdminTab('event-control');
+            }
           } else {
             setInitialAdminTab(null);
             setInitialEventViewMode(null);
@@ -428,9 +439,19 @@ const App: React.FC = () => {
         } else if (path === '/portal' || path === '/public-portal') {
           setView('public-portal');
         } else if (path === '/admin/events') {
-          setView('admin-events');
+          if (user?.role === 'admin') {
+            setView('admin');
+            setInitialAdminTab('events');
+          } else {
+            setView('admin-events');
+          }
         } else if (path === '/admin/control') {
-          setView('admin-control');
+          if (user?.role === 'admin') {
+            setView('admin');
+            setInitialAdminTab('event-control');
+          } else {
+            setView('admin-control');
+          }
         } else if (path === '/gare') {
           setView('gare');
           const id = searchParams.get('id');
@@ -443,12 +464,17 @@ const App: React.FC = () => {
           if (tab) {
             setInitialAdminTab(tab);
           } else if (path === '/admin') {
-            setInitialAdminTab('users');
+            setInitialAdminTab('overview');
           }
         } else if (path === '/profile') {
           setView('profile');
         } else if (path === '/settings') {
-          setView('settings');
+          if (user?.role === 'admin') {
+            setView('admin');
+            setInitialAdminTab('profile');
+          } else {
+            setView('settings');
+          }
         } else if (path === '/notifications') {
           setView('notifications');
         } else if (path.toLowerCase().includes('/portal') || path.toLowerCase().includes('/risultati')) {
@@ -536,7 +562,7 @@ const App: React.FC = () => {
                 setter(JSON.parse(cached));
                 return true;
               }
-            } catch (e) {}
+            } catch {}
             setter(fallback);
           }
           return true;
@@ -549,7 +575,7 @@ const App: React.FC = () => {
                 setter(JSON.parse(cached));
                 hasCache = true;
               }
-            } catch (e) {}
+            } catch {}
 
             if (!hasCache) {
               console.warn(`Error fetching ${url} (no cache found):`, err);
@@ -612,7 +638,7 @@ const App: React.FC = () => {
       } else {
         setPendingCount(0);
       }
-    } catch (e) {
+    } catch {
       setPendingCount(0);
     }
   }, []);
@@ -997,7 +1023,7 @@ const App: React.FC = () => {
           const isFound = cached.some(c => c.id === compToSave.id);
           const nextCached = isFound ? cached.map(c => c.id === compToSave.id ? compToSave : c) : [compToSave, ...cached];
           localStorage.setItem(cacheKey, JSON.stringify(nextCached));
-        } catch (e) {}
+        } catch {}
 
         // Show success toast
         triggerToast(isEdit ? t('comp_updated') : t('comp_saved'), 'success');
@@ -1107,7 +1133,7 @@ const App: React.FC = () => {
             const nextCached = cached.filter(c => c.id !== id);
             localStorage.setItem(cacheKey, JSON.stringify(nextCached));
           }
-        } catch (e) {}
+        } catch {}
 
         return true;
       } else {
@@ -1277,12 +1303,69 @@ const App: React.FC = () => {
       tab = 'profile';
     }
 
+    if (user?.role === 'society' && newView === 'settings') {
+      newView = 'la-mia-societa';
+      tab = 'profile';
+    }
+
+    // Redirect Admin legacy admin routes & settings into the unified AdminConsole
+    if (user?.role === 'admin') {
+      if (newView === 'settings') {
+        newView = 'admin';
+        tab = 'profile';
+      } else if (newView === 'admin-events') {
+        newView = 'admin';
+        tab = 'events';
+      } else if (newView === 'admin-control') {
+        newView = 'admin';
+        tab = 'event-control';
+      }
+    }
+
+    // Section Release Guards for non-admin users
+    if (user && user.role !== 'admin') {
+      if (newView === 'admin' || newView === 'admin-control') {
+        newView = 'home';
+      } else if (newView === 'warehouse' && !hasSectionAccess(appSettings, 'warehouse', user)) {
+        triggerToast('Sezione Magazzino non abilitata per il tuo account', 'info');
+        newView = 'home';
+      } else if (newView === 'societies' && !hasSectionAccess(appSettings, 'societies', user)) {
+        triggerToast('Sezione Società non abilitata per il tuo account', 'info');
+        newView = 'home';
+      } else if (
+        newView === 'public-portal' &&
+        !hasSectionAccess(appSettings, 'public_portal', user)
+      ) {
+        triggerToast('Portale Risultati Live non abilitato per il tuo account', 'info');
+        newView = 'home';
+      } else if (
+        newView === 'le-tue-gare' &&
+        !hasSectionAccess(appSettings, 'le_tue_gare', user) &&
+        !hasSectionAccess(appSettings, 'report', user) &&
+        !hasSectionAccess(appSettings, 'challenges', user) &&
+        !hasSectionAccess(appSettings, 'ai_coach', user)
+      ) {
+        triggerToast('Sezione non abilitata per il tuo account', 'info');
+        newView = 'home';
+      } else if (
+        newView === 'gare' &&
+        !hasSectionAccess(appSettings, 'gare_calendario', user) &&
+        !hasSectionAccess(appSettings, 'gare_iscrizione', user) &&
+        !hasSectionAccess(appSettings, 'gare_risultati', user) &&
+        !hasSectionAccess(appSettings, 'gare_regionali', user) &&
+        !(user.role === 'society' && hasSectionAccess(appSettings, 'society_gare', user))
+      ) {
+        triggerToast('Sezione Gare non abilitata per il tuo account', 'info');
+        newView = 'home';
+      }
+    }
+
     if ((newView === 'la-mia-societa' || newView === 'admin') && tab) {
       setInitialAdminTab(tab);
     } else if (newView === 'la-mia-societa' && user?.role === 'society') {
-      setInitialAdminTab('results');
+      setInitialAdminTab('overview');
     } else if (newView === 'admin' && user?.role === 'admin') {
-      setInitialAdminTab('users');
+      setInitialAdminTab('overview');
     } else if (newView === 'admin-events') {
       setInitialAdminTab('event-results');
       setInitialEventViewMode('managed');
@@ -1426,10 +1509,14 @@ const App: React.FC = () => {
     );
   }
 
+  const isAdminConsoleActive = view === 'admin' && user?.role === 'admin';
+  const isSocietyConsoleActive = view === 'la-mia-societa' && user?.role === 'society';
+  const isConsoleActive = isAdminConsoleActive || isSocietyConsoleActive;
+
   return (
-    <div className={`min-h-screen bg-slate-50 text-slate-950 dark:bg-slate-950 dark:text-slate-50 flex flex-col overflow-x-hidden ${view === 'ai-coach' || view === 'home' ? 'pb-0' : 'pb-24 sm:pb-8'}`}>
+    <div className={`min-h-screen bg-slate-50 text-slate-950 dark:bg-slate-950 dark:text-slate-50 flex flex-col overflow-x-hidden ${view === 'ai-coach' || view === 'home' || isConsoleActive ? 'pb-0' : 'pb-24 sm:pb-8'}`}>
       <ConnectionStatus pendingCount={pendingCount} isSyncing={isSyncing} onSync={syncOfflineData} />
-      {view !== 'home' && (
+      {view !== 'home' && !isConsoleActive && (
         <Header 
           currentView={view} 
           onNavigate={handleNavigate} 
@@ -1445,7 +1532,7 @@ const App: React.FC = () => {
         />
       )}
 
-      {user && !user.email_verified && view !== 'public-portal' && view !== 'home' && (
+      {user && !user.email_verified && view !== 'public-portal' && view !== 'home' && !isConsoleActive && (
         <div className="fixed top-[var(--header-top)] left-0 right-0 z-50 px-4 py-2 bg-orange-600 shadow-xl border-b border-orange-500/30 flex items-center justify-center gap-3 animate-in slide-in-from-top duration-300 transition-all">
           <i className="fas fa-exclamation-circle text-white text-sm animate-pulse"></i>
           <span className="text-[11px] font-bold text-white uppercase tracking-wider">
@@ -1481,6 +1568,64 @@ const App: React.FC = () => {
           }}
         />
       )}
+
+      {isAdminConsoleActive ? (
+        <Suspense fallback={<LoadingFallback />}>
+          <AdminConsole
+            user={user}
+            token={token || ''}
+            initialTab={initialAdminTab || 'overview'}
+            initialEventViewMode={initialEventViewMode}
+            competitions={competitions}
+            cartridges={cartridges}
+            cartridgeTypes={cartridgeTypes}
+            societies={societies}
+            onImport={handleImport}
+            onEditCompetition={(comp) => {
+              setPreviousView('admin');
+              setEditingCompetition(comp || null);
+              setView('new');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onDeleteCompetition={deleteCompetition}
+            onNavigate={handleNavigate}
+            onLogout={handleLogout}
+            onUserUpdate={handleUserUpdate}
+            appSettings={appSettings}
+            onSettingsUpdate={fetchSettings}
+            onRefresh={fetchData}
+          />
+        </Suspense>
+      ) : isSocietyConsoleActive ? (
+        <Suspense fallback={<LoadingFallback />}>
+          <SocietyConsole
+            user={user}
+            token={token || ''}
+            initialTab={initialAdminTab || 'overview'}
+            initialEventViewMode={initialEventViewMode}
+            competitions={competitions}
+            cartridges={cartridges}
+            cartridgeTypes={cartridgeTypes}
+            societies={societies}
+            onImport={handleImport}
+            onEditCompetition={(comp) => {
+              setPreviousView('la-mia-societa');
+              setEditingCompetition(comp || null);
+              setView('new');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onDeleteCompetition={deleteCompetition}
+            onNavigate={handleNavigate}
+            onLogout={handleLogout}
+            onUserUpdate={handleUserUpdate}
+            appSettings={appSettings}
+            onSettingsUpdate={fetchSettings}
+            onRefresh={fetchData}
+            prefillTeam={prefillTeamData || undefined}
+            onPrefillTeamUsed={() => setPrefillTeamData(null)}
+          />
+        </Suspense>
+      ) : (
            <main className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${view === 'home' ? 'pt-0 pb-0' : 'pt-16 pb-24 sm:pb-8'} flex-1 w-full`}>
         <Suspense fallback={<LoadingFallback />}>
           <AnimatePresence mode="wait">
@@ -1495,7 +1640,8 @@ const App: React.FC = () => {
           {view === 'home' && (
             <HomePage 
               user={user} 
-              onNavigate={handleNavigate} 
+              onNavigate={handleNavigate}
+              appSettings={appSettings}
             />
           )}
           {view === 'le-tue-gare' && (
@@ -1507,6 +1653,7 @@ const App: React.FC = () => {
                 events={events}
                 societies={societies}
                 cartridges={cartridges}
+                appSettings={appSettings}
                 onDeleteCompetition={deleteCompetition}
                 onEditCompetition={(comp) => {
                   setPreviousView('le-tue-gare');
@@ -1608,6 +1755,8 @@ const App: React.FC = () => {
                 appSettings={appSettings}
                 fetchSettings={fetchSettings}
                 initialTab={initialAdminTab as any}
+                prefillTeam={prefillTeamData || undefined}
+                onPrefillTeamUsed={() => setPrefillTeamData(null)}
                 onToggleFAB={setHideGlobalFAB}
               />
             </div>
@@ -1635,32 +1784,8 @@ const App: React.FC = () => {
                 onDisconnectDrive={() => {}}
                 onSaveDrive={() => {}}
                 onLoadDrive={() => {}}
+                appSettings={appSettings}
                 hideTabs={true}
-              />
-            </div>
-          )}
-
-          {view === 'admin' && user?.role === 'admin' && (
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <AdminPanel 
-                user={user} 
-                token={token || ''} 
-                initialTab={(initialAdminTab as any) || 'users'} 
-                initialSocietyName={initialSocietyName}
-                competitions={competitions}
-                cartridges={cartridges}
-                cartridgeTypes={cartridgeTypes}
-                societies={societies}
-                clientId=""
-                onClientIdChange={() => {}}
-                onImport={handleImport}
-                syncStatus="idle"
-                lastSync={null}
-                isDriveConnected={false}
-                onConnectDrive={() => {}}
-                onDisconnectDrive={() => {}}
-                onSaveDrive={() => {}}
-                onLoadDrive={() => {}}
               />
             </div>
           )}
@@ -1847,10 +1972,11 @@ const App: React.FC = () => {
           </AnimatePresence>
         </Suspense>
       </main>
+      )}
 
       {/* Floating Add Button - Only on Dashboard/History/New Page and not for society role */}
       <ExpandingFAB 
-        show={!hideGlobalFAB && (
+        show={!hideGlobalFAB && !isAdminConsoleActive && (
           view === 'dashboard' || 
           (view === 'le-tue-gare' && leTueGareTab === 'history') || 
           view === 'new' || 
@@ -1884,7 +2010,7 @@ const App: React.FC = () => {
       />
 
       {/* Footer */}
-      {view !== 'ai-coach' && (
+      {view !== 'ai-coach' && !isAdminConsoleActive && (
         <footer className="w-full py-6 mt-auto border-t border-slate-800/50 bg-slate-950/30">
           <div className="max-w-7xl mx-auto px-4 text-center">
             <p className="text-[10px] font-black text-slate-500 tracking-widest">
@@ -1918,7 +2044,7 @@ const App: React.FC = () => {
       )}
       
       {/* Bottom Navigation for Mobile */}
-      {user && view !== 'home' && view !== 'public-portal' && (
+      {user && view !== 'home' && view !== 'public-portal' && !isAdminConsoleActive && (
         <BottomNavigation 
           currentView={view} 
           onNavigate={handleNavigate} 

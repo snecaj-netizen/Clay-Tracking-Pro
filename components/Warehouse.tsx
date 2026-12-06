@@ -35,7 +35,6 @@ const Warehouse: React.FC<WarehouseProps> = ({
   const [editingType, setEditingType] = useState<CartridgeType | null>(null);
   const [expandedProducers, setExpandedProducers] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<'types' | 'inventory' | 'history'>('types');
-  const [direction, setDirection] = useState(0);
   const tabsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -54,26 +53,9 @@ const Warehouse: React.FC<WarehouseProps> = ({
   const availableTabs: ('types' | 'inventory' | 'history')[] = ['types', 'inventory', 'history'];
 
   const handleTabChange = (newTab: 'types' | 'inventory' | 'history') => {
-    const currentIndex = availableTabs.indexOf(activeTab);
-    const nextIndex = availableTabs.indexOf(newTab);
-    setDirection(nextIndex > currentIndex ? 1 : -1);
     setActiveTab(newTab);
     setShowForm(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const goToPrevTab = () => {
-    const currentIndex = availableTabs.indexOf(activeTab);
-    if (currentIndex > 0) {
-      handleTabChange(availableTabs[currentIndex - 1]);
-    }
-  };
-
-  const goToNextTab = () => {
-    const currentIndex = availableTabs.indexOf(activeTab);
-    if (currentIndex < availableTabs.length - 1) {
-      handleTabChange(availableTabs[currentIndex + 1]);
-    }
   };
 
   const [filterYear, setFilterYear] = useState<string>('ALL');

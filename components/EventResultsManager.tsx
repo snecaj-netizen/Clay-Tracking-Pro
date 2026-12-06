@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
 import { SocietyEvent, PrizeSetting, User, Discipline, getSeriesLayout } from '../types';
 import { isMakeABreak, getMakeABreakTargetInfo, getSeriesMaxScore, calculateSeriesScore } from '../lib/makeABreak';
-import { calculateRTE, shortenCategoryName, getDisplayCategory, INTERNATIONAL_CODES, INTL_TO_DOMESTIC, getCategoryForDiscipline } from '../ratingUtils';
+import { shortenCategoryName, INTERNATIONAL_CODES, INTL_TO_DOMESTIC, getCategoryForDiscipline } from '../ratingUtils';
 import ShooterSearch from './ShooterSearch';
 import TeamManager from './TeamManager';
 import QuickAddShooterModal from './QuickAddShooterModal';
@@ -236,14 +236,6 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
   );
   const rowsIdentical = useMemo(() => 
     parsedRows.filter(r => r.isIdentical),
-    [parsedRows]
-  );
-  const rowsNew = useMemo(() => 
-    parsedRows.filter(r => !r.isIdentical && r.saveAction === 'insert'),
-    [parsedRows]
-  );
-  const rowsModified = useMemo(() => 
-    parsedRows.filter(r => !r.isIdentical && r.saveAction === 'update'),
     [parsedRows]
   );
 
@@ -2200,7 +2192,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
         } else {
           failCount++;
         }
-      } catch (err) {
+      } catch {
         failCount++;
       }
     }
@@ -3081,7 +3073,6 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
   const getDotColors = (isHit: boolean) => {
     const isElica = event.discipline === Discipline.EL;
-    const isSporting = event.discipline === Discipline.SP || event.discipline === Discipline.CK || event.discipline === Discipline.ES || event.discipline === Discipline.DCK;
     
     if (isHit) {
       if (isElica) return 'bg-white border-slate-200 text-slate-900 shadow-[0_0_10px_rgba(255,255,255,0.3)]';
@@ -3093,7 +3084,6 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
   const getSmallDotColors = (isHit: boolean) => {
     const isElica = event.discipline === Discipline.EL;
-    const isSporting = event.discipline === Discipline.SP || event.discipline === Discipline.CK || event.discipline === Discipline.ES || event.discipline === Discipline.DCK;
     
     if (isHit) {
       if (isElica) return 'bg-white border-slate-200 text-slate-900';
@@ -3143,31 +3133,6 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
       console.error('Error saving prize settings:', err);
       if (triggerToast) triggerToast('Errore nel salvataggio della configurazione premi', 'error');
       else alert('Errore nel salvataggio della configurazione premi');
-    }
-  };
-
-  const handleSaveEventSettings = async () => {
-    try {
-      const res = await fetch(`/api/events/${event.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ has_society_ranking: hasSocietyRanking, has_team_ranking: hasTeamRanking })
-      });
-      if (res.ok) {
-        if (onEventUpdate) onEventUpdate();
-        if (triggerToast) triggerToast('Impostazioni gara salvate con successo', 'success');
-        else alert('Impostazioni gara salvate con successo');
-      } else {
-        if (triggerToast) triggerToast('Errore nel salvataggio delle impostazioni', 'error');
-        else alert('Errore nel salvataggio delle impostazioni');
-      }
-    } catch (err) {
-      console.error('Error saving event settings:', err);
-      if (triggerToast) triggerToast('Errore nel salvataggio delle impostazioni', 'error');
-      else alert('Errore nel salvataggio delle impostazioni');
     }
   };
 

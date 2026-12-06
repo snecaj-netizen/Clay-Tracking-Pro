@@ -1,5 +1,4 @@
 import React from 'react';
-import { DashboardStats } from '../../types';
 import { useAdmin } from '../../contexts/AdminContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 

@@ -1,8 +1,8 @@
 
 import React from 'react';
-import { Discipline } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
 import { motion, useScroll, useMotionValueEvent } from 'motion/react';
+import { hasSectionAccess } from '../lib/sectionAccess';
 
 interface BottomNavigationProps {
   currentView: string;
@@ -13,7 +13,6 @@ interface BottomNavigationProps {
 
 const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, onNavigate, user, appSettings }) => {
   const { t } = useLanguage();
-  const resultsAccess = appSettings?.event_results_access || {};
   const [isVisible, setIsVisible] = React.useState(true);
   const { scrollY } = useScroll();
 
@@ -21,48 +20,66 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, onNavi
     const previous = scrollY.getPrevious() || 0;
     const diff = latest - previous;
 
-    // Hide the bottom menu when scrolling down. Reappear when scrolling up.
-    // scrollY decreases (diff < 0) -> scroll up (moving towards top of page)
-    // scrollY increases (diff > 0) -> scroll down (moving towards bottom of page)
-    
-    if (Math.abs(diff) > 5) { // small threshold to avoid jitter
+    if (Math.abs(diff) > 5) {
       if (diff > 0 && latest > 50) {
-        setIsVisible(false); // Hide on scroll down
+        setIsVisible(false);
       } else if (diff < 0) {
-        setIsVisible(true);  // Show on scroll up
+        setIsVisible(true);
       }
     }
   });
 
-  const checkAccess = (access: any, userSociety: string | undefined) => {
-    if (typeof access === 'boolean') return access;
-    if (!access?.enabled) return false;
-    if (access.accessType === 'all') return true;
-    if (access.accessType === 'specific' && Array.isArray(access.allowedSocieties)) {
-      return access.allowedSocieties.some((s: string) => s?.trim().toLowerCase() === userSociety?.trim().toLowerCase());
-    }
-    return false;
-  };
+  const canSeeLeTueGare =
+    hasSectionAccess(appSettings, 'le_tue_gare', user) ||
+    hasSectionAccess(appSettings, 'report', user) ||
+    hasSectionAccess(appSettings, 'challenges', user) ||
+    hasSectionAccess(appSettings, 'ai_coach', user);
 
-  const hasSocietaAccess = user?.role === 'admin' || checkAccess(resultsAccess.societa, user?.society);
-  const hasTiratoriAccess = user?.role === 'admin' || checkAccess(resultsAccess.tiratori, user?.society);
-  const canViewResults = (user?.role === 'user' && hasTiratoriAccess) || (user?.role === 'society' && hasSocietaAccess) || user?.role === 'admin';
+  const canSeeWarehouse = hasSectionAccess(appSettings, 'warehouse', user);
 
-  // Define the main navigation items
-  const navItems = [];
+  const canSeeGare =
+    hasSectionAccess(appSettings, 'gare_calendario', user) ||
+    hasSectionAccess(appSettings, 'gare_iscrizione', user) ||
+    hasSectionAccess(appSettings, 'gare_risultati', user) ||
+    hasSectionAccess(appSettings, 'gare_regionali', user) ||
+    (user?.role === 'society' && hasSectionAccess(appSettings, 'society_gare', user));
 
-  if (user?.role !== 'society') {
+  const canSeeMySociety =
+    user?.role === 'admin' ||
+    (user?.role === 'society' &&
+      (hasSectionAccess(appSettings, 'society_gare', user) ||
+        hasSectionAccess(appSettings, 'society_shooters', user) ||
+        hasSectionAccess(appSettings, 'society_teams', user) ||
+        hasSectionAccess(appSettings, 'society_halloffame', user) ||
+        hasSectionAccess(appSettings, 'ai_coach', user)));
+
+  const canSeeSocieties = hasSectionAccess(appSettings, 'societies', user);
+
+  const navItems: { id: string; tab?: string; label: string; icon: string }[] = [];
+
+  if (user?.role === 'admin') {
+    navItems.push({ id: 'admin', tab: 'overview', label: 'Admin', icon: 'fa-user-shield' });
+  }
+
+  if (user?.role !== 'society' && canSeeLeTueGare) {
     navItems.push({ id: 'le-tue-gare', label: t('your_results'), icon: 'fa-list-ul' });
+  }
+
+  if (user?.role !== 'society' && canSeeWarehouse) {
     navItems.push({ id: 'warehouse', label: t('warehouse'), icon: 'fa-box-open' });
   }
 
-  navItems.push({ id: 'gare', label: t('events'), icon: 'fa-calendar-alt' });
-
-  if (user?.role === 'admin' || user?.role === 'society') {
-    navItems.push({ id: 'la-mia-societa', label: t('managed_races'), icon: 'fa-building' });
+  if (canSeeGare) {
+    navItems.push({ id: 'gare', label: t('events'), icon: 'fa-calendar-alt' });
   }
 
-  navItems.push({ id: 'societies', label: t('societies'), icon: 'fa-shield-alt' });
+  if (canSeeMySociety && user?.role === 'society') {
+    navItems.push({ id: 'la-mia-societa', tab: 'overview', label: 'Società', icon: 'fa-building' });
+  }
+
+  if (canSeeSocieties) {
+    navItems.push({ id: 'societies', label: t('societies'), icon: 'fa-shield-alt' });
+  }
 
   return (
     <motion.nav 
@@ -78,7 +95,7 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, onNavi
             <button
               key={item.id}
               onClick={() => {
-                onNavigate(item.id);
+                onNavigate(item.id, item.tab);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className={`flex flex-col items-center justify-center flex-1 min-w-0 transition-all active:scale-95 ${

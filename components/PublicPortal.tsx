@@ -34,7 +34,6 @@ const PublicPortal: React.FC<PublicPortalProps> = ({ token, onPushState }) => {
   const [orderPreviewSquads, setOrderPreviewSquads] = useState<EventSquad[]>([]);
   const [isFetchingSquads, setIsFetchingSquads] = useState<string | null>(null);
   const [previewEvent, setPreviewEvent] = useState<SocietyEvent | null>(null);
-  const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
 

@@ -23,7 +23,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
   variant = 'danger',
   showCancel = true
 }) => {
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
   if (!isOpen) return null;
 
   const resolvedConfirmText = confirmText || t('confirm_btn');

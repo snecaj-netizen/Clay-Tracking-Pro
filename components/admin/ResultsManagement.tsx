@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import ShooterSearch from '../ShooterSearch';
 import SocietySearch from '../SocietySearch';
@@ -88,7 +88,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
   currentUser, token, onEditCompetition, onDeleteCompetition
 }) => {
   const { t, language } = useLanguage();
-  const { triggerConfirm, triggerToast } = useUI();
+  const { triggerConfirm } = useUI();
   const {
     societies, allResults, setAllResults, totalResults, resultsPage, setResultsPage, resultsPerPage,
     filterShooter, setFilterShooter, filterSociety, setFilterSociety, filterDiscipline, setFilterDiscipline, filterLocation, setFilterLocation, filterYear, setFilterYear,

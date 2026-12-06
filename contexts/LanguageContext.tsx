@@ -1341,7 +1341,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       console.log(`Manual language switch triggered: ${lang}`);
       try {
         localStorage.setItem('manual_lang_selection', 'true');
-      } catch (e) {}
+      } catch {}
     } else {
       console.log(`Automatic language switch triggered: ${lang}`);
     }

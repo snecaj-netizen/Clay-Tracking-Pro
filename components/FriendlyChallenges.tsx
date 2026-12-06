@@ -335,7 +335,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
         setInlineSearchValue([]);
         setInlineManualName('');
         setInlineManualCategory('Nessuna / Tempo Libero');
-      } catch (err) {
+      } catch {
         triggerToast('Errore durante l\'aggiunta del tiratore', 'error');
       }
     }
@@ -1306,7 +1306,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                     try {
                       await handleUpdateChallengeOnServer(selectedChallenge);
                       triggerToast('Serie salvata con successo sul server! 💾', 'success');
-                    } catch (err) {
+                    } catch {
                       triggerToast('Errore nel salvataggio dei dati', 'error');
                     } finally {
                       setIsSavingChallenge(false);

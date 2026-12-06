@@ -7,8 +7,7 @@ import AICoachPage from './AICoachPage';
 import FriendlyChallenges from './FriendlyChallenges';
 import { useLanguage } from '../contexts/LanguageContext';
 import { isMakeABreak } from '../lib/makeABreak';
-
-import { useUI } from '../contexts/UIContext';
+import { hasSectionAccess } from '../lib/sectionAccess';
 
 interface LeTueGarePageProps {
   user: any;
@@ -17,6 +16,7 @@ interface LeTueGarePageProps {
   events: any[];
   societies: any[];
   cartridges: any[];
+  appSettings?: any;
   onDeleteCompetition: (id: string) => void;
   onEditCompetition: (comp: any) => void;
   onUpdateCompetition: (comp: any) => void;
@@ -93,12 +93,23 @@ const LeTueGareSkeleton = () => {
 };
 
 const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
-  user, token, competitions, events, societies, cartridges,
+  user, token, competitions, events, societies, cartridges, appSettings,
   onDeleteCompetition, onEditCompetition, onUpdateCompetition,
   onSocietyClick, onNavigate, onTabChange, initialTab, loading = false
 }) => {
   const { t } = useLanguage();
-  const { triggerConfirm, triggerToast } = useUI();
+
+  const availableTabs = useMemo(() => {
+    const tabs: ('history' | 'report' | 'challenges' | 'coach')[] = [];
+    if (user?.role !== 'society') {
+      if (hasSectionAccess(appSettings, 'le_tue_gare', user)) tabs.push('history');
+      if (hasSectionAccess(appSettings, 'report', user)) tabs.push('report');
+      if (hasSectionAccess(appSettings, 'challenges', user)) tabs.push('challenges');
+    }
+    if (hasSectionAccess(appSettings, 'ai_coach', user)) tabs.push('coach');
+    return tabs;
+  }, [user, appSettings]);
+
   const [activeTab, setActiveTab] = useState<'history' | 'report' | 'challenges' | 'coach'>(
     (initialTab === 'history' || initialTab === 'report' || initialTab === 'challenges' || initialTab === 'coach') 
       ? initialTab 
@@ -107,15 +118,25 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
 
   useEffect(() => {
     if (initialTab && (initialTab === 'history' || initialTab === 'report' || initialTab === 'challenges' || initialTab === 'coach')) {
-      setActiveTab(initialTab);
+      if (availableTabs.includes(initialTab)) {
+        setActiveTab(initialTab);
+      } else if (availableTabs.length > 0) {
+        setActiveTab(availableTabs[0]);
+      }
     }
-  }, [initialTab]);
+  }, [initialTab, availableTabs]);
+
+  useEffect(() => {
+    if (availableTabs.length > 0 && !availableTabs.includes(activeTab)) {
+      setActiveTab(availableTabs[0]);
+    }
+  }, [availableTabs, activeTab]);
+
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [showFilters, setShowFilters] = useState(false);
   const [filterLocation, setFilterLocation] = useState('ALL');
   const [filterDiscipline, setFilterDiscipline] = useState('ALL');
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'CONCLUDED' | 'UPCOMING'>('ALL');
-  const [direction, setDirection] = useState(0);
   const tabsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -131,19 +152,7 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
     }
   }, [activeTab]);
 
-  const availableTabs = useMemo(() => {
-    const tabs: ('history' | 'report' | 'challenges' | 'coach')[] = [];
-    if (user?.role !== 'society') {
-      tabs.push('history', 'report', 'challenges');
-    }
-    tabs.push('coach');
-    return tabs;
-  }, [user]);
-
   const handleTabChange = (newTab: 'history' | 'report' | 'challenges' | 'coach') => {
-    const currentIndex = availableTabs.indexOf(activeTab);
-    const nextIndex = availableTabs.indexOf(newTab);
-    setDirection(nextIndex > currentIndex ? 1 : -1);
     setActiveTab(newTab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -169,6 +178,15 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
 
   if (loading) {
     return <LeTueGareSkeleton />;
+  }
+
+  if (availableTabs.length === 0) {
+    return (
+      <div className="py-20 text-center text-slate-400">
+        <i className="fas fa-lock text-2xl text-slate-600 mb-3 block"></i>
+        <p className="text-sm font-semibold">Nessuna sotto-sezione abilitata per il tuo account.</p>
+      </div>
+    );
   }
 
   return (

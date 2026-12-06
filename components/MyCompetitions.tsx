@@ -3,7 +3,6 @@ import HistoryList from './HistoryList';
 import Dashboard from './Dashboard';
 import AICoachPage from './AICoachPage';
 import { Competition, Cartridge } from '../types';
-import { useUI } from '../contexts/UIContext';
 
 interface MyCompetitionsProps {
   competitions: Competition[];
@@ -25,7 +24,6 @@ export const MyCompetitions: React.FC<MyCompetitionsProps> = ({
   competitions, events, societies, cartridges, user, token,
   onDelete, onEdit, onUpdate, onSocietyClick, onNavigate, onAddClick, initialTab
 }) => {
-  const { triggerConfirm, triggerToast } = useUI();
   const [activeTab, setActiveTab] = useState<'history' | 'report' | 'coach'>(initialTab || 'history');
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [showFilters, setShowFilters] = useState(false);

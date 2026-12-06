@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
 import { X, Users, RefreshCw, Save, Clock, Target, ArrowRight } from 'lucide-react';
 import { SocietyEvent, EventSquad } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';

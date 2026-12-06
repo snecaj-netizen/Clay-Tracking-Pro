@@ -30,7 +30,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
     memberIds: [] as string[]
   });
 
-  const [filterSociety, setFilterSociety] = useState<string>('');
+  const [filterSociety] = useState<string>('');
 
   React.useEffect(() => {
     if (isCreating && !editingTeamId && currentUser?.role === 'society' && currentUser?.society) {
@@ -363,20 +363,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
     }
   };
 
-  const toggleMember = (id: string) => {
-    setFormData(prev => {
-      if (prev.memberIds.includes(id)) {
-        return { ...prev, memberIds: prev.memberIds.filter(m => m !== id) };
-      } else {
-        const typeDef = teamTypes.find(t => t.id === prev.type);
-        if (typeDef && typeDef.size && typeDef.size < 99 && prev.memberIds.length >= typeDef.size) {
-          if (triggerToast) triggerToast(`Massimo ${typeDef.size} tiratori per questa squadra`, 'info');
-          return prev;
-        }
-        return { ...prev, memberIds: [...prev.memberIds, id] };
-      }
-    });
-  };
+
 
   if (teamTypes.length === 0) {
     return (

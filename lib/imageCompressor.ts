@@ -65,7 +65,7 @@ export function compressImage(
         }
       };
 
-      img.onerror = (err) => {
+      img.onerror = () => {
         console.error('Image compression load failed, falling back to original');
         resolve(dataUrl); // Fail-safe fallback to original image
       };

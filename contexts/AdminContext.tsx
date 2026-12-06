@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
-import { User, UserRole, SocietyEvent, Competition } from '../types';
+import { User, SocietyEvent, Competition } from '../types';
 import { useDebounce } from '../hooks/useDebounce';
 import { supabase } from '../lib/supabase';
 
@@ -214,7 +214,7 @@ export const AdminProvider: React.FC<{
   initialSocieties?: any[];
   initialTab?: string;
   triggerToast?: (message: string, type?: 'success' | 'error' | 'info') => void;
-}> = ({ children, user: currentUser, token, initialSocieties, initialTab, triggerToast }) => {
+}> = ({ children, user: currentUser, token, initialSocieties, initialTab }) => {
   const [activeTab, setActiveTab] = useState(initialTab || (currentUser?.role === 'admin' || currentUser?.role === 'society' ? 'results' : 'profile'));
   const [hideInternalFAB, setHideInternalFAB] = useState(false);
   
@@ -250,7 +250,6 @@ export const AdminProvider: React.FC<{
   const [selectedSociety, setSelectedSociety] = useState<any | null>(null);
   const [societySearch, setSocietySearch] = useState('');
   const [societyRegionSearch, setSocietyRegionSearch] = useState('');
-  const debouncedSocietySearch = useDebounce(societySearch, 500);
   const [societyViewMode, setSocietyViewMode] = useState<'list' | 'map'>('list');
 
   // Events State
@@ -418,7 +417,7 @@ export const AdminProvider: React.FC<{
   // Dashboard
   const [showDashboard, setShowDashboard] = useState(false);
   const [kpiFilter, setKpiFilter] = useState('total');
-  const [fetchedDashboardStats, setFetchedDashboardStats] = useState<any | null>(null);
+  const [fetchedDashboardStats] = useState<any | null>(null);
 
   // Fetch Functions
   const fetchUsers = useCallback(async (signal?: AbortSignal, isBackground = false) => {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { X, Save, Phone, Calendar, Target, Shield, Info, Users } from 'lucide-react';
 import { User, SocietyEvent, EventRegistration, Discipline } from '../types';
 import { isMakeABreak } from '../lib/makeABreak';
@@ -792,7 +792,6 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                   type="button"
                   disabled={isSubmitting || !formData.user_id || !/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(formData.shooting_session)}
                   onClick={(e) => {
-                    const originalHandleSubmit = handleSubmit;
                     // We need a way to tell the submit handler to also add to squad
                     (e.currentTarget as any)._addToSquad = true;
                     handleSubmit(e as any);

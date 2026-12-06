@@ -72,7 +72,7 @@ export const EventControlManager: React.FC<EventControlManagerProps> = ({ token,
           try {
             const err = await res.json();
             errorMsg = err.error || errorMsg;
-          } catch (e) {
+          } catch {
             if (res.status === 403) errorMsg = t('validate_permission_error');
           }
           console.error(`Toggle error for ${eventId}:`, errorMsg);

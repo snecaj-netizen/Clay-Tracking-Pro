@@ -14,12 +14,13 @@ const ResultsManagement = lazy(() => import('./admin/ResultsManagement'));
 const SocietyManagement = lazy(() => import('./admin/SocietyManagement'));
 const TeamManagement = lazy(() => import('./admin/TeamManagement'));
 const RegionalChampionships = lazy(() => import('./admin/RegionalChampionships').then(m => ({ default: m.RegionalChampionships })));
-import { Competition, Cartridge, CartridgeType, AppData, User } from '../types';
+import { Competition, Cartridge, CartridgeType, AppData } from '../types';
 import { AdminProvider, useAdmin } from '../contexts/AdminContext';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { compressImage } from '../lib/imageCompressor';
 import { generatePortalFlyer } from '../lib/pdfUtils';
+import { hasSectionAccess } from '../lib/sectionAccess';
 
 type Tab = 'users' | 'settings' | 'profile' | 'team' | 'results' | 'event-results' | 'societies' | 'events' | 'halloffame' | 'notifications' | 'event-control' | 'regional-championships';
 
@@ -83,26 +84,23 @@ const AdminPanel: React.FC<AdminPanelProps> = (props) => {
 const AdminPanelInner: React.FC<AdminPanelProps> = ({ 
   user: currentUser, token, competitions, cartridges, cartridgeTypes, clientId, onClientIdChange, onImport,
   syncStatus, lastSync, isDriveConnected, onConnectDrive, onDisconnectDrive, onSaveDrive, onLoadDrive,
-  onEditCompetition, onDeleteCompetition, onNavigate, initialTab, initialSocietyName, onCloseSocietyDetail, onUserUpdate, prefillTeam, onPrefillTeamUsed, hideTabs, onReplayTour,
+  onEditCompetition, onDeleteCompetition, onNavigate, initialTab, onUserUpdate, prefillTeam, onPrefillTeamUsed, hideTabs, onReplayTour,
   appSettings, onSettingsUpdate, initialEventViewMode, onToggleFAB, onRefresh
 }) => {
   const { triggerConfirm, triggerToast } = useUI();
   const { language, t, setLanguage } = useLanguage();
   const {
     activeTab, setActiveTab,
-    users, allUsers, fetchUsers,
-    teams, teamStats, fetchTeams,
-    societies, selectedSociety, setSelectedSociety, fetchSocieties,
-    events, fetchEvents,
-    resultsPage, setResultsPage, resultsPerPage, filterShooter, setFilterShooter, filterSociety, setFilterSociety, filterDiscipline, setFilterDiscipline, filterLocation, setFilterLocation, filterYear, setFilterYear, fetchAllResults,
-    loading, error, setError, handleRetry,
-    showUserForm, setShowUserForm, editingUser, setEditingUser, showProfilePassword, setShowProfilePassword, profileSubTab, setProfileSubTab, showSocietyForm, setShowSocietyForm, editingSociety, setEditingSociety, selectedTeamForSheet, setSelectedTeamForSheet, selectedTeamSheetAction, setSelectedTeamSheetAction, showTeamForm, setShowTeamForm, shareData, setShareData,
-    personalNotificationSettings, setPersonalNotificationSettings, fetchPersonalNotificationSettings, updatePersonalNotificationSettings,
-    setRole, setCategory, setQualification, setSociety,
+    fetchUsers,
+    societies,
+    events,
+    fetchAllResults,
+    error, setError, handleRetry,
+    showUserForm, setShowUserForm, editingUser, setEditingUser, showProfilePassword, setShowProfilePassword, profileSubTab, setProfileSubTab, showSocietyForm, setShowSocietyForm, setEditingSociety, selectedTeamForSheet, setSelectedTeamForSheet, selectedTeamSheetAction, setSelectedTeamSheetAction, showTeamForm, setShowTeamForm, shareData, setShareData,
+    personalNotificationSettings, setPersonalNotificationSettings, updatePersonalNotificationSettings,
+    setRole, setSociety,
     setSocName, setSocCode, setSocEmail, setSocAddress, setSocCity, setSocRegion, setSocZip, setSocPhone, setSocMobile, setSocWebsite, setSocContactName, setSocLogo, setSocOpeningHours, setSocGoogleMapsLink,
     setNewTeamCompetitionName, setNewTeamDiscipline, setNewTeamSociety, setNewTeamLocation, setNewTeamDate, setNewTeamTargets,
-    filterOptions, setFilterOptions, fetchFilterOptions,
-    showDashboard, kpiFilter, dashboardStats,
     hideInternalFAB, setHideInternalFAB
   } = useAdmin();
 
@@ -154,12 +152,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
     }
   }, [prefillTeam, onPrefillTeamUsed, setActiveTab, setShowTeamForm, setNewTeamCompetitionName, setNewTeamDiscipline, setNewTeamSociety, setNewTeamLocation, setNewTeamDate, setNewTeamTargets]);
 
-  const handleCloseSocietyDetailLocal = () => {
-    setSelectedSociety(null);
-    if (initialSocietyName && onCloseSocietyDetail) {
-      onCloseSocietyDetail();
-    }
-  };
+
 
   useEffect(() => {
     const handleCloseAllMenus = () => {
@@ -378,25 +371,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
   };
 
 
-  const resultsAccess = appSettings?.event_results_access || {};
-
-  const hasSocietaAccess = currentUser?.role === 'admin' || (
-    typeof resultsAccess.societa === 'boolean' ? resultsAccess.societa : (
-      resultsAccess.societa?.enabled && (
-        resultsAccess.societa.accessType === 'all' || 
-        (resultsAccess.societa.accessType === 'specific' && resultsAccess.societa.allowedSocieties?.includes(currentUser?.society))
-      )
-    )
-  );
-
-  const hasTiratoriAccess = currentUser?.role === 'admin' || (
-    typeof resultsAccess.tiratori === 'boolean' ? resultsAccess.tiratori : (
-      resultsAccess.tiratori?.enabled && (
-        resultsAccess.tiratori.accessType === 'all' || 
-        (resultsAccess.tiratori.accessType === 'specific' && resultsAccess.tiratori.allowedSocieties?.includes(currentUser?.society))
-      )
-    )
-  );
+  const hasSocietaAccess = currentUser?.role === 'admin' || hasSectionAccess(appSettings, 'gare_risultati', currentUser, 'society');
 
   const SHOTGUN_BRANDS = [
     'Benelli', 'Beretta', 'Browning', 'Caesar Guerini', 'Fabarm', 'Franchi',
@@ -779,7 +754,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                                 const data = await res.json();
                                 triggerToast(data.error || t('error_send_generic'), 'error');
                               }
-                            } catch (err) {
+                            } catch {
                               triggerToast(t('error_send_generic'), 'error');
                             }
                           }}
@@ -1020,7 +995,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                       try {
                         await updatePersonalNotificationSettings(personalNotificationSettings);
                         triggerToast(t('settings_saved_success'), 'success');
-                      } catch (err) {
+                      } catch {
                         triggerToast(t('settings_save_error'), 'error');
                       }
                     }}
