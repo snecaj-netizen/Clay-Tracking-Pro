@@ -403,6 +403,15 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
                     </div>
                   )}
 
+                  <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 space-y-1">
+                    <div className="font-bold text-orange-400 flex items-center gap-2">
+                      <i className="fas fa-lightbulb"></i> Guida Rilascio Sezione: {sec.label}
+                    </div>
+                    <p className="text-slate-400 leading-relaxed">
+                      {sec.description} Quando attivi o disattivi questa sezione per Tiratori o Società, la visibilità nei menù, nei pulsanti della Home e nella navigazione mobile viene aggiornata istantaneamente per tutti gli utenti del gruppo selezionato. Assicurati di cliccare &quot;Salva Configurazione&quot; in alto per applicare le modifiche.
+                    </p>
+                  </div>
+
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* Canale Tiratori */}
                     {sec.supportsTiratori && (
