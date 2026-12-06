@@ -208,11 +208,13 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [resultsMode, setResultsMode] = useState<'events' | 'individual'>('events');
   const [stats, setStats] = useState({ users: 0, teams: 0 });
-  const [isLightMode, setIsLightMode] = useState(() =>
-    typeof document !== 'undefined'
-      ? document.documentElement.classList.contains('light-theme')
-      : false
-  );
+  const [isLightMode, setIsLightMode] = useState(() => {
+    if (typeof document === 'undefined') return true;
+    document.documentElement.classList.remove('dark');
+    document.documentElement.classList.add('light-theme');
+    localStorage.setItem('theme', 'light');
+    return true;
+  });
 
   // Profile State
   const [profileName, setProfileName] = useState(currentUser?.name || '');

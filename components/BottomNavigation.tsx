@@ -74,11 +74,11 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, onNavi
   }
 
   if (canSeeMySociety && user?.role === 'society') {
-    navItems.push({ id: 'la-mia-societa', tab: 'overview', label: 'Società', icon: 'fa-building' });
+    navItems.push({ id: 'la-mia-societa', tab: 'overview', label: 'CONSOLE', icon: 'fa-user-shield' });
   }
 
   if (canSeeSocieties) {
-    navItems.push({ id: 'societies', label: t('societies'), icon: 'fa-shield-alt' });
+    navItems.push({ id: 'societies', label: t('societies'), icon: 'fa-building' });
   }
 
   return (

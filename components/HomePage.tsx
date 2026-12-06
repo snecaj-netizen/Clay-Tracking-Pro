@@ -114,7 +114,7 @@ const HomePage: React.FC<HomePageProps> = ({ user, onNavigate, appSettings }) =>
       id: isSociety ? 'la-mia-societa' : 'profile',
       tab: isSociety ? 'overview' : undefined,
       label: isSociety ? 'Console Società' : (t('your_profile') || 'Il mio Profilo'),
-      icon: isSociety ? 'fa-building' : 'fa-user-circle',
+      icon: isSociety ? 'fa-user-shield' : 'fa-user-circle',
       color: 'bg-slate-800',
       description: isSociety ? 'Dashboard, tiratori, squadre e gare del club' : (t('profile_data') || 'Gestisci i tuoi dati e le impostazioni'),
       roles: ['user', 'society', 'admin']

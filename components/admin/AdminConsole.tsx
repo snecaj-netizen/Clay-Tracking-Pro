@@ -235,11 +235,13 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
   const [resultsMode, setResultsMode] = useState<'events' | 'individual'>(
     initialEventViewMode === 'managed' || initialTab === 'event-results' ? 'events' : 'events'
   );
-  const [isLightMode, setIsLightMode] = useState(() =>
-    typeof document !== 'undefined'
-      ? document.documentElement.classList.contains('light-theme')
-      : false
-  );
+  const [isLightMode, setIsLightMode] = useState(() => {
+    if (typeof document === 'undefined') return true;
+    document.documentElement.classList.remove('dark');
+    document.documentElement.classList.add('light-theme');
+    localStorage.setItem('theme', 'light');
+    return true;
+  });
 
   // System Info & JSON Backup State
   const backupFileInputRef = useRef<HTMLInputElement>(null);
