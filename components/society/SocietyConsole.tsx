@@ -471,17 +471,17 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
   };
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-slate-950 text-slate-100">
-      <div className="h-16 px-5 border-b border-slate-800 flex items-center justify-between shrink-0">
+    <div className="flex flex-col h-full bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      <div className="h-16 px-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-orange-600 flex items-center justify-center shrink-0">
             <i className="fas fa-building text-white text-sm"></i>
           </div>
           <div className="min-w-0">
-            <div className="text-sm font-black tracking-tight text-white truncate">
+            <div className="text-sm font-black tracking-tight text-slate-900 dark:text-white truncate">
               Console <span className="text-orange-500">Società</span>
             </div>
-            <div className="text-[11px] font-medium text-slate-400 truncate">
+            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
               {currentUser?.society || 'Gestione Club TAV'}
             </div>
           </div>
@@ -489,7 +489,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800"
+          className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           aria-label="Chiudi menu"
         >
           <i className="fas fa-times text-xs"></i>
@@ -499,7 +499,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5 custom-scrollbar">
         {filteredNavGroups.map((group) => (
           <div key={group.label}>
-            <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-500">
               {group.label}
             </div>
             <div className="space-y-0.5">
@@ -510,15 +510,17 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                     key={item.id}
                     type="button"
                     onClick={() => handleSelectTab(item.id)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors text-left ${
+                    className={`group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors text-left ${
                       isActive
                         ? 'bg-orange-600 text-white'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-900'
                     }`}
                   >
                     <i
-                      className={`fas ${item.icon} w-4 text-center ${
-                        isActive ? 'text-white' : 'text-slate-500'
+                      className={`fas ${item.icon} w-4 text-center transition-colors ${
+                        isActive
+                          ? 'text-white'
+                          : 'text-slate-400 dark:text-slate-500 group-hover:text-orange-600 dark:group-hover:text-orange-400'
                       }`}
                     ></i>
                     <span className="truncate">{item.label}</span>
@@ -530,11 +532,11 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
         ))}
       </nav>
 
-      <div className="p-3 border-t border-slate-800 space-y-2 shrink-0">
+      <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2 shrink-0">
         <button
           type="button"
           onClick={() => onNavigate?.('home')}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-white transition-colors"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-800 dark:text-white transition-colors"
         >
           <i className="fas fa-arrow-left text-orange-500"></i>
           <span>Torna all&apos;App</span>
@@ -544,7 +546,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
           <button
             type="button"
             onClick={toggleTheme}
-            className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 transition-colors"
+            className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 transition-colors"
             title={isLightMode ? 'Tema scuro' : 'Tema chiaro'}
           >
             <i className={`fas ${isLightMode ? 'fa-moon' : 'fa-sun'} text-orange-500`}></i>
@@ -554,7 +556,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
             <button
               type="button"
               onClick={onLogout}
-              className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-900 hover:bg-red-950/60 border border-slate-800 hover:border-red-900/60 text-xs font-medium text-red-400 transition-colors"
+              className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-red-50 dark:hover:bg-red-950/60 border border-slate-200 dark:border-slate-800 hover:border-red-200 dark:hover:border-red-900/60 text-xs font-medium text-red-600 dark:text-red-400 transition-colors"
             >
               <i className="fas fa-sign-out-alt"></i>
               <span>Esci</span>
@@ -587,12 +589,12 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
 
       {/* Main Shell */}
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
-        <header className="h-16 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <header className="h-16 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center shrink-0"
+              className="lg:hidden w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center shrink-0 transition-colors"
               aria-label="Apri menu console"
             >
               <i className="fas fa-bars text-sm"></i>
@@ -600,12 +602,12 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
 
             <nav className="flex items-center gap-2 text-xs min-w-0" aria-label="Breadcrumb">
               <span className="hidden sm:inline font-medium text-slate-500">Console Società</span>
-              <span className="hidden sm:inline text-slate-700">/</span>
-              <span className="hidden md:inline font-medium text-slate-400">
+              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">/</span>
+              <span className="hidden md:inline font-medium text-slate-500 dark:text-slate-400">
                 {currentLocation.groupLabel}
               </span>
-              <span className="hidden md:inline text-slate-700">/</span>
-              <span className="font-bold text-white truncate">{currentLocation.itemLabel}</span>
+              <span className="hidden md:inline text-slate-300 dark:text-slate-700">/</span>
+              <span className="font-bold text-slate-900 dark:text-white truncate">{currentLocation.itemLabel}</span>
             </nav>
           </div>
 
@@ -614,7 +616,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
             <button
               type="button"
               onClick={() => onNavigate?.('home')}
-              className="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-200 transition-colors whitespace-nowrap shrink-0"
+              className="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
             >
               <i className="fas fa-home text-orange-500"></i>
               <span>Torna all&apos;App</span>
@@ -625,7 +627,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {currentTab === 'overview' && (
             <div className="space-y-8">
-              <div className="pb-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="pb-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h1 className="text-2xl font-bold text-white tracking-tight">
                     Dashboard Società: {currentUser?.society || 'Club'}
@@ -638,7 +640,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                   <button
                     type="button"
                     onClick={handlePortalPreview}
-                    className="px-4 py-2.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600 text-indigo-400 hover:text-white border border-indigo-500/30 text-xs font-bold transition-colors flex items-center gap-2"
+                    className="px-4 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-600/20 hover:bg-indigo-600 text-indigo-600 dark:text-indigo-400 hover:text-white border border-indigo-200 dark:border-indigo-500/30 text-xs font-bold transition-colors flex items-center gap-2"
                   >
                     <i className="fas fa-file-pdf"></i>
                     <span>Locandina QR</span>
@@ -646,7 +648,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                   <button
                     type="button"
                     onClick={copyPortalLink}
-                    className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white text-xs font-bold transition-colors flex items-center gap-2"
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-white text-xs font-bold transition-colors flex items-center gap-2"
                   >
                     <i className="fas fa-copy text-orange-500"></i>
                     <span>Copia Link Portale</span>
@@ -780,14 +782,14 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                       Consulta le classifiche delle gare e i punteggi dei tiratori del club.
                     </p>
                   </div>
-                  <div className="flex items-center gap-1 p-1 bg-slate-900 border border-slate-800 rounded-xl shrink-0">
+                  <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shrink-0">
                     <button
                       type="button"
                       onClick={() => setResultsMode('events')}
                       className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                         resultsMode === 'events'
                           ? 'bg-orange-600 text-white'
-                          : 'text-slate-400 hover:text-white'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       Classifiche Eventi
@@ -798,7 +800,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                       className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                         resultsMode === 'individual'
                           ? 'bg-orange-600 text-white'
-                          : 'text-slate-400 hover:text-white'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       Risultati Tiratori
@@ -906,7 +908,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                   <button
                     type="button"
                     onClick={copyPortalLink}
-                    className="w-full py-3 px-4 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
+                    className="w-full py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
                   >
                     <i className="fas fa-copy text-orange-500"></i>
                     <span>Copia URL (/portal)</span>
@@ -923,7 +925,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                   <button
                     type="button"
                     onClick={handlePortalPreview}
-                    className="w-full py-3 px-4 rounded-xl bg-indigo-600/20 hover:bg-indigo-600 text-indigo-400 hover:text-white border border-indigo-500/30 text-xs font-bold transition-colors flex items-center justify-center gap-2"
+                    className="w-full py-3 px-4 rounded-xl bg-indigo-50 dark:bg-indigo-600/20 hover:bg-indigo-600 text-indigo-600 dark:text-indigo-400 hover:text-white border border-indigo-200 dark:border-indigo-500/30 text-xs font-bold transition-colors flex items-center justify-center gap-2"
                   >
                     <i className="fas fa-file-pdf"></i>
                     <span>Genera PDF Locandina</span>
@@ -1139,7 +1141,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                   <button
                     type="button"
                     onClick={handleExportPersonal}
-                    className="flex items-center justify-center gap-2.5 bg-slate-950 hover:bg-slate-800 text-white text-xs font-semibold py-3.5 px-4 rounded-xl border border-slate-800 transition-colors whitespace-nowrap"
+                    className="flex items-center justify-center gap-2.5 bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-800 dark:text-white text-xs font-semibold py-3.5 px-4 rounded-xl border border-slate-200 dark:border-slate-800 transition-colors whitespace-nowrap"
                   >
                     <i className="fas fa-file-export text-orange-500"></i>
                     <span>Esporta Dati Delle Gare</span>
@@ -1148,9 +1150,9 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                   <button
                     type="button"
                     onClick={() => backupFileInputRef.current?.click()}
-                    className="flex items-center justify-center gap-2.5 bg-slate-950 hover:bg-slate-800 text-white text-xs font-semibold py-3.5 px-4 rounded-xl border border-slate-800 transition-colors whitespace-nowrap"
+                    className="flex items-center justify-center gap-2.5 bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-800 dark:text-white text-xs font-semibold py-3.5 px-4 rounded-xl border border-slate-200 dark:border-slate-800 transition-colors whitespace-nowrap"
                   >
-                    <i className="fas fa-file-import text-blue-400"></i>
+                    <i className="fas fa-file-import text-blue-500 dark:text-blue-400"></i>
                     <span>Importa Backup JSON</span>
                   </button>
 

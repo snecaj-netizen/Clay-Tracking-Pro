@@ -10,178 +10,303 @@ interface TeamManagementProps {
   fetchAllResults: () => void;
 }
 
-// Team Card Component
-const TeamCard = React.memo(({ 
-  team, 
-  editingScore, 
-  onSetEditingScore, 
-  onUpdateScore, 
-  onSetSelectedTeamForSheet, 
-  onEditTeam, 
+interface TeamAccordionRowProps {
+  team: any;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
+  editingScore: any;
+  onSetEditingScore: (score: any) => void;
+  onUpdateScore: (teamId: number, userId: number, score: number) => void;
+  onSetSelectedTeamForSheet: (team: any, action?: 'print' | 'download') => void;
+  onEditTeam: (team: any) => void;
+  onDeleteTeam: (id: number) => void;
+  onSendTeam?: (id: number) => void;
+  onWithdrawTeam?: (id: number) => void;
+  canPrintDownload: boolean;
+  canSendWithdraw: boolean;
+}
+
+const getTeamTypeBadgeLabel = (type?: string) => {
+  if (!type) return '';
+  if (type === 'A' || type.includes('(A)') || type.includes('_A')) return 'Squadra A';
+  if (type === 'B' || type.includes('(B)') || type.includes('_B')) return 'Squadra B';
+  return type;
+};
+
+const extractYear = (dateStr?: string | null): string => {
+  if (!dateStr) return '';
+  const trimmed = String(dateStr).trim();
+  const isoMatch = /^(\d{4})/.exec(trimmed);
+  if (isoMatch) return isoMatch[1];
+  const parsed = new Date(trimmed);
+  return isNaN(parsed.getTime()) ? '' : String(parsed.getFullYear());
+};
+
+const formatDateShort = (dateStr?: string | null): string => {
+  if (!dateStr) return '';
+  const parsed = new Date(dateStr);
+  if (isNaN(parsed.getTime())) return String(dateStr);
+  return parsed.toLocaleDateString('it-IT');
+};
+
+// Nested Level 2 Accordion: Squadra -> Risultati per ogni tiratore
+const TeamAccordionRow = React.memo(({
+  team,
+  isExpanded,
+  onToggleExpand,
+  editingScore,
+  onSetEditingScore,
+  onUpdateScore,
+  onSetSelectedTeamForSheet,
+  onEditTeam,
   onDeleteTeam,
   onSendTeam,
   onWithdrawTeam,
-  isSociety
-}: { 
-  team: any, 
-  editingScore: any, 
-  onSetEditingScore: (score: any) => void, 
-  onUpdateScore: (teamId: number, userId: number, score: number) => void, 
-  onSetSelectedTeamForSheet: (team: any, action?: 'print' | 'download') => void, 
-  onEditTeam: (team: any) => void, 
-  onDeleteTeam: (id: number) => void,
-  onSendTeam?: (id: number) => void,
-  onWithdrawTeam?: (id: number) => void,
-  isSociety?: boolean
-}) => {
+  canPrintDownload,
+  canSendWithdraw,
+}: TeamAccordionRowProps) => {
   const { t } = useLanguage();
+  const validMembers = useMemo(
+    () => (Array.isArray(team.members) ? team.members.filter((m: any) => m && m.id != null) : []),
+    [team.members]
+  );
+
+  const teamTotalScore = useMemo(
+    () => validMembers.reduce((acc: number, m: any) => acc + (Number(m.score) || 0), 0),
+    [validMembers]
+  );
+  const targetsPerShooter = Number(team.targets) || 100;
+  const maxTeamTargets = targetsPerShooter * (Number(team.size) || validMembers.length || 3);
+  const typeLabel = getTeamTypeBadgeLabel(team.type);
+
   return (
-    <div className="bg-slate-950/50 border border-slate-800 rounded-3xl overflow-hidden group hover:border-orange-500/30 transition-all flex flex-col">
-      <div className="p-4 border-b border-slate-800/50 bg-slate-900/30 flex items-center justify-between">
-        <div className="min-w-0 flex-1">
-          <h3 className="text-base font-black text-white uppercase tracking-tight group-hover:text-orange-500 transition-colors truncate">
-            {team.name}
-            {team.type && <span className="ml-2 text-xs text-orange-500 bg-orange-600/10 px-2 py-0.5 rounded-full">{team.type === 'A' || team.type.includes('(A)') || team.type.includes('_A') ? 'A' : team.type === 'B' || team.type.includes('(B)') || team.type.includes('_B') ? 'B' : team.type}</span>}
-          </h3>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5">
-            <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1">
-              <i className="fas fa-calendar-alt text-orange-500/50"></i> {team.date}
-            </span>
-            <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1">
-              <i className="fas fa-bullseye text-orange-500/50"></i> {team.discipline}
-            </span>
-            {team.competition_name && (
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1 truncate max-w-[150px]">
-                <i className="fas fa-trophy text-orange-500/50"></i> {team.competition_name}
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden transition-colors">
+      {/* Squadra Header (Click to expand/collapse shooters) */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onToggleExpand}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onToggleExpand();
+          }
+        }}
+        aria-expanded={isExpanded}
+        className="w-full px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors cursor-pointer select-none"
+      >
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div
+            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-transform ${
+              isExpanded
+                ? 'bg-orange-600 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            <i className={`fas fa-chevron-${isExpanded ? 'down' : 'right'} text-[10px]`}></i>
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                {team.name}
               </span>
-            )}
-            {team.location && (
-              <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1">
-                <i className="fas fa-map-marker-alt text-orange-500/50"></i> {team.location}
+              {typeLabel && (
+                <span className="text-xs font-semibold text-orange-600 dark:text-orange-400">
+                  · {typeLabel}
+                </span>
+              )}
+              {team.is_sent && (
+                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                  · <i className="fas fa-check-circle text-[11px]"></i> {t('team_confirmed_sent')}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              {team.society && <span className="font-medium truncate">{team.society}</span>}
+              {team.society && <span aria-hidden="true">·</span>}
+              <span className="tabular-nums">
+                {validMembers.length}/{team.size || validMembers.length} tiratori
               </span>
-            )}
-            {team.is_sent && (
-              <span className="text-[9px] font-black text-emerald-500 uppercase tracking-widest flex items-center gap-1">
-                <i className="fas fa-check-circle"></i> {t('team_confirmed_sent')}
-              </span>
-            )}
+            </div>
           </div>
         </div>
-        <div className="flex gap-1.5 ml-2">
-          {!isSociety && (
-            <>
-              <button 
-                onClick={() => onSetSelectedTeamForSheet(team, 'print')}
-                className="w-8 h-8 rounded-lg bg-blue-600/10 text-blue-500 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-lg"
-                title={t('print_score_sheet')}
-              >
-                <i className="fas fa-print text-[10px]"></i>
-              </button>
-              <button 
-                onClick={() => onSetSelectedTeamForSheet(team, 'download')}
-                className="w-8 h-8 rounded-lg bg-green-600/10 text-green-500 flex items-center justify-center hover:bg-green-600 hover:text-white transition-all shadow-lg"
-                title={t('download_score_sheet')}
-              >
-                <i className="fas fa-file-download text-[10px]"></i>
-              </button>
-            </>
-          )}
-          {isSociety && onWithdrawTeam && team.is_sent && (
-              <button 
+
+        {/* Score Summary & Action Controls */}
+        <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pl-10 sm:pl-0">
+          <div className="text-left sm:text-right tabular-nums">
+            <span className="text-base font-bold text-slate-900 dark:text-white">
+              {teamTotalScore}
+            </span>
+            <span className="text-xs text-slate-500 dark:text-slate-400 ml-1">
+              / {maxTeamTargets}
+            </span>
+          </div>
+
+          <div
+            className="flex items-center gap-1.5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {canPrintDownload && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onSetSelectedTeamForSheet(team, 'print')}
+                  className="w-8 h-8 rounded-lg bg-blue-600/10 text-blue-600 dark:text-blue-400 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-colors"
+                  title={t('print_score_sheet')}
+                >
+                  <i className="fas fa-print text-[11px]"></i>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSetSelectedTeamForSheet(team, 'download')}
+                  className="w-8 h-8 rounded-lg bg-emerald-600/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center hover:bg-emerald-600 hover:text-white transition-colors"
+                  title={t('download_score_sheet')}
+                >
+                  <i className="fas fa-file-download text-[11px]"></i>
+                </button>
+              </>
+            )}
+
+            {canSendWithdraw && onWithdrawTeam && team.is_sent && (
+              <button
+                type="button"
                 onClick={() => onWithdrawTeam(team.id)}
-                className="px-3 h-8 rounded-lg bg-red-600 text-white flex items-center justify-center hover:bg-red-500 transition-all shadow-lg text-[9px] font-black uppercase tracking-widest"
+                className="px-2.5 h-8 rounded-lg bg-red-600 text-white flex items-center justify-center hover:bg-red-500 transition-colors text-[11px] font-semibold whitespace-nowrap"
                 title={t('withdraw_team_btn')}
               >
                 {t('withdraw_team_btn')}
               </button>
-          )}
-          {isSociety && onSendTeam && !team.is_sent && team.event_id && (
-            <button 
-              onClick={() => onSendTeam(team.id)}
-              className="px-3 h-8 rounded-lg bg-orange-600 text-white flex items-center justify-center hover:bg-orange-500 transition-all shadow-lg text-[9px] font-black uppercase tracking-widest"
-              title={t('send_team_btn')}
+            )}
+
+            {canSendWithdraw && onSendTeam && !team.is_sent && team.event_id && (
+              <button
+                type="button"
+                onClick={() => onSendTeam(team.id)}
+                className="px-2.5 h-8 rounded-lg bg-orange-600 text-white flex items-center justify-center hover:bg-orange-500 transition-colors text-[11px] font-semibold whitespace-nowrap gap-1.5"
+                title={t('send_team_btn')}
+              >
+                <i className="fas fa-paper-plane text-[10px]"></i>
+                <span>{t('send_team_btn')}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => onEditTeam(team)}
+              className="w-8 h-8 rounded-lg bg-orange-600/10 text-orange-600 dark:text-orange-400 flex items-center justify-center hover:bg-orange-600 hover:text-white transition-colors"
+              title={t('edit') || 'Modifica'}
             >
-              <i className="fas fa-paper-plane mr-2 text-[9px]"></i>
-              {t('send_team_btn')}
+              <i className="fas fa-edit text-[11px]"></i>
             </button>
-          )}
-          <button 
-            onClick={() => onEditTeam(team)}
-            className="w-8 h-8 rounded-lg bg-orange-600/10 text-orange-500 flex items-center justify-center hover:bg-orange-600 hover:text-white transition-all shadow-lg"
-          >
-            <i className="fas fa-edit text-[10px]"></i>
-          </button>
-          <button 
-            onClick={() => onDeleteTeam(team.id)}
-            className="w-8 h-8 rounded-lg bg-red-600/10 text-red-500 flex items-center justify-center hover:bg-red-600 hover:text-white transition-all shadow-lg"
-          >
-            <i className="fas fa-trash-alt text-[10px]"></i>
-          </button>
+
+            <button
+              type="button"
+              onClick={() => onDeleteTeam(team.id)}
+              className="w-8 h-8 rounded-lg bg-red-600/10 text-red-600 dark:text-red-400 flex items-center justify-center hover:bg-red-600 hover:text-white transition-colors"
+              title={t('delete') || 'Elimina'}
+            >
+              <i className="fas fa-trash-alt text-[11px]"></i>
+            </button>
+          </div>
         </div>
       </div>
-      
-      <div className="p-3 flex-1">
-        <div className="grid grid-cols-1 gap-2">
-          {team.members.map((member: any) => (
-            <div key={member.id} className="flex items-center justify-between p-2 bg-slate-900/50 rounded-xl border border-slate-800/50">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-[9px] font-black text-orange-500">
-                  {member.surname?.[0] || ''}{member.name?.[0] || ''}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="text-[11px] font-bold text-white truncate">{member.surname} {member.name}</p>
-                    {member.rte_score && (
-                      <span className="text-[9px] font-black text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20" title={t('rte_rating_projection')}>
-                        {(parseFloat(member.rte_score) * 4).toFixed(1)}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[8px] text-slate-500 uppercase font-bold truncate">
-                    {member.category || 'N/A'} / {member.qualification || 'N/A'}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                {editingScore?.teamId === team.id && editingScore?.userId === member.id ? (
-                  <div className="flex items-center gap-1">
-                    <input 
-                      type="number" 
-                      autoFocus
-                      placeholder="0"
-                      defaultValue={member.score === 0 ? '' : (member.score || '')}
-                      onBlur={(e) => onUpdateScore(team.id, member.id, Number(e.target.value) || 0)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') onUpdateScore(team.id, member.id, Number((e.target as HTMLInputElement).value) || 0);
-                        if (e.key === 'Escape') onSetEditingScore(null);
-                      }}
-                      className="w-12 bg-slate-950 border border-orange-500 rounded-lg px-1.5 py-0.5 text-xs text-white text-center outline-none"
-                    />
-                  </div>
-                ) : (
-                  <div 
-                    onClick={() => onSetEditingScore({ teamId: team.id, userId: member.id, score: member.score || 0 })}
-                    className="flex items-baseline gap-1 cursor-pointer hover:bg-slate-800 px-1.5 py-0.5 rounded-lg transition-all"
+
+      {/* Shooter Results Breakdown (Expanded) */}
+      {isExpanded && (
+        <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 space-y-2">
+          {validMembers.length > 0 ? (
+            <>
+              <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden">
+                {validMembers.map((member: any) => (
+                  <div
+                    key={member.id}
+                    className="px-3.5 py-2.5 flex items-center justify-between gap-3"
                   >
-                    <span className="text-sm font-black text-orange-500">{member.score || 0}</span>
-                    <span className="text-[9px] font-bold text-slate-600">/ {team.targets || 100}</span>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs font-bold text-orange-600 dark:text-orange-400 shrink-0">
+                        {member.surname?.[0] || ''}{member.name?.[0] || ''}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                            {member.surname} {member.name}
+                          </span>
+                          {member.rte_score && (
+                            <span
+                              className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 tabular-nums"
+                              title={t('rte_rating_projection')}
+                            >
+                              · RTE {(parseFloat(member.rte_score) * 4).toFixed(1)}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {member.category || 'N/A'} / {member.qualification || 'N/A'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center shrink-0">
+                      {editingScore?.teamId === team.id && editingScore?.userId === member.id ? (
+                        <input
+                          type="number"
+                          autoFocus
+                          placeholder="0"
+                          defaultValue={member.score === 0 ? '' : (member.score || '')}
+                          onBlur={(e) => onUpdateScore(team.id, member.id, Number(e.target.value) || 0)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              onUpdateScore(team.id, member.id, Number((e.target as HTMLInputElement).value) || 0);
+                            }
+                            if (e.key === 'Escape') onSetEditingScore(null);
+                          }}
+                          className="w-16 bg-white dark:bg-slate-950 border border-orange-500 rounded-lg px-2 py-1 text-xs font-bold text-slate-900 dark:text-white text-center outline-none tabular-nums"
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onSetEditingScore({ teamId: team.id, userId: member.id, score: member.score || 0 })
+                          }
+                          className="flex items-baseline gap-1 px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors tabular-nums"
+                          title="Clicca per modificare il punteggio"
+                        >
+                          <span className="text-sm font-bold text-orange-600 dark:text-orange-400">
+                            {member.score || 0}
+                          </span>
+                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                            / {targetsPerShooter}
+                          </span>
+                        </button>
+                      )}
+                    </div>
                   </div>
-                )}
+                ))}
               </div>
+
+              <div className="flex items-center justify-between pt-2 px-1">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {t('team_total')}
+                </span>
+                <div className="flex items-baseline gap-1 tabular-nums">
+                  <span className="text-lg font-bold text-slate-900 dark:text-white">
+                    {teamTotalScore}
+                  </span>
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    / {maxTeamTargets}
+                  </span>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="text-xs text-slate-500 dark:text-slate-400 py-3 text-center">
+              Nessun tiratore associato a questa squadra.
             </div>
-          ))}
+          )}
         </div>
-      </div>
-      
-      <div className="p-3 bg-slate-900/50 border-t border-slate-800/50 flex items-center justify-between">
-        <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{t('team_total')}</span>
-        <div className="flex items-baseline gap-1">
-          <span className="text-xl font-black text-white">
-            {team.members.reduce((acc: number, m: any) => acc + (m.score || 0), 0)}
-          </span>
-          <span className="text-[10px] font-bold text-slate-600">/ {team.targets * team.size}</span>
-        </div>
-      </div>
+      )}
     </div>
   );
 });
@@ -200,6 +325,144 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
     selectedShooterIds, setSelectedShooterIds, editingTeam, setEditingTeam, editingScore, setEditingScore,
     allUsers: shooters, setSelectedTeamForSheet, setSelectedTeamSheetAction, filterDiscipline: statsFilterDiscipline, setFilterDiscipline: setStatsFilterDiscipline, fetchTeams, fetchTeamStats
   } = useAdmin();
+
+  const [teamSubTab, setTeamSubTab] = useState<'list' | 'stats'>('list');
+  const [shooterSearch, setShooterSearch] = useState('');
+  const [pickerDiscipline, setPickerDiscipline] = useState('');
+
+  // List View Filters
+  const [filterYear, setFilterYear] = useState('');
+  const [filterRaceKey, setFilterRaceKey] = useState('');
+  const [filterSocietyName, setFilterSocietyName] = useState('');
+
+  // Nested Accordion State — Default ALL CLOSED
+  const [expandedRaceKeys, setExpandedRaceKeys] = useState<Record<string, boolean>>({});
+  const [expandedTeamIds, setExpandedTeamIds] = useState<Record<number, boolean>>({});
+
+  const toggleRaceAccordion = useCallback((raceKey: string) => {
+    setExpandedRaceKeys((prev) => ({ ...prev, [raceKey]: !prev[raceKey] }));
+  }, []);
+
+  const toggleTeamAccordion = useCallback((teamId: number) => {
+    setExpandedTeamIds((prev) => ({ ...prev, [teamId]: !prev[teamId] }));
+  }, []);
+
+  // Helper to resolve canonical race info per team
+  const getTeamRaceInfo = useCallback((team: any) => {
+    const matchedEvent = team.event_id
+      ? events.find((ev) => String(ev.id) === String(team.event_id))
+      : undefined;
+    const raceTitle = matchedEvent?.name || team.competition_name || 'Gara senza titolo';
+    const raceDate = matchedEvent?.start_date || team.date || '';
+    const raceYear = extractYear(raceDate);
+    const raceDiscipline = matchedEvent?.discipline || team.discipline || '';
+    const raceLocation = matchedEvent?.location || team.location || '';
+    const raceKey = team.event_id
+      ? `event:${team.event_id}`
+      : `name:${String(raceTitle).trim().toLowerCase()}__${String(raceDate).slice(0, 10)}`;
+    return { raceKey, raceTitle, raceDate, raceYear, raceDiscipline, raceLocation };
+  }, [events]);
+
+  // Filter Option Lists (Year & Race)
+  const availableYears = useMemo(() => {
+    const yearsSet = new Set<string>();
+    teams.forEach((team) => {
+      if (currentUser?.role === 'admin' && filterSocietyName && team.society !== filterSocietyName) {
+        return;
+      }
+      const { raceYear } = getTeamRaceInfo(team);
+      if (raceYear) yearsSet.add(raceYear);
+    });
+    return Array.from(yearsSet).sort((a, b) => Number(b) - Number(a));
+  }, [teams, currentUser?.role, filterSocietyName, getTeamRaceInfo]);
+
+  const availableRaces = useMemo(() => {
+    const map = new Map<string, { key: string; label: string; date: string }>();
+    teams.forEach((team) => {
+      if (currentUser?.role === 'admin' && filterSocietyName && team.society !== filterSocietyName) {
+        return;
+      }
+      const info = getTeamRaceInfo(team);
+      if (filterYear && info.raceYear !== filterYear) return;
+      if (!map.has(info.raceKey)) {
+        const dateSuffix = info.raceDate ? ` (${formatDateShort(info.raceDate)})` : '';
+        map.set(info.raceKey, {
+          key: info.raceKey,
+          label: `${info.raceTitle}${dateSuffix}`,
+          date: info.raceDate,
+        });
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => {
+      const tA = a.date ? new Date(a.date).getTime() : 0;
+      const tB = b.date ? new Date(b.date).getTime() : 0;
+      return tB - tA;
+    });
+  }, [teams, currentUser?.role, filterSocietyName, filterYear, getTeamRaceInfo]);
+
+  // Filtered Teams
+  const filteredTeams = useMemo(() => {
+    return teams.filter((team) => {
+      if (currentUser?.role === 'admin' && filterSocietyName && team.society !== filterSocietyName) {
+        return false;
+      }
+      const info = getTeamRaceInfo(team);
+      if (filterYear && info.raceYear !== filterYear) return false;
+      if (filterRaceKey && info.raceKey !== filterRaceKey) return false;
+      return true;
+    });
+  }, [teams, currentUser?.role, filterSocietyName, filterYear, filterRaceKey, getTeamRaceInfo]);
+
+  // Grouped by Race for Accordion
+  const groupedRaces = useMemo(() => {
+    const groupsMap = new Map<string, {
+      raceKey: string;
+      raceTitle: string;
+      raceDate: string;
+      raceYear: string;
+      raceDiscipline: string;
+      raceLocation: string;
+      teams: any[];
+    }>();
+
+    filteredTeams.forEach((team) => {
+      const info = getTeamRaceInfo(team);
+      const existing = groupsMap.get(info.raceKey);
+      if (existing) {
+        existing.teams.push(team);
+      } else {
+        groupsMap.set(info.raceKey, {
+          ...info,
+          teams: [team],
+        });
+      }
+    });
+
+    const groups = Array.from(groupsMap.values());
+    groups.forEach((group) => {
+      group.teams.sort((a, b) => {
+        const scoreA = (Array.isArray(a.members) ? a.members : []).reduce(
+          (acc: number, m: any) => acc + (Number(m?.score) || 0),
+          0
+        );
+        const scoreB = (Array.isArray(b.members) ? b.members : []).reduce(
+          (acc: number, m: any) => acc + (Number(m?.score) || 0),
+          0
+        );
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
+    });
+
+    return groups.sort((a, b) => {
+      const tA = a.raceDate ? new Date(a.raceDate).getTime() : 0;
+      const tB = b.raceDate ? new Date(b.raceDate).getTime() : 0;
+      if (tB !== tA) return tB - tA;
+      return a.raceTitle.localeCompare(b.raceTitle);
+    });
+  }, [filteredTeams, getTeamRaceInfo]);
+
+  const hasActiveFilters = Boolean(filterYear || filterRaceKey || filterSocietyName);
 
   const filteredTeamStats = useMemo(() => {
     let filtered = teamStats;
@@ -237,7 +500,8 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
     setNewTeamDate(team.date);
     setNewTeamTargets(team.targets);
     setNewTeamType(team.type || '');
-    setSelectedShooterIds(team.members.map((m: any) => m.id));
+    const validMembers = Array.isArray(team.members) ? team.members.filter((m: any) => m && m.id != null) : [];
+    setSelectedShooterIds(validMembers.map((m: any) => m.id));
     setShowTeamForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [setEditingTeam, setNewTeamName, setNewTeamSize, setNewTeamEventId, setNewTeamCompetitionName, setNewTeamDiscipline, setNewTeamSociety, setNewTeamLocation, setNewTeamDate, setNewTeamTargets, setSelectedShooterIds, setShowTeamForm, setNewTeamType]);
@@ -257,18 +521,6 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
     setSelectedShooterIds([]);
     setShowTeamForm(true);
   }, [setEditingTeam, setNewTeamName, setNewTeamSize, setNewTeamEventId, setNewTeamCompetitionName, setNewTeamDiscipline, setNewTeamSociety, setNewTeamLocation, setNewTeamDate, setNewTeamTargets, setSelectedShooterIds, setShowTeamForm, currentUser, setNewTeamType]);
-
-  const [teamSubTab, setTeamSubTab] = useState<'list' | 'stats'>('list');
-  const [shooterSearch, setShooterSearch] = useState('');
-  const [pickerDiscipline, setPickerDiscipline] = useState('');
-  const [filterSocietyName, setFilterSocietyName] = useState('');
-
-  const filteredTeams = useMemo(() => {
-    if (currentUser?.role === 'admin' && filterSocietyName) {
-      return teams.filter(t => t.society === filterSocietyName);
-    }
-    return teams;
-  }, [teams, currentUser, filterSocietyName]);
 
   const pickerDisciplines = useMemo(() => {
     return Array.from(new Set(events.map((e: any) => e.discipline))).sort();
@@ -298,7 +550,6 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
   const filteredShooters = useMemo(() => {
     let list = shooters;
     
-    // Filter by selected society if present (crucial for Admin choosing a specific club)
     if (newTeamSociety) {
       list = list.filter(s => {
         const sSoc = (s.society || '').toString().trim().toLowerCase();
@@ -485,23 +736,36 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
   const [showEventPicker, setShowEventPicker] = useState(false);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
-        <div className="flex items-center gap-4">
-          <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
-            <i className="fas fa-users-cog text-orange-500"></i> {t('squads')}
-            {(loading || backgroundLoading) && <i className="fas fa-circle-notch fa-spin text-orange-500 text-xs ml-2"></i>}
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
+        <div className="flex items-center gap-4 flex-wrap">
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
+            <i className="fas fa-users-cog text-orange-500"></i>
+            <span>{t('squads')}</span>
+            {(loading || backgroundLoading) && (
+              <i className="fas fa-circle-notch fa-spin text-orange-500 text-xs"></i>
+            )}
           </h2>
-          <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
-            <button 
+          <div className="flex bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+            <button
+              type="button"
               onClick={() => setTeamSubTab('list')}
-              className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${teamSubTab === 'list' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300'}`}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                teamSubTab === 'list'
+                  ? 'bg-orange-600 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
               {t('list_view_label')}
             </button>
-            <button 
+            <button
+              type="button"
               onClick={() => setTeamSubTab('stats')}
-              className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${teamSubTab === 'stats' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300'}`}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                teamSubTab === 'stats'
+                  ? 'bg-orange-600 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
               {t('stats_label')}
             </button>
@@ -511,204 +775,240 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
 
       {teamSubTab === 'stats' ? (
         <div className="space-y-6 animate-in fade-in duration-500">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-4 bg-slate-950/30 p-4 rounded-2xl border border-slate-800/50 backdrop-blur-sm">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 bg-slate-50 dark:bg-slate-950/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-orange-600/20 border border-orange-500/20 flex items-center justify-center text-orange-500">
+              <div className="w-10 h-10 rounded-xl bg-orange-600/15 border border-orange-500/20 flex items-center justify-center text-orange-600 dark:text-orange-400 shrink-0">
                 <i className="fas fa-trophy"></i>
               </div>
               <div>
-                <h3 className="text-sm font-black text-white uppercase tracking-widest">{t('team_ranking_title')}</h3>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('team_ranking_title')}</h3>
                 <div className="flex items-center gap-2 group relative">
-                  <span className="text-[10px] text-slate-500 font-bold">{t('technical_rating_excellence')}</span>
-                  <i className="fas fa-info-circle text-[10px] text-slate-700 cursor-help hover:text-orange-500 transition-colors"></i>
-                  <div className="absolute top-full left-0 mt-2 w-72 p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl scale-0 group-hover:scale-100 transition-all origin-top-left z-[100] text-[10px] font-medium text-slate-400 normal-case tracking-normal leading-relaxed backdrop-blur-xl">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">{t('technical_rating_excellence')}</span>
+                  <i className="fas fa-info-circle text-xs text-slate-400 dark:text-slate-600 cursor-help hover:text-orange-500 transition-colors"></i>
+                  <div className="absolute top-full left-0 mt-2 w-72 p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl scale-0 group-hover:scale-100 transition-all origin-top-left z-[100] text-xs font-medium text-slate-600 dark:text-slate-400 leading-relaxed">
                     {t('rte_desc')}
                   </div>
                 </div>
               </div>
             </div>
             <div className="space-y-1.5 min-w-[200px]">
-              <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-2">
                 <i className="fas fa-crosshairs text-orange-500"></i>
                 {t('discipline_label')}
               </label>
               <div className="relative group">
-                <select 
+                <select
                   value={statsFilterDiscipline}
                   onChange={(e) => setStatsFilterDiscipline(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-[11px] font-black text-white uppercase outline-none focus:border-orange-500 transition-all appearance-none cursor-pointer"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white outline-none focus:border-orange-500 transition-colors appearance-none cursor-pointer pr-8"
                 >
                   <option value="">{t('all_disciplines')}</option>
                   {statsDisciplines.map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
-                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-600 group-focus-within:text-orange-500 transition-colors">
-                  <i className="fas fa-chevron-down text-[8px]"></i>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-slate-500">
+                  <i className="fas fa-chevron-down text-[10px]"></i>
                 </div>
               </div>
             </div>
           </div>
-          
+
           <div className="grid grid-cols-1 gap-2">
             {filteredTeamStats.map((stat, idx) => (
-              <div key={`${stat.user_id || stat.id || idx}-${stat.discipline}`} className="bg-slate-950/50 border border-slate-800/50 rounded-xl p-3 flex items-center justify-between group hover:border-orange-500/30 transition-all">
-                <div className="flex items-center gap-3">
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs ${idx === 0 ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20' : idx === 1 ? 'bg-slate-300 text-slate-950' : idx === 2 ? 'bg-orange-700 text-white' : 'bg-slate-900 text-slate-500 border border-slate-800'}`}>
+              <div key={`${stat.user_id || stat.id || idx}-${stat.discipline}`} className="bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800/70 rounded-xl p-3.5 flex items-center justify-between group hover:border-orange-500/30 transition-colors">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 tabular-nums ${idx === 0 ? 'bg-amber-500 text-slate-950' : idx === 1 ? 'bg-slate-300 text-slate-950' : idx === 2 ? 'bg-orange-700 text-white' : 'bg-white dark:bg-slate-900 text-slate-500 border border-slate-200 dark:border-slate-800'}`}>
                     {idx + 1}
                   </div>
-                  <div>
-                    <h4 className="text-xs font-black text-white uppercase tracking-tight group-hover:text-orange-500 transition-colors">
+                  <div className="min-w-0">
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">
                       {stat.surname} {stat.name}
                     </h4>
-                    <div className="flex items-center gap-2">
-                      <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest">{stat.discipline}</p>
-                      <span className="text-[8px] text-slate-600 font-bold px-1.5 py-0.5 bg-slate-900 rounded uppercase">
-                        {stat.category} / {stat.qualification}
-                      </span>
+                    <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                      <span>{stat.discipline}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{stat.category} / {stat.qualification}</span>
                     </div>
                   </div>
                 </div>
-                <div className="text-right">
+                <div className="text-right shrink-0 tabular-nums">
                   <div className="flex items-baseline justify-end gap-1">
-                    <span className="text-base font-black text-orange-500">
+                    <span className="text-base font-bold text-orange-600 dark:text-orange-400">
                       {(() => {
                         const isDoppietto = stat.discipline === 'Doppietto Compak (DCK)' || String(stat.discipline).toUpperCase().includes('DOPPIETTO') || String(stat.discipline).toUpperCase().includes('DCK');
                         const multiplier = isDoppietto ? 2 : 4;
                         return (parseFloat(stat.avg_score) * multiplier).toFixed(2);
                       })()}
                     </span>
-                    <span className="text-[9px] font-bold text-slate-600">RTE</span>
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">RTE</span>
                   </div>
-                  <p className="text-[8px] font-bold text-slate-600 uppercase">{stat.total_competitions} {t('races_plural')}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">{stat.total_competitions} {t('races_plural')}</p>
                 </div>
               </div>
             ))}
             {filteredTeamStats.length === 0 && (
-              <div className="py-12 text-center text-slate-600 italic text-sm">{t('no_stats_available')}</div>
+              <div className="py-12 text-center text-slate-500 dark:text-slate-400 text-sm">{t('no_stats_available')}</div>
             )}
           </div>
         </div>
       ) : (
         <div className="animate-in fade-in duration-500">
           {showTeamForm ? (
-            <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 mb-8 animate-in zoom-in-95 duration-300">
+            <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 mb-6 animate-in zoom-in-95 duration-300">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-black text-white uppercase tracking-tight">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
                   {editingTeam ? t('edit_team_title') : t('new_team_title')}
                 </h3>
-                <button onClick={() => { setShowTeamForm(false); setEditingTeam(null); }} className="text-slate-500 hover:text-white transition-colors">
+                <button
+                  type="button"
+                  onClick={() => { setShowTeamForm(false); setEditingTeam(null); }}
+                  className="text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+                >
                   <i className="fas fa-times"></i>
                 </button>
               </div>
-              
+
               <form onSubmit={handleCreateTeam} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('team_name_label')}</label>
-                    <input type="text" required value={newTeamName} onChange={e => setNewTeamName(e.target.value)} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all" placeholder={t('team_name_placeholder')} />
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1.5">{t('team_name_label')}</label>
+                    <input
+                      type="text"
+                      required
+                      value={newTeamName}
+                      onChange={e => setNewTeamName(e.target.value)}
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2 text-slate-900 dark:text-white text-sm focus:border-orange-600 outline-none transition-colors"
+                      placeholder={t('team_name_placeholder')}
+                    />
                   </div>
                   <div className="lg:col-span-2">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('team_size_label')}</label>
-                    <select 
-                      value={(newTeamType || 'A') + '_' + (newTeamSize || 6)} 
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1.5">{t('team_size_label')}</label>
+                    <select
+                      value={(newTeamType || 'A') + '_' + (newTeamSize || 6)}
                       onChange={e => {
                         const [type, size] = e.target.value.split('_');
                         setNewTeamType(type);
                         setNewTeamSize(Number(size) as any);
-                      }} 
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none"
+                      }}
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2 text-slate-900 dark:text-white text-sm focus:border-orange-600 outline-none transition-colors appearance-none"
                     >
                       <option value={"A_6"}>{t('team_cat_a_name')}</option>
                       <option value={"B_3"}>{t('team_qual_b_name')}</option>
                     </select>
                   </div>
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('specific_competition')}</label>
-                    <button 
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1.5">{t('specific_competition')}</label>
+                    <button
                       type="button"
                       onClick={() => setShowEventPicker(true)}
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm text-left hover:border-orange-600 transition-all flex justify-between items-center"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2 text-slate-900 dark:text-white text-sm text-left hover:border-orange-600 transition-colors flex justify-between items-center"
                     >
                       <span className="truncate">
                         {newTeamEventId ? events.find(ev => String(ev.id) === String(newTeamEventId))?.name || newTeamCompetitionName : 'Seleziona Gara'}
                       </span>
-                      <i className="fas fa-chevron-right text-[10px] text-slate-500"></i>
+                      <i className="fas fa-chevron-right text-xs text-slate-400"></i>
                     </button>
                   </div>
                   {newTeamEventId && (
                     <>
                       <div>
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('competition_name_label')}</label>
-                        <input type="text" required value={newTeamCompetitionName} onChange={e => setNewTeamCompetitionName(e.target.value)} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                        <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1.5">{t('competition_name_label')}</label>
+                        <input
+                          type="text"
+                          required
+                          value={newTeamCompetitionName}
+                          onChange={e => setNewTeamCompetitionName(e.target.value)}
+                          className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2 text-slate-900 dark:text-white text-sm focus:border-orange-600 outline-none transition-colors"
+                        />
                       </div>
                       <div>
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('discipline')}</label>
-                        <input type="text" required value={newTeamDiscipline} onChange={e => setNewTeamDiscipline(e.target.value)} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                        <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1.5">{t('discipline')}</label>
+                        <input
+                          type="text"
+                          required
+                          value={newTeamDiscipline}
+                          onChange={e => setNewTeamDiscipline(e.target.value)}
+                          className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2 text-slate-900 dark:text-white text-sm focus:border-orange-600 outline-none transition-colors"
+                        />
                       </div>
                       <div>
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('society_tav_label')}</label>
-                        <SocietySearch 
+                        <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1.5">{t('society_tav_label')}</label>
+                        <SocietySearch
                           value={newTeamSociety}
                           onChange={setNewTeamSociety}
                           societies={societies}
                           placeholder={t('select_dot')}
                           disabled={currentUser?.role === 'society'}
+                          className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white"
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('date')}</label>
-                        <input type="date" required value={newTeamDate} onChange={e => setNewTeamDate(e.target.value)} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                        <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1.5">{t('date')}</label>
+                        <input
+                          type="date"
+                          required
+                          value={newTeamDate}
+                          onChange={e => setNewTeamDate(e.target.value)}
+                          className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2 text-slate-900 dark:text-white text-sm focus:border-orange-600 outline-none transition-colors"
+                        />
                       </div>
                       <div>
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('targets_total_label')}</label>
-                        <input type="number" required placeholder="0" value={newTeamTargets === 0 ? '' : newTeamTargets} onChange={e => setNewTeamTargets(e.target.value === '' ? 0 : Number(e.target.value) || 0)} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                        <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1.5">{t('targets_total_label')}</label>
+                        <input
+                          type="number"
+                          required
+                          placeholder="0"
+                          value={newTeamTargets === 0 ? '' : newTeamTargets}
+                          onChange={e => setNewTeamTargets(e.target.value === '' ? 0 : Number(e.target.value) || 0)}
+                          className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2 text-slate-900 dark:text-white text-sm focus:border-orange-600 outline-none transition-colors tabular-nums"
+                        />
                       </div>
                     </>
                   )}
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+                  <div className="flex items-center justify-between mb-2 gap-3 flex-wrap">
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                       {t('select_shooters_label').replace('{{current}}', String(selectedShooterIds.length)).replace('{{total}}', String(newTeamSize))}
                     </label>
                     <div className="relative flex items-center">
-                      <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 text-[10px]"></i>
-                      <input 
-                        type="text" 
-                        placeholder={t('search_shooter_placeholder')} 
+                      <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                      <input
+                        type="text"
+                        placeholder={t('search_shooter_placeholder')}
                         value={shooterSearch}
                         onChange={e => setShooterSearch(e.target.value)}
-                        className="bg-slate-900 border border-slate-800 rounded-lg pl-8 pr-8 py-1 text-[10px] text-white focus:border-orange-600 outline-none transition-all w-48"
+                        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-8 py-1.5 text-xs text-slate-900 dark:text-white focus:border-orange-600 outline-none transition-colors w-52"
                       />
                       {shooterSearch && (
-                        <button 
-                          type="button" 
+                        <button
+                          type="button"
                           onClick={() => setShooterSearch('')}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
                         >
-                          <i className="fas fa-times text-[10px]"></i>
+                          <i className="fas fa-times text-xs"></i>
                         </button>
                       )}
                     </div>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[300px] overflow-y-auto p-2 bg-slate-900 rounded-2xl border border-slate-800 custom-scrollbar">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[300px] overflow-y-auto p-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 custom-scrollbar">
                     {filteredShooters.map(s => (
                       <button
                         key={s.id}
                         type="button"
                         onClick={() => {
-                          setSelectedShooterIds(prev => 
+                          setSelectedShooterIds(prev =>
                             prev.includes(s.id) ? prev.filter(id => id !== s.id) : (prev.length < newTeamSize ? [...prev, s.id] : prev)
                           );
                         }}
-                        className={`flex items-center gap-3 p-3 rounded-xl border transition-all text-left ${selectedShooterIds.includes(s.id) ? 'bg-orange-600/20 border-orange-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'}`}
+                        className={`flex items-center gap-3 p-3 rounded-xl border transition-colors text-left ${selectedShooterIds.includes(s.id) ? 'bg-orange-600/15 border-orange-500 text-slate-900 dark:text-white' : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'}`}
                       >
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-black ${selectedShooterIds.includes(s.id) ? 'bg-orange-600 text-white' : 'bg-slate-900 text-slate-600'}`}>
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${selectedShooterIds.includes(s.id) ? 'bg-orange-600 text-white' : 'bg-slate-200 dark:bg-slate-900 text-slate-600 dark:text-slate-400'}`}>
                           {s.surname?.[0] || ''}{s.name?.[0] || ''}
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-bold truncate">{s.surname} {s.name}</p>
-                          <p className="text-[9px] opacity-60 truncate">{s.category} / {s.qualification}</p>
+                          <p className="text-[11px] opacity-75 truncate">{s.category} / {s.qualification}</p>
                         </div>
                         {selectedShooterIds.includes(s.id) && <i className="fas fa-check-circle text-orange-500"></i>}
                       </button>
@@ -717,8 +1017,8 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
                 </div>
 
                 <div className="flex justify-end gap-3">
-                  <button type="button" onClick={() => { setShowTeamForm(false); setEditingTeam(null); }} className="px-6 py-2 rounded-xl text-xs font-black uppercase bg-slate-800 text-white hover:bg-slate-700 transition-all">{t('cancel_label')}</button>
-                  <button type="submit" className="px-6 py-2 rounded-xl text-xs font-black uppercase bg-orange-600 text-white hover:bg-orange-500 shadow-lg shadow-orange-600/20 transition-all">
+                  <button type="button" onClick={() => { setShowTeamForm(false); setEditingTeam(null); }} className="px-5 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-white hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors">{t('cancel_label')}</button>
+                  <button type="submit" className="px-5 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white hover:bg-orange-500 transition-colors">
                     {editingTeam ? t('save_changes') : t('create_team')}
                   </button>
                 </div>
@@ -726,81 +1026,244 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
             </div>
           ) : (
             <div className="space-y-6">
-              {currentUser?.role === 'admin' && (
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 bg-slate-950/30 p-4 rounded-2xl border border-slate-800/50 backdrop-blur-sm">
+              {/* Filter Bar: Anno, Gara, Società (for Admin) */}
+              <div className="bg-slate-50 dark:bg-slate-950/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-orange-600/20 border border-orange-500/20 flex items-center justify-center text-orange-500">
-                      <i className="fas fa-filter"></i>
+                    <div className="w-9 h-9 rounded-xl bg-orange-600/15 border border-orange-500/20 flex items-center justify-center text-orange-600 dark:text-orange-400 shrink-0">
+                      <i className="fas fa-filter text-xs"></i>
                     </div>
                     <div>
-                      <h3 className="text-sm font-black text-white uppercase tracking-widest">{t('filter_teams_title')}</h3>
-                      <span className="text-[10px] text-slate-500 font-bold">{t('filter_by_society_desc')}</span>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">Filtra Squadre</h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Seleziona anno, gara{currentUser?.role === 'admin' ? ' o società' : ''} per restringere l&apos;elenco.
+                      </p>
                     </div>
                   </div>
-                  <div className="space-y-1.5 min-w-[240px] w-full sm:w-auto">
-                    <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
-                      <i className="fas fa-building text-orange-500"></i>
-                      {t('society_label') || 'Società'}
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilterYear('');
+                        setFilterRaceKey('');
+                        setFilterSocietyName('');
+                      }}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-orange-600 dark:text-orange-400 hover:bg-orange-600/10 transition-colors whitespace-nowrap"
+                    >
+                      Azzera filtri
+                    </button>
+                  )}
+                </div>
+
+                <div className={`grid grid-cols-1 sm:grid-cols-2 ${currentUser?.role === 'admin' ? 'lg:grid-cols-3' : ''} gap-3`}>
+                  {/* Filtro Anno */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5 ml-0.5">
+                      <i className="fas fa-calendar text-orange-500 text-[11px]"></i>
+                      <span>Anno</span>
                     </label>
                     <div className="relative">
-                      <SocietySearch 
-                        value={filterSocietyName}
-                        onChange={(val) => setFilterSocietyName(val)}
-                        societies={societies}
-                        placeholder={t('all_societies') || 'Tutte le Società'}
-                        className="!bg-slate-900 border-slate-800 focus:border-orange-500 text-[11px] font-black uppercase text-white placeholder-slate-500"
-                      />
+                      <select
+                        value={filterYear}
+                        onChange={(e) => {
+                          setFilterYear(e.target.value);
+                          setFilterRaceKey('');
+                        }}
+                        className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:border-orange-500 outline-none transition-colors appearance-none cursor-pointer pr-8"
+                      >
+                        <option value="">Tutti gli anni</option>
+                        {availableYears.map((yr) => (
+                          <option key={yr} value={yr}>
+                            {yr}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-slate-500">
+                        <i className="fas fa-chevron-down text-[10px]"></i>
+                      </div>
                     </div>
                   </div>
+
+                  {/* Filtro Gara */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5 ml-0.5">
+                      <i className="fas fa-trophy text-orange-500 text-[11px]"></i>
+                      <span>Gara</span>
+                    </label>
+                    <div className="relative">
+                      <select
+                        value={filterRaceKey}
+                        onChange={(e) => setFilterRaceKey(e.target.value)}
+                        className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:border-orange-500 outline-none transition-colors appearance-none cursor-pointer pr-8"
+                      >
+                        <option value="">Tutte le gare</option>
+                        {availableRaces.map((r) => (
+                          <option key={r.key} value={r.key}>
+                            {r.label}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-slate-500">
+                        <i className="fas fa-chevron-down text-[10px]"></i>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Filtro Società (Admin) */}
+                  {currentUser?.role === 'admin' && (
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5 ml-0.5">
+                        <i className="fas fa-building text-orange-500 text-[11px]"></i>
+                        <span>{t('society_label') || 'Società'}</span>
+                      </label>
+                      <SocietySearch
+                        value={filterSocietyName}
+                        onChange={(val) => {
+                          setFilterSocietyName(val);
+                          setFilterRaceKey('');
+                        }}
+                        societies={societies}
+                        placeholder={t('all_societies') || 'Tutte le Società'}
+                        className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 focus:border-orange-500 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Nested Race -> Team -> Shooter Accordion List */}
+              {groupedRaces.length > 0 ? (
+                <div className="space-y-3">
+                  {groupedRaces.map((group) => {
+                    const isRaceOpen = Boolean(expandedRaceKeys[group.raceKey]);
+                    const formattedDate = formatDateShort(group.raceDate);
+                    return (
+                      <div
+                        key={group.raceKey}
+                        className="border border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden transition-colors"
+                      >
+                        {/* Level 1 Header: Gara */}
+                        <button
+                          type="button"
+                          onClick={() => toggleRaceAccordion(group.raceKey)}
+                          aria-expanded={isRaceOpen}
+                          className="w-full px-4 sm:px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-slate-100/70 dark:hover:bg-slate-900/60 transition-colors"
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                            <div
+                              className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                                isRaceOpen
+                                  ? 'bg-orange-600 text-white'
+                                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400'
+                              }`}
+                            >
+                              <i className={`fas fa-chevron-${isRaceOpen ? 'down' : 'right'} text-xs`}></i>
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                                {group.raceTitle}
+                              </h3>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                {formattedDate && <span className="tabular-nums">{formattedDate}</span>}
+                                {formattedDate && group.raceDiscipline && <span aria-hidden="true">·</span>}
+                                {group.raceDiscipline && <span>{group.raceDiscipline}</span>}
+                                {(formattedDate || group.raceDiscipline) && group.raceLocation && (
+                                  <span aria-hidden="true">·</span>
+                                )}
+                                {group.raceLocation && <span>{group.raceLocation}</span>}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                              {group.teams.length} {group.teams.length === 1 ? 'squadra' : 'squadre'}
+                            </span>
+                          </div>
+                        </button>
+
+                        {/* Level 1 Body: Squadre list */}
+                        {isRaceOpen && (
+                          <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                            {group.teams.map((team) => (
+                              <TeamAccordionRow
+                                key={team.id}
+                                team={team}
+                                isExpanded={Boolean(expandedTeamIds[team.id])}
+                                onToggleExpand={() => toggleTeamAccordion(team.id)}
+                                editingScore={editingScore}
+                                onSetEditingScore={setEditingScore}
+                                onUpdateScore={handleUpdateScore}
+                                onSetSelectedTeamForSheet={handleSetSelectedTeamForSheet}
+                                onEditTeam={handleEditTeam}
+                                onDeleteTeam={handleDeleteTeam}
+                                onSendTeam={handleSendTeam}
+                                onWithdrawTeam={handleWithdrawTeam}
+                                canPrintDownload={currentUser?.role === 'admin'}
+                                canSendWithdraw={currentUser?.role === 'society' || currentUser?.role === 'admin'}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="py-16 text-center bg-slate-50 dark:bg-slate-950/30 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800">
+                  <i className="fas fa-users text-3xl text-slate-400 dark:text-slate-700 mb-3"></i>
+                  <p className="text-slate-600 dark:text-slate-400 font-semibold text-sm">
+                    {hasActiveFilters
+                      ? 'Nessuna squadra trovata con i filtri selezionati.'
+                      : t('no_teams_created')}
+                  </p>
+                  {hasActiveFilters ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilterYear('');
+                        setFilterRaceKey('');
+                        setFilterSocietyName('');
+                      }}
+                      className="mt-3 text-orange-600 dark:text-orange-400 font-bold text-xs hover:underline"
+                    >
+                      Azzera filtri
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleOpenNewTeamForm}
+                      className="mt-3 text-orange-600 dark:text-orange-400 font-bold text-xs hover:underline"
+                    >
+                      {t('create_first_team')}
+                    </button>
+                  )}
                 </div>
               )}
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {filteredTeams.map(team => (
-                  <TeamCard 
-                    key={team.id} 
-                    team={team} 
-                    editingScore={editingScore} 
-                    onSetEditingScore={setEditingScore} 
-                    onUpdateScore={handleUpdateScore} 
-                    onSetSelectedTeamForSheet={handleSetSelectedTeamForSheet} 
-                    onEditTeam={handleEditTeam} 
-                    onDeleteTeam={handleDeleteTeam} 
-                    onSendTeam={handleSendTeam}
-                    onWithdrawTeam={handleWithdrawTeam}
-                    isSociety={currentUser?.role === 'society' || currentUser?.role === 'admin'}
-                  />
-                ))}
-                {filteredTeams.length === 0 && (
-                  <div className="col-span-full py-20 text-center bg-slate-950/30 rounded-3xl border border-dashed border-slate-800">
-                    <i className="fas fa-users text-4xl text-slate-800 mb-4"></i>
-                    <p className="text-slate-500 font-bold">{t('no_teams_created')}</p>
-                    <button onClick={handleOpenNewTeamForm} className="mt-4 text-orange-500 font-black uppercase text-xs hover:underline">{t('create_first_team')}</button>
-                  </div>
-                )}
-              </div>
             </div>
           )}
         </div>
       )}
+
       {/* Event Picker Modal */}
       {showEventPicker && (
         <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-300">
-          <div className="bg-slate-900 border border-slate-800 rounded-[2rem] w-full max-w-lg overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300">
-            <div className="p-6 border-b border-slate-800 flex items-center justify-between">
-              <h3 className="text-lg font-black text-white uppercase tracking-tight">Seleziona Gara</h3>
-              <button 
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300">
+            <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">Seleziona Gara</h3>
+              <button
+                type="button"
                 onClick={() => setShowEventPicker(false)}
-                className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition-all flex items-center justify-center"
+                className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center justify-center"
               >
                 <i className="fas fa-times"></i>
               </button>
             </div>
-            <div className="p-4 border-b border-slate-800">
-              <select 
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800">
+              <select
                 value={pickerDiscipline}
                 onChange={(e) => setPickerDiscipline(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-[11px] font-black text-white uppercase outline-none focus:border-orange-500 transition-all appearance-none cursor-pointer"
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2 text-xs font-semibold text-slate-900 dark:text-white outline-none focus:border-orange-500 transition-colors appearance-none cursor-pointer"
               >
                 <option value="">{t('all_disciplines')}</option>
                 {pickerDisciplines.map(d => <option key={d} value={d}>{d}</option>)}
@@ -819,15 +1282,15 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
                     setNewTeamDate(ev.start_date ? ev.start_date.split('T')[0] : new Date().toISOString().split('T')[0]);
                     setShowEventPicker(false);
                   }}
-                  className={`w-full p-4 rounded-2xl border text-left transition-all ${String(newTeamEventId) === String(ev.id) ? 'bg-orange-600/20 border-orange-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'}`}
+                  className={`w-full p-4 rounded-2xl border text-left transition-colors ${String(newTeamEventId) === String(ev.id) ? 'bg-orange-600/15 border-orange-500 text-slate-900 dark:text-white' : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'}`}
                 >
-                  <div className="font-black text-sm uppercase tracking-tight mb-1">{ev.name}</div>
-                  <div className="flex items-center flex-wrap gap-2 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                  <div className="font-bold text-sm tracking-tight mb-1">{ev.name}</div>
+                  <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400">
                     <span>{ev.discipline}</span>
-                    <span>|</span>
+                    <span aria-hidden="true">·</span>
                     <span>{ev.location}</span>
-                    <span>|</span>
-                    <span>
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums">
                       {new Date(ev.start_date).toLocaleDateString('it-IT')}
                       {ev.end_date && ev.end_date !== ev.start_date && ` - ${new Date(ev.end_date).toLocaleDateString('it-IT')}`}
                     </span>

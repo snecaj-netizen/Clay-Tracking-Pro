@@ -310,7 +310,7 @@ const GarePage: React.FC<GarePageProps> = ({
                     onChange={setFilterSociety}
                     societies={societies}
                     placeholder={t('all_societies')}
-                    className="!bg-slate-900 !py-1.5 !text-[11px] !px-3"
+                    className="bg-white dark:bg-slate-900 !py-1.5 !text-[11px] !px-3"
                   />
                 </div>
                 <div className="space-y-1 relative z-20">
