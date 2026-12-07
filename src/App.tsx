@@ -2044,7 +2044,7 @@ const App: React.FC = () => {
       )}
       
       {/* Bottom Navigation for Mobile */}
-      {user && view !== 'home' && view !== 'public-portal' && !isAdminConsoleActive && (
+      {user && view !== 'home' && view !== 'public-portal' && (
         <BottomNavigation 
           currentView={view} 
           onNavigate={handleNavigate} 

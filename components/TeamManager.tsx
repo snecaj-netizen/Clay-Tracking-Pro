@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { SocietyEvent } from '../types';
+import { SocietyEvent, Discipline, normalizeDiscipline } from '../types';
 import SocietySearch from './SocietySearch';
 import ShooterSearch from './ShooterSearch';
 import { useUI } from '../contexts/UIContext';
@@ -158,12 +158,13 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
 
   const teamTypes = useMemo(() => {
     const list = [];
-    if (event.discipline === 'Club Cup (PC)') {
+    const normDisc = normalizeDiscipline(event.discipline);
+    if (normDisc === Discipline.PC) {
       list.push(
         { id: 'PC_A', name: t('team_section_a_name') || 'Settore A (PC)', size: 3 },
         { id: 'PC_B', name: t('team_section_b_name') || 'Settore B (PC)', size: 3 }
       );
-    } else if (event.discipline === 'Sporting (SP)' || event.discipline === 'Compak Sporting (CK)' || event.discipline === 'Doppietto Compak (DCK)') {
+    } else if (normDisc === Discipline.SP || normDisc === Discipline.CK || normDisc === Discipline.DCK) {
       list.push(
         { id: 'SP_A', name: t('team_cat_a_name') || 'Tipologia A', size: 6 },
         { id: 'SP_B', name: t('team_qual_b_name') || 'Tipologia B', size: 3 }

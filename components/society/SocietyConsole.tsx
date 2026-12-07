@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { AdminProvider, useAdmin } from '../../contexts/AdminContext';
 import { useUI } from '../../contexts/UIContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Competition, Cartridge, CartridgeType, AppData } from '../../types';
+import { Competition, Cartridge, CartridgeType, AppData, getDisciplineAcronym } from '../../types';
 import { generatePortalFlyer } from '../../lib/pdfUtils';
 import { compressImage } from '../../lib/imageCompressor';
 import { hasSectionAccess, SectionKey } from '../../lib/sectionAccess';
@@ -255,7 +255,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
       setActiveTab('team');
       setShowTeamForm(true);
       setNewTeamCompetitionName(prefillTeam.competition_name || '');
-      setNewTeamDiscipline(prefillTeam.discipline || '');
+      setNewTeamDiscipline(getDisciplineAcronym(prefillTeam.discipline || ''));
       setNewTeamSociety(prefillTeam.society || currentUser?.society || '');
       setNewTeamLocation(prefillTeam.location || '');
       setNewTeamDate(prefillTeam.date || '');
@@ -624,7 +624,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 pb-24 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {currentTab === 'overview' && (
             <div className="space-y-8">
               <div className="pb-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -757,7 +757,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                   handleSelectTab('team');
                   setShowTeamForm(true);
                   setNewTeamCompetitionName(ev.name || '');
-                  setNewTeamDiscipline(ev.discipline || '');
+                  setNewTeamDiscipline(getDisciplineAcronym(ev.discipline || ''));
                   setNewTeamSociety(currentUser?.society || ev.location || '');
                   setNewTeamDate(
                     ev.start_date

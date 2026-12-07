@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
-import { SocietyEvent } from '../types';
+import { SocietyEvent, getDisciplineAcronym } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
 import { Share2, Download } from 'lucide-react';
 
@@ -196,7 +196,7 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
               {/* Discipline Badge (Type has been removed per user instruction) */}
               <div className="flex gap-2 mb-3.5">
                 <span className="text-[10px] font-black px-3 py-1 bg-orange-600 text-white border border-orange-500/20 rounded-full uppercase tracking-wider shadow-sm">
-                  {event.discipline}
+                  {getDisciplineAcronym(event.discipline)}
                 </span>
               </div>
 

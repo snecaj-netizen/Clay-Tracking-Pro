@@ -1,7 +1,7 @@
 
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Competition, User } from '../types';
+import { Competition, User, getDisciplineAcronym } from '../types';
 import { isMakeABreak } from '../lib/makeABreak';
 
 interface ShareCardProps {
@@ -278,7 +278,7 @@ const ShareCard: React.FC<ShareCardProps> = ({ competition, societies, user, onC
               </h3>
               
               <div className="text-[11px] font-black text-orange-600 uppercase tracking-[0.3em] mb-6">
-                {competition.discipline}
+                {getDisciplineAcronym(competition.discipline)}
               </div>
               
               <div className="grid grid-cols-2 gap-4 w-full mb-8">

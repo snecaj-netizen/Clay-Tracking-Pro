@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Competition, Discipline } from '../types';
+import { Competition, Discipline, getDisciplineAcronym, isTrapDiscipline, normalizeDiscipline } from '../types';
 import StatsCharts from './StatsCharts';
 import ShareCard from './ShareCard';
 import { calculateRTE } from '../ratingUtils';
@@ -408,15 +408,15 @@ const Dashboard: React.FC<DashboardProps> = ({
                 
                 <div className="flex justify-between items-start relative z-10">
                   <div className="space-y-1">
-                    <p className="text-xs font-black text-slate-500 uppercase tracking-wider truncate max-w-[150px]" title={r.discipline}>
-                      {t(r.discipline)}
+                    <p className="text-xs font-black text-slate-500 uppercase tracking-wider truncate max-w-[150px]" title={getDisciplineAcronym(r.discipline)}>
+                      {t(getDisciplineAcronym(r.discipline))}
                     </p>
                     <div className="flex items-baseline gap-1">
                       <h3 className={`text-4xl font-black ${r.isProvvisorio ? 'text-slate-400' : 'text-amber-500'}`}>
                         {r.rating.toFixed(2)}
                       </h3>
                       <span className="text-sm font-bold text-slate-500">
-                        /{r.discipline === Discipline.DCK ? '50' : isMakeABreak(r.discipline) ? '60' : '25'}
+                        /{normalizeDiscipline(r.discipline) === Discipline.DCK ? '50' : isMakeABreak(r.discipline) ? '60' : '25'}
                       </span>
                     </div>
                   </div>
@@ -503,7 +503,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                           <span className="text-[7.5px] font-mono text-slate-500">{rc.year}</span>
                         </div>
                         <h4 className="text-xs font-black text-white uppercase tracking-wider truncate" title={rc.name}>{rc.name}</h4>
-                        <span className="text-[8.5px] font-medium text-slate-500 block truncate">{rc.discipline}</span>
+                        <span className="text-[8.5px] font-medium text-slate-500 block truncate">{getDisciplineAcronym(rc.discipline)}</span>
                       </div>
 
                       <button
@@ -719,13 +719,13 @@ const Dashboard: React.FC<DashboardProps> = ({
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase ${
-                          !isReg && (item as any).discipline === Discipline.TRAINING 
+                          !isReg && normalizeDiscipline((item as any).discipline) === Discipline.TRAINING 
                             ? 'bg-blue-500/20 text-blue-400' 
                             : 'bg-orange-500/20 text-orange-400'
                         }`}>
                           {isReg 
                             ? t('registration_confirmed') 
-                            : (item as any).discipline === Discipline.TRAINING ? t('training_training_short') : t('race_training_short')
+                            : normalizeDiscipline((item as any).discipline) === Discipline.TRAINING ? t('training_training_short') : t('race_training_short')
                           }
                         </span>
                         {isToday && <span className="text-[9px] font-black bg-emerald-500 text-white px-1.5 py-0.5 rounded uppercase">{t('today')}</span>}
@@ -873,7 +873,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                   </button>
                   <div>
                     <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span className="text-[9px] font-black uppercase bg-orange-600/20 text-orange-400 px-2.5 py-0.5 rounded-full border border-orange-500/20">{rc.discipline}</span>
+                      <span className="text-[9px] font-black uppercase bg-orange-600/20 text-orange-400 px-2.5 py-0.5 rounded-full border border-orange-500/20">{getDisciplineAcronym(rc.discipline)}</span>
                       <span className="text-[9px] font-black uppercase bg-blue-600/20 text-blue-400 px-2.5 py-0.5 rounded-full border border-blue-500/20">{rc.region}</span>
                       <span className="text-[9px] font-mono text-slate-500">{rc.year}</span>
                     </div>
@@ -1329,7 +1329,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                     <div className="bg-slate-950/30 rounded-xl border border-slate-800 overflow-hidden shadow-xl shadow-slate-950/20">
                       <div className="bg-slate-950 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
                         <span className="text-xs font-black uppercase text-blue-400 tracking-widest">Classifica TAV Regionale</span>
-                        <span className="text-[10px] font-mono text-slate-400 font-sans">Top {(rc.discipline || '').toLowerCase().includes('fossa') || (rc.discipline || '').toLowerCase().includes('trap') ? '6' : '3'} Tiratori per prova</span>
+                        <span className="text-[10px] font-mono text-slate-400 font-sans">Top {isTrapDiscipline(rc.discipline) ? '6' : '3'} Tiratori per prova</span>
                       </div>
 
                       <div className="overflow-x-auto">

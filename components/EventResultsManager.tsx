@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
-import { SocietyEvent, PrizeSetting, User, Discipline, getSeriesLayout } from '../types';
+import { SocietyEvent, PrizeSetting, User, Discipline, getSeriesLayout, normalizeDiscipline, getDisciplineAcronym } from '../types';
 import { isMakeABreak, getMakeABreakTargetInfo, getSeriesMaxScore, calculateSeriesScore } from '../lib/makeABreak';
 import { shortenCategoryName, INTERNATIONAL_CODES, INTL_TO_DOMESTIC, getCategoryForDiscipline } from '../ratingUtils';
 import ShooterSearch from './ShooterSearch';
@@ -1808,7 +1808,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           date: event.start_date ? event.start_date.split('T')[0] : new Date().toISOString().split('T')[0],
           endDate: event.end_date ? event.end_date.split('T')[0] : (event.start_date ? event.start_date.split('T')[0] : new Date().toISOString().split('T')[0]),
           location: event.location,
-          discipline: event.discipline,
+          discipline: getDisciplineAcronym(event.discipline),
           level: event.type,
           totalScore,
           totalTargets: totalTargetsVal,
@@ -2165,7 +2165,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
         date: event.start_date ? event.start_date.split('T')[0] : new Date().toISOString().split('T')[0],
         endDate: event.end_date ? event.end_date.split('T')[0] : (event.start_date ? event.start_date.split('T')[0] : new Date().toISOString().split('T')[0]),
         location: event.location,
-        discipline: event.discipline,
+        discipline: getDisciplineAcronym(event.discipline),
         level: event.type,
         totalScore,
         totalTargets: totalTargetsVal,
@@ -2517,7 +2517,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
     doc.setFont('helvetica', 'bold');
     doc.text(t('pdf_discipline'), 20, currentY);
     doc.setFont('helvetica', 'normal');
-    doc.text(event.discipline || 'N/D', 45, currentY);
+    doc.text(getDisciplineAcronym(event.discipline) || 'N/D', 45, currentY);
     
     doc.setFont('helvetica', 'bold');
     doc.text(isMakeABreak(event.discipline) ? 'PUNTI MAX:' : t('pdf_targets'), 120, currentY);
@@ -3008,7 +3008,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
         date: event.start_date.split('T')[0],
         endDate: event.end_date ? event.end_date.split('T')[0] : event.start_date.split('T')[0],
         location: event.location,
-        discipline: event.discipline,
+        discipline: getDisciplineAcronym(event.discipline),
         level: event.type,
         totalScore,
         totalTargets,
@@ -3072,7 +3072,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
   };
 
   const getDotColors = (isHit: boolean) => {
-    const isElica = event.discipline === Discipline.EL;
+    const isElica = normalizeDiscipline(event.discipline) === Discipline.EL;
     
     if (isHit) {
       if (isElica) return 'bg-white border-slate-200 text-slate-900 shadow-[0_0_10px_rgba(255,255,255,0.3)]';
@@ -3083,7 +3083,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
   };
 
   const getSmallDotColors = (isHit: boolean) => {
-    const isElica = event.discipline === Discipline.EL;
+    const isElica = normalizeDiscipline(event.discipline) === Discipline.EL;
     
     if (isHit) {
       if (isElica) return 'bg-white border-slate-200 text-slate-900';
@@ -3649,7 +3649,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                         {(() => {
                           const layoutInfo = getSeriesLayout(event.discipline as Discipline);
                           let absoluteIdx = 0;
-                          const isDCK = event.discipline === Discipline.DCK;
+                          const isDCK = normalizeDiscipline(event.discipline) === Discipline.DCK;
                           return layoutInfo.layout.map((count, groupIdx) => (
                             <div key={groupIdx} className="space-y-1.5">
                               <div className="flex items-center gap-2">

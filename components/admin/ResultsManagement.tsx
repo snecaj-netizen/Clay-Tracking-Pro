@@ -2,7 +2,7 @@ import React, { useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import ShooterSearch from '../ShooterSearch';
 import SocietySearch from '../SocietySearch';
-import { Competition, User, UserRole, Discipline, getSeriesLayout } from '../../types';
+import { Competition, User, UserRole, Discipline, getSeriesLayout, getDisciplineAcronym, normalizeDiscipline } from '../../types';
 import { calculateRTE, shortenCategoryName } from '../../ratingUtils';
 import { isMakeABreak } from '../../lib/makeABreak';
 import { useAdmin } from '../../contexts/AdminContext';
@@ -223,7 +223,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                   className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
                 >
                   <option value="">{t('all')}</option>
-                  {[...new Set(filterOptions.disciplines)].filter(d => (d as string) !== Discipline.TRAINING && (d as string) !== 'Allenamento / Pratica').map(d => <option key={d} value={d}>{d}</option>)}
+                  {Array.from(new Set(filterOptions.disciplines.map(d => getDisciplineAcronym(d)))).filter(d => d && d !== Discipline.TRAINING && d !== 'Allenamento / Pratica').sort().map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
                 <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
                   <i className="fas fa-chevron-down text-[10px]"></i>
@@ -519,14 +519,14 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                           {bestRating.rating.toFixed(2)}
                         </span>
                         <span className="text-xs font-bold text-slate-500">
-                          /{bestRating.discipline === Discipline.DCK ? '50' : '25'}
+                          /{normalizeDiscipline(bestRating.discipline) === Discipline.DCK ? '50' : '25'}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 mt-1">
                         <span className={`text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-tighter border ${bestRating.isProvvisorio ? 'bg-slate-800 text-slate-500 border-slate-700' : 'bg-amber-500/10 text-amber-500 border-amber-500/20'}`}>
                           {bestRating.isProvvisorio ? t('provvisional') : t('qualified')}
                         </span>
-                        <span className="text-[8px] font-bold text-slate-600 uppercase">{bestRating.discipline}</span>
+                        <span className="text-[8px] font-bold text-slate-600 uppercase">{getDisciplineAcronym(bestRating.discipline)}</span>
                       </div>
                     </div>
                   );
@@ -549,7 +549,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                     return true;
                   })
                   .reduce((acc: any, r: any) => {
-                    const disc = r.discipline || 'Altro';
+                    const disc = getDisciplineAcronym(r.discipline) || 'Altro';
                     if (!acc[disc]) acc[disc] = [];
                     acc[disc].push(r);
                     return acc;
@@ -566,7 +566,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                       return true;
                     })
                     .reduce((acc: any, r: any) => {
-                      const disc = r.discipline || 'Altro';
+                      const disc = getDisciplineAcronym(r.discipline) || 'Altro';
                       if (!acc[disc]) acc[disc] = [];
                       acc[disc].push(r);
                       return acc;

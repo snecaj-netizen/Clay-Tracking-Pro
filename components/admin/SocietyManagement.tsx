@@ -7,7 +7,7 @@ import { GestureHandling } from 'leaflet-gesture-handling';
 import 'leaflet-gesture-handling/dist/leaflet-gesture-handling.css';
 import * as XLSX from 'xlsx';
 import SocietyDetailModal from '../SocietyDetailModal';
-import { Discipline } from '../../types';
+import { Discipline, getDisciplineAcronym } from '../../types';
 import { useAdmin } from '../../contexts/AdminContext';
 import { useUI } from '../../contexts/UIContext';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -115,7 +115,7 @@ const SocietyCard = React.memo(({
         {soc.disciplines && (
           <div className="flex flex-wrap gap-1 mt-1">
             {soc.disciplines.split(',').slice(0, 5).map((d: string, idx: number) => (
-              <span key={`${d}-${soc.id}-${idx}`} className="text-[8px] font-black text-orange-500/80 bg-orange-500/10 px-1 rounded uppercase">{d}</span>
+              <span key={`${d}-${soc.id}-${idx}`} className="text-[8px] font-black text-orange-500/80 bg-orange-500/10 px-1 rounded uppercase">{getDisciplineAcronym(d)}</span>
             ))}
             {soc.disciplines.split(',').length > 5 && <span className="text-[8px] font-black text-slate-500">...</span>}
           </div>
@@ -667,23 +667,27 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
                     <div className="sm:col-span-2">
                       <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-2 block">{t('available_disciplines_label')}</label>
                       <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
-                        {Object.keys(Discipline).filter(k => k !== 'TRAINING').map(key => (
-                          <label key={key} className={`flex flex-col items-center justify-center p-2 rounded-xl border cursor-pointer transition-all ${socDisciplines.includes(key) ? 'bg-orange-600/20 border-orange-600 text-orange-500' : 'bg-slate-900 border-slate-800 text-slate-500 hover:border-slate-700'}`}>
+                        {Object.values(Discipline).filter(d => d !== Discipline.TRAINING).map(discValue => {
+                          const legacyKey = discValue === Discipline.SK_ISSF ? 'SK_ISSF' : discValue;
+                          const isChecked = socDisciplines.includes(discValue) || socDisciplines.includes(legacyKey);
+                          return (
+                          <label key={discValue} className={`flex flex-col items-center justify-center p-2 rounded-xl border cursor-pointer transition-all ${isChecked ? 'bg-orange-600/20 border-orange-600 text-orange-500' : 'bg-slate-900 border-slate-800 text-slate-500 hover:border-slate-700'}`}>
                             <input 
                               type="checkbox" 
                               className="hidden" 
-                              checked={socDisciplines.includes(key)}
+                              checked={isChecked}
                               onChange={(e) => {
                                 if (e.target.checked) {
-                                  setSocDisciplines([...socDisciplines, key]);
+                                  setSocDisciplines([...socDisciplines.filter(d => d !== legacyKey && d !== discValue), discValue]);
                                 } else {
-                                  setSocDisciplines(socDisciplines.filter(d => d !== key));
+                                  setSocDisciplines(socDisciplines.filter(d => d !== discValue && d !== legacyKey));
                                 }
                               }}
                             />
-                            <span className="text-xs font-black">{key}</span>
+                            <span className="text-xs font-black">{discValue}</span>
                           </label>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                     <div className="sm:col-span-1">

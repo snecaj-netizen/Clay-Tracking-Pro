@@ -244,40 +244,157 @@ const normalizeCategoryBackend = (catStr: any): string => {
   return '2*';
 };
 
+const normalizeDisciplineBackend = (disc: any): string => {
+  if (!disc) return '';
+  const s = String(disc).trim();
+  const upper = s.toUpperCase();
+  const clean = upper.replace(/\s*\(.*?\)\s*/g, '').trim();
+
+  if (
+    upper === 'ALLENAMENTO' ||
+    clean === 'ALLENAMENTO' ||
+    upper === 'TRAINING' ||
+    upper === 'ALLENAMENTO / PRATICA'
+  ) {
+    return 'Allenamento';
+  }
+
+  if (upper === 'DCK' || clean === 'DCK' || clean.includes('DOPPIETTO')) {
+    return 'DCK';
+  }
+
+  if (upper === 'ES' || clean === 'ES' || clean.includes('ENGLISH SPORTING')) {
+    return 'ES';
+  }
+
+  if (
+    upper === 'CK' ||
+    upper === 'CS' ||
+    clean === 'CK' ||
+    clean === 'CS' ||
+    clean.includes('COMPAK')
+  ) {
+    return 'CK';
+  }
+
+  if (
+    upper === 'PC' ||
+    upper === 'PK' ||
+    clean === 'PC' ||
+    clean === 'PK' ||
+    upper.includes('(PC)') ||
+    clean.includes('CLUB CUP')
+  ) {
+    return 'PC';
+  }
+
+  if (
+    upper === 'SP' ||
+    upper === 'PV' ||
+    clean === 'SP' ||
+    clean === 'PV' ||
+    clean.includes('SPORTING') ||
+    clean.includes('PERCORSO')
+  ) {
+    return 'SP';
+  }
+
+  if (
+    upper === 'SK ISSF' ||
+    upper === 'SK_ISSF' ||
+    clean === 'SK ISSF' ||
+    clean === 'SK_ISSF' ||
+    clean.includes('SKEET ISSF')
+  ) {
+    return 'SK ISSF';
+  }
+
+  if (upper === 'SK' || clean === 'SK' || clean.includes('SKEET')) {
+    return 'SK';
+  }
+
+  if (upper === 'DT' || clean === 'DT' || clean.includes('DOUBLE TRAP')) {
+    return 'DT';
+  }
+
+  if (upper === 'TR1' || upper === 'TA' || clean === 'TR1' || clean === 'TA' || clean.includes('TRAP 1')) {
+    return 'TR1';
+  }
+
+  if (upper === 'FU' || clean === 'FU' || clean.includes('UNIVERSALE') || clean.includes('UNIVERSAL')) {
+    return 'FU';
+  }
+
+  if (
+    upper === 'FO' ||
+    clean === 'FO' ||
+    clean.includes('FOSSA OLIMPICA') ||
+    clean.includes('OLYMPIC TRAP') ||
+    clean === 'TRAP'
+  ) {
+    return 'FO';
+  }
+
+  if (upper === 'TC' || clean === 'TC' || clean.includes('COMBINATO') || clean.includes('COMBINED')) {
+    return 'TC';
+  }
+
+  if (upper === 'EL' || clean === 'EL' || clean.includes('ELICA') || clean.includes('HELICE')) {
+    return 'EL';
+  }
+
+  if (upper === 'MB' || clean === 'MB' || clean.includes('MAKE A BREAK')) {
+    return 'MB';
+  }
+
+  return s;
+};
+
+const normalizeSocietyDisciplinesBackend = (raw: string | null | undefined): string | null => {
+  if (!raw) return raw ?? null;
+  const normalized = Array.from(
+    new Set(
+      String(raw)
+        .split(',')
+        .map((item) => normalizeDisciplineBackend(item))
+        .filter(Boolean)
+    )
+  );
+  return normalized.join(',');
+};
+
+const isTrapDisciplineBackend = (disc: any): boolean => {
+  const norm = normalizeDisciplineBackend(disc);
+  return norm === 'FO' || norm === 'FU' || norm === 'TR1' || norm === 'DT';
+};
+
 function getCategoryForDisciplineBackend(disciplineCategories: string | null | undefined, disciplineStr: string | null | undefined): string | null {
   if (!disciplineCategories || !disciplineStr) return null;
-  const upperDisc = disciplineStr.toUpperCase();
-  
+  const normDisc = normalizeDisciplineBackend(disciplineStr);
+  const upperDisc = (normDisc || disciplineStr).toUpperCase();
+
   let acronyms: string[] = [];
-  if (
-    upperDisc.includes('DOPPIETTO') || 
-    upperDisc.includes('DCK')
-  ) {
+  if (upperDisc === 'DCK' || upperDisc.includes('DOPPIETTO')) {
     acronyms = ['CK', 'CS', 'PC'];
-  } else if (
-    (upperDisc.includes('SPORTING') && upperDisc.includes('COMPAK')) || 
-    upperDisc.includes('CK') || 
-    upperDisc.includes('CS') || 
-    upperDisc === 'COMPAK SPORTING' ||
-    upperDisc.includes('CLUB CUP') ||
-    upperDisc.includes('PC')
-  ) {
+  } else if (upperDisc === 'CK' || upperDisc === 'PC' || upperDisc === 'CS') {
     acronyms = ['CK', 'CS', 'PC'];
-  } else if (upperDisc.includes('SPORTING') || upperDisc.includes('SP') || upperDisc.includes('PV')) {
-    acronyms = ['SP', 'PV'];
-  } else if (upperDisc.includes('DOUBLE TRAP') || upperDisc.includes('DT')) {
+  } else if (upperDisc === 'SP' || upperDisc === 'ES' || upperDisc === 'PV') {
+    acronyms = ['SP', 'PV', 'ES'];
+  } else if (upperDisc === 'DT') {
     acronyms = ['DT'];
-  } else if (upperDisc.includes('ELICA') || upperDisc.includes('EL')) {
+  } else if (upperDisc === 'EL') {
     acronyms = ['EL'];
-  } else if (upperDisc.includes('FOSSA OLIMPICA') || upperDisc.includes('FO')) {
+  } else if (upperDisc === 'FO') {
     acronyms = ['FO'];
-  } else if (upperDisc.includes('FOSSA UNIVERSALE') || upperDisc.includes('FU')) {
+  } else if (upperDisc === 'FU') {
     acronyms = ['FU'];
-  } else if (upperDisc.includes('SKEET') || upperDisc.includes('SK')) {
-    acronyms = ['SK', 'SK_ISSF'];
-  } else if (upperDisc.includes('TRAP 1') || upperDisc.includes('TR1') || upperDisc.includes('TA')) {
+  } else if (upperDisc === 'SK ISSF' || upperDisc === 'SK_ISSF') {
+    acronyms = ['SK ISSF', 'SK_ISSF', 'SK'];
+  } else if (upperDisc === 'SK') {
+    acronyms = ['SK', 'SK_ISSF', 'SK ISSF'];
+  } else if (upperDisc === 'TR1' || upperDisc === 'TA') {
     acronyms = ['TR1', 'TA'];
-  } else if (upperDisc.includes('COMBINATO') || upperDisc.includes('TC')) {
+  } else if (upperDisc === 'TC') {
     acronyms = ['TC'];
   } else {
     acronyms = [upperDisc];
@@ -1842,6 +1959,51 @@ const initDB = async () => {
       }
     } catch (e) {
       console.log("Error ensuring admin template:", e);
+    }
+
+    // Migration: Normalize discipline codes across all core tables
+    try {
+      const discTables = [
+        'competitions',
+        'events',
+        'teams',
+        'challenges',
+        'regional_championships',
+        'friendly_challenges'
+      ];
+      let totalNormRows = 0;
+      for (const table of discTables) {
+        const { rows: distinctDiscs } = await pool.query(
+          `SELECT DISTINCT discipline FROM ${table} WHERE discipline IS NOT NULL AND discipline != ''`
+        );
+        for (const row of distinctDiscs) {
+          const norm = normalizeDisciplineBackend(row.discipline);
+          if (norm && norm !== row.discipline) {
+            const upd = await pool.query(
+              `UPDATE ${table} SET discipline = $1 WHERE discipline = $2`,
+              [norm, row.discipline]
+            );
+            totalNormRows += upd.rowCount || 0;
+          }
+        }
+      }
+
+      const { rows: socRows } = await pool.query(
+        "SELECT id, disciplines FROM societies WHERE disciplines IS NOT NULL AND disciplines != ''"
+      );
+      for (const soc of socRows) {
+        const normSocDisc = normalizeSocietyDisciplinesBackend(soc.disciplines);
+        if (normSocDisc && normSocDisc !== soc.disciplines) {
+          await pool.query("UPDATE societies SET disciplines = $1 WHERE id = $2", [normSocDisc, soc.id]);
+          totalNormRows++;
+        }
+      }
+
+      if (totalNormRows > 0) {
+        console.log(`✅ Normalized discipline codes across ${totalNormRows} database records.`);
+      }
+    } catch (discMigErr) {
+      console.error("❌ Error normalizing discipline codes:", discMigErr);
     }
   } catch (err) {
     console.error('Error initializing database', err);
@@ -4096,7 +4258,8 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
   try {
     const search = req.query.search as string;
     const society = req.query.society as string;
-    const discipline = req.query.discipline as string;
+    const rawDiscipline = req.query.discipline as string;
+    const discipline = rawDiscipline ? normalizeDisciplineBackend(rawDiscipline) : '';
     const location = req.query.location as string;
     const year = req.query.year as string;
 
@@ -4213,8 +4376,16 @@ app.get('/api/admin/filter-options', authenticateToken, requireAdminOrSociety, a
       pool.query(yearsQuery, params)
     ]);
 
+    const normalizedDisciplines = Array.from(
+      new Set(
+        disciplinesRes.rows
+          .map(r => normalizeDisciplineBackend(r.discipline))
+          .filter(d => d && d !== 'Allenamento' && d !== 'Allenamento / Pratica')
+      )
+    ).sort();
+
     res.json({
-      disciplines: disciplinesRes.rows.map(r => r.discipline).filter(d => d && d !== 'Allenamento' && d !== 'Allenamento / Pratica'),
+      disciplines: normalizedDisciplines,
       locations: locationsRes.rows.map(r => r.location).filter(Boolean),
       years: yearsRes.rows.map(r => r.year.toString()).filter(Boolean)
     });
@@ -4229,7 +4400,8 @@ app.get('/api/admin/all-results', authenticateToken, requireAdminOrSociety, asyn
     const limit = parseInt(req.query.limit as string) || 20;
     const search = req.query.search as string;
     const society = req.query.society as string;
-    const discipline = req.query.discipline as string;
+    const rawDiscipline = req.query.discipline as string;
+    const discipline = rawDiscipline ? normalizeDisciplineBackend(rawDiscipline) : '';
     const location = req.query.location as string;
     const year = req.query.year as string;
     const category = req.query.category as string;
@@ -4304,13 +4476,13 @@ app.get('/api/admin/all-results', authenticateToken, requireAdminOrSociety, asyn
           user_id,
           discipline,
           CASE 
-            WHEN discipline = 'Doppietto Compak (DCK)' OR discipline LIKE '%Doppietto%' OR discipline LIKE '%DCK%' 
+            WHEN discipline = 'DCK' OR discipline = 'Doppietto Compak (DCK)' OR discipline LIKE '%Doppietto%' OR discipline LIKE '%DCK%' 
             THEN averageperseries / 2.0 
             ELSE averageperseries 
           END as averageperseries,
           ROW_NUMBER() OVER(PARTITION BY user_id, discipline ORDER BY averageperseries DESC) as rank
         FROM competitions
-        WHERE level != 'Allenamento / Pratica' AND discipline != 'Allenamento' AND totalscore > 0
+        WHERE level != 'Allenamento / Pratica' AND discipline != 'Allenamento' AND discipline != 'Allenamento / Pratica' AND totalscore > 0
           AND discipline NOT LIKE '%Make a Break%' AND discipline != 'Make a Break (MB)' AND discipline != 'MB'
           AND date::TIMESTAMP >= NOW() - INTERVAL '12 months'
       ),
@@ -4387,7 +4559,8 @@ app.get('/api/admin/shooter-results/:userId', authenticateToken, requireAdminOrS
     const userId = req.params.userId;
     const search = req.query.search as string;
     const society = req.query.society as string;
-    const discipline = req.query.discipline as string;
+    const rawDiscipline = req.query.discipline as string;
+    const discipline = rawDiscipline ? normalizeDisciplineBackend(rawDiscipline) : '';
     const location = req.query.location as string;
     const year = req.query.year as string;
 
@@ -4657,7 +4830,7 @@ app.post('/api/admin/societies', authenticateToken, requireAdmin, async (req, re
   try {
     const { rows } = await pool.query(
       "INSERT INTO societies (name, code, email, address, city, region, zip_code, phone, mobile, website, contact_name, logo, opening_hours, disciplines, lat, lng, google_maps_link) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING id",
-      [upperName, code, email || null, address, city, region, zip_code, phone, mobile, website, contact_name, logo || null, opening_hours || null, disciplines || null, lat || null, lng || null, google_maps_link || null]
+      [upperName, code, email || null, address, city, region, zip_code, phone, mobile, website, contact_name, logo || null, opening_hours || null, normalizeSocietyDisciplinesBackend(disciplines), lat || null, lng || null, google_maps_link || null]
     );
     res.json(rows[0]);
   } catch (err: any) {
@@ -4688,7 +4861,7 @@ app.put('/api/admin/societies/:id', authenticateToken, requireAdminOrSociety, as
     const isApiLogoRef = typeof logo === 'string' && logo.startsWith('/api/societies/');
     await pool.query(
       "UPDATE societies SET name = $1, code = $2, email = $3, address = $4, city = $5, region = $6, zip_code = $7, phone = $8, mobile = $9, website = $10, contact_name = $11, logo = CASE WHEN $19 THEN logo ELSE $12 END, opening_hours = $13, disciplines = $14, lat = $15, lng = $16, google_maps_link = $17 WHERE id = $18",
-      [upperName, code, email || null, address, city, region, zip_code, phone, mobile, website, contact_name, isApiLogoRef ? null : (logo || null), opening_hours || null, disciplines || null, lat || null, lng || null, google_maps_link || null, req.params.id, isApiLogoRef]
+      [upperName, code, email || null, address, city, region, zip_code, phone, mobile, website, contact_name, isApiLogoRef ? null : (logo || null), opening_hours || null, normalizeSocietyDisciplinesBackend(disciplines), lat || null, lng || null, google_maps_link || null, req.params.id, isApiLogoRef]
     );
     res.json({ success: true });
   } catch (err: any) {
@@ -4745,7 +4918,7 @@ app.post('/api/admin/societies/import', authenticateToken, requireAdmin, async (
             { key: 'zip_code', val: s.zip || s.zip_code },
             { key: 'phone', val: s.phone },
             { key: 'mobile', val: s.mobile },
-            { key: 'disciplines', val: s.disciplines },
+            { key: 'disciplines', val: normalizeSocietyDisciplinesBackend(s.disciplines) },
             { key: 'lat', val: s.lat },
             { key: 'lng', val: s.lng }
           ];
@@ -4777,7 +4950,7 @@ app.post('/api/admin/societies/import', authenticateToken, requireAdmin, async (
             [
               s.name, s.code, s.email || null, s.website || null, s.address || null, 
               s.city || null, s.region || null, s.zip || s.zip_code || null, s.phone || null, 
-              s.mobile || null, s.disciplines || null, 
+              s.mobile || null, normalizeSocietyDisciplinesBackend(s.disciplines), 
               s.lat ? parseFloat(s.lat) : null, s.lng ? parseFloat(s.lng) : null
             ]
           );
@@ -4896,7 +5069,7 @@ app.post('/api/admin/challenges', authenticateToken, requireAdminOrSociety, asyn
   try {
     await pool.query(
       "INSERT INTO challenges (id, society_id, name, discipline, mode, start_date, end_date, prize) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
-      [id, societyId, name, discipline, mode, startDate, endDate, prize]
+      [id, societyId, name, normalizeDisciplineBackend(discipline), mode, startDate, endDate, prize]
     );
 
     // Send push notification
@@ -4954,7 +5127,7 @@ app.put('/api/admin/challenges/:id', authenticateToken, requireAdminOrSociety, a
 
     await pool.query(
       "UPDATE challenges SET society_id = $1, name = $2, discipline = $3, mode = $4, start_date = $5, end_date = $6, prize = $7 WHERE id = $8",
-      [societyId, name, discipline, mode, startDate, endDate, prize, req.params.id]
+      [societyId, name, normalizeDisciplineBackend(discipline), mode, startDate, endDate, prize, req.params.id]
     );
 
     // Admin compact notification
@@ -5062,7 +5235,7 @@ app.post('/api/friendly-challenges', authenticateToken, async (req: any, res) =>
         id, 
         req.user.id, 
         name, 
-        discipline, 
+        normalizeDisciplineBackend(discipline), 
         location || 'Campo Privato', 
         group_by_category || false, 
         JSON.stringify(shooters), 
@@ -5109,7 +5282,7 @@ app.put('/api/friendly-challenges/:id', authenticateToken, async (req: any, res)
        WHERE id = $7`,
       [
         name, 
-        discipline, 
+        discipline ? normalizeDisciplineBackend(discipline) : discipline, 
         location, 
         group_by_category !== undefined ? group_by_category : null, 
         shooters ? JSON.stringify(shooters) : null, 
@@ -5168,7 +5341,7 @@ app.get('/api/challenges/:id/ranking', authenticateToken, async (req, res) => {
       AND (u.society = $2 OR (u.role = 'admin' AND u.society = $2))
       AND c.date >= $3
       AND c.date <= $4
-    `, [challenge.discipline, challenge.society_name, challenge.start_date, challenge.end_date]);
+    `, [normalizeDisciplineBackend(challenge.discipline), challenge.society_name, challenge.start_date, challenge.end_date]);
 
     const shooterStats: Record<number, any> = {};
 
@@ -5336,7 +5509,7 @@ app.get('/api/teams', authenticateToken, requireAdminOrSociety, async (req: any,
                'rte_score', (
                  SELECT AVG(
                    CASE 
-                     WHEN t.discipline = 'Doppietto Compak (DCK)' OR t.discipline LIKE '%Doppietto%' OR t.discipline LIKE '%DCK%' 
+                     WHEN t.discipline = 'DCK' OR t.discipline = 'Doppietto Compak (DCK)' OR t.discipline LIKE '%Doppietto%' OR t.discipline LIKE '%DCK%' 
                      THEN averageperseries / 2.0 
                      ELSE averageperseries 
                    END
@@ -5380,9 +5553,10 @@ app.post('/api/teams', authenticateToken, requireAdminOrSociety, async (req: any
   try {
     await client.query('BEGIN');
     const society = req.user.role === 'society' ? req.user.society : bodySociety;
+    const normDiscipline = normalizeDisciplineBackend(discipline);
     const { rows } = await client.query(
       "INSERT INTO teams (name, size, society, competition_name, event_id, discipline, date, location, targets, created_by, type) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id",
-      [name, size, society, competition_name, event_id, discipline, date, req.body.location, targets || 100, req.user.id, type]
+      [name, size, society, competition_name, event_id, normDiscipline, date, req.body.location, targets || 100, req.user.id, type]
     );
     const teamId = rows[0].id;
 
@@ -5449,9 +5623,10 @@ app.put('/api/teams/:id', authenticateToken, requireAdminOrSociety, async (req: 
 
     console.log(`Syncing team ${teamId}: oldMembers=${oldMemberIds}, newMembers=${numericMemberIds}`);
 
+    const normDiscipline = normalizeDisciplineBackend(discipline);
     await client.query(
       "UPDATE teams SET name = $1, size = $2, competition_name = $3, event_id = $4, discipline = $5, society = $6, date = $7, location = $8, targets = $9, type = $11 WHERE id = $10",
-      [name, size, competition_name, event_id, discipline, society, date, req.body.location, targets || 100, teamId, type]
+      [name, size, competition_name, event_id, normDiscipline, society, date, req.body.location, targets || 100, teamId, type]
     );
 
     // Update members
@@ -5488,7 +5663,7 @@ app.put('/api/teams/:id', authenticateToken, requireAdminOrSociety, async (req: 
       await client.query(
         `UPDATE competitions SET name = $1, date = $2, location = $3, discipline = $4, team_name = $5, event_id = $6 
          WHERE team_id = $7 AND user_id = ANY($8)`,
-        [competition_name || name, date, req.body.location || society || '', discipline, name, eventId, teamId, keptMemberIds]
+        [competition_name || name, date, req.body.location || society || '', normDiscipline, name, eventId, teamId, keptMemberIds]
       );
     }
 
@@ -5508,7 +5683,7 @@ app.put('/api/teams/:id', authenticateToken, requireAdminOrSociety, async (req: 
             competition_name || name, 
             date || new Date().toISOString().split('T')[0], 
             req.body.location || society || '', 
-            discipline || '', 
+            normDiscipline || '', 
             'Nazionale', 
             0, 100, 0, 
             JSON.stringify([0, 0, 0, 0]), 
@@ -5646,7 +5821,7 @@ app.post('/api/teams/:id/send-competition', authenticateToken, requireAdminOrSoc
             team.competition_name || team.name, 
             team.date || new Date().toISOString().split('T')[0], 
             team.location || team.society || '', 
-            team.discipline || '', 
+            normalizeDisciplineBackend(team.discipline) || '', 
             team.name,
             eventId,
             existingComp[0].id
@@ -5670,7 +5845,7 @@ app.post('/api/teams/:id/send-competition', authenticateToken, requireAdminOrSoc
             team.competition_name || team.name, 
             team.date || new Date().toISOString().split('T')[0], 
             team.location || team.society || '', 
-            team.discipline || '', 
+            normalizeDisciplineBackend(team.discipline) || '', 
             'Nazionale', // Default level
             0, // Initial score
             teamTargets, 
@@ -5914,7 +6089,7 @@ app.post('/api/events/:id/teams', authenticateToken, async (req: any, res) => {
       INSERT INTO teams (name, size, society, competition_name, discipline, date, location, targets, team_type, type, event_id, created_by)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
       RETURNING *
-    `, [name, size, society, event.name, event.discipline, event.start_date, event.location, event.targets, team_type, type, eventId, req.user.id]);
+    `, [name, size, society, event.name, normalizeDisciplineBackend(event.discipline), event.start_date, event.location, event.targets, team_type, type, eventId, req.user.id]);
 
     const teamId = newTeam.rows[0].id;
 
@@ -6680,7 +6855,7 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
             hidden_from_user = FALSE`,
           [
             compId, currentUid, eventObj.name, eventObj.start_date, eventObj.end_date || null, 
-            eventObj.location, eventObj.discipline, eventObj.type || 'Regionale',
+            eventObj.location, normalizeDisciplineBackend(eventObj.discipline), eventObj.type || 'Regionale',
             0, eventObj.targets || 100, 0, JSON.stringify(emptyScores), id,
             cat, qual, soc
           ]
@@ -7812,7 +7987,7 @@ app.post('/api/events', authenticateToken, async (req: any, res) => {
         show_time_slot_to_shooters = EXCLUDED.show_time_slot_to_shooters,
         society_code = EXCLUDED.society_code`,
       [
-        id, name, type, visibility, discipline, location, targets, start_date, end_date, 
+        id, name, type, visibility, normalizeDisciplineBackend(discipline), location, targets, start_date, end_date, 
         cost, notes, poster_url, registration_link, req.user.id, prize_settings, 
         ranking_logic || 'individual', ranking_preference_override, has_society_ranking || false, 
         has_team_ranking || false, is_public || false, is_odt_public || false, processedRegion, total_fields || 1, total_rounds || 1,
@@ -8009,7 +8184,7 @@ app.put('/api/events/:id', authenticateToken, async (req: any, res) => {
         society_code = COALESCE($27, society_code)
       WHERE id = $25`,
       [
-        name, type, visibility, discipline, location, targets, start_date, end_date, 
+        name, type, visibility, discipline ? normalizeDisciplineBackend(discipline) : discipline, location, targets, start_date, end_date, 
         cost, notes, isApiPosterRef ? null : poster_url, registration_link, prize_settings, ranking_logic, 
         ranking_preference_override, has_society_ranking, has_team_ranking, is_public, processedRegion, 
         total_fields, total_rounds, use_fields_capacity, start_time, end_time,
@@ -8707,7 +8882,7 @@ app.post('/api/competitions', authenticateToken, async (req: any, res) => {
       let matchedCompId: string | null = null;
       const normName = (s: string) => (s || '').toString().trim().toLowerCase().replace(/\s+/g, ' ');
       const normLoc = (s: string) => (s || '').toString().trim().toLowerCase();
-      const normDisc = (s: string) => (s || '').toString().trim().toLowerCase();
+      const normDisc = (s: string) => normalizeDisciplineBackend(s).toLowerCase();
 
       const inName = normName(c.name);
       const inLoc = normLoc(c.location);
@@ -8805,7 +8980,7 @@ app.post('/api/competitions', authenticateToken, async (req: any, res) => {
        hidden_from_user = FALSE, team_id = EXCLUDED.team_id, team_name = EXCLUDED.team_name,
        series_fields = EXCLUDED.series_fields`,
       [
-        finalId, targetUserId, c.name, c.date, c.endDate || null, c.location, c.discipline, c.level, 
+        finalId, targetUserId, c.name, c.date, c.endDate || null, c.location, normalizeDisciplineBackend(c.discipline), c.level, 
         c.totalScore, c.totalTargets, c.averagePerSeries, c.position || null, c.cost || 0, c.win || 0, c.notes || null,
         c.weather ? JSON.stringify(c.weather) : null,
         JSON.stringify(c.scores),
@@ -8893,7 +9068,7 @@ app.put('/api/competitions/:id', authenticateToken, async (req: any, res) => {
     let date = c.date !== undefined ? c.date : existing.date;
     let endDate = c.endDate !== undefined ? (c.endDate || null) : (existing.enddate || null);
     let location = c.location !== undefined ? c.location : existing.location;
-    let discipline = c.discipline !== undefined ? c.discipline : existing.discipline;
+    let discipline = c.discipline !== undefined ? normalizeDisciplineBackend(c.discipline) : normalizeDisciplineBackend(existing.discipline);
     let level = c.level !== undefined ? c.level : existing.level;
     
     let scores = c.scores !== undefined ? c.scores : (existing.scores ? (typeof existing.scores === 'string' ? JSON.parse(existing.scores) : existing.scores) : []);
@@ -8915,7 +9090,7 @@ app.put('/api/competitions/:id', authenticateToken, async (req: any, res) => {
       date = existing.date;
       endDate = existing.enddate || null;
       location = existing.location;
-      discipline = existing.discipline;
+      discipline = normalizeDisciplineBackend(existing.discipline);
       // Allow scores, detailedScores, totalScore, totalTargets, averagePerSeries, and seriesFields to be updated if provided in body
       if (c.scores === undefined) {
         scores = existing.scores ? (typeof existing.scores === 'string' ? JSON.parse(existing.scores) : existing.scores) : [];
@@ -9237,7 +9412,7 @@ app.post('/api/regional-championships', authenticateToken, async (req: any, res)
     await pool.query(
       `INSERT INTO regional_championships (id, name, year, season, region, discipline, trial1_name, trial1_event_id, trial2_name, trial2_event_id, trial3_name, trial3_event_id, trial4_name, trial4_event_id, min_trials)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
-      [rcId, name, parseInt(year) || new Date().getFullYear(), season, region, discipline, trial1_name || null, trial1_event_id || null, trial2_name || null, trial2_event_id || null, trial3_name || null, trial3_event_id || null, trial4_name || null, trial4_event_id || null, parseInt(min_trials) || 0]
+      [rcId, name, parseInt(year) || new Date().getFullYear(), season, region, normalizeDisciplineBackend(discipline), trial1_name || null, trial1_event_id || null, trial2_name || null, trial2_event_id || null, trial3_name || null, trial3_event_id || null, trial4_name || null, trial4_event_id || null, parseInt(min_trials) || 0]
     );
     res.json({ success: true, id: rcId });
   } catch (err: any) {
@@ -9260,7 +9435,7 @@ app.put('/api/regional-championships/:id', authenticateToken, async (req: any, r
            trial4_name=$12, trial4_event_id=$13,
            min_trials=$15
        WHERE id=$14`,
-      [name, parseInt(year) || new Date().getFullYear(), season, region, discipline, trial1_name || null, trial1_event_id || null, trial2_name || null, trial2_event_id || null, trial3_name || null, trial3_event_id || null, trial4_name || null, trial4_event_id || null, req.params.id, parseInt(min_trials) || 0]
+      [name, parseInt(year) || new Date().getFullYear(), season, region, normalizeDisciplineBackend(discipline), trial1_name || null, trial1_event_id || null, trial2_name || null, trial2_event_id || null, trial3_name || null, trial3_event_id || null, trial4_name || null, trial4_event_id || null, req.params.id, parseInt(min_trials) || 0]
     );
     res.json({ success: true });
   } catch (err: any) {
@@ -9325,25 +9500,12 @@ app.get('/api/regional-championships/:id/ranking', authenticateToken, async (req
       WHERE c.totalscore > 0
     `);
 
-    const cleanDisc = (str: string) => {
-      const s = (str || '')
-        .toLowerCase()
-        .replace(/\s*\(.*?\)\s*/g, '')
-        .trim();
-      if (s === 'ck' || s.includes('compak') || s === 'compak sporting') {
-        return 'compak sporting';
-      }
-      return s;
-    };
-
-    const targetDisciplineClean = cleanDisc(rc.discipline);
+    const targetDisciplineNorm = normalizeDisciplineBackend(rc.discipline);
     const competitions = compsRes.rows.filter((c: any) => {
-      const dbDisciplineClean = cleanDisc(c.discipline);
-      return dbDisciplineClean === targetDisciplineClean ||
-             dbDisciplineClean.includes(targetDisciplineClean) ||
-             targetDisciplineClean.includes(dbDisciplineClean) ||
-             (targetDisciplineClean === 'percorso di caccia' && dbDisciplineClean === 'sporting') ||
-             (targetDisciplineClean === 'sporting' && dbDisciplineClean === 'percorso di caccia');
+      const dbDisciplineNorm = normalizeDisciplineBackend(c.discipline);
+      return dbDisciplineNorm === targetDisciplineNorm ||
+             (targetDisciplineNorm === 'PC' && dbDisciplineNorm === 'SP') ||
+             (targetDisciplineNorm === 'SP' && dbDisciplineNorm === 'PC');
     });
 
     const isTrialMatch = (comp: any, trialName: string | null, trialEventId: string | null) => {
@@ -9662,9 +9824,9 @@ app.get('/api/regional-championships/:id/ranking', authenticateToken, async (req
     });
 
     const uniqueSocieties = [...new Set(shooters.map((s: any) => s.society).filter((soc): soc is string => !!soc))];
-    const dL = rc.discipline.toLowerCase();
-    const topN = (dL.includes('fossa') || dL.includes('trap')) ? 6 : 3;
-    const maxEP = (dL.includes('fossa') || dL.includes('trap')) ? 2 : 1;
+    const isTrap = isTrapDisciplineBackend(rc.discipline);
+    const topN = isTrap ? 6 : 3;
+    const maxEP = isTrap ? 2 : 1;
 
     const isEccellenzaOrPrima = (categoryValue: string | null) => {
       if (!categoryValue) return false;
@@ -10244,7 +10406,7 @@ app.post('/api/import', authenticateToken, async (req: any, res) => {
            name=$3, date=$4, enddate=$5, location=$6, discipline=$7, level=$8, totalscore=$9, totaltargets=$10, averageperseries=$11, position=$12, cost=$13, win=$14, notes=$15, weather=$16, scores=$17, detailedscores=$18, seriesimages=$19, usedcartridges=$20, chokes=$21, team_name=$22, team_id=$23, series_fields=$24
            WHERE competitions.user_id = $2`,
           [
-            c.id, userId, c.name, c.date, c.endDate || null, c.location, c.discipline, c.level, 
+            c.id, userId, c.name, c.date, c.endDate || null, c.location, normalizeDisciplineBackend(c.discipline), c.level, 
             c.totalScore, c.totalTargets, c.averagePerSeries, c.position || null, c.cost || 0, c.win || 0, c.notes || null,
             c.weather ? JSON.stringify(c.weather) : null,
             JSON.stringify(c.scores),

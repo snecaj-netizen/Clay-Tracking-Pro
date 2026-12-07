@@ -327,7 +327,7 @@ const HistoryList: React.FC<HistoryListProps> = ({
                         </span>
                       )}
                       <span className={`${comp.discipline === Discipline.TRAINING ? 'bg-blue-900/30 text-blue-400' : 'bg-orange-900/30 text-orange-500'} text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-tighter`}>
-                        {comp.discipline === Discipline.TRAINING ? t('practice') : comp.discipline.split(' ')[0]}
+                        {comp.discipline === Discipline.TRAINING ? t('practice') : getDisciplineAcronym(comp.discipline)}
                       </span>
                       <span className={`text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-tighter ${getLevelColor(comp.level, comp.discipline)}`}>
                         {getLevelLabel(comp.level, comp.discipline)}

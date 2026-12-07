@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Discipline, Competition, CompetitionLevel, Cartridge, CartridgeType, UsedCartridge, getSeriesLayout, SocietyEvent } from '../types';
+import { Discipline, Competition, CompetitionLevel, Cartridge, CartridgeType, UsedCartridge, getSeriesLayout, SocietyEvent, normalizeDiscipline } from '../types';
 import { isMakeABreak, getMakeABreakTargetInfo, getSeriesMaxScore, calculateSeriesScore } from '../lib/makeABreak';
 import SocietySearch from './SocietySearch';
 import ShooterSearch from './ShooterSearch';
@@ -37,7 +37,10 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
   const data = initialData || prefillData;
   const [name, setName] = useState(data?.name || '');
   const [location, setLocation] = useState(data?.location || '');
-  const [discipline, setDiscipline] = useState<Discipline>(data?.discipline === Discipline.TRAINING ? Discipline.CK : (data?.discipline || Discipline.CK));
+  const [discipline, setDiscipline] = useState<Discipline>(() => {
+    const norm = normalizeDiscipline(data?.discipline);
+    return (!norm || norm === Discipline.TRAINING) ? Discipline.CK : (norm as Discipline);
+  });
   const [totalTargets, setTotalTargets] = useState<number>(data?.totalTargets || 50);
   const [level, setLevel] = useState<CompetitionLevel>(data?.level || CompetitionLevel.REGIONAL);
   const [eventType, setEventType] = useState<'Gara' | 'Allenamento'>(
@@ -49,7 +52,7 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
     
     // New competition or training
     const d = initialData || prefillData;
-    const disc = d?.discipline || Discipline.CK;
+    const disc = (normalizeDiscipline(d?.discipline) || Discipline.CK) as Discipline;
     const targets = d?.totalTargets || 50;
     const seriesLayoutObj = getSeriesLayout(disc);
     const targetsPerSeries = seriesLayoutObj.layout.reduce((a, b) => a + b, 0);

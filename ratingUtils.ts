@@ -1,16 +1,21 @@
 import { Competition, Discipline, User, DISCIPLINE_TO_ACRONYM, normalizeDiscipline } from './types';
 import { isMakeABreak } from './lib/makeABreak';
 
-export const getCategoryForDiscipline = (user: User | undefined | null, discipline: Discipline): string | undefined => {
+export const getCategoryForDiscipline = (user: User | undefined | null, discipline: Discipline | string): string | undefined => {
   if (!user || user.is_cacciatore) return undefined;
   if (!user.discipline_categories) return undefined;
 
+  const normDisc = normalizeDiscipline(discipline);
   let targetAcronyms: string[] = [];
-  const discStr = String(discipline).toUpperCase();
-  if (discipline === Discipline.DCK || discStr.includes('DCK') || discStr.includes('DOPPIETTO')) {
+  const discStr = String(normDisc || discipline).toUpperCase();
+  if (normDisc === Discipline.DCK || discStr.includes('DCK') || discStr.includes('DOPPIETTO')) {
     targetAcronyms = ['PC', 'CK'];
+  } else if (normDisc === Discipline.TR1 || discStr === 'TR1' || discStr === 'TA') {
+    targetAcronyms = ['TR1', 'TA'];
+  } else if (normDisc === Discipline.SK_ISSF || discStr === 'SK ISSF' || discStr === 'SK_ISSF') {
+    targetAcronyms = ['SK ISSF', 'SK_ISSF', 'SK'];
   } else {
-    const acronym = DISCIPLINE_TO_ACRONYM[discipline];
+    const acronym = DISCIPLINE_TO_ACRONYM[normDisc as Discipline] || normDisc;
     if (!acronym) return undefined;
     targetAcronyms = [acronym.toUpperCase()];
     if (acronym.toUpperCase() === 'PC') {
@@ -42,7 +47,7 @@ export interface RTERating {
 export const calculateRTE = (competitions: Competition[], excludeMakeABreak: boolean = false): RTERating[] => {
   // Filter for real competitions (not training) and with score > 0
   const realComps = competitions.filter(c => 
-    c.discipline !== Discipline.TRAINING && 
+    normalizeDiscipline(c.discipline) !== Discipline.TRAINING && 
     c.totalScore > 0 &&
     c.status !== 'draft' &&
     (!excludeMakeABreak || !isMakeABreak(c.discipline))

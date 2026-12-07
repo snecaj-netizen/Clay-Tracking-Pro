@@ -3,6 +3,7 @@ import SocietySearch from '../SocietySearch';
 import { useAdmin } from '../../contexts/AdminContext';
 import { useUI } from '../../contexts/UIContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { Discipline, getDisciplineAcronym, normalizeDiscipline } from '../../types';
 
 interface TeamManagementProps {
   currentUser: any;
@@ -355,7 +356,7 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
     const raceTitle = matchedEvent?.name || team.competition_name || 'Gara senza titolo';
     const raceDate = matchedEvent?.start_date || team.date || '';
     const raceYear = extractYear(raceDate);
-    const raceDiscipline = matchedEvent?.discipline || team.discipline || '';
+    const raceDiscipline = getDisciplineAcronym(matchedEvent?.discipline || team.discipline || '');
     const raceLocation = matchedEvent?.location || team.location || '';
     const raceKey = team.event_id
       ? `event:${team.event_id}`
@@ -467,11 +468,12 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
   const filteredTeamStats = useMemo(() => {
     let filtered = teamStats;
     if (statsFilterDiscipline) {
-      filtered = teamStats.filter(s => s.discipline === statsFilterDiscipline);
+      const targetNorm = normalizeDiscipline(statsFilterDiscipline);
+      filtered = teamStats.filter(s => normalizeDiscipline(s.discipline) === targetNorm);
     }
     return [...filtered].sort((a, b) => {
-      const isDoppiettoA = a.discipline === 'Doppietto Compak (DCK)' || String(a.discipline).toUpperCase().includes('DOPPIETTO') || String(a.discipline).toUpperCase().includes('DCK');
-      const isDoppiettoB = b.discipline === 'Doppietto Compak (DCK)' || String(b.discipline).toUpperCase().includes('DOPPIETTO') || String(b.discipline).toUpperCase().includes('DCK');
+      const isDoppiettoA = normalizeDiscipline(a.discipline) === Discipline.DCK;
+      const isDoppiettoB = normalizeDiscipline(b.discipline) === Discipline.DCK;
       
       const multA = isDoppiettoA ? 2 : 4;
       const multB = isDoppiettoB ? 2 : 4;
@@ -483,8 +485,8 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
   }, [teamStats, statsFilterDiscipline]);
 
   const statsDisciplines = useMemo(() => {
-    return Array.from(new Set(teamStats.map(s => s.discipline)))
-      .filter(d => d && d !== 'Allenamento' && d !== 'Allenamento / Pratica')
+    return Array.from(new Set(teamStats.map(s => getDisciplineAcronym(s.discipline))))
+      .filter(d => d && d !== Discipline.TRAINING && d !== 'Allenamento / Pratica')
       .sort();
   }, [teamStats]);
 
@@ -494,7 +496,7 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
     setNewTeamSize(team.size);
     setNewTeamEventId(team.event_id);
     setNewTeamCompetitionName(team.competition_name);
-    setNewTeamDiscipline(team.discipline);
+    setNewTeamDiscipline(getDisciplineAcronym(team.discipline));
     setNewTeamSociety(team.society);
     setNewTeamLocation(team.location);
     setNewTeamDate(team.date);
@@ -523,7 +525,7 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
   }, [setEditingTeam, setNewTeamName, setNewTeamSize, setNewTeamEventId, setNewTeamCompetitionName, setNewTeamDiscipline, setNewTeamSociety, setNewTeamLocation, setNewTeamDate, setNewTeamTargets, setSelectedShooterIds, setShowTeamForm, currentUser, setNewTeamType]);
 
   const pickerDisciplines = useMemo(() => {
-    return Array.from(new Set(events.map((e: any) => e.discipline))).sort();
+    return Array.from(new Set(events.map((e: any) => getDisciplineAcronym(e.discipline)).filter(Boolean))).sort();
   }, [events]);
 
   const filteredEvents = useMemo(() => {
@@ -542,7 +544,8 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
     });
 
     if (pickerDiscipline) {
-      sorted = sorted.filter(e => e.discipline === pickerDiscipline);
+      const targetNorm = normalizeDiscipline(pickerDiscipline);
+      sorted = sorted.filter(e => normalizeDiscipline(e.discipline) === targetNorm);
     }
     return sorted;
   }, [events, pickerDiscipline]);
@@ -824,7 +827,7 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
                       {stat.surname} {stat.name}
                     </h4>
                     <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                      <span>{stat.discipline}</span>
+                      <span>{getDisciplineAcronym(stat.discipline)}</span>
                       <span aria-hidden="true">·</span>
                       <span>{stat.category} / {stat.qualification}</span>
                     </div>
@@ -834,7 +837,7 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
                   <div className="flex items-baseline justify-end gap-1">
                     <span className="text-base font-bold text-orange-600 dark:text-orange-400">
                       {(() => {
-                        const isDoppietto = stat.discipline === 'Doppietto Compak (DCK)' || String(stat.discipline).toUpperCase().includes('DOPPIETTO') || String(stat.discipline).toUpperCase().includes('DCK');
+                        const isDoppietto = normalizeDiscipline(stat.discipline) === Discipline.DCK;
                         const multiplier = isDoppietto ? 2 : 4;
                         return (parseFloat(stat.avg_score) * multiplier).toFixed(2);
                       })()}
@@ -922,13 +925,22 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
                       </div>
                       <div>
                         <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1.5">{t('discipline')}</label>
-                        <input
-                          type="text"
-                          required
-                          value={newTeamDiscipline}
-                          onChange={e => setNewTeamDiscipline(e.target.value)}
-                          className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2 text-slate-900 dark:text-white text-sm focus:border-orange-600 outline-none transition-colors"
-                        />
+                        <div className="relative">
+                          <select
+                            required
+                            value={newTeamDiscipline ? getDisciplineAcronym(newTeamDiscipline) : ''}
+                            onChange={e => setNewTeamDiscipline(e.target.value)}
+                            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2 pr-9 text-slate-900 dark:text-white text-sm focus:border-orange-600 outline-none transition-colors appearance-none cursor-pointer"
+                          >
+                            <option value="">{t('select_dot') || 'Seleziona...'}</option>
+                            {Object.values(Discipline)
+                              .filter(d => d !== Discipline.TRAINING)
+                              .map(d => (
+                                <option key={d} value={d}>{d}</option>
+                              ))}
+                          </select>
+                          <i className="fas fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs"></i>
+                        </div>
                       </div>
                       <div>
                         <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1.5">{t('society_tav_label')}</label>
@@ -1277,7 +1289,7 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
                   onClick={() => {
                     setNewTeamEventId(ev.id);
                     setNewTeamCompetitionName(ev.name);
-                    setNewTeamDiscipline(ev.discipline);
+                    setNewTeamDiscipline(getDisciplineAcronym(ev.discipline));
                     setNewTeamLocation(ev.location);
                     setNewTeamDate(ev.start_date ? ev.start_date.split('T')[0] : new Date().toISOString().split('T')[0]);
                     setShowEventPicker(false);
@@ -1286,7 +1298,7 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
                 >
                   <div className="font-bold text-sm tracking-tight mb-1">{ev.name}</div>
                   <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span>{ev.discipline}</span>
+                    <span>{getDisciplineAcronym(ev.discipline)}</span>
                     <span aria-hidden="true">·</span>
                     <span>{ev.location}</span>
                     <span aria-hidden="true">·</span>

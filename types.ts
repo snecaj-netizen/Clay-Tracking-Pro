@@ -1,19 +1,19 @@
 
 export enum Discipline {
-  CK = 'Compak Sporting (CK)',
-  DCK = 'Doppietto Compak (DCK)',
-  SP = 'Sporting (SP)',
-  ES = 'English Sporting (ES)',
-  PC = 'Club Cup (PC)',
-  SK = 'Skeet (SK)',
-  FO = 'Fossa Olimpica (FO)',
-  FU = 'Fossa Universale (FU)',
-  TC = 'Tiro Combinato (TC)',
-  EL = 'Elica (EL)',
-  SK_ISSF = 'Skeet ISSF (SK ISSF)',
-  TR1 = 'Trap 1 (TR1)',
-  DT = 'Double Trap (DT)',
-  MB = 'Make a Break (MB)',
+  CK = 'CK',
+  DCK = 'DCK',
+  SP = 'SP',
+  ES = 'ES',
+  PC = 'PC',
+  SK = 'SK',
+  FO = 'FO',
+  FU = 'FU',
+  TC = 'TC',
+  EL = 'EL',
+  SK_ISSF = 'SK ISSF',
+  TR1 = 'TR1',
+  DT = 'DT',
+  MB = 'MB',
   TRAINING = 'Allenamento'
 }
 
@@ -27,7 +27,10 @@ export const DISCIPLINE_TO_ACRONYM: Partial<Record<Discipline, string>> = {
   [Discipline.SP]: 'SP',
   [Discipline.TC]: 'TC',
   [Discipline.CK]: 'CK',
-  [Discipline.TR1]: 'TA',
+  [Discipline.DCK]: 'DCK',
+  [Discipline.ES]: 'ES',
+  [Discipline.SK_ISSF]: 'SK ISSF',
+  [Discipline.TR1]: 'TR1',
   [Discipline.MB]: 'MB',
 };
 
@@ -38,12 +41,100 @@ export function normalizeDiscipline(disc: string | Discipline | undefined | null
   const clean = upper.replace(/\s*\(.*?\)\s*/g, '').trim();
 
   if (
-    upper === 'CK' ||
-    clean === 'CK' ||
-    clean.includes('COMPAK') ||
-    clean === 'COMPAK SPORTING'
+    upper === 'ALLENAMENTO' ||
+    clean === 'ALLENAMENTO' ||
+    upper === 'TRAINING' ||
+    upper === 'ALLENAMENTO / PRATICA'
   ) {
-    return Discipline.CK; // 'Compak Sporting (CK)'
+    return Discipline.TRAINING;
+  }
+
+  if (upper === 'DCK' || clean === 'DCK' || clean.includes('DOPPIETTO')) {
+    return Discipline.DCK;
+  }
+
+  if (upper === 'ES' || clean === 'ES' || clean.includes('ENGLISH SPORTING')) {
+    return Discipline.ES;
+  }
+
+  if (
+    upper === 'CK' ||
+    upper === 'CS' ||
+    clean === 'CK' ||
+    clean === 'CS' ||
+    clean.includes('COMPAK')
+  ) {
+    return Discipline.CK;
+  }
+
+  if (
+    upper === 'PC' ||
+    upper === 'PK' ||
+    clean === 'PC' ||
+    clean === 'PK' ||
+    upper.includes('(PC)') ||
+    clean.includes('CLUB CUP')
+  ) {
+    return Discipline.PC;
+  }
+
+  if (
+    upper === 'SP' ||
+    upper === 'PV' ||
+    clean === 'SP' ||
+    clean === 'PV' ||
+    clean.includes('SPORTING') ||
+    clean.includes('PERCORSO')
+  ) {
+    return Discipline.SP;
+  }
+
+  if (
+    upper === 'SK ISSF' ||
+    upper === 'SK_ISSF' ||
+    clean === 'SK ISSF' ||
+    clean === 'SK_ISSF' ||
+    clean.includes('SKEET ISSF')
+  ) {
+    return Discipline.SK_ISSF;
+  }
+
+  if (upper === 'SK' || clean === 'SK' || clean.includes('SKEET')) {
+    return Discipline.SK;
+  }
+
+  if (upper === 'DT' || clean === 'DT' || clean.includes('DOUBLE TRAP')) {
+    return Discipline.DT;
+  }
+
+  if (upper === 'TR1' || upper === 'TA' || clean === 'TR1' || clean === 'TA' || clean.includes('TRAP 1')) {
+    return Discipline.TR1;
+  }
+
+  if (upper === 'FU' || clean === 'FU' || clean.includes('UNIVERSALE') || clean.includes('UNIVERSAL')) {
+    return Discipline.FU;
+  }
+
+  if (
+    upper === 'FO' ||
+    clean === 'FO' ||
+    clean.includes('FOSSA OLIMPICA') ||
+    clean.includes('OLYMPIC TRAP') ||
+    clean === 'TRAP'
+  ) {
+    return Discipline.FO;
+  }
+
+  if (upper === 'TC' || clean === 'TC' || clean.includes('COMBINATO') || clean.includes('COMBINED')) {
+    return Discipline.TC;
+  }
+
+  if (upper === 'EL' || clean === 'EL' || clean.includes('ELICA') || clean.includes('HELICE')) {
+    return Discipline.EL;
+  }
+
+  if (upper === 'MB' || clean === 'MB' || clean.includes('MAKE A BREAK')) {
+    return Discipline.MB;
   }
 
   return s;
@@ -51,22 +142,22 @@ export function normalizeDiscipline(disc: string | Discipline | undefined | null
 
 export function getDisciplineAcronym(disc: string | Discipline | undefined | null): string {
   const norm = normalizeDiscipline(disc);
-  if (norm === Discipline.CK) return 'CK';
-  if (norm === Discipline.DCK) return 'DCK';
-  if (norm === Discipline.SP) return 'SP';
-  if (norm === Discipline.ES) return 'ES';
-  if (norm === Discipline.PC) return 'PC';
-  if (norm === Discipline.SK) return 'SK';
-  if (norm === Discipline.FO) return 'FO';
-  if (norm === Discipline.FU) return 'FU';
-  if (norm === Discipline.TC) return 'TC';
-  if (norm === Discipline.EL) return 'EL';
-  if (norm === Discipline.SK_ISSF) return 'SK ISSF';
-  if (norm === Discipline.TR1) return 'TR1';
-  if (norm === Discipline.DT) return 'DT';
-  if (norm === Discipline.MB) return 'MB';
+  if (!norm) return '';
   if (norm === Discipline.TRAINING) return 'Allenamento';
-  return String(disc || '').split(' ')[0];
+  if ((Object.values(Discipline) as string[]).includes(norm)) {
+    return norm;
+  }
+  return String(disc || '').trim();
+}
+
+export function isTrapDiscipline(disc: string | Discipline | undefined | null): boolean {
+  const norm = normalizeDiscipline(disc);
+  return (
+    norm === Discipline.FO ||
+    norm === Discipline.FU ||
+    norm === Discipline.TR1 ||
+    norm === Discipline.DT
+  );
 }
 
 export enum TargetCount {
@@ -375,8 +466,8 @@ export interface Stats {
   disciplineAverages: Record<string, number>;
 }
 
-export const getSeriesLayout = (discipline: Discipline) => {
-  switch (discipline) {
+export const getSeriesLayout = (discipline: Discipline | string) => {
+  switch (normalizeDiscipline(discipline)) {
     case Discipline.SP: // Sporting (Percorso di Caccia) - 3 stations
       return {
         label: 'Piazzola',

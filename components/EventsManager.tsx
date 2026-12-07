@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { SocietyEvent, Discipline } from '../types';
+import { SocietyEvent, Discipline, normalizeDiscipline as normalizeDisciplineCode, getDisciplineAcronym } from '../types';
 
 const isPdfPosterUrl = (url?: string | null) => !!url && (url.startsWith('data:application/pdf') || url.includes('type=pdf'));
 import { Target, Clock } from 'lucide-react';
@@ -186,7 +186,7 @@ const EventCard = React.memo(({
               </span>
             )}
             <span className={`text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter ${ev.discipline === Discipline.TRAINING ? 'bg-blue-900/30 text-blue-400 border border-blue-900/50' : 'bg-orange-900/30 text-orange-500 border border-orange-900/50'}`}>
-              {ev.discipline.split(' ')[0]}
+              {getDisciplineAcronym(ev.discipline)}
             </span>
             <span className={`text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter ${ev.visibility === 'Pubblica' ? 'bg-emerald-900/30 text-emerald-400 border border-emerald-900/50' : 'bg-slate-800 text-slate-400 border border-slate-700'}`}>
               {ev.visibility === 'Pubblica' ? t('public') : t('private')}
@@ -333,15 +333,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
 
   const normalizeDiscipline = (discStr: string): string => {
     if (!discStr) return '';
-    const s = discStr.toLowerCase();
-    if (s.includes('compak') || s.includes('ck') || s.includes('cs')) return 'CK';
-    if (s.includes('olimpica') || s.includes('fo') || s.includes('fossa olimpica') || s.includes('trap')) return 'FO';
-    if (s.includes('universale') || s.includes('fu')) return 'FU';
-    if (s.includes('double') || s.includes('dt')) return 'DT';
-    if (s.includes('skeet') || s.includes('sk')) return 'SK';
-    if (s.includes('percorso') || s.includes('pc') || s.includes('pk')) return 'PC';
-    if (s.includes('elica') || s.includes('el')) return 'EL';
-    return s.trim();
+    return normalizeDisciplineCode(discStr);
   };
 
   const normalizeLocation = (locStr: string): string => {
@@ -747,7 +739,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       }
       
       if (filterSociety && ev.location?.toLowerCase().trim() !== filterSociety.toLowerCase().trim()) return false;
-      if (filterDiscipline && ev.discipline !== filterDiscipline) return false;
+      if (filterDiscipline && normalizeDisciplineCode(ev.discipline) !== normalizeDisciplineCode(filterDiscipline)) return false;
       if (filterYear && ev.start_date && ev.start_date.slice(0, 4) !== filterYear) return false;
       if (filterMonth) {
         // ev.start_date is YYYY-MM-DD, filterMonth is YYYY-MM
@@ -841,7 +833,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
 
       // Apply filters
       if (filterSociety && ev.location?.toLowerCase().trim() !== filterSociety.toLowerCase().trim()) return false;
-      if (filterDiscipline && ev.discipline !== filterDiscipline) return false;
+      if (filterDiscipline && normalizeDisciplineCode(ev.discipline) !== normalizeDisciplineCode(filterDiscipline)) return false;
       if (filterYear && ev.start_date && ev.start_date.slice(0, 4) !== filterYear) return false;
       if (filterMonth) {
         // ev.start_date is YYYY-MM-DD, filterMonth is YYYY-MM
@@ -905,7 +897,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     return events.filter(ev => {
       if (ev.status !== 'validated' && (!ev.result_count || Number(ev.result_count) === 0)) return false;
       if (filterSociety && ev.location?.toLowerCase().trim() !== filterSociety.toLowerCase().trim()) return false;
-      if (filterDiscipline && ev.discipline !== filterDiscipline) return false;
+      if (filterDiscipline && normalizeDisciplineCode(ev.discipline) !== normalizeDisciplineCode(filterDiscipline)) return false;
       if (filterYear && ev.start_date && ev.start_date.slice(0, 4) !== filterYear) return false;
       if (filterMonth && ev.start_date && ev.start_date.slice(0, 7) !== filterMonth) return false;
       if (user?.role === 'admin' && filterActivation) {
@@ -1061,7 +1053,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                       <div className="flex-1">
                         <div className="flex items-center gap-1.5 mb-1 flex-wrap">
                           <span className="px-1.5 py-0.5 rounded-md bg-indigo-600/20 text-indigo-400 text-[8px] font-black uppercase tracking-wider border border-indigo-500/20">
-                            {ev.discipline}
+                            {getDisciplineAcronym(ev.discipline)}
                           </span>
                           {(ev.status === 'validated' || ev.is_management_enabled) && (
                             <span className={`px-1.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider border ${ev.status === 'validated' ? 'bg-green-600/20 text-green-400 border-green-500/20' : 'bg-orange-600/20 text-orange-400 border-orange-500/20'}`}>
@@ -1296,7 +1288,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                       <div className="flex-1">
                         <div className="flex items-center gap-1.5 mb-1 flex-wrap">
                           <span className="px-1.5 py-0.5 rounded-md bg-emerald-600/20 text-emerald-400 text-[8px] font-black uppercase tracking-wider border border-emerald-500/20">
-                            {ev.discipline}
+                            {getDisciplineAcronym(ev.discipline)}
                           </span>
                           <span className={`px-1.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider border border-emerald-500/20 bg-emerald-600/20 text-emerald-400`}>
                             {t('portal_tab')}
@@ -1501,7 +1493,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     setName(ev.name);
     setType(ev.type);
     setVisibility(ev.visibility);
-    setDiscipline(ev.discipline as Discipline);
+    setDiscipline((normalizeDisciplineCode(ev.discipline) || Discipline.CK) as Discipline);
     setLocation(ev.location);
     setTargets(ev.targets);
     setStartDate(ev.start_date);
@@ -1754,7 +1746,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       [t('competition_name_label')]: ev.name,
       [t('competition_type')]: ev.type,
       [t('visibility')]: ev.visibility,
-      [t('discipline_label')]: ev.discipline,
+      [t('discipline_label')]: getDisciplineAcronym(ev.discipline),
       [t('society_label')]: ev.location,
       [t('targets')]: ev.targets,
       [t('begin_date')]: ev.start_date,
@@ -1777,7 +1769,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
         'Nome Gara': '1° Gran Premio Compak Sporting',
         'Tipo Gara': 'Regionale',
         'Visibilità': 'Pubblica',
-        'Disciplina': 'Compak Sporting (CK)',
+        'Disciplina': Discipline.CK,
         'Codice Società': '01001',
         'Nome Società': 'TAV San Miniato',
         'Piattelli': 50,
@@ -1791,7 +1783,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
         'Nome Gara': 'Trofeo D\'Estate Fossa Olimpica',
         'Tipo Gara': 'Nazionale',
         'Visibilità': 'Pubblica',
-        'Disciplina': 'Fossa Olimpica (FO)',
+        'Disciplina': Discipline.FO,
         'Codice Società': '02005',
         'Nome Società': 'TAV Valle Aniene',
         'Piattelli': 100,
@@ -2882,7 +2874,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
 
                       <div className="flex items-center justify-between pt-2 border-t border-slate-800/50">
                         <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[8px] font-black uppercase tracking-wider">
-                          {ev.discipline}
+                          {getDisciplineAcronym(ev.discipline)}
                         </span>
                         
                         <div className="flex items-center gap-1.5">
@@ -3009,7 +3001,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
               <div className="relative z-10 w-full pr-[110px] sm:pr-0">
                 <div className="flex flex-wrap items-center gap-1.5 mb-2">
                   <span className={`text-[9px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider ${selectedEvent.discipline === Discipline.TRAINING ? 'bg-blue-900/40 text-blue-400 border border-blue-900/50' : 'bg-orange-900/40 text-orange-500 border border-orange-900/50'}`}>
-                    {selectedEvent.discipline}
+                    {selectedEvent.discipline === Discipline.TRAINING ? selectedEvent.discipline : getDisciplineAcronym(selectedEvent.discipline)}
                   </span>
                   <span className={`text-[9px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider ${selectedEvent.visibility === 'Pubblica' ? 'bg-emerald-900/40 text-emerald-400 border border-emerald-900/50' : 'bg-slate-800 text-slate-400 border border-slate-700'}`}>
                     {selectedEvent.visibility}
@@ -3554,7 +3546,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                           )}
 
                           <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-orange-400 text-[10px] font-bold">
-                            {row.discipline}
+                            {getDisciplineAcronym(row.discipline)}
                           </span>
 
                           <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300 text-[10px]">

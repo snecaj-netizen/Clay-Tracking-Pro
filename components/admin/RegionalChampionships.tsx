@@ -22,7 +22,7 @@ import {
   ArrowUp
 } from 'lucide-react';
 import { useUI } from '../../contexts/UIContext';
-import { Discipline } from '../../types';
+import { Discipline, getDisciplineAcronym, isTrapDiscipline, normalizeDiscipline } from '../../types';
 
 const formatEventDates = (startDate: any, endDate: any, singleDate?: any) => {
   const start = startDate ? new Date(startDate) : null;
@@ -278,7 +278,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
     setFormYear(rc.year);
     setFormSeason(rc.season);
     setFormRegion(rc.region);
-    setFormDiscipline(rc.discipline);
+    setFormDiscipline(normalizeDiscipline(rc.discipline) || Discipline.FO);
     setFormMinTrials(rc.min_trials || 0);
     setTrial1Name(rc.trial1_name || '');
     setTrial1EventId(rc.trial1_event_id || '');
@@ -406,7 +406,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
         ['🏆 CAMPIONATO REGIONALE - CLASSIFICA DETTAGLIATA INDIVIDUALE'],
         [champ.name || ''],
         [],
-        ['Disciplina F.I.T.A.V.:', champ.discipline || '', 'Regione:', champ.region || '', 'Anno:', champ.year || ''],
+        ['Disciplina F.I.T.A.V.:', getDisciplineAcronym(champ.discipline) || '', 'Regione:', champ.region || '', 'Anno:', champ.year || ''],
         ['Regolamento Campionato:', `Sono necessarie almeno ${requiredTrials} prove su ${trialsCount} per il computo finale. Nel caso si effettuino più di ${requiredTrials} prove, le prove peggiori vengono scartate.`],
         [],
         []
@@ -571,8 +571,8 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
         ['🏆 CAMPIONATO REGIONALE - CLASSIFICA SOCIETÀ TAV'],
         [champ.name || ''],
         [],
-        ['Disciplina F.I.T.A.V.:', champ.discipline || '', 'Regione:', champ.region || '', 'Anno:', champ.year || ''],
-        ['Regolamento Società:', `Somma dei punteggi dei migliori ${(champ.discipline || '').toLowerCase().includes('fossa') || (champ.discipline || '').toLowerCase().includes('trap') ? '6' : '3'} tiratori di ciascuna associazione per singola prova regionale.`],
+        ['Disciplina F.I.T.A.V.:', getDisciplineAcronym(champ.discipline) || '', 'Regione:', champ.region || '', 'Anno:', champ.year || ''],
+        ['Regolamento Società:', `Somma dei punteggi dei migliori ${isTrapDiscipline(champ.discipline) ? '6' : '3'} tiratori di ciascuna associazione per singola prova regionale.`],
         [],
         []
       ];
@@ -722,7 +722,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
       doc.setFont('helvetica', 'bold');
       doc.text('Disciplina FITAV:', 15, currentY);
       doc.setFont('helvetica', 'normal');
-      doc.text(rc.discipline || 'N/D', 42, currentY);
+      doc.text(getDisciplineAcronym(rc.discipline) || 'N/D', 42, currentY);
 
       doc.setFont('helvetica', 'bold');
       doc.text('Regione:', 115, currentY);
@@ -1091,7 +1091,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
             </button>
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-[9px] font-black uppercase bg-orange-600/20 text-orange-400 px-2.5 py-0.5 rounded-full border border-orange-500/20">{rc.discipline}</span>
+                <span className="text-[9px] font-black uppercase bg-orange-600/20 text-orange-400 px-2.5 py-0.5 rounded-full border border-orange-500/20">{getDisciplineAcronym(rc.discipline)}</span>
                 <span className="text-[9px] font-black uppercase bg-blue-600/20 text-blue-400 px-2.5 py-0.5 rounded-full border border-blue-500/20">{rc.region}</span>
                 <span className="text-[9px] font-mono text-slate-500">{rc.year}</span>
               </div>
@@ -1532,7 +1532,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
               <div className="bg-slate-900/50 rounded-xl border border-slate-800 overflow-hidden shadow-xl shadow-slate-950/20">
                 <div className="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
                   <span className="text-xs font-black uppercase text-blue-400 tracking-widest">Classifica TAV Regionale</span>
-                  <span className="text-[10px] font-mono text-slate-400">Top {(rc.discipline || '').toLowerCase().includes('fossa') || (rc.discipline || '').toLowerCase().includes('trap') ? '6' : '3'} Tiratori per prova</span>
+                  <span className="text-[10px] font-mono text-slate-400">Top {isTrapDiscipline(rc.discipline) ? '6' : '3'} Tiratori per prova</span>
                 </div>
 
                 <div className="overflow-x-auto">
@@ -1733,7 +1733,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
 
                   <div>
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-slate-500" /> Tiratori Contribuenti (Top {(rc.discipline || '').toLowerCase().includes('fossa') || (rc.discipline || '').toLowerCase().includes('trap') ? '6' : '3'})
+                      <Users className="w-3.5 h-3.5 text-slate-500" /> Tiratori Contribuenti (Top {isTrapDiscipline(rc.discipline) ? '6' : '3'})
                     </p>
 
                     {selectedTrialDetails.shooters.length === 0 ? (
@@ -1902,7 +1902,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                     </div>
                     <div className="flex items-center gap-2">
                        <Award className="w-3.5 h-3.5 text-slate-500" />
-                       <span>Disciplina: <b className="text-slate-300">{rc.discipline}</b></span>
+                       <span>Disciplina: <b className="text-slate-300">{getDisciplineAcronym(rc.discipline)}</b></span>
                     </div>
                   </div>
                   <div className="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-[10px] font-black uppercase text-orange-400 tracking-wider">

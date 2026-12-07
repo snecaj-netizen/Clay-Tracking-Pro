@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { SocietyEvent, Discipline, EventSquad } from '../types';
+import { SocietyEvent, Discipline, EventSquad, getDisciplineAcronym, normalizeDiscipline } from '../types';
 import EventResultsManager from './EventResultsManager';
 import ShootingOrderPreview from './ShootingOrderPreview';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -219,7 +219,7 @@ const PublicPortal: React.FC<PublicPortalProps> = ({ token, onPushState }) => {
                             event.location.toLowerCase().includes(search.toLowerCase()) ||
                             (event.region && event.region.toLowerCase().includes(search.toLowerCase()));
       const matchesRegion = selectedRegion === '' || normalizeRegion(event.region) === normalizeRegion(selectedRegion);
-      const matchesDiscipline = selectedDiscipline === '' || event.discipline === selectedDiscipline;
+      const matchesDiscipline = selectedDiscipline === '' || normalizeDiscipline(event.discipline) === normalizeDiscipline(selectedDiscipline);
       const matchesYear = selectedYear === '' || (event.start_date && event.start_date.slice(0, 4) === selectedYear);
       return matchesSearch && matchesRegion && matchesDiscipline && matchesYear;
     });
@@ -379,7 +379,7 @@ const PublicPortal: React.FC<PublicPortalProps> = ({ token, onPushState }) => {
                     </div>
                     <div className="flex items-center gap-1.5 min-w-max border-l border-slate-200 [.dark-theme_&]:border-slate-800 pl-4">
                       <i className="fas fa-crosshairs text-[9px]"></i>
-                      <span className="font-medium text-slate-900 [.dark-theme_&]:text-slate-200">{t(event.discipline)}</span>
+                      <span className="font-medium text-slate-900 [.dark-theme_&]:text-slate-200">{getDisciplineAcronym(event.discipline)}</span>
                     </div>
                   </div>
   

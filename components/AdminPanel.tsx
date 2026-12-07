@@ -14,7 +14,7 @@ const ResultsManagement = lazy(() => import('./admin/ResultsManagement'));
 const SocietyManagement = lazy(() => import('./admin/SocietyManagement'));
 const TeamManagement = lazy(() => import('./admin/TeamManagement'));
 const RegionalChampionships = lazy(() => import('./admin/RegionalChampionships').then(m => ({ default: m.RegionalChampionships })));
-import { Competition, Cartridge, CartridgeType, AppData } from '../types';
+import { Competition, Cartridge, CartridgeType, AppData, getDisciplineAcronym } from '../types';
 import { AdminProvider, useAdmin } from '../contexts/AdminContext';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -142,7 +142,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
       setActiveTab('team');
       setShowTeamForm(true);
       setNewTeamCompetitionName(prefillTeam.competition_name || '');
-      setNewTeamDiscipline(prefillTeam.discipline || '');
+      setNewTeamDiscipline(getDisciplineAcronym(prefillTeam.discipline || ''));
       setNewTeamSociety(prefillTeam.society || '');
       setNewTeamLocation(prefillTeam.location || '');
       setNewTeamDate(prefillTeam.date || '');
@@ -1154,7 +1154,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                 setActiveTab('team');
                 setShowTeamForm(true);
                 setNewTeamCompetitionName(ev.name || '');
-                setNewTeamDiscipline(ev.discipline || '');
+                setNewTeamDiscipline(getDisciplineAcronym(ev.discipline || ''));
                 setNewTeamSociety(ev.location || '');
                 setNewTeamDate(ev.start_date ? ev.start_date.split('T')[0] : new Date().toISOString().split('T')[0]);
                 window.scrollTo({ top: 0, behavior: 'smooth' });

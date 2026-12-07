@@ -709,7 +709,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
         </header>
 
         {/* Workspace Content */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 pb-24 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {currentTab === 'overview' && (
             <div className="space-y-8">
               <div className="pb-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

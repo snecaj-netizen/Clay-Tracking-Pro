@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { getDisciplineAcronym } from '../types';
 
 interface SocietyDetailModalProps {
   society: any;
@@ -123,7 +124,7 @@ const SocietyDetailModal: React.FC<SocietyDetailModalProps> = ({
                 <div className="flex flex-wrap gap-2">
                   {society.disciplines.split(',').map((d: string, idx: number) => (
                     <span key={`${d}-${idx}`} className="px-2 py-1 rounded-lg bg-orange-600/20 text-orange-500 text-[10px] font-black border border-orange-600/30 uppercase tracking-wider">
-                      {d}
+                      {getDisciplineAcronym(d)}
                     </span>
                   ))}
                 </div>

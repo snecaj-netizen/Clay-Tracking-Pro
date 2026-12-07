@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import ShooterSearch from './ShooterSearch';
 import SocietySearch from './SocietySearch';
 import { useUI } from '../contexts/UIContext';
+import { Discipline, getDisciplineAcronym, normalizeDiscipline } from '../types';
 
 interface FriendlyChallengesProps {
   user: any;
@@ -32,39 +33,39 @@ interface FriendlyChallenge {
 }
 
 const DISCIPLINES = [
-  'Fossa Olimpica (FO)',
-  'Compak Sporting (CK)',
-  'Sporting (SP)',
-  'Skeet (SK)',
-  'Fossa Universale (FU)',
-  'Elica (EL)',
-  'Tiro Combinato (TC)'
+  Discipline.FO,
+  Discipline.CK,
+  Discipline.SP,
+  Discipline.SK,
+  Discipline.FU,
+  Discipline.EL,
+  Discipline.TC,
 ];
 
 const CATEGORIES = ['Eccellenza', 'Prima', 'Seconda', 'Terza', 'Skeet', 'Master', 'Veterani', 'Lady', 'Settore Giovanile', 'Nessuna / Tempo Libero'];
 
 const getFriendlySeriesLayout = (disciplineStr: string) => {
-  const norm = (disciplineStr || '').toUpperCase();
-  if (norm.includes('(FO)') || norm.includes('FOSSA OLIMPICA')) {
+  const norm = normalizeDiscipline(disciplineStr);
+  if (norm === Discipline.FO) {
     return { name: 'Pedana', groups: [5, 5, 5, 5, 5] };
   }
-  if (norm.includes('(CK)') || norm.includes('COMPAK')) {
+  if (norm === Discipline.CK) {
     return { name: 'Piazzola', groups: [5, 5, 5, 5, 5] };
   }
-  if (norm.includes('(SP)') || norm.includes('SPORTING')) {
+  if (norm === Discipline.SP) {
     return { name: 'Piazzola', groups: [9, 9, 7] };
   }
-  if (norm.includes('(SK)') || norm.includes('SKEET')) {
+  if (norm === Discipline.SK || norm === Discipline.SK_ISSF) {
     return { name: 'Stazione', groups: [3, 3, 3, 3, 3, 3, 3, 4] };
   }
-  if (norm.includes('(FU)') || norm.includes('FOSSA UNIVERSALE')) {
+  if (norm === Discipline.FU) {
     return { name: 'Pedana', groups: [5, 5, 5, 5, 5] };
   }
-  if (norm.includes('(EL)') || norm.includes('ELICA')) {
+  if (norm === Discipline.EL) {
     return { name: 'Serie', groups: [12, 13] }; // 25 targets partitioned as 12 and 13
   }
-  if (norm.includes('(TC)') || norm.includes('TIRO COMBINATO')) {
-    return { name: 'Pedana', groups: [5, 5, 5, 5] }; // TC can have 20 targets, but in our 25-matrix we can show [5,5,5,5,5] or similar
+  if (norm === Discipline.TC) {
+    return { name: 'Pedana', groups: [5, 5, 5, 5] }; // TC can have 20 targets
   }
   return { name: 'Pedana', groups: [5, 5, 5, 5, 5] };
 };
@@ -91,7 +92,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
   
   // Create state
   const [challengeName, setChallengeName] = useState('');
-  const [discipline, setDiscipline] = useState('Fossa Olimpica (FO)');
+  const [discipline, setDiscipline] = useState<string>(Discipline.FO);
   const [location, setLocation] = useState('');
   const [groupByCategory, setGroupByCategory] = useState(false);
   const [selectedShooters, setSelectedShooters] = useState<ChallengingShooter[]>([]);
@@ -237,7 +238,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
     e.stopPropagation();
     setEditingChallengeId(c.id);
     setChallengeName(c.name);
-    setDiscipline(c.discipline);
+    setDiscipline(normalizeDiscipline(c.discipline) || Discipline.FO);
     setLocation(c.location || '');
     setGroupByCategory(c.group_by_category || false);
     setSelectedShooters(c.shooters || []);
@@ -1044,7 +1045,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                             )}
                           </div>
                           <p className="text-[10px] text-slate-500 flex items-center gap-2">
-                            <span>{c.discipline}</span>
+                            <span>{getDisciplineAcronym(c.discipline)}</span>
                             <span className="text-slate-700">•</span>
                             <span>{c.location}</span>
                           </p>
@@ -1295,7 +1296,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                 </p>
                 <h4 className="text-sm font-black text-white uppercase tracking-wider">{selectedChallenge.name}</h4>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  {selectedChallenge.discipline} • {selectedChallenge.location}
+                  {getDisciplineAcronym(selectedChallenge.discipline)} • {selectedChallenge.location}
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
@@ -1704,7 +1705,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                 )}
                 <h4 className="text-base font-black text-white uppercase tracking-wider">{selectedChallenge.name}</h4>
                 <p className="text-xs text-slate-500 flex items-center gap-3">
-                  <span>{selectedChallenge.discipline}</span>
+                  <span>{getDisciplineAcronym(selectedChallenge.discipline)}</span>
                   <span>•</span>
                   <span>{selectedChallenge.location}</span>
                   <span>•</span>
