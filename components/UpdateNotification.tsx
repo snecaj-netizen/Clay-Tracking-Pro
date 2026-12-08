@@ -11,6 +11,7 @@ interface UpdateData {
 const UpdateNotification: React.FC = () => {
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<UpdateData | null>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
   const runningVersion = useRef<{ bootId: string; buildHash: string } | null>(null);
 
   const checkForUpdates = async () => {
@@ -74,29 +75,56 @@ const UpdateNotification: React.FC = () => {
   }, []);
 
   const handleUpdate = async () => {
-    try {
-      if ('serviceWorker' in navigator) {
-        const registrations = await navigator.serviceWorker.getRegistrations();
-        for (const registration of registrations) {
-          await registration.unregister();
+    if (isUpdating) return;
+    setIsUpdating(true);
+
+    const cleanup = async () => {
+      try {
+        if ('serviceWorker' in navigator) {
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          await Promise.allSettled(registrations.map((r) => r.unregister()));
         }
-      }
-      
-      if ('caches' in window) {
-        const cacheNames = await caches.keys();
-        for (const cacheName of cacheNames) {
-          await caches.delete(cacheName);
-        }
+      } catch (error) {
+        console.error('Errore rimozione Service Worker:', error);
       }
 
-      sessionStorage.clear();
-    } catch (error) {
-      console.error('Errore durante la pulizia della cache:', error);
+      try {
+        if ('caches' in window) {
+          const cacheNames = await caches.keys();
+          await Promise.allSettled(cacheNames.map((name) => caches.delete(name)));
+        }
+      } catch (error) {
+        console.error('Errore pulizia cache:', error);
+      }
+
+      try {
+        sessionStorage.clear();
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    // Never allow hanging SW/CacheStorage promises to block the page reload
+    await Promise.race([
+      cleanup(),
+      new Promise<void>((resolve) => setTimeout(resolve, 700)),
+    ]);
+
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', Date.now().toString());
+      window.location.replace(url.toString());
+    } catch {
+      window.location.reload();
     }
 
-    const url = new URL(window.location.origin);
-    url.searchParams.set('v', Date.now().toString());
-    window.location.href = url.toString();
+    setTimeout(() => {
+      try {
+        window.location.reload();
+      } catch {
+        // Ignore
+      }
+    }, 300);
   };
 
   return (
@@ -107,7 +135,7 @@ const UpdateNotification: React.FC = () => {
           animate={{ y: 0, scale: 1, opacity: 1 }}
           exit={{ y: 50, scale: 0.95, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-          className="fixed bottom-24 left-4 right-4 sm:left-auto sm:right-8 sm:w-96 z-[2000]"
+          className="fixed bottom-24 left-4 right-4 sm:left-auto sm:right-8 sm:w-96 z-[10000]"
         >
           <div className="bg-slate-900 border border-orange-500/40 rounded-2xl p-5 shadow-2xl shadow-orange-950/40 backdrop-blur-xl relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-orange-500/5 blur-3xl rounded-full -mr-16 -mt-16 pointer-events-none" />
@@ -142,17 +170,23 @@ const UpdateNotification: React.FC = () => {
                 
                 <div className="flex gap-2.5">
                   <button 
+                    type="button"
                     onClick={handleUpdate}
-                    className="flex-1 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition duration-150 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-orange-600/20 flex items-center justify-center gap-1.5 cursor-pointer"
+                    disabled={isUpdating}
+                    className="flex-1 bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition duration-150 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-orange-600/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70"
                   >
-                    <span>Aggiorna Ora</span>
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                    </svg>
+                    <span>{isUpdating ? 'Aggiornamento...' : 'Aggiorna Ora'}</span>
+                    {!isUpdating && (
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                      </svg>
+                    )}
                   </button>
                   <button 
+                    type="button"
                     onClick={() => setUpdateAvailable(false)}
-                    className="px-3.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium py-2.5 rounded-xl transition duration-150 border border-slate-700/50 hover:text-white"
+                    disabled={isUpdating}
+                    className="px-3.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium py-2.5 rounded-xl transition duration-150 border border-slate-700/50 hover:text-white disabled:opacity-50"
                   >
                     Dopo
                   </button>
