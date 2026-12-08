@@ -466,10 +466,10 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
   const hasActiveFilters = Boolean(filterYear || filterRaceKey || filterSocietyName);
 
   const filteredTeamStats = useMemo(() => {
-    let filtered = teamStats;
+    let filtered = teamStats.filter(s => normalizeDiscipline(s.discipline) !== Discipline.MB);
     if (statsFilterDiscipline) {
       const targetNorm = normalizeDiscipline(statsFilterDiscipline);
-      filtered = teamStats.filter(s => normalizeDiscipline(s.discipline) === targetNorm);
+      filtered = filtered.filter(s => normalizeDiscipline(s.discipline) === targetNorm);
     }
     return [...filtered].sort((a, b) => {
       const isDoppiettoA = normalizeDiscipline(a.discipline) === Discipline.DCK;
@@ -486,7 +486,7 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
 
   const statsDisciplines = useMemo(() => {
     return Array.from(new Set(teamStats.map(s => getDisciplineAcronym(s.discipline))))
-      .filter(d => d && d !== Discipline.TRAINING && d !== 'Allenamento / Pratica')
+      .filter(d => d && d !== Discipline.TRAINING && d !== 'Allenamento / Pratica' && d !== Discipline.MB)
       .sort();
   }, [teamStats]);
 

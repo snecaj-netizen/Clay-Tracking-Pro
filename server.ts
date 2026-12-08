@@ -4326,6 +4326,8 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
         FROM users u
         JOIN competitions c ON u.id = c.user_id
         ${whereString}
+        AND c.discipline NOT IN ('MB', 'Make a Break', 'Make a Break (MB)')
+        AND c.discipline NOT ILIKE '%make a break%'
         AND c.date >= TO_CHAR(CURRENT_DATE - INTERVAL '12 months', 'YYYY-MM-DD')
       )
       SELECT 
@@ -5518,6 +5520,8 @@ app.get('/api/teams', authenticateToken, requireAdminOrSociety, async (req: any,
                    SELECT averageperseries
                    FROM competitions
                    WHERE user_id = u.id AND discipline = t.discipline AND totalscore > 0
+                     AND discipline NOT IN ('MB', 'Make a Break', 'Make a Break (MB)')
+                     AND discipline NOT ILIKE '%make a break%'
                      AND date::TIMESTAMP >= NOW() - INTERVAL '12 months'
                    ORDER BY averageperseries DESC
                    LIMIT 5

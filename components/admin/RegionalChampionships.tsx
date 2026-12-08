@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -84,6 +84,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
   const [selectedChampId, setSelectedChampId] = useState<string | null>(null);
   const [rankingData, setRankingData] = useState<any | null>(null);
   const [rankingFilter, setRankingFilter] = useState<string>('ALL');
+  const [filterYear, setFilterYear] = useState<string>(String(new Date().getFullYear()));
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [isRankingLoading, setIsRankingLoading] = useState(false);
 
@@ -134,6 +135,23 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
   ];
 
   const disciplines = Object.values(Discipline).filter(d => d !== Discipline.TRAINING);
+
+  const availableYears = useMemo(() => {
+    const yearsSet = new Set<number>();
+    yearsSet.add(new Date().getFullYear());
+    championships.forEach(rc => {
+      if (rc.year) yearsSet.add(Number(rc.year));
+    });
+    return Array.from(yearsSet).sort((a, b) => b - a);
+  }, [championships]);
+
+  const filteredChampionships = useMemo(() => {
+    return championships.filter(rc => {
+      if (user?.role !== 'admin' && !rc.is_visible) return false;
+      if (filterYear && String(rc.year) !== filterYear) return false;
+      return true;
+    });
+  }, [championships, filterYear, user?.role]);
 
   // Load championships and events with cache fallback
   const loadData = async (forceRefetch = false) => {
@@ -1824,21 +1842,37 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
           </h2>
           <p className="text-xs text-slate-400">Gestisci e traccia i campionati regionali italiani Invernale ed Estivo.</p>
         </div>
-        {user?.role === 'admin' && (
-          <button 
-            onClick={openCreateForm}
-            className="flex items-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-[10px] font-black uppercase tracking-widest transition shadow-lg shadow-orange-600/10"
-          >
-            <Plus className="w-4 h-4" /> Crea Campionato
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5">
+            <span className="text-[10px] font-black uppercase text-slate-400">Anno:</span>
+            <select
+              value={filterYear}
+              onChange={(e) => setFilterYear(e.target.value)}
+              className="bg-transparent text-white text-xs font-bold outline-none cursor-pointer"
+            >
+              <option value="">Tutti gli anni</option>
+              {availableYears.map(y => (
+                <option key={y} value={String(y)}>{y}</option>
+              ))}
+            </select>
+          </div>
+
+          {user?.role === 'admin' && (
+            <button 
+              onClick={openCreateForm}
+              className="flex items-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-[10px] font-black uppercase tracking-widest transition shadow-lg shadow-orange-600/10"
+            >
+              <Plus className="w-4 h-4" /> Crea Campionato
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Grid of existing championships */}
-      {championships.length === 0 ? (
+      {filteredChampionships.length === 0 ? (
         <div className="bg-slate-900/40 border-2 border-dashed border-slate-800 p-12 rounded-xl text-center flex flex-col items-center justify-center space-y-3">
           <Trash className="w-10 h-10 text-slate-600" />
-          <p className="text-xs text-slate-400">Nessun campionato regionale registrato.</p>
+          <p className="text-xs text-slate-400">Nessun campionato regionale registrato per l'anno {filterYear || 'selezionato'}.</p>
           {user?.role === 'admin' && (
             <button 
               onClick={openCreateForm}
@@ -1850,7 +1884,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {championships.filter(rc => user?.role === 'admin' || rc.is_visible).map((rc) => {
+          {filteredChampionships.map((rc) => {
             // Check if user is in this region
             const isUserInRegion = user?.society_region === rc.region || rc.region === 'Tutte';
 

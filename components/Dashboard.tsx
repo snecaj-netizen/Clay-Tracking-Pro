@@ -92,6 +92,7 @@ const Dashboard: React.FC<DashboardProps> = ({
   const [rankingFilter, setRankingFilter] = useState<string>('ALL');
   const [showModalScrollTop, setShowModalScrollTop] = useState(false);
   const [showRegulations, setShowRegulations] = useState(false);
+  const [regionalYearFilter, setRegionalYearFilter] = useState<string>(String(new Date().getFullYear()));
   const [selectedTrialDetails, setSelectedTrialDetails] = useState<{
     societyName: string;
     trialLabel: string;
@@ -294,6 +295,22 @@ const Dashboard: React.FC<DashboardProps> = ({
 
   const ratings = React.useMemo(() => calculateRTE(competitions), [competitions]);
 
+  const availableRegionalYears = React.useMemo(() => {
+    const yearsSet = new Set<number>();
+    yearsSet.add(new Date().getFullYear());
+    regionalStandings.forEach((stand: any) => {
+      if (stand?.championship?.year) {
+        yearsSet.add(Number(stand.championship.year));
+      }
+    });
+    return Array.from(yearsSet).sort((a, b) => b - a);
+  }, [regionalStandings]);
+
+  const filteredRegionalStandings = React.useMemo(() => {
+    if (!regionalYearFilter) return regionalStandings;
+    return regionalStandings.filter((stand: any) => String(stand?.championship?.year || '') === regionalYearFilter);
+  }, [regionalStandings, regionalYearFilter]);
+
   if (competitions.length === 0) {
     return (
       <div className="bg-slate-900 border-2 border-dashed border-slate-800 rounded-3xl p-12 text-center">
@@ -459,20 +476,36 @@ const Dashboard: React.FC<DashboardProps> = ({
 
       {/* 1.7 Classifiche Regionali FITAV */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between ml-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 ml-2">
           <div className="flex items-center gap-2">
             <i className="fas fa-trophy text-orange-500 animate-pulse"></i>
             <h2 className="text-xs font-black text-slate-500 uppercase tracking-[0.2em]">Campionati Regionali Tesserato</h2>
           </div>
-          <button
-            onClick={() => fetchRegionalStandings(true)}
-            disabled={isRegLoading}
-            className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-[10px] font-black uppercase text-slate-400 hover:text-white rounded-lg transition disabled:opacity-50 shadow-sm"
-            title="Aggiorna Classifiche"
-          >
-            <i className={`fas fa-sync-alt ${isRegLoading ? 'fa-spin text-orange-500' : ''}`}></i>
-            <span>Aggiorna</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1">
+              <span className="text-[9px] font-black uppercase text-slate-400">Anno:</span>
+              <select
+                value={regionalYearFilter}
+                onChange={(e) => setRegionalYearFilter(e.target.value)}
+                className="bg-transparent text-white text-[10px] font-bold outline-none cursor-pointer"
+                aria-label="Filtra campionati regionali per anno"
+              >
+                <option value="" className="bg-slate-900 text-white">Tutti</option>
+                {availableRegionalYears.map((y) => (
+                  <option key={y} value={String(y)} className="bg-slate-900 text-white">{y}</option>
+                ))}
+              </select>
+            </div>
+            <button
+              onClick={() => fetchRegionalStandings(true)}
+              disabled={isRegLoading}
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-[10px] font-black uppercase text-slate-400 hover:text-white rounded-lg transition disabled:opacity-50 shadow-sm"
+              title="Aggiorna Classifiche"
+            >
+              <i className={`fas fa-sync-alt ${isRegLoading ? 'fa-spin text-orange-500' : ''}`}></i>
+              <span>Aggiorna</span>
+            </button>
+          </div>
         </div>
 
         {isRegLoading ? (
@@ -480,9 +513,9 @@ const Dashboard: React.FC<DashboardProps> = ({
             <i className="fas fa-spinner fa-spin text-orange-500 text-lg"></i>
             <span className="text-[10px] text-slate-500 font-black uppercase tracking-wider">Caricamento classifiche regionali...</span>
           </div>
-        ) : regionalStandings.length > 0 ? (
+        ) : filteredRegionalStandings.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-            {regionalStandings.map((stand, idx) => {
+            {filteredRegionalStandings.map((stand, idx) => {
               const rc = stand.championship;
               const mine = stand.myStanding;
               const allData = stand.allRankingData;
@@ -625,6 +658,24 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </div>
               );
             })}
+          </div>
+        ) : regionalStandings.length > 0 ? (
+          <div className="bg-slate-900 border border-slate-800/60 p-8 rounded-2xl text-center space-y-3 shadow-md">
+            <div className="bg-slate-950 w-12 h-12 rounded-full flex items-center justify-center mx-auto text-slate-600 border border-slate-800">
+              <i className="fas fa-calendar-times text-base text-slate-500"></i>
+            </div>
+            <div>
+              <p className="text-xs font-black text-white uppercase tracking-wider">Nessun Campionato per l'Anno {regionalYearFilter}</p>
+              <p className="text-[10px] text-slate-400 mt-1 max-w-sm mx-auto leading-relaxed">
+                Non sono presenti campionati regionali per l'anno selezionato.
+              </p>
+              <button
+                onClick={() => setRegionalYearFilter('')}
+                className="mt-3 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-orange-400 text-[10px] font-black uppercase tracking-wider rounded-lg transition"
+              >
+                Mostra Tutti gli Anni
+              </button>
+            </div>
           </div>
         ) : (
           <div className="bg-slate-900 border border-slate-800/60 p-8 rounded-2xl text-center space-y-3 shadow-md">
