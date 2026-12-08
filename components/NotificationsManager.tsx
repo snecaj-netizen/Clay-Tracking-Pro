@@ -310,18 +310,20 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
         </div>
         
         {isAdmin && (
-          <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800 self-start sm:self-auto">
+          <div className="grid grid-cols-2 sm:flex w-full sm:w-auto max-w-full bg-slate-900 p-1 rounded-xl border border-slate-800 self-start sm:self-auto">
             <button 
               onClick={() => setActiveTab('list')}
-              className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'list' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300'}`}
+              className={`px-3 sm:px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-tight sm:tracking-widest transition-all flex items-center justify-center gap-1.5 ${activeTab === 'list' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300'}`}
             >
-              <i className="fas fa-list mr-2"></i> {t('list_label')}
+              <i className="fas fa-list"></i> <span>{t('list_label')}</span>
             </button>
             <button 
               onClick={() => setActiveTab('control')}
-              className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'control' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300'}`}
+              className={`px-3 sm:px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-tight sm:tracking-widest transition-all flex items-center justify-center gap-1.5 ${activeTab === 'control' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300'}`}
             >
-              <i className="fas fa-cog mr-2"></i> {t('control_panel_label')}
+              <i className="fas fa-cog"></i>
+              <span className="sm:hidden">Controllo</span>
+              <span className="hidden sm:inline">{t('control_panel_label')}</span>
             </button>
           </div>
         )}
@@ -347,7 +349,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
           </div>
 
           {isAdmin && showSendForm && (
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 mb-8 animate-in fade-in slide-in-from-top-4 duration-300">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 mb-6 sm:mb-8 animate-in fade-in slide-in-from-top-4 duration-300">
               <form onSubmit={handleSendNotification} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -550,7 +552,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
       ) : (
         <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
           {/* Global Controls */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div>
                 <h3 className="text-lg font-black text-white uppercase tracking-tight">{t('global_status_label')}</h3>
@@ -586,7 +588,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
           </div>
 
           {/* Admin Specific Settings */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6">
             <h3 className="text-lg font-black text-white uppercase tracking-tight mb-4">{t('admin_personal_settings')}</h3>
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -618,7 +620,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
           </div>
 
           {/* Template Management */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6">
             <h3 className="text-lg font-black text-white uppercase tracking-tight mb-4">{t('template_management_label')}</h3>
             <div className="space-y-4">
               {Object.entries(templates).map(([key, value]) => (
@@ -643,7 +645,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
           </div>
 
           {/* Muted Entities */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
               <div>
                 <h3 className="text-lg font-black text-white uppercase tracking-tight">{t('suspensions_mute_label')}</h3>

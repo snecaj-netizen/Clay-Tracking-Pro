@@ -208,13 +208,13 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full lg:w-auto shrink-0">
           {hasUnsavedChanges && (
             <button
               type="button"
               onClick={handleReset}
               disabled={isSaving}
-              className="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+              className="flex-1 sm:flex-initial px-3.5 sm:px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 text-center"
             >
               Annulla modifiche
             </button>
@@ -223,7 +223,7 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
             type="button"
             onClick={handleSave}
             disabled={isSaving || !hasUnsavedChanges}
-            className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 flex items-center gap-2 ${
+            className={`flex-1 sm:flex-initial px-4 sm:px-5 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 flex items-center justify-center gap-2 ${
               hasUnsavedChanges
                 ? 'bg-orange-600 hover:bg-orange-500 text-white shadow-lg shadow-orange-600/20'
                 : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
@@ -236,20 +236,20 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
       </div>
 
       {/* Summary Metrics Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4">
           <div className="text-xs font-medium text-slate-400">Sezioni Totali</div>
           <div className="text-2xl font-bold text-white mt-1 tabular-nums">{stats.total}</div>
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4">
           <div className="text-xs font-medium text-emerald-400">Rilasciate a Tutti</div>
           <div className="text-2xl font-bold text-white mt-1 tabular-nums">{stats.allPublic}</div>
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4">
           <div className="text-xs font-medium text-amber-400">Rilascio Selettivo</div>
           <div className="text-2xl font-bold text-white mt-1 tabular-nums">{stats.selective}</div>
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4">
           <div className="text-xs font-medium text-red-400">Solo Admin</div>
           <div className="text-2xl font-bold text-white mt-1 tabular-nums">{stats.adminOnly}</div>
         </div>
@@ -257,7 +257,7 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1 p-1 bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto no-scrollbar max-w-full">
           {[
             { id: 'all', label: 'Tutte' },
             { id: 'tiratori', label: 'Area Tiratori' },
@@ -268,7 +268,7 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setGroupFilter(tab.id as any)}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 groupFilter === tab.id
                   ? 'bg-orange-600 text-white'
                   : 'text-slate-400 hover:text-white'
@@ -341,7 +341,7 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
           return (
             <div key={sec.key} className="transition-colors">
               {/* Row Header */}
-              <div className="p-4 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-800/30">
+              <div className="p-3 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 hover:bg-slate-800/30">
                 <button
                   type="button"
                   onClick={() => setExpandedKey(isExpanded ? null : sec.key)}
@@ -393,9 +393,9 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
 
               {/* Expanded Configuration Panel */}
               {isExpanded && (
-                <div className="px-4 sm:px-6 pb-6 pt-2 bg-slate-950/60 border-t border-slate-800/80 space-y-6">
+                <div className="px-3 sm:px-6 pb-4 sm:pb-6 pt-2 bg-slate-950/60 border-t border-slate-800/80 space-y-4 sm:space-y-6">
                   {!cfg.globalEnabled && (
-                    <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-900/50 text-xs text-red-300 flex items-center gap-2.5">
+                    <div className="p-3 sm:p-3.5 rounded-xl bg-red-950/40 border border-red-900/50 text-xs text-red-300 flex items-center gap-2.5">
                       <i className="fas fa-info-circle text-red-400"></i>
                       <span>
                         Questa sezione è impostata su <strong>Solo Admin</strong>: nessun tiratore o società potrà vederla finché non la attivi.
@@ -403,7 +403,7 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
                     </div>
                   )}
 
-                  <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 space-y-1">
+                  <div className="p-3 sm:p-4 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 space-y-1">
                     <div className="font-bold text-orange-400 flex items-center gap-2">
                       <i className="fas fa-lightbulb"></i> Guida Rilascio Sezione: {sec.label}
                     </div>
@@ -412,10 +412,10 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-6">
                     {/* Canale Tiratori */}
                     {sec.supportsTiratori && (
-                      <div className="border border-slate-800 rounded-xl p-5 bg-slate-900/60 space-y-4">
+                      <div className="border border-slate-800 rounded-xl p-3 sm:p-5 bg-slate-900/60 space-y-4">
                         <div className="flex items-center justify-between gap-3">
                           <div>
                             <h4 className="text-sm font-bold text-white">Accesso Tiratori</h4>
@@ -446,7 +446,7 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
 
                         {cfg.tiratori.enabled && (
                           <div className="space-y-4 pt-3 border-t border-slate-800">
-                            <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-lg">
+                            <div className="grid grid-cols-2 sm:flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-lg max-w-full">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -455,13 +455,14 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
                                     tiratori: { ...prev.tiratori, mode: 'all' },
                                   }))
                                 }
-                                className={`flex-1 py-2 px-3 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                                className={`sm:flex-1 py-2 px-2 sm:px-3 rounded-md text-[11px] sm:text-xs font-semibold transition-colors text-center leading-tight sm:whitespace-nowrap ${
                                   cfg.tiratori.mode === 'all'
                                     ? 'bg-orange-600 text-white'
                                     : 'text-slate-400 hover:text-white'
                                 }`}
                               >
-                                Tutti i Tiratori
+                                <span className="sm:hidden">Tutti</span>
+                                <span className="hidden sm:inline">Tutti i Tiratori</span>
                               </button>
                               <button
                                 type="button"
@@ -471,13 +472,14 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
                                     tiratori: { ...prev.tiratori, mode: 'specific' },
                                   }))
                                 }
-                                className={`flex-1 py-2 px-3 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                                className={`sm:flex-1 py-2 px-2 sm:px-3 rounded-md text-[11px] sm:text-xs font-semibold transition-colors text-center leading-tight sm:whitespace-nowrap ${
                                   cfg.tiratori.mode === 'specific'
                                     ? 'bg-orange-600 text-white'
                                     : 'text-slate-400 hover:text-white'
                                 }`}
                               >
-                                Selezione Mirata
+                                <span className="sm:hidden">Selezionati</span>
+                                <span className="hidden sm:inline">Selezione Mirata</span>
                               </button>
                             </div>
 
@@ -688,7 +690,7 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
 
                     {/* Canale Società */}
                     {sec.supportsSocieta && (
-                      <div className="border border-slate-800 rounded-xl p-5 bg-slate-900/60 space-y-4">
+                      <div className="border border-slate-800 rounded-xl p-3 sm:p-5 bg-slate-900/60 space-y-4">
                         <div className="flex items-center justify-between gap-3">
                           <div>
                             <h4 className="text-sm font-bold text-white">Accesso Società</h4>
@@ -719,7 +721,7 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
 
                         {cfg.societa.enabled && (
                           <div className="space-y-4 pt-3 border-t border-slate-800">
-                            <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-lg">
+                            <div className="grid grid-cols-2 sm:flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-lg max-w-full">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -728,13 +730,14 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
                                     societa: { ...prev.societa, mode: 'all' },
                                   }))
                                 }
-                                className={`flex-1 py-2 px-3 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                                className={`sm:flex-1 py-2 px-2 sm:px-3 rounded-md text-[11px] sm:text-xs font-semibold transition-colors text-center leading-tight sm:whitespace-nowrap ${
                                   cfg.societa.mode === 'all'
                                     ? 'bg-orange-600 text-white'
                                     : 'text-slate-400 hover:text-white'
                                 }`}
                               >
-                                Tutte le Società
+                                <span className="sm:hidden">Tutte</span>
+                                <span className="hidden sm:inline">Tutte le Società</span>
                               </button>
                               <button
                                 type="button"
@@ -744,13 +747,14 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
                                     societa: { ...prev.societa, mode: 'specific' },
                                   }))
                                 }
-                                className={`flex-1 py-2 px-3 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                                className={`sm:flex-1 py-2 px-2 sm:px-3 rounded-md text-[11px] sm:text-xs font-semibold transition-colors text-center leading-tight sm:whitespace-nowrap ${
                                   cfg.societa.mode === 'specific'
                                     ? 'bg-orange-600 text-white'
                                     : 'text-slate-400 hover:text-white'
                                 }`}
                               >
-                                Singole Società
+                                <span className="sm:hidden">Singole</span>
+                                <span className="hidden sm:inline">Singole Società</span>
                               </button>
                             </div>
 

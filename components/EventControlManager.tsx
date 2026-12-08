@@ -206,11 +206,11 @@ export const EventControlManager: React.FC<EventControlManagerProps> = ({ token,
           <p className="text-slate-500 font-bold uppercase tracking-widest text-xs">{t('loading_events')}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
           {filteredEvents.map(ev => (
             <div 
               key={ev.id} 
-              className={`bg-slate-900/50 border rounded-3xl p-6 transition-all duration-300 ${
+              className={`bg-slate-900/50 border rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 transition-all duration-300 ${
                 ev.is_management_enabled 
                   ? 'border-green-500/30 bg-green-500/5 shadow-lg shadow-green-500/5' 
                   : 'border-slate-800 hover:border-slate-700'

@@ -1116,22 +1116,24 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
               <h2 className="text-sm font-black text-white uppercase tracking-wider">{rc.name}</h2>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button 
               onClick={downloadExcel}
-              className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/10 cursor-pointer active:scale-95"
+              className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/10 cursor-pointer active:scale-95"
               style={{ cursor: 'pointer', pointerEvents: 'auto' }}
             >
-              <FileSpreadsheet className="w-4 h-4" />
-              Scarica Classifica Excel
+              <FileSpreadsheet className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">Excel</span>
+              <span className="hidden sm:inline">Scarica Classifica Excel</span>
             </button>
             <button 
               onClick={downloadPDF}
-              className="flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-all shadow-lg shadow-rose-500/10 cursor-pointer active:scale-95"
+              className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-all shadow-lg shadow-rose-500/10 cursor-pointer active:scale-95"
               style={{ cursor: 'pointer', pointerEvents: 'auto' }}
             >
-              <FileText className="w-4 h-4" />
-              Scarica Classifica PDF
+              <FileText className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">PDF</span>
+              <span className="hidden sm:inline">Scarica Classifica PDF</span>
             </button>
           </div>
         </div>
@@ -1842,7 +1844,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
           </h2>
           <p className="text-xs text-slate-400">Gestisci e traccia i campionati regionali italiani Invernale ed Estivo.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5">
             <span className="text-[10px] font-black uppercase text-slate-400">Anno:</span>
             <select
@@ -1860,9 +1862,9 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
           {user?.role === 'admin' && (
             <button 
               onClick={openCreateForm}
-              className="flex items-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-[10px] font-black uppercase tracking-widest transition shadow-lg shadow-orange-600/10"
+              className="flex items-center gap-2 px-3.5 sm:px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-[10px] font-black uppercase tracking-wider sm:tracking-widest transition shadow-lg shadow-orange-600/10"
             >
-              <Plus className="w-4 h-4" /> Crea Campionato
+              <Plus className="w-4 h-4 shrink-0" /> Crea Campionato
             </button>
           )}
         </div>

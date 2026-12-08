@@ -181,7 +181,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
   onSettingsUpdate,
   onRefresh,
 }) => {
-  const { triggerToast } = useUI();
+  const { triggerToast, isHeaderVisible, setIsHeaderVisible } = useUI();
   const { language, t, setLanguage } = useLanguage();
   const {
     activeTab,
@@ -272,6 +272,21 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
   }, [initialTab, setActiveTab]);
 
   useEffect(() => {
+    setIsHeaderVisible(true);
+  }, [setIsHeaderVisible]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isHeaderVisible) {
+      root.style.setProperty('--header-top', '64px');
+      root.style.setProperty('--header-translate', '0px');
+    } else {
+      root.style.setProperty('--header-top', '0px');
+      root.style.setProperty('--header-translate', '-64px');
+    }
+  }, [isHeaderVisible]);
+
+  useEffect(() => {
     let active = true;
     fetch('/api/app-version')
       .then((res) => (res.ok ? res.json() : null))
@@ -311,6 +326,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
     (tab: AdminConsoleTab) => {
       setActiveTab(tab);
       setMobileMenuOpen(false);
+      setIsHeaderVisible(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       try {
         const nextUrl = tab === 'overview' ? '/admin' : `/admin?tab=${tab}`;
@@ -319,7 +335,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
         // Ignore history errors
       }
     },
-    [setActiveTab]
+    [setActiveTab, setIsHeaderVisible]
   );
 
   const toggleTheme = () => {
@@ -478,10 +494,10 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
               setShowUserForm(true);
             }
           }}
-          className="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-2"
+          className="px-2.5 sm:px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 sm:gap-2 max-w-[165px] sm:max-w-none truncate"
         >
           <i className={`fas ${showUserForm ? 'fa-times' : 'fa-user-plus'}`}></i>
-          <span>{showUserForm ? 'Chiudi Modulo' : 'Nuovo Utente'}</span>
+          <span className="truncate">{showUserForm ? 'Chiudi' : 'Nuovo Utente'}</span>
         </button>
       );
     }
@@ -509,10 +525,10 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
             }
             setShowSocietyForm(!showSocietyForm);
           }}
-          className="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-2"
+          className="px-2.5 sm:px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 sm:gap-2 max-w-[165px] sm:max-w-none truncate"
         >
           <i className={`fas ${showSocietyForm ? 'fa-times' : 'fa-plus'}`}></i>
-          <span>{showSocietyForm ? 'Chiudi Modulo' : 'Nuova Società'}</span>
+          <span className="truncate">{showSocietyForm ? 'Chiudi' : 'Nuova Società'}</span>
         </button>
       );
     }
@@ -528,10 +544,10 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
               setShowTeamForm(true);
             }
           }}
-          className="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-2"
+          className="px-2.5 sm:px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 sm:gap-2 max-w-[165px] sm:max-w-none truncate"
         >
           <i className={`fas ${showTeamForm ? 'fa-times' : 'fa-plus'}`}></i>
-          <span>{showTeamForm ? 'Chiudi Modulo' : 'Nuova Squadra'}</span>
+          <span className="truncate">{showTeamForm ? 'Chiudi' : 'Nuova Squadra'}</span>
         </button>
       );
     }
@@ -540,10 +556,11 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
         <button
           type="button"
           onClick={() => onEditCompetition()}
-          className="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-2"
+          className="px-2.5 sm:px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 sm:gap-2 max-w-[165px] sm:max-w-none truncate"
         >
           <i className="fas fa-plus"></i>
-          <span>Aggiungi Risultato</span>
+          <span className="sm:hidden truncate">Nuovo Risultato</span>
+          <span className="hidden sm:inline">Aggiungi Risultato</span>
         </button>
       );
     }
@@ -673,7 +690,11 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
       {/* Main Content Shell */}
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         {/* Top Console Header */}
-        <header className="h-16 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <header
+          className={`fixed top-0 left-0 lg:left-64 right-0 h-16 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl z-[1100] px-2.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 transition-transform duration-300 ${
+            !isHeaderVisible ? '-translate-y-full' : 'translate-y-0'
+          }`}
+        >
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -709,22 +730,23 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
         </header>
 
         {/* Workspace Content */}
-        <main className="flex-1 p-4 pb-24 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-2 pt-16 pb-24 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto">
+          <div className={currentTab === 'events' || currentTab === 'societies' ? '' : 'pt-3 sm:pt-6 lg:pt-8'}>
           {currentTab === 'overview' && (
-            <div className="space-y-8">
-              <div className="pb-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-4 sm:space-y-8">
+              <div className="pb-4 sm:pb-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                 <div>
-                  <h1 className="text-2xl font-bold text-white tracking-tight">
+                  <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
                     Panoramica Piattaforma
                   </h1>
-                  <p className="text-sm text-slate-400 mt-1">
+                  <p className="text-xs sm:text-sm text-slate-400 mt-1">
                     Monitoraggio rapido attività, accessi alle sezioni e strumenti di gestione centralizzati.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleSelectTab('releases')}
-                  className="px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-2"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition-colors sm:whitespace-nowrap shrink-0 flex items-center justify-center gap-2 text-center"
                 >
                   <i className="fas fa-sliders-h"></i>
                   <span>Gestisci Rilascio Sezioni</span>
@@ -732,11 +754,11 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
               </div>
 
               {/* Primary Counts */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
                 <button
                   type="button"
                   onClick={() => handleSelectTab('users')}
-                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-2xl p-5 text-left transition-colors"
+                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 text-left transition-colors"
                 >
                   <div className="text-xs font-medium text-slate-400">Utenti Registrati</div>
                   <div className="text-2xl font-bold text-white mt-1 tabular-nums">
@@ -748,7 +770,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSelectTab('societies')}
-                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-2xl p-5 text-left transition-colors"
+                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 text-left transition-colors"
                 >
                   <div className="text-xs font-medium text-slate-400">Società TAV</div>
                   <div className="text-2xl font-bold text-white mt-1 tabular-nums">
@@ -760,7 +782,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSelectTab('events')}
-                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-2xl p-5 text-left transition-colors"
+                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 text-left transition-colors"
                 >
                   <div className="text-xs font-medium text-slate-400">Gare in Calendario</div>
                   <div className="text-2xl font-bold text-white mt-1 tabular-nums">
@@ -772,7 +794,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSelectTab('team')}
-                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-2xl p-5 text-left transition-colors"
+                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 text-left transition-colors"
                 >
                   <div className="text-xs font-medium text-slate-400">Squadre & Risultati</div>
                   <div className="text-2xl font-bold text-white mt-1 tabular-nums">
@@ -783,16 +805,16 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
               </div>
 
               {/* KPI Dashboard */}
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+              <div className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-3 sm:p-6 overflow-hidden">
                 <KPIDashboard />
               </div>
 
               {/* Quick Tools */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-4">
                 <button
                   type="button"
                   onClick={() => handleSelectTab('event-control')}
-                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-2xl p-5 text-left transition-colors"
+                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 text-left transition-colors"
                 >
                   <div className="text-sm font-bold text-white">Attivazione & Gare</div>
                   <p className="text-xs text-slate-400 mt-1">
@@ -802,7 +824,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSelectTab('releases')}
-                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-2xl p-5 text-left transition-colors"
+                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 text-left transition-colors"
                 >
                   <div className="text-sm font-bold text-white">Rilascio Sezioni</div>
                   <p className="text-xs text-slate-400 mt-1">
@@ -812,7 +834,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSelectTab('profile')}
-                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-2xl p-5 text-left transition-colors"
+                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 text-left transition-colors"
                 >
                   <div className="text-sm font-bold text-white">Profilo &amp; Backup DB</div>
                   <p className="text-xs text-slate-400 mt-1">
@@ -822,7 +844,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
               </div>
 
               {/* Informazioni Sistema */}
-              <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+              <section className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-3.5 sm:p-6 space-y-4">
                 <div>
                   <h3 className="text-base font-bold text-white">Informazioni Sistema</h3>
                   <p className="text-xs text-slate-400 mt-0.5">
@@ -875,7 +897,8 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 societies={societies}
                 appSettings={appSettings}
                 restrictToSociety={false}
-                isSubPage={true}
+                isSubPage={false}
+                fullWidthMobile={true}
                 onRefresh={onRefresh}
                 onCreateTeam={(ev) => {
                   handleSelectTab('team');
@@ -908,11 +931,11 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                     Consulta e gestisci le classifiche ufficiali degli eventi o i risultati individuali dei tiratori.
                   </p>
                 </div>
-                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shrink-0">
+                <div className="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shrink-0 max-w-full">
                   <button
                     type="button"
                     onClick={() => setResultsMode('events')}
-                    className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                    className={`px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors text-center leading-tight sm:whitespace-nowrap ${
                       resultsMode === 'events'
                         ? 'bg-orange-600 text-white'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -923,7 +946,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                   <button
                     type="button"
                     onClick={() => setResultsMode('individual')}
-                    className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                    className={`px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors text-center leading-tight sm:whitespace-nowrap ${
                       resultsMode === 'individual'
                         ? 'bg-orange-600 text-white'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -942,7 +965,8 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                     initialViewMode="results"
                     societies={societies}
                     appSettings={appSettings}
-                    isSubPage={true}
+                    isSubPage={false}
+                    fullWidthMobile={true}
                     onRefresh={onRefresh}
                   />
                 ) : (
@@ -1008,8 +1032,8 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+                <div className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4">
                   <div>
                     <h3 className="text-base font-bold text-white">Apri Portale Live</h3>
                     <p className="text-xs text-slate-400 mt-1">
@@ -1026,7 +1050,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                   </button>
                 </div>
 
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between gap-4">
+                <div className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4">
                   <div>
                     <h3 className="text-base font-bold text-white">Copia Link Pubblico</h3>
                     <p className="text-xs text-slate-400 mt-1">
@@ -1043,7 +1067,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                   </button>
                 </div>
 
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between gap-4">
+                <div className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4">
                   <div>
                     <h3 className="text-base font-bold text-white">Locandina PDF / QR</h3>
                     <p className="text-xs text-slate-400 mt-1">
@@ -1072,8 +1096,8 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
           )}
 
           {currentTab === 'profile' && (
-            <div className="space-y-6">
-              <div className="pb-5 border-b border-slate-800">
+            <div className="space-y-4 sm:space-y-6">
+              <div className="pb-4 sm:pb-5 border-b border-slate-800">
                 <h2 className="text-xl font-bold text-white tracking-tight">
                   Profilo Admin &amp; Sistema
                 </h2>
@@ -1082,10 +1106,10 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
                 <form
                   onSubmit={handleProfileUpdate}
-                  className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5"
+                  className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-3.5 sm:p-6 space-y-5"
                 >
                   <div className="flex items-center gap-4">
                     <div className="relative group shrink-0">
@@ -1229,7 +1253,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                   </div>
                 </form>
 
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 h-fit">
+                <div className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-3.5 sm:p-6 space-y-4 h-fit">
                   <div>
                     <h3 className="text-base font-bold text-white">Notifiche Personali</h3>
                     <p className="text-xs text-slate-400 mt-1">
@@ -1273,7 +1297,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
               </div>
 
               {/* Backup & Ripristino DB (JSON) */}
-              <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+              <section className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-3.5 sm:p-6 space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
                     <h3 className="text-base font-bold text-white">Backup &amp; Ripristino DB (JSON)</h3>
@@ -1290,7 +1314,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                   <button
                     type="button"
                     onClick={handleExportPersonal}
-                    className="flex items-center justify-center gap-2.5 bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-800 dark:text-white text-xs font-semibold py-3.5 px-4 rounded-xl border border-slate-200 dark:border-slate-800 transition-colors whitespace-nowrap"
+                    className="flex items-center justify-center gap-2.5 bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-800 dark:text-white text-xs font-semibold py-3.5 px-3 sm:px-4 rounded-xl border border-slate-200 dark:border-slate-800 transition-colors text-center sm:whitespace-nowrap"
                   >
                     <i className="fas fa-file-export text-orange-500"></i>
                     <span>Esporta Dati Personali</span>
@@ -1300,16 +1324,17 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                     type="button"
                     onClick={handleExportAll}
                     disabled={isExportingAll}
-                    className="flex items-center justify-center gap-2.5 bg-orange-600/15 hover:bg-orange-600/25 text-orange-600 dark:text-orange-400 text-xs font-semibold py-3.5 px-4 rounded-xl border border-orange-600/30 transition-colors whitespace-nowrap disabled:opacity-60"
+                    className="flex items-center justify-center gap-2.5 bg-orange-600/15 hover:bg-orange-600/25 text-orange-600 dark:text-orange-400 text-xs font-semibold py-3.5 px-3 sm:px-4 rounded-xl border border-orange-600/30 transition-colors text-center sm:whitespace-nowrap disabled:opacity-60"
                   >
                     <i className={`fas ${isExportingAll ? 'fa-spinner fa-spin' : 'fa-database'}`}></i>
-                    <span>{isExportingAll ? 'Esportazione...' : 'Esporta Sistema Completo DB'}</span>
+                    <span className="sm:hidden">{isExportingAll ? 'Esportazione...' : 'Esporta DB Completo'}</span>
+                    <span className="hidden sm:inline">{isExportingAll ? 'Esportazione...' : 'Esporta Sistema Completo DB'}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => backupFileInputRef.current?.click()}
-                    className="flex items-center justify-center gap-2.5 bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-800 dark:text-white text-xs font-semibold py-3.5 px-4 rounded-xl border border-slate-200 dark:border-slate-800 transition-colors whitespace-nowrap"
+                    className="flex items-center justify-center gap-2.5 bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-800 dark:text-white text-xs font-semibold py-3.5 px-3 sm:px-4 rounded-xl border border-slate-200 dark:border-slate-800 transition-colors text-center sm:whitespace-nowrap"
                   >
                     <i className="fas fa-file-import text-blue-500 dark:text-blue-400"></i>
                     <span>Importa Backup JSON</span>
@@ -1344,6 +1369,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
               </section>
             </div>
           )}
+          </div>
         </main>
       </div>
 

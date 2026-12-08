@@ -216,7 +216,7 @@ const TeamAccordionRow = React.memo(({
 
       {/* Shooter Results Breakdown (Expanded) */}
       {isExpanded && (
-        <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 space-y-2">
+        <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-2.5 sm:p-4 space-y-2">
           {validMembers.length > 0 ? (
             <>
               <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden">
@@ -739,9 +739,9 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
   const [showEventPicker, setShowEventPicker] = useState(false);
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl sm:rounded-2xl p-3 sm:p-6 shadow-sm animate-in fade-in slide-in-from-bottom-4 duration-500 overflow-hidden">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
-        <div className="flex items-center gap-4 flex-wrap">
+        <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-4 flex-wrap w-full">
           <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
             <i className="fas fa-users-cog text-orange-500"></i>
             <span>{t('squads')}</span>
@@ -749,11 +749,11 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
               <i className="fas fa-circle-notch fa-spin text-orange-500 text-xs"></i>
             )}
           </h2>
-          <div className="flex bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div className="grid grid-cols-2 sm:flex w-full sm:w-auto bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800 max-w-full">
             <button
               type="button"
               onClick={() => setTeamSubTab('list')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors text-center whitespace-nowrap ${
                 teamSubTab === 'list'
                   ? 'bg-orange-600 text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -764,7 +764,7 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
             <button
               type="button"
               onClick={() => setTeamSubTab('stats')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors text-center whitespace-nowrap ${
                 teamSubTab === 'stats'
                   ? 'bg-orange-600 text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'

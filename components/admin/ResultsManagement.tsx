@@ -163,7 +163,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
   }, [token, filterShooter, filterSociety, filterDiscipline, filterLocation, filterYear, filterDate, filterMonth, filterCategory, filterQualification, setSelectedShooterResults]);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-6 shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-500 overflow-hidden">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
         <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
           <i className="fas fa-list-ol text-orange-500"></i> {t('all_results_title')}
@@ -183,7 +183,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
       </div>
 
       {showFilters && (
-        <div className="mt-4 p-5 bg-slate-950/50 rounded-2xl border border-slate-800/80 shadow-2xl backdrop-blur-xl animate-in slide-in-from-top-4 duration-300 mb-8">
+        <div className="mt-3 sm:mt-4 p-3 sm:p-5 bg-slate-950/50 rounded-xl sm:rounded-2xl border border-slate-800/80 shadow-2xl backdrop-blur-xl animate-in slide-in-from-top-4 duration-300 mb-5 sm:mb-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
             <div className="space-y-2">
               <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
@@ -364,7 +364,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
         </div>
       )}
 
-      <div className="overflow-x-auto -mx-6 px-6 scroll-shadows">
+      <div className="overflow-x-auto -mx-3 px-3 sm:-mx-6 sm:px-6 scroll-shadows">
         <table className="w-full border-separate border-spacing-y-2">
           <thead className="relative z-20">
             <tr className="text-[10px] font-black text-slate-500 uppercase tracking-widest italic">
@@ -406,20 +406,20 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
       )}
 
       {totalPages > 1 && (
-        <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900/50 p-4 rounded-2xl border border-slate-800/50">
+        <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900/50 p-3 sm:p-4 rounded-2xl border border-slate-800/50">
           <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
             {t('page_indicator').replace('{{page}}', String(resultsPage)).replace('{{total}}', String(totalPages))}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-full">
             <button
               onClick={() => setResultsPage(prev => Math.max(1, prev - 1))}
               disabled={resultsPage === 1}
-              className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-slate-700 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-slate-700"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-slate-700 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-slate-700"
             >
-              <i className="fas fa-chevron-left"></i>
+              <i className="fas fa-chevron-left text-xs sm:text-sm"></i>
             </button>
             
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center justify-center gap-1">
               {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                 let pageNum;
                 if (totalPages <= 5) {
@@ -436,7 +436,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                   <button
                     key={pageNum}
                     onClick={() => setResultsPage(pageNum)}
-                    className={`w-10 h-10 rounded-xl text-xs font-black transition-all border ${
+                    className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl text-xs font-black transition-all border ${
                       resultsPage === pageNum 
                         ? 'bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-600/20' 
                         : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700 hover:text-white'
@@ -451,9 +451,9 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
             <button
               onClick={() => setResultsPage(prev => Math.min(totalPages, prev + 1))}
               disabled={resultsPage === totalPages}
-              className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-slate-700 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-slate-700"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-slate-700 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-slate-700"
             >
-              <i className="fas fa-chevron-right"></i>
+              <i className="fas fa-chevron-right text-xs sm:text-sm"></i>
             </button>
           </div>
         </div>

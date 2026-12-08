@@ -986,10 +986,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
   ];
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl animate-in fade-in slide-in-from-left-4 duration-500">
+    <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-6 shadow-xl animate-in fade-in slide-in-from-left-4 duration-500 overflow-hidden">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-        <div className="flex items-center justify-between sm:justify-start gap-4">
-          <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-4">
+          <h2 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
             <i className="fas fa-users-cog text-orange-500"></i> {currentUser?.role === 'society' ? t('shooter_management') : (currentUser?.role === 'admin' ? t('user_management_label') : t('users'))}
             {(loading || backgroundLoading) && <i className="fas fa-circle-notch fa-spin text-orange-500 text-xs ml-2"></i>}
           </h2>
@@ -1044,10 +1044,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
               )}
             </div>
           )}
-          <div className="flex items-center gap-2 flex-1 sm:justify-end">
+          <div className="flex flex-wrap items-center gap-2 flex-1 sm:justify-end min-w-0">
             <button 
               onClick={() => setShowFilters(!showFilters)}
-              className={`w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center sm:gap-2 border shrink-0 ${
+              className={`w-10 h-10 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center sm:gap-2 border shrink-0 ${
                 showFilters || hasActiveFilters 
                   ? 'bg-orange-600/10 text-orange-500 border-orange-500/30 shadow-[0_0_15px_rgba(249,115,22,0.1)]' 
                   : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
@@ -1060,14 +1060,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
               )}
             </button>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 max-w-full min-w-0">
               <select
                 value={usersPerPage}
                 onChange={(e) => {
                   setUsersPerPage(Number(e.target.value));
                   setUsersPage(1);
                 }}
-                className="bg-slate-900 border border-slate-800 rounded-lg py-1 px-2 text-[10px] font-black text-slate-400 uppercase focus:outline-none focus:border-orange-500/50"
+                className="bg-slate-900 border border-slate-800 rounded-lg py-1.5 px-2 text-[10px] font-black text-slate-400 uppercase focus:outline-none focus:border-orange-500/50 max-w-full"
               >
                 <option value={25}>{t('entries_per_page').replace('{{count}}', '25')}</option>
                 <option value={50}>{t('entries_per_page').replace('{{count}}', '50')}</option>
@@ -1079,7 +1079,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
       </div>
 
       {showFilters && !showUserForm && (
-        <div className="mt-4 p-5 bg-slate-950/50 rounded-2xl border border-slate-800/80 shadow-2xl backdrop-blur-xl animate-in slide-in-from-top-4 duration-300 mb-6">
+        <div className="mt-4 p-3 sm:p-5 bg-slate-950/50 rounded-xl sm:rounded-2xl border border-slate-800/80 shadow-2xl backdrop-blur-xl animate-in slide-in-from-top-4 duration-300 mb-4 sm:mb-6">
           <div className={`grid grid-cols-1 ${currentUser?.role === 'admin' ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-6`}>
             {currentUser?.role === 'admin' && (
               <div className="space-y-2">
@@ -1766,20 +1766,20 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
       {/* User Pagination Controls */}
       {totalUsers > usersPerPage && (
-        <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900/50 p-4 rounded-2xl border border-slate-800/50">
+        <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900/50 p-3 sm:p-4 rounded-2xl border border-slate-800/50">
           <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
             {t('page_indicator').replace('{{page}}', String(usersPage)).replace('{{total}}', String(Math.ceil(totalUsers / usersPerPage)))}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-full">
             <button
               onClick={() => setUsersPage(prev => Math.max(1, prev - 1))}
               disabled={usersPage === 1}
-              className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-slate-700 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-slate-700"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-slate-700 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-slate-700"
             >
-              <i className="fas fa-chevron-left"></i>
+              <i className="fas fa-chevron-left text-xs sm:text-sm"></i>
             </button>
             
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center justify-center gap-1">
               {Array.from({ length: Math.min(5, Math.ceil(totalUsers / usersPerPage)) }, (_, i) => {
                 const totalPages = Math.ceil(totalUsers / usersPerPage);
                 let pageNum;
@@ -1797,7 +1797,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   <button
                     key={pageNum}
                     onClick={() => setUsersPage(pageNum)}
-                    className={`w-10 h-10 rounded-xl text-xs font-black transition-all border ${
+                    className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl text-xs font-black transition-all border ${
                       usersPage === pageNum 
                         ? 'bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-600/20' 
                         : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700 hover:text-white'
@@ -1812,9 +1812,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
             <button
               onClick={() => setUsersPage(prev => Math.min(Math.ceil(totalUsers / usersPerPage), prev + 1))}
               disabled={usersPage === Math.ceil(totalUsers / usersPerPage)}
-              className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-slate-700 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-slate-700"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-slate-700 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-slate-700"
             >
-              <i className="fas fa-chevron-right"></i>
+              <i className="fas fa-chevron-right text-xs sm:text-sm"></i>
             </button>
           </div>
         </div>
