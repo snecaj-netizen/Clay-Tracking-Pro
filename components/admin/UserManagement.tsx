@@ -147,6 +147,15 @@ const UserRow = React.memo(({
             />
         )}
         {getUserCategory(u) || '-'} / {u.qualification || '-'}
+        {Array.isArray(u.scheduled_categories) && u.scheduled_categories.length > 0 && (
+          <span
+            className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[9px] font-black uppercase"
+            title={`Cambio categoria programmato dal ${u.scheduled_categories[0].effective_date}`}
+          >
+            <i className="fas fa-clock mr-1"></i>
+            {String(u.scheduled_categories[0].effective_date).slice(0, 4)}
+          </span>
+        )}
       </td>
       <td className="py-3 px-4 text-sm text-slate-400">
         <div className="flex items-center gap-2">
@@ -242,6 +251,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
     fileName: string;
     title: string;
     detectedDiscipline: string;
+    activationMode: 'immediate' | 'scheduled';
+    effectiveDate: string;
     scope: 'all' | 'specific';
     selectedDisciplines: string[];
     items: any[];
@@ -249,8 +260,96 @@ const UserManagement: React.FC<UserManagementProps> = ({
   const [categoryFilterTab, setCategoryFilterTab] = useState<'all' | 'found' | 'missing' | 'invalid'>('all');
   const [categorySearchQuery, setCategorySearchQuery] = useState('');
   const [isCategoryParsing, setIsCategoryParsing] = useState(false);
+  const [scheduledCategoriesList, setScheduledCategoriesList] = useState<any[]>([]);
+  const [showScheduledModal, setShowScheduledModal] = useState(false);
+  const [loadingScheduled, setLoadingScheduled] = useState(false);
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [successPopupDetails, setSuccessPopupDetails] = useState<any | null>(null);
+
+  const formatDateIt = (isoDate: string | null | undefined) => {
+    if (!isoDate) return '';
+    const parts = String(isoDate).split('-');
+    if (parts.length !== 3) return isoDate;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  };
+
+  const formatScheduledDisciplinesText = (item: any) => {
+    if (item.scope === 'all') return 'Tutte le discipline';
+    try {
+      const parsed = JSON.parse(item.selected_disciplines || '[]');
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.map((d: string) => (d === 'SK_ISSF' ? 'SK ISSF' : d)).join(', ');
+      }
+    } catch {
+      // fallback
+    }
+    return item.selected_disciplines || '-';
+  };
+
+  const fetchScheduledCategories = useCallback(async () => {
+    if (!token || (currentUser?.role !== 'admin' && currentUser?.role !== 'society')) return;
+    setLoadingScheduled(true);
+    try {
+      const res = await fetch('/api/admin/users/scheduled-categories', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setScheduledCategoriesList(Array.isArray(data) ? data : []);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setLoadingScheduled(false);
+    }
+  }, [token, currentUser?.role]);
+
+  useEffect(() => {
+    fetchScheduledCategories();
+  }, [fetchScheduledCategories]);
+
+  const handleCancelScheduledCategory = async (id: number) => {
+    try {
+      const res = await fetch(`/api/admin/users/scheduled-categories/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (!res.ok) throw new Error('Errore annullamento');
+      await fetchScheduledCategories();
+      fetchUsers();
+      if (triggerToast) triggerToast('Aggiornamento programmato annullato.', 'success');
+    } catch {
+      if (triggerToast) triggerToast('Errore durante l\'annullamento.', 'error');
+    }
+  };
+
+  const handleCancelAllScheduledCategories = () => {
+    const doCancelAll = async () => {
+      try {
+        const res = await fetch('/api/admin/users/scheduled-categories', {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (!res.ok) throw new Error('Errore annullamento');
+        await fetchScheduledCategories();
+        fetchUsers();
+        if (triggerToast) triggerToast('Tutti gli aggiornamenti programmati sono stati annullati.', 'success');
+      } catch {
+        if (triggerToast) triggerToast('Errore durante l\'annullamento.', 'error');
+      }
+    };
+    if (triggerConfirm) {
+      triggerConfirm(
+        'Annulla tutti gli aggiornamenti programmati',
+        'Vuoi annullare tutti i passaggi di categoria futuri in sospeso?',
+        doCancelAll,
+        'Annulla tutti',
+        'danger'
+      );
+    } else {
+      doCancelAll();
+    }
+  };
 
   const CATEGORY_DISCIPLINE_OPTIONS = [
     { code: 'FO', storageKey: 'FO', label: 'FO - Fossa Olimpica' },
@@ -906,6 +1005,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
       let parsedRows: any[] = [];
       let detectedDiscipline = '';
       let docTitle = '';
+      let suggestedEffectiveDate = '';
 
       if (isPdf) {
         const pdfBase64: string = await new Promise((resolve, reject) => {
@@ -937,6 +1037,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
         parsedRows = Array.isArray(pdfData.rows) ? pdfData.rows : [];
         detectedDiscipline = pdfData.detectedDiscipline || '';
         docTitle = pdfData.title || '';
+        suggestedEffectiveDate = pdfData.suggestedEffectiveDate || '';
       } else {
         const bstr: any = await new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -1015,12 +1116,26 @@ const UserManagement: React.FC<UserManagementProps> = ({
           ? 'all'
           : 'all';
 
+      const nowYear = new Date().getFullYear();
+      const todayIso = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date());
+      if (!suggestedEffectiveDate) {
+        const fileYearMatch = file.name.match(/\b(20\d{2})\b/);
+        if (fileYearMatch && parseInt(fileYearMatch[1], 10) > nowYear) {
+          suggestedEffectiveDate = `${fileYearMatch[1]}-01-01`;
+        }
+      }
+
+      const defaultFutureDate = suggestedEffectiveDate || `${nowYear + 1}-01-01`;
+      const autoSchedule = Boolean(suggestedEffectiveDate && suggestedEffectiveDate > todayIso);
+
       setCategoryFilterTab('all');
       setCategoryModalData({
         sourceType: isPdf ? 'pdf' : 'excel',
         fileName: file.name,
         title: docTitle,
         detectedDiscipline,
+        activationMode: autoSchedule ? 'scheduled' : 'immediate',
+        effectiveDate: defaultFutureDate,
         scope: initialScope,
         selectedDisciplines: detectedDiscipline ? [detectedDiscipline] : [],
         items: validatedItems,
@@ -1049,6 +1164,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
       return;
     }
 
+    if (categoryModalData.activationMode === 'scheduled') {
+      const todayIso = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date());
+      if (!categoryModalData.effectiveDate || categoryModalData.effectiveDate <= todayIso) {
+        if (triggerToast) triggerToast('Seleziona una data futura per la programmazione.', 'error');
+        return;
+      }
+    }
+
     setIsImporting(true);
     try {
       const payloadItems = categoryModalData.items.map((item) => ({
@@ -1074,6 +1197,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
         body: JSON.stringify({
           scope: categoryModalData.scope,
           selectedDisciplines: categoryModalData.selectedDisciplines,
+          effectiveDate: categoryModalData.activationMode === 'scheduled' ? categoryModalData.effectiveDate : null,
+          sourceLabel: categoryModalData.title || categoryModalData.fileName,
           items: payloadItems
         })
       });
@@ -1086,11 +1211,19 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
       setCategoryModalData(null);
       fetchUsers();
+      fetchScheduledCategories();
       if (triggerToast) {
-        triggerToast(
-          `Completato: ${results.updated} aggiornati, ${results.created || 0} creati, ${results.missing || 0} ignorati, ${results.errors || 0} errori.`,
-          results.errors > 0 ? 'error' : 'success'
-        );
+        if (results.scheduled > 0) {
+          triggerToast(
+            `Programmati ${results.scheduled} aggiornamenti dal ${formatDateIt(results.effectiveDate)}${results.created ? `, ${results.created} nuovi tiratori creati` : ''}.`,
+            results.errors > 0 ? 'error' : 'success'
+          );
+        } else {
+          triggerToast(
+            `Completato: ${results.updated} aggiornati, ${results.created || 0} creati, ${results.missing || 0} ignorati, ${results.errors || 0} errori.`,
+            results.errors > 0 ? 'error' : 'success'
+          );
+        }
       }
     } catch (err: any) {
       const msg = err?.message || "Errore durante l'aggiornamento";
@@ -1233,6 +1366,23 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     <span className="hidden sm:inline">Aggiorna Categorie</span>
                     <input type="file" accept=".xlsx,.xls,.pdf,application/pdf" onChange={handleUpdateCategoriesFile} className="hidden" />
                   </label>
+                  {scheduledCategoriesList.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        fetchScheduledCategories();
+                        setShowScheduledModal(true);
+                      }}
+                      className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-1.5 bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 border border-amber-500/30 shrink-0 cursor-pointer relative"
+                      title="Visualizza o annulla i cambi categoria programmati"
+                    >
+                      <i className="fas fa-clock text-lg sm:text-xs"></i>
+                      <span className="hidden sm:inline">Programmate</span>
+                      <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black leading-none">
+                        {scheduledCategoriesList.length}
+                      </span>
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -1455,9 +1605,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         Disciplina rilevata: {categoryModalData.detectedDiscipline}
                       </span>
                     )}
+                    {categoryModalData.activationMode === 'scheduled' && categoryModalData.effectiveDate && (
+                      <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-black uppercase flex items-center gap-1">
+                        <i className="fas fa-clock"></i> Attiva dal {formatDateIt(categoryModalData.effectiveDate)}
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-slate-400 mt-1 truncate">
-                    {categoryModalData.title || categoryModalData.fileName} — controlla i tiratori abbinati per codice e scegli le discipline da aggiornare.
+                    {categoryModalData.title || categoryModalData.fileName} — controlla i tiratori abbinati per codice, le discipline e la data di decorrenza.
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -1474,8 +1629,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 </div>
               </div>
 
-              {/* Discipline Scope Configurator */}
-              <div className="bg-slate-900/70 border-b border-slate-800 p-4 space-y-3 shrink-0">
+              {/* Discipline Scope & Effective Date Configurator */}
+              <div className="bg-slate-900/70 border-b border-slate-800 p-4 space-y-3 shrink-0 max-h-[42vh] overflow-y-auto custom-scrollbar">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <span className="text-[11px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-2">
                     <i className="fas fa-crosshairs text-orange-500"></i>
@@ -1624,6 +1779,82 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     </div>
                   </div>
                 )}
+
+                {/* Effective Date / Scheduling Configurator */}
+                <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <span className="text-[11px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                      <i className="fas fa-calendar-alt text-amber-400"></i>
+                      Decorrenza aggiornamento categorie
+                    </span>
+                    <span className="text-[10px] text-slate-400">
+                      Le gare già registrate mantengono sempre la categoria dell&apos;anno della gara.
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCategoryModalData((prev) => prev ? { ...prev, activationMode: 'immediate' } : prev)}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2.5 ${
+                        categoryModalData.activationMode === 'immediate'
+                          ? 'border-orange-500 bg-orange-600/15 text-white'
+                          : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700'
+                      }`}
+                    >
+                      <span className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${categoryModalData.activationMode === 'immediate' ? 'border-orange-500' : 'border-slate-600'}`}>
+                        {categoryModalData.activationMode === 'immediate' && <span className="w-2 h-2 rounded-full bg-orange-500"></span>}
+                      </span>
+                      <div>
+                        <div className="text-xs font-black uppercase tracking-wide">Applica subito</div>
+                        <p className="text-[11px] text-slate-400 mt-0.5">
+                          Aggiorna immediatamente i profili dei tiratori.
+                        </p>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setCategoryModalData((prev) => prev ? { ...prev, activationMode: 'scheduled' } : prev)}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2.5 ${
+                        categoryModalData.activationMode === 'scheduled'
+                          ? 'border-amber-500 bg-amber-500/15 text-white'
+                          : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700'
+                      }`}
+                    >
+                      <span className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${categoryModalData.activationMode === 'scheduled' ? 'border-amber-500' : 'border-slate-600'}`}>
+                        {categoryModalData.activationMode === 'scheduled' && <span className="w-2 h-2 rounded-full bg-amber-500"></span>}
+                      </span>
+                      <div>
+                        <div className="text-xs font-black uppercase tracking-wide">Programma da una data</div>
+                        <p className="text-[11px] text-slate-400 mt-0.5">
+                          Attivazione automatica dalla data scelta (es. 01/01/2027).
+                        </p>
+                      </div>
+                    </button>
+                  </div>
+
+                  {categoryModalData.activationMode === 'scheduled' && (
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+                      <div className="flex items-center gap-2 shrink-0">
+                        <label className="text-[10px] font-black text-amber-300 uppercase tracking-wider">
+                          Attiva dal:
+                        </label>
+                        <input
+                          type="date"
+                          value={categoryModalData.effectiveDate}
+                          onChange={(e) =>
+                            setCategoryModalData((prev) => prev ? { ...prev, effectiveDate: e.target.value } : prev)
+                          }
+                          className="bg-slate-900 border border-amber-500/40 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-amber-400"
+                        />
+                      </div>
+                      <p className="text-[11px] text-amber-200/80 leading-snug">
+                        Fino al giorno precedente restano attive le categorie attuali; eventuali nuovi tiratori creati vengono registrati subito.
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Filter Tabs & Search */}
@@ -1845,7 +2076,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
                               <div className="bg-blue-950/25 border border-blue-500/25 rounded-xl p-2.5 flex flex-col justify-center">
                                 <div className="text-[10px] font-black text-blue-400 uppercase mb-1">
-                                  Nuova categoria dal file
+                                  {categoryModalData.activationMode === 'scheduled' && categoryModalData.effectiveDate
+                                    ? `Nuova categoria dal ${formatDateIt(categoryModalData.effectiveDate)}`
+                                    : 'Nuova categoria dal file'}
                                 </div>
                                 <div className="text-xs font-bold text-white flex items-center gap-2 flex-wrap">
                                   <span className="px-2 py-0.5 rounded bg-blue-600/30 border border-blue-500/40 text-blue-200 font-black">
@@ -1933,13 +2166,22 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     disabled={
                       isImporting ||
                       (toUpdateCount === 0 && toCreateCount === 0) ||
-                      (categoryModalData.scope === 'specific' && categoryModalData.selectedDisciplines.length === 0)
+                      (categoryModalData.scope === 'specific' && categoryModalData.selectedDisciplines.length === 0) ||
+                      (categoryModalData.activationMode === 'scheduled' && !categoryModalData.effectiveDate)
                     }
-                    className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                    className={`px-6 py-2.5 rounded-xl disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer ${
+                      categoryModalData.activationMode === 'scheduled'
+                        ? 'bg-amber-600 hover:bg-amber-500'
+                        : 'bg-orange-600 hover:bg-orange-500'
+                    }`}
                   >
                     {isImporting ? (
                       <>
-                        <i className="fas fa-circle-notch fa-spin"></i> Applicazione...
+                        <i className="fas fa-circle-notch fa-spin"></i> Elaborazione...
+                      </>
+                    ) : categoryModalData.activationMode === 'scheduled' ? (
+                      <>
+                        <i className="fas fa-clock"></i> Programma ({toUpdateCount + toCreateCount})
                       </>
                     ) : (
                       <>
@@ -1953,6 +2195,117 @@ const UserManagement: React.FC<UserManagementProps> = ({
           </div>
         );
       })(), document.body)}
+
+      {showScheduledModal && createPortal(
+        <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[9980] flex items-center justify-center p-2 sm:p-4" onClick={() => setShowScheduledModal(false)}>
+          <div className="bg-slate-950 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-slate-900 border-b border-slate-800 p-4 sm:p-6 flex items-center justify-between gap-3 shrink-0">
+              <div>
+                <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
+                  <i className="fas fa-clock text-amber-400"></i>
+                  Passaggi di Categoria Programmati
+                </h3>
+                <p className="text-xs text-slate-400 mt-1">
+                  Questi aggiornamenti si attiveranno automaticamente alle 00:00 della data indicata. Le gare già registrate conserveranno sempre la categoria dell&apos;anno della gara.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowScheduledModal(false)}
+                className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-red-600/20 hover:text-red-400 text-slate-400 transition-all flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <i className="fas fa-times"></i>
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3 custom-scrollbar">
+              {loadingScheduled ? (
+                <div className="py-12 text-center text-slate-400 text-xs">
+                  <i className="fas fa-circle-notch fa-spin text-amber-400 text-lg mb-2 block"></i>
+                  Caricamento programmazioni...
+                </div>
+              ) : scheduledCategoriesList.length === 0 ? (
+                <div className="py-12 text-center space-y-2">
+                  <i className="fas fa-calendar-check text-3xl text-slate-700"></i>
+                  <p className="text-sm font-bold text-slate-400">Nessun passaggio di categoria programmato.</p>
+                  <p className="text-xs text-slate-500">
+                    Puoi programmare un cambio futuro caricando un file da &quot;Aggiorna Categorie&quot; e scegliendo &quot;Programma da una data&quot;.
+                  </p>
+                </div>
+              ) : (
+                scheduledCategoriesList.map((sc: any) => (
+                  <div key={sc.id} className="bg-slate-900/60 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-black uppercase">
+                          Dal {formatDateIt(sc.effective_date)}
+                        </span>
+                        <span className="font-mono text-xs font-black text-orange-400 bg-slate-950 border border-slate-800 px-2 py-0.5 rounded-lg uppercase">
+                          {sc.shooter_code || '-'}
+                        </span>
+                        <span className="text-sm font-black text-white uppercase truncate">
+                          {sc.surname} {sc.name}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-300 flex flex-wrap items-center gap-2">
+                        <span className="text-slate-400">Ambito:</span>
+                        <span className="font-bold text-white">{formatScheduledDisciplinesText(sc)}</span>
+                        <span className="text-slate-600">•</span>
+                        <span className="text-slate-400">Attuale:</span>
+                        <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[11px] font-bold">
+                          {sc.current_category || '-'}
+                        </span>
+                        <i className="fas fa-arrow-right text-[10px] text-amber-400"></i>
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-200 text-[11px] font-black">
+                          {sc.new_category || sc.new_discipline_categories || '-'}
+                        </span>
+                      </div>
+                      {sc.source_label && (
+                        <div className="text-[10px] text-slate-500 truncate">
+                          Origine: {sc.source_label}
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleCancelScheduledCategory(sc.id)}
+                      className="px-3 py-2 rounded-xl bg-red-950/40 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 text-[10px] font-black uppercase tracking-wider transition-all shrink-0 cursor-pointer self-start sm:self-center"
+                    >
+                      <i className="fas fa-times mr-1"></i> Annulla
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <span className="text-xs text-slate-400">
+                Totale in sospeso: <strong className="text-amber-300">{scheduledCategoriesList.length}</strong>
+              </span>
+              <div className="flex items-center gap-2.5">
+                {scheduledCategoriesList.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleCancelAllScheduledCategories}
+                    className="px-4 py-2 rounded-xl bg-red-950/50 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 text-xs font-black uppercase tracking-wider transition-all cursor-pointer"
+                  >
+                    Annulla tutti
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowScheduledModal(false)}
+                  className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black uppercase tracking-wider cursor-pointer"
+                >
+                  Chiudi
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
 
       {successPopupDetails && createPortal(
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1300] flex items-center justify-center p-4">
@@ -2683,6 +3036,23 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Discipline Categories</p>
                         <p className="text-sm font-bold text-white">{selectedUser.discipline_categories || 'Nessuna'}</p>
                     </div>
+                )}
+                {Array.isArray(selectedUser.scheduled_categories) && selectedUser.scheduled_categories.length > 0 && (
+                  <div className="col-span-2 bg-amber-500/10 rounded-2xl p-4 border border-amber-500/30 space-y-2">
+                    <p className="text-[10px] font-black text-amber-300 uppercase tracking-widest flex items-center gap-1.5">
+                      <i className="fas fa-clock"></i> Aggiornamenti Categoria Programmati
+                    </p>
+                    <div className="space-y-1.5">
+                      {selectedUser.scheduled_categories.map((sc: any) => (
+                        <div key={sc.id} className="text-xs text-amber-100 flex flex-wrap items-center gap-1.5">
+                          <span className="font-black text-amber-300">Dal {formatDateIt(sc.effective_date)}:</span>
+                          <span>{formatScheduledDisciplinesText(sc)}</span>
+                          <i className="fas fa-arrow-right text-[10px] text-amber-400"></i>
+                          <span className="font-black">{sc.new_category || sc.new_discipline_categories}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
             </div>

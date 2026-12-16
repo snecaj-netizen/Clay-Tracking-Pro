@@ -1263,6 +1263,27 @@ const initDB = async () => {
       await pool.query("CREATE INDEX IF NOT EXISTS idx_event_squad_members_registration_id ON event_squad_members(registration_id)");
       await pool.query("CREATE INDEX IF NOT EXISTS idx_events_public_start_date ON events(is_public, start_date DESC)");
       await pool.query("CREATE INDEX IF NOT EXISTS idx_competitions_user_hidden ON competitions(user_id, hidden_from_user)");
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS scheduled_category_updates (
+          id SERIAL PRIMARY KEY,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          effective_date TEXT NOT NULL,
+          scope TEXT NOT NULL DEFAULT 'specific',
+          selected_disciplines TEXT,
+          new_category TEXT,
+          new_discipline_categories TEXT,
+          previous_category TEXT,
+          previous_discipline_categories TEXT,
+          source_label TEXT,
+          status TEXT NOT NULL DEFAULT 'pending',
+          created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          applied_at TIMESTAMP
+        );
+      `);
+      await pool.query("CREATE INDEX IF NOT EXISTS idx_sched_cat_status_date ON scheduled_category_updates(status, effective_date)");
+      await pool.query("CREATE INDEX IF NOT EXISTS idx_sched_cat_user_id ON scheduled_category_updates(user_id)");
     } catch (e) {
       console.log("Error adding columns or indexes to tables:", e);
     }
@@ -1800,37 +1821,37 @@ const initDB = async () => {
       console.error("❌ Error in qualifications migration:", err);
     }
 
-    // Backfill past competitions' category_at_time based on users' discipline_categories
+    // Backfill ONLY missing category_at_time on competitions (never overwrite already recorded historical categories)
     try {
       const { rows: competitionsToBackfill } = await pool.query(`
-        SELECT c.id, c.user_id, c.discipline, c.category_at_time, u.discipline_categories, u.is_cacciatore
+        SELECT c.id, c.user_id, c.discipline, c.category_at_time, u.discipline_categories, u.category, u.is_cacciatore
         FROM competitions c
         JOIN users u ON c.user_id = u.id
-        WHERE u.discipline_categories IS NOT NULL 
-          AND u.discipline_categories != ''
+        WHERE (c.category_at_time IS NULL OR c.category_at_time = '')
           AND (u.is_cacciatore IS NULL OR u.is_cacciatore = FALSE)
       `);
       
       let updatedCount = 0;
       for (const comp of competitionsToBackfill) {
-        const discCat = getCategoryForDisciplineBackend(comp.discipline_categories, comp.discipline);
+        const discCat = getCategoryForDisciplineBackend(comp.discipline_categories, comp.discipline) || comp.category;
         if (discCat) {
           const expectedCat = normalizeCategoryBackend(discCat);
-          if (comp.category_at_time !== expectedCat) {
-            await pool.query(
-              "UPDATE competitions SET category_at_time = $1 WHERE id = $2",
-              [expectedCat, comp.id]
-            );
-            updatedCount++;
-          }
+          await pool.query(
+            "UPDATE competitions SET category_at_time = $1 WHERE id = $2",
+            [expectedCat, comp.id]
+          );
+          updatedCount++;
         }
       }
       if (updatedCount > 0) {
-        console.log(`✅ Automated categories backfill completed: updated ${updatedCount} competition categories.`);
+        console.log(`✅ Automated missing categories backfill completed: updated ${updatedCount} competition categories.`);
       }
     } catch (backfillErr) {
       console.error("❌ Exception during automated categories backfill:", backfillErr);
     }
+
+    // Apply any scheduled category updates whose effective_date has arrived
+    await applyDueScheduledCategoryUpdates();
 
     // Normalize existing users.category to use standard E, 1*, 2*, 3*
     try {
@@ -2077,6 +2098,15 @@ const initDB = async () => {
       }
     } catch (err) {
       console.error("Error in cron job for scheduled broadcasts:", err);
+    }
+  });
+
+  // Check hourly (at :01 past each hour) if any scheduled category updates reached their effective date in Europe/Rome
+  cron.schedule('1 * * * *', async () => {
+    try {
+      await applyDueScheduledCategoryUpdates();
+    } catch (err) {
+      console.error("Error in cron job for scheduled category updates:", err);
     }
   });
 
@@ -3415,9 +3445,30 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
     }
     
     const { rows } = await pool.query(query, params);
+    const userIds = rows.map(r => r.id);
+    const scheduledByUser = new Map<number, any[]>();
+    if (userIds.length > 0) {
+      try {
+        const { rows: schedRows } = await pool.query(
+          `SELECT id, user_id, effective_date, scope, selected_disciplines, new_category, new_discipline_categories, source_label
+           FROM scheduled_category_updates
+           WHERE status = 'pending' AND user_id = ANY($1)
+           ORDER BY effective_date ASC, id ASC`,
+          [userIds]
+        );
+        for (const sr of schedRows) {
+          if (!scheduledByUser.has(sr.user_id)) scheduledByUser.set(sr.user_id, []);
+          scheduledByUser.get(sr.user_id)!.push(sr);
+        }
+      } catch (e) {
+        // Ignore if table not yet ready
+      }
+    }
+
     const usersWithStatus = rows.map(user => ({
       ...user,
-      is_logged_in: activeUsers.has(user.id) && (now - activeUsers.get(user.id)!) < 5 * 60 * 1000
+      is_logged_in: activeUsers.has(user.id) && (now - activeUsers.get(user.id)!) < 5 * 60 * 1000,
+      scheduled_categories: scheduledByUser.get(user.id) || []
     }));
     
     if (limit) {
@@ -3746,6 +3797,192 @@ const serializeDisciplineCategoriesMapBackend = (map: Map<string, string>): stri
     .join(' ');
 };
 
+const getRomeTodayDateStr = (): string => {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date());
+};
+
+const buildUpdatedCategoriesMapBackend = (
+  existingDcStr: string | null | undefined,
+  existingMainCategory: string | null | undefined,
+  itemCategory: string | null | undefined,
+  itemDcStr: string | null | undefined,
+  effectiveScope: 'all' | 'specific',
+  targetStorageKeys: string[]
+): { disciplineCategories: string; mainCategory: string | null } => {
+  const map = parseDisciplineCategoriesMapBackend(existingDcStr);
+  const rowMap = parseDisciplineCategoriesMapBackend(itemDcStr);
+  const singleCat = normalizeOptionalCategoryBackend(itemCategory);
+
+  if (effectiveScope === 'all') {
+    if (singleCat) {
+      for (const key of STANDARD_DISCIPLINE_KEYS) {
+        map.set(key, singleCat);
+      }
+      for (const existingKey of Array.from(map.keys())) {
+        map.set(existingKey, singleCat);
+      }
+    }
+    for (const [k, v] of rowMap.entries()) {
+      map.set(k, v);
+    }
+  } else {
+    for (const key of targetStorageKeys) {
+      let catForKey = rowMap.get(key) || null;
+      if (!catForKey && key === 'SK_ISSF') {
+        catForKey = rowMap.get('SK') || null;
+      }
+      if (!catForKey && key === 'TR1') {
+        catForKey = rowMap.get('TA') || null;
+      }
+      if (!catForKey) {
+        catForKey = singleCat;
+      }
+      if (catForKey) {
+        map.set(key, catForKey);
+      }
+    }
+  }
+
+  const serialized = serializeDisciplineCategoriesMapBackend(map);
+  let mainCat = existingMainCategory || null;
+  if (effectiveScope === 'all') {
+    mainCat = singleCat || rowMap.get('FO') || rowMap.get('PC') || Array.from(rowMap.values())[0] || mainCat;
+  } else if (!mainCat) {
+    mainCat = singleCat || (targetStorageKeys[0] ? map.get(targetStorageKeys[0]) || null : null);
+  }
+
+  return { disciplineCategories: serialized, mainCategory: mainCat };
+};
+
+let isApplyingScheduledCategories = false;
+const applyDueScheduledCategoryUpdates = async () => {
+  if (isApplyingScheduledCategories) return;
+  isApplyingScheduledCategories = true;
+  const todayRome = getRomeTodayDateStr();
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+    const { rows: dueRows } = await client.query(
+      `SELECT * FROM scheduled_category_updates
+       WHERE status = 'pending' AND effective_date <= $1
+       ORDER BY effective_date ASC, id ASC
+       FOR UPDATE`,
+      [todayRome]
+    );
+
+    if (dueRows.length === 0) {
+      await client.query('COMMIT');
+      return;
+    }
+
+    let appliedCount = 0;
+    for (const sched of dueRows) {
+      const { rows: userRows } = await client.query(
+        'SELECT id, category, discipline_categories FROM users WHERE id = $1 FOR UPDATE',
+        [sched.user_id]
+      );
+
+      if (userRows.length === 0) {
+        await client.query("UPDATE scheduled_category_updates SET status = 'cancelled' WHERE id = $1", [sched.id]);
+        continue;
+      }
+
+      const u = userRows[0];
+      let targetKeys: string[] = STANDARD_DISCIPLINE_KEYS;
+      if (sched.scope === 'specific' && sched.selected_disciplines) {
+        try {
+          const parsed = JSON.parse(sched.selected_disciplines);
+          if (Array.isArray(parsed)) {
+            targetKeys = parsed.map((d: any) => toDisciplineStorageKeyBackend(d)).filter(Boolean);
+          }
+        } catch {
+          targetKeys = String(sched.selected_disciplines)
+            .split(',')
+            .map((d) => toDisciplineStorageKeyBackend(d))
+            .filter(Boolean);
+        }
+      }
+
+      const { disciplineCategories, mainCategory } = buildUpdatedCategoriesMapBackend(
+        u.discipline_categories,
+        u.category,
+        sched.new_category,
+        sched.new_discipline_categories,
+        sched.scope === 'specific' ? 'specific' : 'all',
+        targetKeys
+      );
+
+      await client.query(
+        'UPDATE users SET discipline_categories = $1, category = $2 WHERE id = $3',
+        [disciplineCategories || null, mainCategory, u.id]
+      );
+
+      await client.query(
+        `UPDATE scheduled_category_updates
+         SET status = 'applied',
+             previous_category = $1,
+             previous_discipline_categories = $2,
+             applied_at = NOW()
+         WHERE id = $3`,
+        [u.category || null, u.discipline_categories || null, sched.id]
+      );
+      appliedCount++;
+    }
+
+    await client.query('COMMIT');
+    if (appliedCount > 0) {
+      console.log(`✅ Activated ${appliedCount} scheduled category update(s) effective <= ${todayRome}`);
+    }
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('❌ Error applying scheduled category updates:', err);
+  } finally {
+    client.release();
+    isApplyingScheduledCategories = false;
+  }
+};
+
+const resolveHistoricalUserCategory = async (
+  userId: number,
+  currentCategory: string | null,
+  currentDisciplineCategories: string | null,
+  discipline: string | null | undefined,
+  compDateStr: string | null | undefined
+): Promise<string | null> => {
+  let effectiveCat = currentCategory || null;
+  let effectiveDiscCats = currentDisciplineCategories || null;
+
+  const cleanDate = compDateStr ? String(compDateStr).split('T')[0].trim() : '';
+  if (cleanDate && /^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+    try {
+      const { rows } = await pool.query(
+        `SELECT previous_category, previous_discipline_categories
+         FROM scheduled_category_updates
+         WHERE user_id = $1 AND status = 'applied' AND effective_date > $2
+         ORDER BY effective_date ASC, id ASC
+         LIMIT 1`,
+        [userId, cleanDate]
+      );
+      if (rows.length > 0) {
+        effectiveCat = rows[0].previous_category ?? effectiveCat;
+        effectiveDiscCats = rows[0].previous_discipline_categories ?? effectiveDiscCats;
+      }
+    } catch {
+      // ignore if lookup fails
+    }
+  }
+
+  let resolved = effectiveCat;
+  if (effectiveDiscCats) {
+    const discCat = getCategoryForDisciplineBackend(effectiveDiscCats, discipline);
+    if (discCat) {
+      resolved = normalizeCategoryBackend(discCat);
+    }
+  }
+  return resolved;
+};
+
 app.post('/api/admin/users/parse-categories-pdf', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
   const { pdfBase64 } = req.body;
   if (!pdfBase64) {
@@ -3817,6 +4054,13 @@ Restituisci esclusivamente JSON valido conforme allo schema richiesto.`
       ? (normalizedDiscipline === 'SK_ISSF' ? 'SK ISSF' : normalizedDiscipline)
       : '';
 
+    const titleStr = String(parsed.title || '').trim();
+    const currentYear = parseInt(getRomeTodayDateStr().slice(0, 4), 10);
+    const yearMatch = titleStr.match(/\b(20\d{2})\b/);
+    const detectedYear = yearMatch ? parseInt(yearMatch[1], 10) : null;
+    const suggestedEffectiveDate =
+      detectedYear && detectedYear > currentYear ? `${detectedYear}-01-01` : null;
+
     const rows = Array.isArray(parsed.shooters)
       ? parsed.shooters
           .map((s: any) => ({
@@ -3829,8 +4073,9 @@ Restituisci esclusivamente JSON valido conforme allo schema richiesto.`
       : [];
 
     res.json({
-      title: String(parsed.title || '').trim(),
+      title: titleStr,
       detectedDiscipline: validDiscipline,
+      suggestedEffectiveDate,
       rows,
     });
   } catch (err: any) {
@@ -4011,11 +4256,11 @@ app.post('/api/admin/users/update-categories/validate', authenticateToken, requi
 });
 
 app.post('/api/admin/users/update-categories', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
-  const { users, items, scope, selectedDisciplines } = req.body;
+  const { users, items, scope, selectedDisciplines, effectiveDate, sourceLabel } = req.body;
 
   // Backward-compatible legacy payload fallback
   if (Array.isArray(users) && !Array.isArray(items)) {
-    const results = { updated: 0, created: 0, skipped: 0, errors: 0, missing: 0 };
+    const results = { updated: 0, scheduled: 0, created: 0, skipped: 0, errors: 0, missing: 0 };
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -4074,64 +4319,28 @@ app.post('/api/admin/users/update-categories', authenticateToken, requireAdminOr
     return res.status(400).json({ error: 'Seleziona almeno una disciplina da aggiornare' });
   }
 
-  const results = { updated: 0, created: 0, skipped: 0, errors: 0, missing: 0 };
+  const cleanEffectiveDate = effectiveDate ? String(effectiveDate).trim() : '';
+  const todayRome = getRomeTodayDateStr();
+  const isScheduledFuture =
+    Boolean(cleanEffectiveDate) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(cleanEffectiveDate) &&
+    cleanEffectiveDate > todayRome;
+
+  const results = {
+    updated: 0,
+    scheduled: 0,
+    created: 0,
+    skipped: 0,
+    errors: 0,
+    missing: 0,
+    effectiveDate: isScheduledFuture ? cleanEffectiveDate : null,
+  };
   const client = await pool.connect();
 
   try {
     await client.query('BEGIN');
     const { rows: societies } = await client.query('SELECT name, code FROM societies');
     const societyMap = new Map(societies.map((s) => [s.code?.toLowerCase(), s.name]));
-
-    const buildUpdatedCategories = (
-      existingDcStr: string | null | undefined,
-      existingMainCategory: string | null | undefined,
-      itemCategory: string | null | undefined,
-      itemDcStr: string | null | undefined
-    ): { disciplineCategories: string; mainCategory: string | null } => {
-      const map = parseDisciplineCategoriesMapBackend(existingDcStr);
-      const rowMap = parseDisciplineCategoriesMapBackend(itemDcStr);
-      const singleCat = normalizeOptionalCategoryBackend(itemCategory);
-
-      if (effectiveScope === 'all') {
-        if (singleCat) {
-          for (const key of STANDARD_DISCIPLINE_KEYS) {
-            map.set(key, singleCat);
-          }
-          for (const existingKey of Array.from(map.keys())) {
-            map.set(existingKey, singleCat);
-          }
-        }
-        for (const [k, v] of rowMap.entries()) {
-          map.set(k, v);
-        }
-      } else {
-        for (const key of targetStorageKeys) {
-          let catForKey = rowMap.get(key) || null;
-          if (!catForKey && key === 'SK_ISSF') {
-            catForKey = rowMap.get('SK') || null;
-          }
-          if (!catForKey && key === 'TR1') {
-            catForKey = rowMap.get('TA') || null;
-          }
-          if (!catForKey) {
-            catForKey = singleCat;
-          }
-          if (catForKey) {
-            map.set(key, catForKey);
-          }
-        }
-      }
-
-      const serialized = serializeDisciplineCategoriesMapBackend(map);
-      let mainCat = existingMainCategory || null;
-      if (effectiveScope === 'all') {
-        mainCat = singleCat || rowMap.get('FO') || rowMap.get('PC') || Array.from(rowMap.values())[0] || mainCat;
-      } else if (!mainCat) {
-        mainCat = singleCat || (targetStorageKeys[0] ? map.get(targetStorageKeys[0]) || null : null);
-      }
-
-      return { disciplineCategories: serialized, mainCategory: mainCat };
-    };
 
     for (const item of items) {
       const action = item?.action || 'ignore';
@@ -4175,37 +4384,78 @@ app.post('/api/admin/users/update-categories', authenticateToken, requireAdminOr
           continue;
         }
 
-        const { disciplineCategories, mainCategory } = buildUpdatedCategories(
-          existingRow.discipline_categories,
-          existingRow.category,
-          item.category,
-          item.discipline_categories
-        );
+        if (isScheduledFuture) {
+          await client.query(
+            `INSERT INTO scheduled_category_updates
+               (user_id, effective_date, scope, selected_disciplines, new_category, new_discipline_categories, source_label, status, created_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8)`,
+            [
+              existingRow.id,
+              cleanEffectiveDate,
+              effectiveScope,
+              JSON.stringify(targetStorageKeys),
+              normalizeOptionalCategoryBackend(item.category),
+              item.discipline_categories || null,
+              sourceLabel || null,
+              req.user.id,
+            ]
+          );
+          results.scheduled++;
+        } else {
+          const { disciplineCategories, mainCategory } = buildUpdatedCategoriesMapBackend(
+            existingRow.discipline_categories,
+            existingRow.category,
+            item.category,
+            item.discipline_categories,
+            effectiveScope,
+            targetStorageKeys
+          );
 
-        await client.query(
-          'UPDATE users SET discipline_categories = $1, category = $2 WHERE id = $3',
-          [disciplineCategories || null, mainCategory, existingRow.id]
-        );
-        results.updated++;
+          await client.query(
+            'UPDATE users SET discipline_categories = $1, category = $2 WHERE id = $3',
+            [disciplineCategories || null, mainCategory, existingRow.id]
+          );
+          results.updated++;
+        }
       } else if (action === 'create') {
-        // Double check user does not already exist by shooter_code
         const { rows: dupCode } = await client.query(
           'SELECT id, role, society, category, discipline_categories FROM users WHERE LOWER(TRIM(shooter_code)) = LOWER($1)',
           [shooterCode]
         );
         if (dupCode.length > 0) {
           const existingRow = dupCode[0];
-          const { disciplineCategories, mainCategory } = buildUpdatedCategories(
-            existingRow.discipline_categories,
-            existingRow.category,
-            item.category,
-            item.discipline_categories
-          );
-          await client.query(
-            'UPDATE users SET discipline_categories = $1, category = $2 WHERE id = $3',
-            [disciplineCategories || null, mainCategory, existingRow.id]
-          );
-          results.updated++;
+          if (isScheduledFuture) {
+            await client.query(
+              `INSERT INTO scheduled_category_updates
+                 (user_id, effective_date, scope, selected_disciplines, new_category, new_discipline_categories, source_label, status, created_by)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8)`,
+              [
+                existingRow.id,
+                cleanEffectiveDate,
+                effectiveScope,
+                JSON.stringify(targetStorageKeys),
+                normalizeOptionalCategoryBackend(item.category),
+                item.discipline_categories || null,
+                sourceLabel || null,
+                req.user.id,
+              ]
+            );
+            results.scheduled++;
+          } else {
+            const { disciplineCategories, mainCategory } = buildUpdatedCategoriesMapBackend(
+              existingRow.discipline_categories,
+              existingRow.category,
+              item.category,
+              item.discipline_categories,
+              effectiveScope,
+              targetStorageKeys
+            );
+            await client.query(
+              'UPDATE users SET discipline_categories = $1, category = $2 WHERE id = $3',
+              [disciplineCategories || null, mainCategory, existingRow.id]
+            );
+            results.updated++;
+          }
           continue;
         }
 
@@ -4239,11 +4489,13 @@ app.post('/api/admin/users/update-categories', authenticateToken, requireAdminOr
           emailAttempt = `${localPart}${emailSuffix++}@${domainPart || 'gmail.com'}`;
         }
 
-        const { disciplineCategories, mainCategory } = buildUpdatedCategories(
+        const { disciplineCategories, mainCategory } = buildUpdatedCategoriesMapBackend(
           '',
           null,
           item.category,
-          item.discipline_categories
+          item.discipline_categories,
+          effectiveScope,
+          targetStorageKeys
         );
         const finalCategory = mainCategory || normalizeOptionalCategoryBackend(item.category) || '2*';
         const finalQualification = item.qualification
@@ -4279,6 +4531,67 @@ app.post('/api/admin/users/update-categories', authenticateToken, requireAdminOr
     res.status(500).json({ error: 'Failed to update categories' });
   } finally {
     client.release();
+  }
+});
+
+app.get('/api/admin/users/scheduled-categories', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
+  try {
+    let query = `
+      SELECT s.id, s.user_id, s.effective_date, s.scope, s.selected_disciplines, s.new_category,
+             s.new_discipline_categories, s.source_label, s.status, s.created_at, s.applied_at,
+             u.name, u.surname, u.shooter_code, u.society, u.category AS current_category, u.discipline_categories AS current_discipline_categories
+      FROM scheduled_category_updates s
+      JOIN users u ON s.user_id = u.id
+      WHERE s.status = 'pending'
+    `;
+    const params: any[] = [];
+    if (req.user.role === 'society') {
+      params.push(req.user.society);
+      query += ` AND u.society = $1`;
+    }
+    query += ` ORDER BY s.effective_date ASC, u.surname ASC, u.name ASC, s.id ASC`;
+    const { rows } = await pool.query(query, params);
+    res.json(rows);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/admin/users/scheduled-categories/:id', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).json({ error: 'ID non valido' });
+    const { rows } = await pool.query(
+      `SELECT s.id, u.society FROM scheduled_category_updates s JOIN users u ON s.user_id = u.id WHERE s.id = $1 AND s.status = 'pending'`,
+      [id]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'Aggiornamento programmato non trovato' });
+    if (req.user.role === 'society' && rows[0].society !== req.user.society) {
+      return res.status(403).json({ error: 'Non autorizzato' });
+    }
+    await pool.query("UPDATE scheduled_category_updates SET status = 'cancelled' WHERE id = $1", [id]);
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/admin/users/scheduled-categories', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
+  try {
+    if (req.user.role === 'society') {
+      await pool.query(
+        `UPDATE scheduled_category_updates s
+         SET status = 'cancelled'
+         FROM users u
+         WHERE s.user_id = u.id AND s.status = 'pending' AND u.society = $1`,
+        [req.user.society]
+      );
+    } else {
+      await pool.query("UPDATE scheduled_category_updates SET status = 'cancelled' WHERE status = 'pending'");
+    }
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
   }
 });
 
@@ -9339,7 +9652,7 @@ app.post('/api/competitions', authenticateToken, async (req: any, res) => {
   }
 
   try {
-    // Fetch user details for snapshot
+    // Fetch user details for snapshot (preserving date-historical category if an update occurred after competition date)
     const userDetails = await pool.query('SELECT category, qualification, society, discipline_categories, is_cacciatore FROM users WHERE id = $1', [targetUserId]);
     const isCacciatore = userDetails.rows[0]?.is_cacciatore || false;
     let cat = userDetails.rows[0]?.category || null;
@@ -9347,11 +9660,22 @@ app.post('/api/competitions', authenticateToken, async (req: any, res) => {
     const soc = userDetails.rows[0]?.society || null;
     const discCats = userDetails.rows[0]?.discipline_categories || null;
 
-    if (!isCacciatore && discCats) {
-      const discCat = getCategoryForDisciplineBackend(discCats, c.discipline);
-      if (discCat) {
-        cat = normalizeCategoryBackend(discCat);
+    const explicitCategoryAtTime = c.categoryAtTime || c.category_at_time;
+    if (explicitCategoryAtTime) {
+      cat = normalizeCategoryBackend(explicitCategoryAtTime);
+    } else if (!isCacciatore) {
+      const resolvedHistorical = await resolveHistoricalUserCategory(
+        targetUserId,
+        cat,
+        discCats,
+        c.discipline,
+        c.date
+      );
+      if (resolvedHistorical) {
+        cat = resolvedHistorical;
       }
+    } else if (isCacciatore) {
+      cat = 'Cacciatore';
     }
 
     let finalId = c.id;
@@ -9528,8 +9852,9 @@ app.post('/api/competitions', authenticateToken, async (req: any, res) => {
        chokes = COALESCE(competitions.chokes, EXCLUDED.chokes),
        event_id = COALESCE(EXCLUDED.event_id, competitions.event_id), 
        shoot_off = CASE WHEN EXCLUDED.shoot_off IS NOT NULL THEN EXCLUDED.shoot_off ELSE competitions.shoot_off END,
-       category_at_time = EXCLUDED.category_at_time, 
-       qualification_at_time = EXCLUDED.qualification_at_time, society_at_time = EXCLUDED.society_at_time,
+       category_at_time = CASE WHEN $32::boolean THEN EXCLUDED.category_at_time ELSE COALESCE(NULLIF(competitions.category_at_time, ''), EXCLUDED.category_at_time) END,
+       qualification_at_time = COALESCE(NULLIF(competitions.qualification_at_time, ''), EXCLUDED.qualification_at_time),
+       society_at_time = COALESCE(NULLIF(competitions.society_at_time, ''), EXCLUDED.society_at_time),
        ranking_preference = COALESCE(competitions.ranking_preference, EXCLUDED.ranking_preference),
        ranking_preference_override = COALESCE(competitions.ranking_preference_override, EXCLUDED.ranking_preference_override),
        hidden_from_user = FALSE, team_id = EXCLUDED.team_id, team_name = EXCLUDED.team_name,
@@ -9549,7 +9874,8 @@ app.post('/api/competitions', authenticateToken, async (req: any, res) => {
         c.ranking_preference || 'categoria',
         c.ranking_preference_override || null,
         teamId, teamName,
-        c.seriesFields ? JSON.stringify(c.seriesFields) : null
+        c.seriesFields ? JSON.stringify(c.seriesFields) : null,
+        Boolean(explicitCategoryAtTime)
       ]
     );
 
