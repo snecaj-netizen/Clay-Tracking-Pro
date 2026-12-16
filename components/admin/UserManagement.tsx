@@ -237,9 +237,42 @@ const UserManagement: React.FC<UserManagementProps> = ({
   const [importResults, setImportResults] = useState<any | null>(null);
   const [validationRows, setValidationRows] = useState<any[] | null>(null);
   const [importFilterTab, setImportFilterTab] = useState<'all' | 'update' | 'create' | 'conflict' | 'lady'>('all');
-  const [pendingCategoryUpdates, setPendingCategoryUpdates] = useState<any[] | null>(null);
+  const [categoryModalData, setCategoryModalData] = useState<{
+    sourceType: 'pdf' | 'excel';
+    fileName: string;
+    title: string;
+    detectedDiscipline: string;
+    scope: 'all' | 'specific';
+    selectedDisciplines: string[];
+    items: any[];
+  } | null>(null);
+  const [categoryFilterTab, setCategoryFilterTab] = useState<'all' | 'found' | 'missing' | 'invalid'>('all');
+  const [categorySearchQuery, setCategorySearchQuery] = useState('');
+  const [isCategoryParsing, setIsCategoryParsing] = useState(false);
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [successPopupDetails, setSuccessPopupDetails] = useState<any | null>(null);
+
+  const CATEGORY_DISCIPLINE_OPTIONS = [
+    { code: 'FO', storageKey: 'FO', label: 'FO - Fossa Olimpica' },
+    { code: 'FU', storageKey: 'FU', label: 'FU - Fossa Universale' },
+    { code: 'TR1', storageKey: 'TR1', label: 'TR1 - Trap 1' },
+    { code: 'CK', storageKey: 'CK', label: 'CK - Compak Sporting' },
+    { code: 'SP', storageKey: 'SP', label: 'SP - Sporting' },
+    { code: 'DT', storageKey: 'DT', label: 'DT - Double Trap' },
+    { code: 'EL', storageKey: 'EL', label: 'EL - Elica' },
+    { code: 'SK', storageKey: 'SK', label: 'SK - Skeet' },
+    { code: 'SK ISSF', storageKey: 'SK_ISSF', label: 'SK ISSF - Skeet ISSF' },
+    { code: 'TC', storageKey: 'TC', label: 'TC - Tiro Combinato' },
+    { code: 'PC', storageKey: 'PC', label: 'PC - Percorso Caccia' },
+    { code: 'ES', storageKey: 'ES', label: 'ES - English Sporting' },
+  ];
+
+  const formatDisciplineDisplayToken = (token: string) => {
+    const [disc, cat] = token.split(':');
+    if (!disc || !cat) return token;
+    const displayDisc = disc.toUpperCase() === 'SK_ISSF' ? 'SK ISSF' : disc;
+    return `${displayDisc}:${cat}`;
+  };
 
   const hasActiveFilters = filterRole !== '' || userSearchTerm !== '' || userFilterSociety !== '';
 
@@ -844,68 +877,225 @@ const UserManagement: React.FC<UserManagementProps> = ({
     e.target.value = ''; // Reset input
   };
 
-  const handleUpdateCategoriesExcel = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const readFieldCaseInsensitive = (row: any, keys: string[]) => {
+    if (!row || typeof row !== 'object') return undefined;
+    const rowEntries = Object.entries(row);
+    for (const candidate of keys) {
+      if (row[candidate] !== undefined && row[candidate] !== null && String(row[candidate]).trim() !== '') {
+        return row[candidate];
+      }
+      const lowerCand = candidate.toLowerCase();
+      const found = rowEntries.find(([k]) => k.trim().toLowerCase() === lowerCand);
+      if (found && found[1] !== undefined && found[1] !== null && String(found[1]).trim() !== '') {
+        return found[1];
+      }
+    }
+    return undefined;
+  };
+
+  const handleUpdateCategoriesFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = '';
 
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      try {
-        const bstr = evt.target?.result;
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    setIsCategoryParsing(true);
+    setError('');
+
+    try {
+      let parsedRows: any[] = [];
+      let detectedDiscipline = '';
+      let docTitle = '';
+
+      if (isPdf) {
+        const pdfBase64: string = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const res = String(reader.result || '');
+            const commaIdx = res.indexOf(',');
+            resolve(commaIdx >= 0 ? res.slice(commaIdx + 1) : res);
+          };
+          reader.onerror = () => reject(new Error('Errore durante la lettura del file PDF'));
+          reader.readAsDataURL(file);
+        });
+
+        const parseRes = await fetch('/api/admin/users/parse-categories-pdf', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ pdfBase64 })
+        });
+
+        if (!parseRes.ok) {
+          const errJson = await parseRes.json().catch(() => ({}));
+          throw new Error(errJson.error || 'Errore durante la lettura del PDF FITAV');
+        }
+
+        const pdfData = await parseRes.json();
+        parsedRows = Array.isArray(pdfData.rows) ? pdfData.rows : [];
+        detectedDiscipline = pdfData.detectedDiscipline || '';
+        docTitle = pdfData.title || '';
+      } else {
+        const bstr: any = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (evt) => resolve(evt.target?.result);
+          reader.onerror = () => reject(new Error('Errore durante la lettura del file Excel'));
+          reader.readAsBinaryString(file);
+        });
+
         const wb = XLSX.read(bstr, { type: 'binary' });
         const wsname = wb.SheetNames[0];
         const ws = wb.Sheets[wsname];
-        const data = XLSX.utils.sheet_to_json(ws);
-        
-        const updates = data
-          .filter((row: any) => (row['Codice Tiratore'] || row.shooter_code))
-          .map((row: any) => ({
-            shooter_code: row['Codice Tiratore'] || row.shooter_code,
-            discipline_categories: row['Discipline Categories'] || row.discipline_categories,
-          }));
+        const data: any[] = XLSX.utils.sheet_to_json(ws);
 
-        if (updates.length > 0) {
-          setPendingCategoryUpdates(updates);
-        } else {
-          if (triggerToast) triggerToast("Nessun dato valido trovato nel file Excel", "error");
-        }
-      } catch (err) {
-        console.error('Error reading Excel file:', err);
-        setError("Errore durante la lettura del file Excel");
+        parsedRows = data
+          .map((row: any) => {
+            const code = readFieldCaseInsensitive(row, ['Codice Tiratore', 'CODICE TIRATORE', 'shooter_code', 'shooterCode', 'Codice']);
+            const cat = readFieldCaseInsensitive(row, ['Categoria', 'CATEGORIA', 'category', 'Nuova Categoria']);
+            const discCats = readFieldCaseInsensitive(row, ['Discipline Categories', 'discipline_categories', 'Categorie Discipline']);
+            const tiratore = readFieldCaseInsensitive(row, ['Tiratore', 'TIRATORE', 'Nominativo']);
+            const surname = readFieldCaseInsensitive(row, ['Cognome', 'COGNOME', 'surname']);
+            const name = readFieldCaseInsensitive(row, ['Nome', 'NOME', 'name']);
+            const email = readFieldCaseInsensitive(row, ['Email', 'E-mail', 'email']);
+            const society = readFieldCaseInsensitive(row, ['Società', 'Societa', 'society']);
+            const qualification = readFieldCaseInsensitive(row, ['Qualifica', 'qualification']);
+
+            if (!code) return null;
+            return {
+              shooter_code: String(code).trim(),
+              category: cat !== undefined ? String(cat).trim() : '',
+              discipline_categories: discCats !== undefined ? String(discCats).trim() : '',
+              tiratore: tiratore !== undefined ? String(tiratore).trim() : '',
+              surname: surname !== undefined ? String(surname).trim() : '',
+              name: name !== undefined ? String(name).trim() : '',
+              email: email !== undefined ? String(email).trim() : '',
+              society: society !== undefined ? String(society).trim() : '',
+              qualification: qualification !== undefined ? String(qualification).trim() : '',
+            };
+          })
+          .filter(Boolean);
       }
-    };
-    reader.readAsBinaryString(file);
-    e.target.value = ''; // Reset input
-  };
 
-  const handleConfirmUpdateCategories = async () => {
-    if (!pendingCategoryUpdates) return;
+      if (parsedRows.length === 0) {
+        if (triggerToast) {
+          triggerToast(
+            isPdf ? 'Nessun tiratore valido estratto dal PDF.' : 'Nessun dato valido trovato nel file Excel.',
+            'error'
+          );
+        }
+        return;
+      }
 
-    setIsImporting(true);
-    setPendingCategoryUpdates(null);
-    try {
-      const res = await fetch('/api/admin/users/update-categories', {
+      const validateRes = await fetch('/api/admin/users/update-categories/validate', {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ users: pendingCategoryUpdates })
+        body: JSON.stringify({ rows: parsedRows })
       });
-      
-      if (!res.ok) throw new Error("Errore durante l'aggiornamento delle categorie");
+
+      if (!validateRes.ok) {
+        const errJson = await validateRes.json().catch(() => ({}));
+        throw new Error(errJson.error || 'Errore durante la verifica dei tiratori nel database');
+      }
+
+      const validationPayload = await validateRes.json();
+      const validatedItems = Array.isArray(validationPayload.items) ? validationPayload.items : [];
+
+      const hasOnlyDiscCatsInExcel =
+        !isPdf &&
+        parsedRows.every((r) => !r.category && Boolean(r.discipline_categories));
+
+      const initialScope: 'all' | 'specific' = detectedDiscipline
+        ? 'specific'
+        : hasOnlyDiscCatsInExcel
+          ? 'all'
+          : 'all';
+
+      setCategoryFilterTab('all');
+      setCategoryModalData({
+        sourceType: isPdf ? 'pdf' : 'excel',
+        fileName: file.name,
+        title: docTitle,
+        detectedDiscipline,
+        scope: initialScope,
+        selectedDisciplines: detectedDiscipline ? [detectedDiscipline] : [],
+        items: validatedItems,
+      });
+    } catch (err: any) {
+      console.error('Error processing categories file:', err);
+      const msg = err?.message || 'Errore durante l\'elaborazione del file categorie';
+      setError(msg);
+      if (triggerToast) triggerToast(msg, 'error');
+    } finally {
+      setIsCategoryParsing(false);
+    }
+  };
+
+  const handleConfirmUpdateCategories = async () => {
+    if (!categoryModalData) return;
+
+    if (categoryModalData.scope === 'specific' && categoryModalData.selectedDisciplines.length === 0) {
+      if (triggerToast) triggerToast('Seleziona almeno una disciplina da aggiornare.', 'error');
+      return;
+    }
+
+    const activeItems = categoryModalData.items.filter((i) => i.action === 'update' || i.action === 'create');
+    if (activeItems.length === 0) {
+      if (triggerToast) triggerToast('Nessuna modifica o creazione selezionata.', 'error');
+      return;
+    }
+
+    setIsImporting(true);
+    try {
+      const payloadItems = categoryModalData.items.map((item) => ({
+        action: item.action,
+        status: item.status,
+        existingUserId: item.existing?.id,
+        shooter_code: item.row.shooter_code,
+        category: item.row.category,
+        discipline_categories: item.row.discipline_categories,
+        name: item.row.name,
+        surname: item.row.surname,
+        email: item.row.email,
+        society: item.row.society,
+        qualification: item.row.qualification,
+      }));
+
+      const res = await fetch('/api/admin/users/update-categories', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          scope: categoryModalData.scope,
+          selectedDisciplines: categoryModalData.selectedDisciplines,
+          items: payloadItems
+        })
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || "Errore durante l'aggiornamento delle categorie");
+      }
       const results = await res.json();
-      
+
+      setCategoryModalData(null);
       fetchUsers();
       if (triggerToast) {
         triggerToast(
-          `Aggiornamento completato: ${results.updated} aggiornati, ${results.errors} errori, ${results.missing} non trovati.`,
+          `Completato: ${results.updated} aggiornati, ${results.created || 0} creati, ${results.missing || 0} ignorati, ${results.errors || 0} errori.`,
           results.errors > 0 ? 'error' : 'success'
         );
       }
-    } catch {
-      setError("Errore durante l'aggiornamento");
-      if (triggerToast) triggerToast("Errore durante l'aggiornamento", 'error');
+    } catch (err: any) {
+      const msg = err?.message || "Errore durante l'aggiornamento";
+      setError(msg);
+      if (triggerToast) triggerToast(msg, 'error');
     } finally {
       setIsImporting(false);
     }
@@ -1035,10 +1225,13 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     <span className="hidden sm:inline">{t('import')}</span>
                     <input type="file" accept=".xlsx, .xls" onChange={handleImportUsersExcel} className="hidden" />
                   </label>
-                  <label className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border border-slate-700 cursor-pointer shrink-0">
-                    <i className="fas fa-edit text-lg sm:text-xs"></i>
+                  <label
+                    className={`w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border border-slate-700 cursor-pointer shrink-0 ${isCategoryParsing ? 'opacity-60 pointer-events-none' : ''}`}
+                    title="Carica PDF ufficiale FITAV o Excel per aggiornare le categorie"
+                  >
+                    <i className={`fas ${isCategoryParsing ? 'fa-circle-notch fa-spin text-orange-500' : 'fa-edit'} text-lg sm:text-xs`}></i>
                     <span className="hidden sm:inline">Aggiorna Categorie</span>
-                    <input type="file" accept=".xlsx, .xls" onChange={handleUpdateCategoriesExcel} className="hidden" />
+                    <input type="file" accept=".xlsx,.xls,.pdf,application/pdf" onChange={handleUpdateCategoriesFile} className="hidden" />
                   </label>
                 </>
               )}
@@ -1174,28 +1367,592 @@ const UserManagement: React.FC<UserManagementProps> = ({
         <KPIDashboard />
       )}
 
-      {pendingCategoryUpdates && createPortal(
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1250] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] p-8 w-full max-w-lg shadow-2xl animate-in zoom-in-95 duration-300 max-h-[80vh] flex flex-col">
-            <h3 className="text-xl font-black text-white uppercase tracking-tight mb-4 flex items-center gap-2">
-              <i className="fas fa-edit text-orange-500"></i> Conferma Aggiornamento
-            </h3>
-            <div className="overflow-y-auto mb-6 flex-1 pr-2 space-y-2">
-               {pendingCategoryUpdates.map((u, i) => (
-                   <div key={i} className="text-xs text-slate-400 bg-slate-950 p-2 rounded-lg flex justify-between">
-                     <span className="font-bold text-white">{u.shooter_code}</span>
-                     <span>{u.discipline_categories || 'Nessuna'}</span>
-                   </div>
-               ))}
+      {isCategoryParsing && createPortal(
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9990] flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-orange-600/15 border border-orange-500/30 flex items-center justify-center">
+              <i className="fas fa-circle-notch fa-spin text-2xl text-orange-500"></i>
             </div>
-            <div className="flex gap-3 shrink-0">
-               <button onClick={() => setPendingCategoryUpdates(null)} className="flex-1 bg-slate-800 text-white font-black py-3 rounded-xl">Annulla</button>
-               <button onClick={handleConfirmUpdateCategories} className="flex-1 bg-orange-600 text-white font-black py-3 rounded-xl">Conferma Aggiornamento</button>
+            <div>
+              <h4 className="text-base font-black text-white uppercase tracking-tight">Analisi File Categorie</h4>
+              <p className="text-xs text-slate-400 mt-1">
+                Estrazione dei tiratori e verifica dei codici nell&apos;archivio in corso...
+              </p>
             </div>
           </div>
         </div>,
         document.body
       )}
+
+      {categoryModalData && createPortal((() => {
+        const items = categoryModalData.items || [];
+        const foundItems = items.filter((i: any) => i.status === 'found');
+        const missingItems = items.filter((i: any) => i.status === 'missing');
+        const invalidItems = items.filter((i: any) => i.status === 'invalid' || i.status === 'unauthorized');
+        const toUpdateCount = items.filter((i: any) => i.action === 'update').length;
+        const toCreateCount = items.filter((i: any) => i.action === 'create').length;
+        const missingIgnoredCount = missingItems.filter((i: any) => i.action !== 'create').length;
+
+        const q = categorySearchQuery.trim().toLowerCase();
+        const filteredItems = items.filter((item: any) => {
+          const tabMatch =
+            categoryFilterTab === 'all' ||
+            (categoryFilterTab === 'found' && item.status === 'found') ||
+            (categoryFilterTab === 'missing' && item.status === 'missing') ||
+            (categoryFilterTab === 'invalid' && (item.status === 'invalid' || item.status === 'unauthorized'));
+          if (!tabMatch) return false;
+          if (!q) return true;
+          const haystack = [
+            item.row?.shooter_code,
+            item.row?.name,
+            item.row?.surname,
+            item.existing?.name,
+            item.existing?.surname,
+            item.row?.category,
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          return haystack.includes(q);
+        });
+
+        const toggleDisciplineSelection = (code: string) => {
+          setCategoryModalData((prev) => {
+            if (!prev) return prev;
+            const exists = prev.selectedDisciplines.includes(code);
+            const next = exists
+              ? prev.selectedDisciplines.filter((d) => d !== code)
+              : [...prev.selectedDisciplines, code];
+            return { ...prev, selectedDisciplines: next };
+          });
+        };
+
+        const setMissingBulkAction = (action: 'create' | 'ignore') => {
+          setCategoryModalData((prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              items: prev.items.map((item) =>
+                item.status === 'missing' ? { ...item, action } : item
+              ),
+            };
+          });
+        };
+
+        return (
+          <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[9980] flex items-center justify-center p-2 sm:p-4">
+            <div className="bg-slate-950 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl relative">
+              {/* Header */}
+              <div className="bg-slate-900 border-b border-slate-800 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
+                      <i className={`fas ${categoryModalData.sourceType === 'pdf' ? 'fa-file-pdf text-red-400' : 'fa-file-excel text-emerald-400'}`}></i>
+                      Verifica Aggiornamento Categorie
+                    </h3>
+                    {categoryModalData.detectedDiscipline && (
+                      <span className="px-2.5 py-0.5 rounded-lg bg-orange-600/20 border border-orange-500/40 text-orange-400 text-[10px] font-black uppercase">
+                        Disciplina rilevata: {categoryModalData.detectedDiscipline}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1 truncate">
+                    {categoryModalData.title || categoryModalData.fileName} — controlla i tiratori abbinati per codice e scegli le discipline da aggiornare.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="bg-slate-800 border border-slate-700 text-[11px] text-slate-300 font-bold px-3 py-1.5 rounded-xl">
+                    {items.length} righe nel file
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCategoryModalData(null)}
+                    className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-red-600/20 hover:text-red-400 text-slate-400 transition-all flex items-center justify-center cursor-pointer"
+                  >
+                    <i className="fas fa-times"></i>
+                  </button>
+                </div>
+              </div>
+
+              {/* Discipline Scope Configurator */}
+              <div className="bg-slate-900/70 border-b border-slate-800 p-4 space-y-3 shrink-0">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <span className="text-[11px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                    <i className="fas fa-crosshairs text-orange-500"></i>
+                    Ambito di applicazione categorie
+                  </span>
+                  {!categoryModalData.detectedDiscipline && (
+                    <span className="text-[11px] text-amber-400 font-semibold">
+                      <i className="fas fa-info-circle mr-1"></i>
+                      Disciplina non rilevata nel file: verifica la scelta sotto prima di confermare.
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setCategoryModalData((prev) => prev ? { ...prev, scope: 'all' } : prev)}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${
+                      categoryModalData.scope === 'all'
+                        ? 'border-orange-500 bg-orange-600/15 text-white'
+                        : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    <span className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${categoryModalData.scope === 'all' ? 'border-orange-500' : 'border-slate-600'}`}>
+                      {categoryModalData.scope === 'all' && <span className="w-2 h-2 rounded-full bg-orange-500"></span>}
+                    </span>
+                    <div>
+                      <div className="text-xs font-black uppercase tracking-wide">Tutte le discipline</div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Aggiorna tutte le discipline del tiratore e la categoria principale.
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setCategoryModalData((prev) => prev ? { ...prev, scope: 'specific' } : prev)}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${
+                      categoryModalData.scope === 'specific'
+                        ? 'border-orange-500 bg-orange-600/15 text-white'
+                        : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    <span className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${categoryModalData.scope === 'specific' ? 'border-orange-500' : 'border-slate-600'}`}>
+                      {categoryModalData.scope === 'specific' && <span className="w-2 h-2 rounded-full bg-orange-500"></span>}
+                    </span>
+                    <div>
+                      <div className="text-xs font-black uppercase tracking-wide">Seleziona discipline specifiche</div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Aggiorna solo le discipline spuntate mantenendo invariate le altre.
+                      </p>
+                    </div>
+                  </button>
+                </div>
+
+                {categoryModalData.scope === 'specific' && (
+                  <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
+                        Discipline selezionate ({categoryModalData.selectedDisciplines.length})
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCategoryModalData((prev) =>
+                              prev
+                                ? { ...prev, selectedDisciplines: CATEGORY_DISCIPLINE_OPTIONS.map((d) => d.code) }
+                                : prev
+                            )
+                          }
+                          className="text-[10px] font-bold text-orange-400 hover:text-orange-300 uppercase cursor-pointer"
+                        >
+                          Seleziona tutte
+                        </button>
+                        <span className="text-slate-700">|</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCategoryModalData((prev) =>
+                              prev ? { ...prev, selectedDisciplines: [] } : prev
+                            )
+                          }
+                          className="text-[10px] font-bold text-slate-400 hover:text-slate-200 uppercase cursor-pointer"
+                        >
+                          Deseleziona
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {CATEGORY_DISCIPLINE_OPTIONS.map((d) => {
+                        const isSelected = categoryModalData.selectedDisciplines.includes(d.code);
+                        const isDetected = categoryModalData.detectedDiscipline === d.code;
+                        return (
+                          <button
+                            key={d.code}
+                            type="button"
+                            onClick={() => toggleDisciplineSelection(d.code)}
+                            title={d.label}
+                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase border transition-all cursor-pointer flex items-center gap-1.5 ${
+                              isSelected
+                                ? 'bg-orange-600 text-white border-orange-500 shadow-sm'
+                                : 'bg-slate-900 text-slate-400 border-slate-800 hover:border-slate-700 hover:text-slate-200'
+                            }`}
+                          >
+                            <i className={`fas ${isSelected ? 'fa-check-square' : 'fa-square'} text-[10px]`}></i>
+                            <span>{d.code}</span>
+                            {isDetected && (
+                              <span className="text-[9px] px-1 py-0.2 rounded bg-black/30 text-orange-200">PDF</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {categoryModalData.selectedDisciplines.length === 0 && (
+                      <p className="text-[11px] text-red-400 font-semibold">
+                        Seleziona almeno una disciplina per procedere con l&apos;aggiornamento.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {missingItems.length > 0 && (
+                  <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-start sm:items-center gap-2 text-xs text-amber-200">
+                      <i className="fas fa-exclamation-triangle text-amber-400 mt-0.5 sm:mt-0"></i>
+                      <span>
+                        <strong>{missingItems.length} tiratori</strong> del file non esistono in archivio ({toCreateCount} da creare, {missingIgnoredCount} ignorati). Scegli se crearli come nuovi utenti.
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setMissingBulkAction('ignore')}
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] font-black text-slate-300 uppercase cursor-pointer"
+                      >
+                        Ignora tutti
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMissingBulkAction('create')}
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[10px] font-black text-white uppercase cursor-pointer"
+                      >
+                        Crea tutti i mancanti
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Filter Tabs & Search */}
+              <div className="bg-slate-900/40 border-b border-slate-800 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+                <div className="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
+                  <button
+                    type="button"
+                    onClick={() => setCategoryFilterTab('all')}
+                    className={`px-3 py-1.5 rounded-xl border text-[11px] font-black uppercase transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                      categoryFilterTab === 'all'
+                        ? 'border-slate-700 bg-slate-800 text-white'
+                        : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <span>Tutti</span>
+                    <span className="px-1.5 py-0.5 rounded bg-slate-950 text-[10px]">{items.length}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCategoryFilterTab('found')}
+                    className={`px-3 py-1.5 rounded-xl border text-[11px] font-black uppercase transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                      categoryFilterTab === 'found'
+                        ? 'border-blue-500/50 bg-blue-900/40 text-blue-200'
+                        : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-blue-300'
+                    }`}
+                  >
+                    <span>Trovati</span>
+                    <span className="px-1.5 py-0.5 rounded bg-slate-950 text-[10px]">{foundItems.length}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCategoryFilterTab('missing')}
+                    className={`px-3 py-1.5 rounded-xl border text-[11px] font-black uppercase transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                      categoryFilterTab === 'missing'
+                        ? 'border-amber-500/50 bg-amber-500/15 text-amber-300'
+                        : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-amber-300'
+                    }`}
+                  >
+                    <span>Non Trovati</span>
+                    <span className="px-1.5 py-0.5 rounded bg-slate-950 text-[10px]">{missingItems.length}</span>
+                  </button>
+                  {invalidItems.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setCategoryFilterTab('invalid')}
+                      className={`px-3 py-1.5 rounded-xl border text-[11px] font-black uppercase transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                        categoryFilterTab === 'invalid'
+                          ? 'border-red-500/50 bg-red-500/15 text-red-300'
+                          : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-red-300'
+                      }`}
+                    >
+                      <span>Errori</span>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-950 text-[10px]">{invalidItems.length}</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="relative sm:w-64">
+                  <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                  <input
+                    type="text"
+                    value={categorySearchQuery}
+                    onChange={(e) => setCategorySearchQuery(e.target.value)}
+                    placeholder="Cerca codice, cognome o nome..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl py-1.5 pl-8 pr-3 text-xs text-white focus:outline-none focus:border-orange-500/60"
+                  />
+                </div>
+              </div>
+
+              {/* Scrollable List */}
+              <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3">
+                {filteredItems.length === 0 ? (
+                  <div className="text-center py-10 text-xs text-slate-500">
+                    Nessun tiratore corrisponde ai filtri selezionati.
+                  </div>
+                ) : (
+                  filteredItems.map((item: any) => {
+                    const realIdx = items.findIndex((x: any) => x.index === item.index);
+                    const isFound = item.status === 'found';
+                    const isMissing = item.status === 'missing';
+                    const isInvalid = item.status === 'invalid' || item.status === 'unauthorized';
+
+                    const updateItemAt = (patch: any) => {
+                      setCategoryModalData((prev) => {
+                        if (!prev) return prev;
+                        const nextItems = [...prev.items];
+                        nextItems[realIdx] = { ...nextItems[realIdx], ...patch };
+                        return { ...prev, items: nextItems };
+                      });
+                    };
+
+                    const updateRowAt = (rowPatch: any) => {
+                      setCategoryModalData((prev) => {
+                        if (!prev) return prev;
+                        const nextItems = [...prev.items];
+                        nextItems[realIdx] = {
+                          ...nextItems[realIdx],
+                          row: { ...nextItems[realIdx].row, ...rowPatch },
+                        };
+                        return { ...prev, items: nextItems };
+                      });
+                    };
+
+                    const previewTargetLabel =
+                      categoryModalData.scope === 'all'
+                        ? `Tutte le discipline ➔ ${item.row.category || item.row.discipline_categories}`
+                        : categoryModalData.selectedDisciplines.length > 0
+                          ? `${categoryModalData.selectedDisciplines.join(', ')} ➔ ${item.row.category || item.row.discipline_categories}`
+                          : 'Seleziona almeno una disciplina';
+
+                    return (
+                      <div
+                        key={item.index}
+                        className={`rounded-2xl border overflow-hidden transition-all ${
+                          isMissing
+                            ? item.action === 'create'
+                              ? 'border-emerald-500/40 bg-emerald-500/[0.03]'
+                              : 'border-amber-500/40 bg-amber-500/[0.03]'
+                            : isInvalid
+                              ? 'border-red-500/40 bg-red-500/[0.03]'
+                              : item.action === 'update'
+                                ? 'border-blue-500/35 bg-blue-500/[0.02]'
+                                : 'border-slate-800 bg-slate-900/40 opacity-60'
+                        }`}
+                      >
+                        <div className="p-3 sm:p-4 flex flex-col gap-3">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2 min-w-0">
+                              <span className="font-mono text-xs font-black bg-slate-900 border border-slate-700 text-orange-400 px-2 py-0.5 rounded-lg uppercase">
+                                {item.row.shooter_code || 'SENZA CODICE'}
+                              </span>
+                              <span className="text-sm font-black text-white uppercase truncate">
+                                {isFound
+                                  ? `${item.existing?.surname || ''} ${item.existing?.name || ''}`.trim()
+                                  : `${item.row.surname || ''} ${item.row.name || ''}`.trim() || 'Nominativo non specificato'}
+                              </span>
+                              {isFound && item.existing?.society && (
+                                <span className="text-[10px] text-slate-400 font-semibold italic">
+                                  ({item.existing.society})
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              {isFound && (
+                                <button
+                                  type="button"
+                                  onClick={() => updateItemAt({ action: item.action === 'update' ? 'ignore' : 'update' })}
+                                  className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
+                                    item.action === 'update'
+                                      ? 'bg-blue-600 text-white border-blue-500'
+                                      : 'bg-slate-800 text-slate-400 border-slate-700'
+                                  }`}
+                                >
+                                  {item.action === 'update' ? 'Aggiorna' : 'Saltato'}
+                                </button>
+                              )}
+
+                              {isMissing && (
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => updateItemAt({ action: 'ignore' })}
+                                    className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
+                                      item.action !== 'create'
+                                        ? 'bg-amber-600/20 text-amber-300 border-amber-500/50'
+                                        : 'bg-slate-900 text-slate-400 border-slate-700'
+                                    }`}
+                                  >
+                                    Ignora
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateItemAt({ action: 'create' })}
+                                    className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
+                                      item.action === 'create'
+                                        ? 'bg-emerald-600 text-white border-emerald-500'
+                                        : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-emerald-500/50'
+                                    }`}
+                                  >
+                                    <i className="fas fa-user-plus mr-1"></i> Crea Nuovo
+                                  </button>
+                                </div>
+                              )}
+
+                              {isInvalid && (
+                                <span className="px-2.5 py-1 rounded-lg bg-red-500/15 border border-red-500/30 text-red-400 text-[10px] font-black uppercase">
+                                  {item.reason || 'Non valido'}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {isFound && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+                              <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5">
+                                <div className="text-[10px] font-black text-slate-500 uppercase mb-1">Attuale in archivio</div>
+                                <div className="flex flex-wrap gap-1 items-center">
+                                  {item.existing?.category && (
+                                    <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold">
+                                      Cat: {item.existing.category}
+                                    </span>
+                                  )}
+                                  {item.existing?.discipline_categories ? (
+                                    item.existing.discipline_categories
+                                      .trim()
+                                      .replace(/SK\s+ISSF\s*:/gi, 'SK_ISSF:')
+                                      .split(/\s+/)
+                                      .map((tok: string, tIdx: number) => (
+                                        <span key={tIdx} className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-300 text-[10px] font-semibold">
+                                          {formatDisciplineDisplayToken(tok)}
+                                        </span>
+                                      ))
+                                  ) : (
+                                    <span className="text-[11px] text-slate-500 italic">Nessuna categoria disciplina</span>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="bg-blue-950/25 border border-blue-500/25 rounded-xl p-2.5 flex flex-col justify-center">
+                                <div className="text-[10px] font-black text-blue-400 uppercase mb-1">
+                                  Nuova categoria dal file
+                                </div>
+                                <div className="text-xs font-bold text-white flex items-center gap-2 flex-wrap">
+                                  <span className="px-2 py-0.5 rounded bg-blue-600/30 border border-blue-500/40 text-blue-200 font-black">
+                                    {item.row.category || item.row.discipline_categories}
+                                  </span>
+                                  <span className="text-[11px] text-slate-300">{previewTargetLabel}</span>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {isMissing && (
+                            <div className="space-y-2">
+                              <div className="text-[11px] text-amber-300/90 flex items-center gap-2">
+                                <i className="fas fa-user-times"></i>
+                                <span>
+                                  Tiratore non trovato tramite codice <strong>{item.row.shooter_code}</strong>. Nuova categoria dal file: <strong>{item.row.category || item.row.discipline_categories}</strong>.
+                                </span>
+                              </div>
+
+                              {item.action === 'create' && (
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-900/70 border border-emerald-500/30 rounded-xl p-3">
+                                  <div>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Cognome</label>
+                                    <input
+                                      type="text"
+                                      value={item.row.surname || ''}
+                                      onChange={(e) => updateRowAt({ surname: e.target.value })}
+                                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white uppercase font-semibold focus:border-emerald-500 focus:outline-none"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Nome</label>
+                                    <input
+                                      type="text"
+                                      value={item.row.name || ''}
+                                      onChange={(e) => updateRowAt({ name: e.target.value })}
+                                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white uppercase font-semibold focus:border-emerald-500 focus:outline-none"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Email di accesso</label>
+                                    <input
+                                      type="email"
+                                      value={item.row.email || ''}
+                                      onChange={(e) => updateRowAt({ email: e.target.value })}
+                                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-semibold focus:border-emerald-500 focus:outline-none"
+                                    />
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Footer */}
+              <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+                <div className="text-xs text-slate-400 flex flex-wrap items-center gap-3">
+                  <span>
+                    <strong className="text-blue-400">{toUpdateCount}</strong> da aggiornare
+                  </span>
+                  <span>
+                    <strong className="text-emerald-400">{toCreateCount}</strong> nuovi da creare
+                  </span>
+                  <span>
+                    <strong className="text-slate-300">{items.length - toUpdateCount - toCreateCount}</strong> ignorati
+                  </span>
+                </div>
+                <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setCategoryModalData(null)}
+                    className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-xs uppercase tracking-wider cursor-pointer"
+                  >
+                    Annulla
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmUpdateCategories}
+                    disabled={
+                      isImporting ||
+                      (toUpdateCount === 0 && toCreateCount === 0) ||
+                      (categoryModalData.scope === 'specific' && categoryModalData.selectedDisciplines.length === 0)
+                    }
+                    className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    {isImporting ? (
+                      <>
+                        <i className="fas fa-circle-notch fa-spin"></i> Applicazione...
+                      </>
+                    ) : (
+                      <>
+                        <i className="fas fa-check-circle"></i> Conferma ({toUpdateCount + toCreateCount})
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })(), document.body)}
 
       {successPopupDetails && createPortal(
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1300] flex items-center justify-center p-4">

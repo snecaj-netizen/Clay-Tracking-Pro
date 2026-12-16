@@ -3689,35 +3689,586 @@ app.post('/api/admin/users/import/validate', authenticateToken, requireAdminOrSo
   }
 });
 
-app.post('/api/admin/users/update-categories', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
-  const { users } = req.body;
-  if (!Array.isArray(users)) return res.status(400).json({ error: 'Invalid data format' });
+const STANDARD_DISCIPLINE_KEYS = ['FO', 'FU', 'TR1', 'CK', 'SP', 'DT', 'EL', 'SK', 'SK_ISSF', 'TC', 'PC', 'ES'];
 
-  const results = { updated: 0, errors: 0, missing: 0 };
+const toDisciplineStorageKeyBackend = (disc: any): string => {
+  const norm = normalizeDisciplineBackend(disc);
+  if (!norm) return '';
+  if (norm === 'SK ISSF' || norm === 'SK_ISSF') return 'SK_ISSF';
+  if (norm === 'Allenamento') return '';
+  return norm.toUpperCase();
+};
+
+const normalizeOptionalCategoryBackend = (catStr: any): string | null => {
+  if (catStr === null || catStr === undefined) return null;
+  const raw = String(catStr).trim();
+  if (!raw) return null;
+  const upper = raw.toUpperCase().replace(/\s+/g, ' ');
+  if (upper === 'CACCIATORE' || upper === 'CACC' || upper === 'CA' || upper.startsWith('CACC')) return 'Cacciatore';
+  if (upper === 'ECCELLENZA' || upper === 'ECC' || upper === 'E') return 'E';
+  if (upper.includes('PRIMA') || upper === '1' || upper === '1^' || upper === '1*' || upper === '1ª' || upper === '1A' || upper === '1°') return '1*';
+  if (upper.includes('SECONDA') || upper === '2' || upper === '2^' || upper === '2*' || upper === '2ª' || upper === '2A' || upper === '2°') return '2*';
+  if (upper.includes('TERZA') || upper === '3' || upper === '3^' || upper === '3*' || upper === '3ª' || upper === '3A' || upper === '3°') return '3*';
+  return null;
+};
+
+const parseDisciplineCategoriesMapBackend = (raw: string | null | undefined): Map<string, string> => {
+  const map = new Map<string, string>();
+  if (!raw) return map;
+  // Normalize "SK ISSF:" with space before splitting on whitespace
+  const cleaned = String(raw).trim().replace(/SK\s+ISSF\s*:/gi, 'SK_ISSF:');
+  const tokens = cleaned.split(/\s+/).filter(Boolean);
+  for (const token of tokens) {
+    const colonIdx = token.indexOf(':');
+    if (colonIdx === -1) continue;
+    const rawDisc = token.slice(0, colonIdx).trim();
+    const rawCat = token.slice(colonIdx + 1).trim();
+    const key = toDisciplineStorageKeyBackend(rawDisc);
+    const cat = normalizeOptionalCategoryBackend(rawCat);
+    if (key && cat) {
+      map.set(key, cat);
+    }
+  }
+  return map;
+};
+
+const serializeDisciplineCategoriesMapBackend = (map: Map<string, string>): string => {
+  const orderIndex = (k: string) => {
+    const idx = STANDARD_DISCIPLINE_KEYS.indexOf(k);
+    return idx === -1 ? 999 : idx;
+  };
+  return Array.from(map.entries())
+    .sort((a, b) => {
+      const diff = orderIndex(a[0]) - orderIndex(b[0]);
+      return diff !== 0 ? diff : a[0].localeCompare(b[0]);
+    })
+    .map(([k, v]) => `${k}:${v}`)
+    .join(' ');
+};
+
+app.post('/api/admin/users/parse-categories-pdf', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
+  const { pdfBase64 } = req.body;
+  if (!pdfBase64) {
+    return res.status(400).json({ error: 'Dati PDF base64 mancanti' });
+  }
+
+  try {
+    const response = await callGeminiWithRetry(async (ai) => {
+      const pdfPart = {
+        inlineData: {
+          mimeType: 'application/pdf',
+          data: pdfBase64,
+        },
+      };
+
+      const textPart = {
+        text: `Sei un sistema esperto nell'estrazione di dati strutturati da PDF ufficiali FITAV (Federazione Italiana Tiro a Volo), come ad esempio "ELENCO PASSAGGI DI CATEGORIA".
+
+Analizza tutte le pagine del PDF ed estrai:
+1. "title": il titolo principale del documento (es. "ELENCO PASSAGGI DI CATEGORIA COMPAK SPORTING 2027").
+2. "detectedDiscipline": il nome o sigla della disciplina citata nel titolo/intestazione (es. "COMPAK SPORTING", "FOSSA OLIMPICA", "FOSSA UNIVERSALE", "TRAP 1", "SPORTING", "SKEET", "SKEET ISSF", "DOUBLE TRAP", "ELICA", "TIRO COMBINATO"). Se non presente o multi-disciplina generica, restituisci stringa vuota "".
+3. "shooters": l'elenco completo di TUTTI i tiratori presenti nella tabella del PDF, senza tralasciare alcuna riga o pagina.
+   Per ogni riga estrai:
+   - "shooter_code": il codice tiratore nella colonna CODICE TIRATORE (es. "BSM64RA01"), senza spazi extra.
+   - "surname": il cognome estratto dalla colonna TIRATORE (es. da "BATTISTINI STEFANO" -> "BATTISTINI", da "DE CAROLIS EMILIANO" -> "DE CAROLIS").
+   - "name": il nome estratto dalla colonna TIRATORE (es. da "BATTISTINI STEFANO" -> "STEFANO", da "ALBULESCU EMANUELA LOREDANA VIOLETA" -> "EMANUELA LOREDANA VIOLETA").
+   - "category": la categoria nella colonna CATEGORIA esattamente come appare o normalizzata ("E", "1ª", "2ª", "3ª", ecc.).
+
+Restituisci esclusivamente JSON valido conforme allo schema richiesto.`
+      };
+
+      return await ai.models.generateContent({
+        model: 'gemini-3.5-flash',
+        contents: [textPart, pdfPart],
+        config: {
+          maxOutputTokens: 65536,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              title: { type: Type.STRING },
+              detectedDiscipline: { type: Type.STRING },
+              shooters: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    shooter_code: { type: Type.STRING },
+                    surname: { type: Type.STRING },
+                    name: { type: Type.STRING },
+                    category: { type: Type.STRING },
+                  },
+                  required: ['shooter_code', 'surname', 'name', 'category'],
+                },
+              },
+            },
+            required: ['title', 'detectedDiscipline', 'shooters'],
+          },
+        },
+      });
+    });
+
+    const parsedText = response.text || '{"title":"","detectedDiscipline":"","shooters":[]}';
+    const parsed = JSON.parse(parsedText);
+    const normalizedDiscipline = parsed.detectedDiscipline
+      ? normalizeDisciplineBackend(parsed.detectedDiscipline)
+      : '';
+    const validDiscipline = STANDARD_DISCIPLINE_KEYS.includes(toDisciplineStorageKeyBackend(normalizedDiscipline))
+      ? (normalizedDiscipline === 'SK_ISSF' ? 'SK ISSF' : normalizedDiscipline)
+      : '';
+
+    const rows = Array.isArray(parsed.shooters)
+      ? parsed.shooters
+          .map((s: any) => ({
+            shooter_code: String(s.shooter_code || '').trim().toUpperCase(),
+            surname: String(s.surname || '').trim().toUpperCase(),
+            name: String(s.name || '').trim().toUpperCase(),
+            category: normalizeOptionalCategoryBackend(s.category) || String(s.category || '').trim().toUpperCase(),
+          }))
+          .filter((s: any) => Boolean(s.shooter_code))
+      : [];
+
+    res.json({
+      title: String(parsed.title || '').trim(),
+      detectedDiscipline: validDiscipline,
+      rows,
+    });
+  } catch (err: any) {
+    console.error('Category PDF parsing error:', err);
+    res.status(500).json({ error: `Errore durante l'elaborazione del PDF con Gemini: ${err.message}` });
+  }
+});
+
+app.post('/api/admin/users/update-categories/validate', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
+  const { rows } = req.body;
+  if (!Array.isArray(rows)) {
+    return res.status(400).json({ error: 'Formato dati non valido' });
+  }
+
+  const client = await pool.connect();
+  try {
+    const { rows: dbUsers } = await client.query(
+      'SELECT id, name, surname, email, role, category, qualification, society, shooter_code, discipline_categories, is_cacciatore FROM users'
+    );
+    const { rows: societies } = await client.query('SELECT name, code FROM societies');
+    const societyMap = new Map(societies.map((s) => [s.code?.toLowerCase(), s.name]));
+
+    const userByCode = new Map<string, any>();
+    const usedEmails = new Set<string>();
+    for (const u of dbUsers) {
+      if (u.shooter_code) {
+        userByCode.set(String(u.shooter_code).trim().toLowerCase(), u);
+      }
+      if (u.email) {
+        usedEmails.add(String(u.email).trim().toLowerCase());
+      }
+    }
+
+    const validatedItems = rows.map((row: any, idx: number) => {
+      const shooterCode = String(row.shooter_code || '').trim().toUpperCase();
+      let upperName = String(row.name || '').trim().toUpperCase();
+      let upperSurname = String(row.surname || '').trim().toUpperCase();
+
+      if ((!upperName || !upperSurname) && row.tiratore) {
+        const parts = String(row.tiratore).trim().toUpperCase().split(/\s+/);
+        if (parts.length >= 2) {
+          upperSurname = upperSurname || parts[0];
+          upperName = upperName || parts.slice(1).join(' ');
+        } else if (parts.length === 1) {
+          upperSurname = upperSurname || parts[0];
+        }
+      }
+
+      const normalizedCategory = normalizeOptionalCategoryBackend(row.category);
+      const parsedMap = parseDisciplineCategoriesMapBackend(row.discipline_categories);
+      const parsedDisciplineCategories = serializeDisciplineCategoriesMapBackend(parsedMap);
+
+      let societyName = row.society ? String(row.society).trim().toUpperCase() : '';
+      if (societyName) {
+        const mappedSoc = societyMap.get(societyName.toLowerCase());
+        if (mappedSoc) societyName = mappedSoc;
+      }
+      if (req.user.role === 'society') {
+        societyName = req.user.society || societyName;
+      }
+
+      if (!shooterCode) {
+        return {
+          index: idx,
+          status: 'invalid',
+          reason: 'Codice Tiratore mancante',
+          action: 'ignore',
+          row: {
+            shooter_code: '',
+            name: upperName,
+            surname: upperSurname,
+            category: normalizedCategory || '',
+            discipline_categories: parsedDisciplineCategories,
+            society: societyName,
+            qualification: row.qualification || '',
+            email: row.email || '',
+          },
+        };
+      }
+
+      if (!normalizedCategory && parsedMap.size === 0) {
+        return {
+          index: idx,
+          status: 'invalid',
+          reason: `Categoria non valida o mancante (${row.category || 'vuota'})`,
+          action: 'ignore',
+          row: {
+            shooter_code: shooterCode,
+            name: upperName,
+            surname: upperSurname,
+            category: String(row.category || '').trim(),
+            discipline_categories: '',
+            society: societyName,
+            qualification: row.qualification || '',
+            email: row.email || '',
+          },
+        };
+      }
+
+      const existing = userByCode.get(shooterCode.toLowerCase());
+      if (existing) {
+        const unauthorized =
+          req.user.role === 'society' &&
+          (existing.role === 'admin' || existing.society !== req.user.society);
+
+        return {
+          index: idx,
+          status: unauthorized ? 'unauthorized' : 'found',
+          reason: unauthorized ? 'Tiratore appartenente ad altra società' : undefined,
+          action: unauthorized ? 'ignore' : 'update',
+          existing: {
+            id: existing.id,
+            name: existing.name,
+            surname: existing.surname,
+            email: existing.email,
+            role: existing.role,
+            category: existing.category,
+            qualification: existing.qualification,
+            society: existing.society,
+            shooter_code: existing.shooter_code,
+            discipline_categories: existing.discipline_categories,
+            is_cacciatore: existing.is_cacciatore,
+          },
+          row: {
+            shooter_code: shooterCode,
+            name: upperName || existing.name,
+            surname: upperSurname || existing.surname,
+            category: normalizedCategory || '',
+            discipline_categories: parsedDisciplineCategories,
+            society: societyName || existing.society || '',
+            qualification: row.qualification || existing.qualification || '',
+            email: existing.email || '',
+          },
+        };
+      }
+
+      // Missing shooter: generate unique suggested email and auto qualification
+      const cleanName = (upperName || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '') || 'tiratore';
+      const cleanSurname = (upperSurname || shooterCode.toLowerCase()).toLowerCase().replace(/[^a-z0-9]/g, '') || 'fitav';
+      let suggestedEmail = row.email ? String(row.email).trim().toLowerCase() : `${cleanName}.${cleanSurname}@gmail.com`;
+      if (!suggestedEmail.includes('@')) {
+        suggestedEmail = `${cleanName}.${cleanSurname}@gmail.com`;
+      }
+      let emailAttempt = suggestedEmail;
+      let suffix = 1;
+      const [localPart, domainPart] = suggestedEmail.split('@');
+      while (usedEmails.has(emailAttempt)) {
+        emailAttempt = `${localPart}${suffix++}@${domainPart || 'gmail.com'}`;
+      }
+      usedEmails.add(emailAttempt);
+
+      const autoQual = getAutoQualification(null, row.qualification || null, upperName) || '';
+
+      return {
+        index: idx,
+        status: 'missing',
+        action: 'ignore',
+        row: {
+          shooter_code: shooterCode,
+          name: upperName,
+          surname: upperSurname,
+          category: normalizedCategory || '',
+          discipline_categories: parsedDisciplineCategories,
+          society: societyName,
+          qualification: autoQual,
+          email: emailAttempt,
+        },
+      };
+    });
+
+    res.json({ items: validatedItems });
+  } catch (err: any) {
+    console.error('Error validating category updates:', err);
+    res.status(500).json({ error: 'Errore durante la validazione dei tiratori' });
+  } finally {
+    client.release();
+  }
+});
+
+app.post('/api/admin/users/update-categories', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
+  const { users, items, scope, selectedDisciplines } = req.body;
+
+  // Backward-compatible legacy payload fallback
+  if (Array.isArray(users) && !Array.isArray(items)) {
+    const results = { updated: 0, created: 0, skipped: 0, errors: 0, missing: 0 };
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      for (const u of users) {
+        const code = String(u.shooter_code || '').trim();
+        if (!code) {
+          results.errors++;
+          continue;
+        }
+        const { rows } = await client.query(
+          'SELECT id, role, society FROM users WHERE LOWER(TRIM(shooter_code)) = LOWER($1)',
+          [code]
+        );
+        if (rows.length === 0) {
+          results.missing++;
+          continue;
+        }
+        if (req.user.role === 'society' && (rows[0].role === 'admin' || rows[0].society !== req.user.society)) {
+          results.errors++;
+          continue;
+        }
+        await client.query('UPDATE users SET discipline_categories = $1 WHERE id = $2', [
+          u.discipline_categories || null,
+          rows[0].id,
+        ]);
+        results.updated++;
+      }
+      await client.query('COMMIT');
+      return res.json(results);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      console.error('Error updating categories:', err);
+      return res.status(500).json({ error: 'Failed to update categories' });
+    } finally {
+      client.release();
+    }
+  }
+
+  if (!Array.isArray(items)) {
+    return res.status(400).json({ error: 'Formato dati non valido' });
+  }
+
+  const effectiveScope: 'all' | 'specific' = scope === 'specific' ? 'specific' : 'all';
+  const targetStorageKeys =
+    effectiveScope === 'specific'
+      ? Array.from(
+          new Set(
+            (Array.isArray(selectedDisciplines) ? selectedDisciplines : [])
+              .map((d: any) => toDisciplineStorageKeyBackend(d))
+              .filter(Boolean)
+          )
+        )
+      : STANDARD_DISCIPLINE_KEYS;
+
+  if (effectiveScope === 'specific' && targetStorageKeys.length === 0) {
+    return res.status(400).json({ error: 'Seleziona almeno una disciplina da aggiornare' });
+  }
+
+  const results = { updated: 0, created: 0, skipped: 0, errors: 0, missing: 0 };
   const client = await pool.connect();
 
   try {
     await client.query('BEGIN');
+    const { rows: societies } = await client.query('SELECT name, code FROM societies');
+    const societyMap = new Map(societies.map((s) => [s.code?.toLowerCase(), s.name]));
 
-    for (const u of users) {
-      if (!u.shooter_code) {
+    const buildUpdatedCategories = (
+      existingDcStr: string | null | undefined,
+      existingMainCategory: string | null | undefined,
+      itemCategory: string | null | undefined,
+      itemDcStr: string | null | undefined
+    ): { disciplineCategories: string; mainCategory: string | null } => {
+      const map = parseDisciplineCategoriesMapBackend(existingDcStr);
+      const rowMap = parseDisciplineCategoriesMapBackend(itemDcStr);
+      const singleCat = normalizeOptionalCategoryBackend(itemCategory);
+
+      if (effectiveScope === 'all') {
+        if (singleCat) {
+          for (const key of STANDARD_DISCIPLINE_KEYS) {
+            map.set(key, singleCat);
+          }
+          for (const existingKey of Array.from(map.keys())) {
+            map.set(existingKey, singleCat);
+          }
+        }
+        for (const [k, v] of rowMap.entries()) {
+          map.set(k, v);
+        }
+      } else {
+        for (const key of targetStorageKeys) {
+          let catForKey = rowMap.get(key) || null;
+          if (!catForKey && key === 'SK_ISSF') {
+            catForKey = rowMap.get('SK') || null;
+          }
+          if (!catForKey && key === 'TR1') {
+            catForKey = rowMap.get('TA') || null;
+          }
+          if (!catForKey) {
+            catForKey = singleCat;
+          }
+          if (catForKey) {
+            map.set(key, catForKey);
+          }
+        }
+      }
+
+      const serialized = serializeDisciplineCategoriesMapBackend(map);
+      let mainCat = existingMainCategory || null;
+      if (effectiveScope === 'all') {
+        mainCat = singleCat || rowMap.get('FO') || rowMap.get('PC') || Array.from(rowMap.values())[0] || mainCat;
+      } else if (!mainCat) {
+        mainCat = singleCat || (targetStorageKeys[0] ? map.get(targetStorageKeys[0]) || null : null);
+      }
+
+      return { disciplineCategories: serialized, mainCategory: mainCat };
+    };
+
+    for (const item of items) {
+      const action = item?.action || 'ignore';
+      const shooterCode = String(item?.shooter_code || '').trim().toUpperCase();
+
+      if (action === 'ignore') {
+        if (item?.status === 'missing') results.missing++;
+        else results.skipped++;
+        continue;
+      }
+
+      if (!shooterCode) {
         results.errors++;
         continue;
       }
 
-      const { rows } = await client.query("SELECT id, role, society FROM users WHERE LOWER(shooter_code) = LOWER($1)", [u.shooter_code]);
-      if (rows.length === 0) {
-        results.missing++;
-        continue;
-      }
+      if (action === 'update') {
+        let existingRow: any = null;
+        if (item.existingUserId) {
+          const { rows } = await client.query(
+            'SELECT id, role, society, category, discipline_categories FROM users WHERE id = $1',
+            [item.existingUserId]
+          );
+          if (rows.length > 0) existingRow = rows[0];
+        }
+        if (!existingRow) {
+          const { rows } = await client.query(
+            'SELECT id, role, society, category, discipline_categories FROM users WHERE LOWER(TRIM(shooter_code)) = LOWER($1)',
+            [shooterCode]
+          );
+          if (rows.length > 0) existingRow = rows[0];
+        }
 
-      if (req.user.role === 'society' && (rows[0].role === 'admin' || rows[0].society !== req.user.society)) {
-        results.errors++;
-        continue;
-      }
+        if (!existingRow) {
+          results.missing++;
+          continue;
+        }
 
-      await client.query("UPDATE users SET discipline_categories = $1 WHERE id = $2", [u.discipline_categories, rows[0].id]);
-      results.updated++;
+        if (req.user.role === 'society' && (existingRow.role === 'admin' || existingRow.society !== req.user.society)) {
+          results.errors++;
+          continue;
+        }
+
+        const { disciplineCategories, mainCategory } = buildUpdatedCategories(
+          existingRow.discipline_categories,
+          existingRow.category,
+          item.category,
+          item.discipline_categories
+        );
+
+        await client.query(
+          'UPDATE users SET discipline_categories = $1, category = $2 WHERE id = $3',
+          [disciplineCategories || null, mainCategory, existingRow.id]
+        );
+        results.updated++;
+      } else if (action === 'create') {
+        // Double check user does not already exist by shooter_code
+        const { rows: dupCode } = await client.query(
+          'SELECT id, role, society, category, discipline_categories FROM users WHERE LOWER(TRIM(shooter_code)) = LOWER($1)',
+          [shooterCode]
+        );
+        if (dupCode.length > 0) {
+          const existingRow = dupCode[0];
+          const { disciplineCategories, mainCategory } = buildUpdatedCategories(
+            existingRow.discipline_categories,
+            existingRow.category,
+            item.category,
+            item.discipline_categories
+          );
+          await client.query(
+            'UPDATE users SET discipline_categories = $1, category = $2 WHERE id = $3',
+            [disciplineCategories || null, mainCategory, existingRow.id]
+          );
+          results.updated++;
+          continue;
+        }
+
+        const upperName = String(item.name || '').trim().toUpperCase() || 'TIRATORE';
+        const upperSurname = String(item.surname || '').trim().toUpperCase() || shooterCode;
+
+        let societyName = item.society ? String(item.society).trim().toUpperCase() : '';
+        if (societyName) {
+          const found = societyMap.get(societyName.toLowerCase());
+          if (found) societyName = found;
+        }
+        if (req.user.role === 'society') {
+          societyName = req.user.society || societyName;
+        }
+
+        const cleanName = upperName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'tiratore';
+        const cleanSurname = upperSurname.toLowerCase().replace(/[^a-z0-9]/g, '') || 'fitav';
+        let email = String(item.email || '').trim().toLowerCase();
+        if (!email || !email.includes('@')) {
+          email = `${cleanName}.${cleanSurname}@gmail.com`;
+        }
+        const [localPart, domainPart] = email.split('@');
+        let emailAttempt = email;
+        let emailSuffix = 1;
+        while (true) {
+          const { rows: emailCheck } = await client.query(
+            'SELECT id FROM users WHERE LOWER(email) = LOWER($1)',
+            [emailAttempt]
+          );
+          if (emailCheck.length === 0) break;
+          emailAttempt = `${localPart}${emailSuffix++}@${domainPart || 'gmail.com'}`;
+        }
+
+        const { disciplineCategories, mainCategory } = buildUpdatedCategories(
+          '',
+          null,
+          item.category,
+          item.discipline_categories
+        );
+        const finalCategory = mainCategory || normalizeOptionalCategoryBackend(item.category) || '2*';
+        const finalQualification = item.qualification
+          ? String(item.qualification).trim().toUpperCase()
+          : getAutoQualification(null, null, upperName);
+
+        const salt = bcrypt.genSaltSync(10);
+        const hash = bcrypt.hashSync(shooterCode, salt);
+
+        await client.query(
+          "INSERT INTO users (name, surname, email, password, role, category, qualification, society, shooter_code, status, discipline_categories) VALUES ($1, $2, $3, $4, 'user', $5, $6, $7, $8, 'active', $9)",
+          [
+            upperName,
+            upperSurname,
+            emailAttempt,
+            hash,
+            finalCategory,
+            finalQualification || null,
+            societyName || null,
+            shooterCode,
+            disciplineCategories || null,
+          ]
+        );
+        results.created++;
+      }
     }
 
     await client.query('COMMIT');
