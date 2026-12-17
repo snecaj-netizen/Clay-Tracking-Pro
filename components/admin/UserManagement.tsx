@@ -263,6 +263,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
   const [scheduledCategoriesList, setScheduledCategoriesList] = useState<any[]>([]);
   const [showScheduledModal, setShowScheduledModal] = useState(false);
   const [loadingScheduled, setLoadingScheduled] = useState(false);
+  const [isFitavSearching, setIsFitavSearching] = useState(false);
+  const [isFitavApplying, setIsFitavApplying] = useState(false);
+  const [fitavLookupResults, setFitavLookupResults] = useState<any[] | null>(null);
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [successPopupDetails, setSuccessPopupDetails] = useState<any | null>(null);
 
@@ -463,10 +466,29 @@ const UserManagement: React.FC<UserManagementProps> = ({
       }
     }
 
+    let effectiveCategory = category;
+    if (!isCacciatore && currentUser?.role === 'admin' && disciplineCategories.trim()) {
+      const tokens = disciplineCategories.trim().split(/\s+/);
+      const findTokenCat = (keys: string[]) => {
+        for (const t of tokens) {
+          const [d, c] = t.split(':');
+          if (d && c && keys.includes(d.toUpperCase())) return c.trim().toUpperCase();
+        }
+        return '';
+      };
+      const rawCat = findTokenCat(['FO']) || findTokenCat(['PC']) || (tokens[0]?.split(':')[1] || '').trim().toUpperCase();
+      if (rawCat) {
+        if (rawCat === 'E' || rawCat.startsWith('ECC')) effectiveCategory = 'E';
+        else if (rawCat.startsWith('1')) effectiveCategory = '1*';
+        else if (rawCat.startsWith('2')) effectiveCategory = '2*';
+        else if (rawCat.startsWith('3')) effectiveCategory = '3*';
+      }
+    }
+
     const endpoint = editingUser ? `/api/admin/users/${editingUser.id}` : '/api/admin/users';
     const method = editingUser ? 'PUT' : 'POST';
     const body = { 
-      name, surname, email, role, category, qualification, society, shooter_code: shooterCode, 
+      name, surname, email, role, category: effectiveCategory, qualification, society, shooter_code: shooterCode, 
       password: password || undefined, avatar: userAvatar || undefined, birth_date: birthDate || undefined, 
       phone: phone || undefined,
       discipline_categories: disciplineCategories || undefined,
@@ -713,8 +735,18 @@ const UserManagement: React.FC<UserManagementProps> = ({
     setShowUserForm(true);
   };
 
+  const isUserIncomplete = useCallback((u: any): boolean => {
+    if (!u || u.role === 'society' || u.is_cacciatore) return false;
+    const soc = String(u.society || '').trim();
+    if (soc.toLowerCase() === 'cacciatori') return false;
+    const code = String(u.shooter_code || '').trim();
+    const cat = String(u.category || '').trim();
+    const discCats = String(u.discipline_categories || '').trim();
+    return !soc || !code || (!cat && !discCats);
+  }, []);
+
   const sortedUsers = useMemo(() => {
-    let sortableUsers = [...users];
+    let sortableUsers = filterIncomplete ? users.filter(isUserIncomplete) : [...users];
     
     sortableUsers.sort((a, b) => {
       if (a.status === 'pending' && b.status !== 'pending') return -1;
@@ -749,7 +781,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
     });
     
     return sortableUsers;
-  }, [users, userSortConfig]);
+  }, [users, userSortConfig, filterIncomplete, isUserIncomplete]);
 
   const requestUserSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -1007,6 +1039,57 @@ const UserManagement: React.FC<UserManagementProps> = ({
       let docTitle = '';
       let suggestedEffectiveDate = '';
 
+      const detectDisciplineFromTitle = (text: string): string => {
+        const up = String(text || '').toUpperCase();
+        if (!up) return '';
+        if (up.includes('FOSSA OLIMPICA') || /\bFO\b/.test(up)) return 'FO';
+        if (up.includes('FOSSA UNIVERSALE') || /\bFU\b/.test(up)) return 'FU';
+        if (up.includes('TRAP 1') || up.includes('TRAP1') || /\bTR1\b/.test(up)) return 'TR1';
+        if (up.includes('COMPAK') || /\bCK\b/.test(up)) return 'CK';
+        if (up.includes('DOUBLE TRAP') || /\bDT\b/.test(up)) return 'DT';
+        if (up.includes('ENGLISH SPORTING') || /\bES\b/.test(up)) return 'ES';
+        if (up.includes('SPORTING') || /\bSP\b/.test(up)) return 'SP';
+        if (up.includes('SKEET ISSF') || up.includes('SK ISSF') || up.includes('SK_ISSF')) return 'SK ISSF';
+        if (up.includes('SKEET') || /\bSK\b/.test(up)) return 'SK';
+        if (up.includes('ELICA') || /\bEL\b/.test(up)) return 'EL';
+        if (up.includes('TIRO COMBINATO') || /\bTC\b/.test(up)) return 'TC';
+        if (up.includes('PERCORSO CACCIA') || /\bPC\b/.test(up)) return 'PC';
+        return '';
+      };
+
+      const isCodeHeaderAlias = (h: string) => {
+        const norm = h.trim().toLowerCase().replace(/\s+/g, ' ');
+        return [
+          'codice tiratore',
+          'cod. tiratore',
+          'codice fitav',
+          'shooter_code',
+          'shootercode',
+          'codice',
+          'tessera',
+        ].includes(norm);
+      };
+
+      const isSecondaryHeaderAlias = (h: string) => {
+        const norm = h.trim().toLowerCase().replace(/\s+/g, ' ');
+        return [
+          'categoria',
+          'category',
+          'nuova categoria',
+          'cat',
+          'cat.',
+          'discipline categories',
+          'discipline_categories',
+          'categorie discipline',
+          'tiratore',
+          'nominativo',
+          'cognome',
+          'nome',
+          'surname',
+          'name',
+        ].includes(norm);
+      };
+
       if (isPdf) {
         const pdfBase64: string = await new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -1039,44 +1122,104 @@ const UserManagement: React.FC<UserManagementProps> = ({
         docTitle = pdfData.title || '';
         suggestedEffectiveDate = pdfData.suggestedEffectiveDate || '';
       } else {
-        const bstr: any = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = (evt) => resolve(evt.target?.result);
-          reader.onerror = () => reject(new Error('Errore durante la lettura del file Excel'));
-          reader.readAsBinaryString(file);
-        });
+        const arrayBuf = await file.arrayBuffer();
+        const wb = XLSX.read(arrayBuf, { type: 'array' });
+        const nowRomeYear = parseInt(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date()).slice(0, 4), 10);
 
-        const wb = XLSX.read(bstr, { type: 'binary' });
-        const wsname = wb.SheetNames[0];
-        const ws = wb.Sheets[wsname];
-        const data: any[] = XLSX.utils.sheet_to_json(ws);
+        for (const wsname of wb.SheetNames) {
+          const ws = wb.Sheets[wsname];
+          if (!ws) continue;
 
-        parsedRows = data
-          .map((row: any) => {
-            const code = readFieldCaseInsensitive(row, ['Codice Tiratore', 'CODICE TIRATORE', 'shooter_code', 'shooterCode', 'Codice']);
-            const cat = readFieldCaseInsensitive(row, ['Categoria', 'CATEGORIA', 'category', 'Nuova Categoria']);
-            const discCats = readFieldCaseInsensitive(row, ['Discipline Categories', 'discipline_categories', 'Categorie Discipline']);
-            const tiratore = readFieldCaseInsensitive(row, ['Tiratore', 'TIRATORE', 'Nominativo']);
-            const surname = readFieldCaseInsensitive(row, ['Cognome', 'COGNOME', 'surname']);
-            const name = readFieldCaseInsensitive(row, ['Nome', 'NOME', 'name']);
-            const email = readFieldCaseInsensitive(row, ['Email', 'E-mail', 'email']);
-            const society = readFieldCaseInsensitive(row, ['Società', 'Societa', 'society']);
-            const qualification = readFieldCaseInsensitive(row, ['Qualifica', 'qualification']);
+          const aoa = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1, defval: '' });
+          if (!Array.isArray(aoa) || aoa.length === 0) continue;
 
-            if (!code) return null;
-            return {
-              shooter_code: String(code).trim(),
-              category: cat !== undefined ? String(cat).trim() : '',
-              discipline_categories: discCats !== undefined ? String(discCats).trim() : '',
-              tiratore: tiratore !== undefined ? String(tiratore).trim() : '',
-              surname: surname !== undefined ? String(surname).trim() : '',
-              name: name !== undefined ? String(name).trim() : '',
-              email: email !== undefined ? String(email).trim() : '',
-              society: society !== undefined ? String(society).trim() : '',
-              qualification: qualification !== undefined ? String(qualification).trim() : '',
-            };
-          })
-          .filter(Boolean);
+          let headerRowIndex = -1;
+          const maxScanRows = Math.min(aoa.length, 30);
+          for (let r = 0; r < maxScanRows; r++) {
+            const rowCells = Array.isArray(aoa[r]) ? aoa[r].map((c) => String(c ?? '').trim()) : [];
+            const hasCodeCol = rowCells.some((c) => isCodeHeaderAlias(c));
+            const hasSecondaryCol = rowCells.some((c) => isSecondaryHeaderAlias(c));
+            if (hasCodeCol && hasSecondaryCol) {
+              headerRowIndex = r;
+              break;
+            }
+          }
+
+          let data: any[] = [];
+          let bannerText = '';
+
+          if (headerRowIndex >= 0) {
+            bannerText = aoa
+              .slice(0, headerRowIndex)
+              .map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? '').trim()).filter(Boolean).join(' ') : ''))
+              .filter(Boolean)
+              .join(' — ');
+
+            const headers = (aoa[headerRowIndex] || []).map((h, idx) => {
+              const label = String(h ?? '').trim();
+              return label || `__COL_${idx}`;
+            });
+
+            data = aoa.slice(headerRowIndex + 1).map((rowArr) => {
+              const obj: Record<string, any> = {};
+              headers.forEach((h, idx) => {
+                obj[h] = Array.isArray(rowArr) ? (rowArr[idx] ?? '') : '';
+              });
+              return obj;
+            });
+          } else {
+            data = XLSX.utils.sheet_to_json(ws, { defval: '' });
+          }
+
+          const candidateRows = data
+            .map((row: any) => {
+              const code = readFieldCaseInsensitive(row, ['Codice Tiratore', 'CODICE TIRATORE', 'Cod. Tiratore', 'Codice FITAV', 'shooter_code', 'shooterCode', 'Codice', 'Tessera']);
+              const cat = readFieldCaseInsensitive(row, ['Categoria', 'CATEGORIA', 'category', 'Nuova Categoria', 'Cat', 'Cat.']);
+              const discCats = readFieldCaseInsensitive(row, ['Discipline Categories', 'discipline_categories', 'Categorie Discipline']);
+              const tiratore = readFieldCaseInsensitive(row, ['Tiratore', 'TIRATORE', 'Nominativo']);
+              const surname = readFieldCaseInsensitive(row, ['Cognome', 'COGNOME', 'surname']);
+              const name = readFieldCaseInsensitive(row, ['Nome', 'NOME', 'name']);
+              const email = readFieldCaseInsensitive(row, ['Email', 'E-mail', 'email']);
+              const society = readFieldCaseInsensitive(row, ['Società', 'Societa', 'society']);
+              const qualification = readFieldCaseInsensitive(row, ['Qualifica', 'qualification']);
+
+              if (!code) return null;
+              const codeStr = String(code).trim();
+              if (!codeStr || isCodeHeaderAlias(codeStr)) return null;
+
+              return {
+                shooter_code: codeStr,
+                category: cat !== undefined ? String(cat).trim() : '',
+                discipline_categories: discCats !== undefined ? String(discCats).trim() : '',
+                tiratore: tiratore !== undefined ? String(tiratore).trim() : '',
+                surname: surname !== undefined ? String(surname).trim() : '',
+                name: name !== undefined ? String(name).trim() : '',
+                email: email !== undefined ? String(email).trim() : '',
+                society: society !== undefined ? String(society).trim() : '',
+                qualification: qualification !== undefined ? String(qualification).trim() : '',
+              };
+            })
+            .filter(Boolean);
+
+          if (candidateRows.length > 0) {
+            parsedRows = candidateRows;
+            if (!docTitle && bannerText) docTitle = bannerText;
+            if (!detectedDiscipline) {
+              detectedDiscipline =
+                detectDisciplineFromTitle(bannerText) ||
+                detectDisciplineFromTitle(wsname) ||
+                detectDisciplineFromTitle(file.name);
+            }
+            if (!suggestedEffectiveDate) {
+              const yearSource = `${bannerText} ${wsname} ${file.name}`;
+              const yearMatch = yearSource.match(/\b(20\d{2})\b/);
+              if (yearMatch && parseInt(yearMatch[1], 10) > nowRomeYear) {
+                suggestedEffectiveDate = `${yearMatch[1]}-01-01`;
+              }
+            }
+            break;
+          }
+        }
       }
 
       if (parsedRows.length === 0) {
@@ -1234,6 +1377,140 @@ const UserManagement: React.FC<UserManagementProps> = ({
     }
   };
 
+  const handleRunFitavLookup = async (params: { userIds?: number[]; shooters?: any[]; onlyIncomplete?: boolean }) => {
+    if (!token || currentUser?.role !== 'admin') return;
+    setIsFitavSearching(true);
+    setError('');
+    try {
+      const res = await fetch('/api/admin/users/fitav-lookup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(params)
+      });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || 'Errore durante la ricerca su FITAV');
+      }
+      const data = await res.json();
+      const items = Array.isArray(data.items) ? data.items : [];
+      if (items.length === 0) {
+        if (triggerToast) triggerToast('Nessun risultato trovato su FITAV.', 'info');
+        return;
+      }
+      setFitavLookupResults(items);
+    } catch (err: any) {
+      const msg = err?.message || 'Errore durante la ricerca su FITAV';
+      setError(msg);
+      if (triggerToast) triggerToast(msg, 'error');
+    } finally {
+      setIsFitavSearching(false);
+    }
+  };
+
+  const handleApplyFitavResults = async () => {
+    if (!fitavLookupResults) return;
+    const toApply = fitavLookupResults.filter((item) => item.apply);
+    if (toApply.length === 0) {
+      if (triggerToast) triggerToast('Nessun tiratore selezionato per il salvataggio.', 'error');
+      return;
+    }
+
+    // Separate unsaved new form shooter (userId === null) vs existing DB users
+    const dbUpdates = toApply.filter((item) => item.userId !== null && item.userId !== undefined);
+    const formItem = toApply.find((item) => item.userId === null || item.userId === undefined);
+
+    setIsFitavApplying(true);
+    try {
+      if (dbUpdates.length > 0) {
+        const res = await fetch('/api/admin/users/fitav-apply', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            updates: dbUpdates.map((item) => ({
+              userId: item.userId,
+              shooter_code: item.proposed?.shooter_code || '',
+              society: item.proposed?.society || '',
+              birth_date: item.proposed?.birth_date || '',
+              discipline_categories: item.proposed?.discipline_categories || '',
+              category: item.proposed?.category || '',
+              qualification: item.proposed?.qualification || '',
+            }))
+          })
+        });
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => ({}));
+          throw new Error(errJson.error || 'Errore durante il salvataggio dei dati FITAV');
+        }
+        const payload = await res.json();
+        await fetchUsers();
+
+        // Sync open edit form or detail modal if applicable
+        if (editingUser) {
+          const matched = dbUpdates.find((x) => x.userId === editingUser.id);
+          if (matched) {
+            if (matched.proposed?.shooter_code && !shooterCode.trim()) setShooterCode(matched.proposed.shooter_code);
+            if (matched.proposed?.society) setSociety(matched.proposed.society);
+            if (matched.proposed?.birth_date) setBirthDate(matched.proposed.birth_date);
+            if (matched.proposed?.discipline_categories) setDisciplineCategories(matched.proposed.discipline_categories);
+            if (matched.proposed?.category) setCategory(matched.proposed.category);
+            if (matched.proposed?.qualification) setQualification(matched.proposed.qualification);
+          }
+        }
+        if (selectedUser) {
+          const matched = dbUpdates.find((x) => x.userId === selectedUser.id);
+          if (matched) {
+            setSelectedUser((prev: any) => prev ? {
+              ...prev,
+              shooter_code: matched.proposed?.shooter_code || prev.shooter_code,
+              society: matched.proposed?.society || prev.society,
+              birth_date: matched.proposed?.birth_date || prev.birth_date,
+              discipline_categories: matched.proposed?.discipline_categories || prev.discipline_categories,
+              category: matched.proposed?.category || prev.category,
+              qualification: matched.proposed?.qualification || prev.qualification,
+            } : prev);
+          }
+        }
+
+        if (triggerToast) {
+          triggerToast(`Aggiornati ${payload.updated || dbUpdates.length} tiratori con i dati FITAV verificati.`, 'success');
+        }
+      }
+
+      if (formItem && showUserForm) {
+        const nextCode = shooterCode.trim() || formItem.proposed?.shooter_code || '';
+        if (formItem.proposed?.shooter_code && !shooterCode.trim()) setShooterCode(formItem.proposed.shooter_code);
+        if (formItem.proposed?.society) setSociety(formItem.proposed.society);
+        if (formItem.proposed?.birth_date) setBirthDate(formItem.proposed.birth_date);
+        if (formItem.proposed?.discipline_categories) setDisciplineCategories(formItem.proposed.discipline_categories);
+        if (formItem.proposed?.category) setCategory(formItem.proposed.category);
+        if (formItem.proposed?.qualification) setQualification(formItem.proposed.qualification);
+        if (!email.trim() && (name.trim() || surname.trim())) {
+          const cleanN = (name || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '') || 'tiratore';
+          const cleanS = (surname || nextCode || 'fitav').toLowerCase().replace(/[^a-z0-9]/g, '') || 'fitav';
+          setEmail(`${cleanN}.${cleanS}@gmail.com`);
+        }
+        if (!password.trim() && nextCode && !editingUser) {
+          setPassword(nextCode.toUpperCase());
+        }
+        if (triggerToast) triggerToast('Dati FITAV inseriti nel modulo. Premi Salva per confermare.', 'success');
+      }
+
+      setFitavLookupResults(null);
+    } catch (err: any) {
+      const msg = err?.message || 'Errore durante il salvataggio';
+      setError(msg);
+      if (triggerToast) triggerToast(msg, 'error');
+    } finally {
+      setIsFitavApplying(false);
+    }
+  };
+
   const handleSaveImportedUsers = async () => {
     if (!validationRows) return;
     
@@ -1310,84 +1587,19 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-6 shadow-xl animate-in fade-in slide-in-from-left-4 duration-500 overflow-hidden">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-4">
-          <h2 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
-            <i className="fas fa-users-cog text-orange-500"></i> {currentUser?.role === 'society' ? t('shooter_management') : (currentUser?.role === 'admin' ? t('user_management_label') : t('users'))}
-            {(loading || backgroundLoading) && <i className="fas fa-circle-notch fa-spin text-orange-500 text-xs ml-2"></i>}
-          </h2>
-          <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest whitespace-nowrap bg-slate-950 px-2 py-1 rounded-lg border border-slate-800">
-            {totalUsers} {totalUsers === 1 ? t('user') : t('users')}
-          </span>
-        </div>
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 lg:justify-end">
-          {(currentUser?.role === 'admin' || currentUser?.role === 'society') && !showUserForm && (
-            <div className="flex gap-1.5 sm:gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-hide scroll-shadows">
-              {currentUser?.role === 'admin' && (
-                <>
-                  <button 
-                    onClick={() => setShowDashboard(!showDashboard)}
-                    className={`w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 border shrink-0 ${
-                      showDashboard 
-                        ? 'bg-orange-600/10 text-orange-500 border-orange-500/30' 
-                        : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border-slate-700'
-                    }`}
-                    title={showDashboard ? t('close_label') : t('show_dashboard')}
-                  >
-                    <i className={`fas ${showDashboard ? 'fa-chart-line' : 'fa-chart-bar'} text-lg sm:text-xs`}></i>
-                    <span className="hidden sm:inline">{t('dashboard_label')}</span>
-                  </button>
-                  <button 
-                    onClick={handleDownloadTemplate}
-                    className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border border-slate-700 shrink-0"
-                    title={t('download_template')}
-                  >
-                    <i className="fas fa-file-download text-lg sm:text-xs"></i>
-                    <span className="hidden sm:inline">{t('template_label')}</span>
-                  </button>
-                  <button 
-                    onClick={handleExportUsersExcel}
-                    className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border border-slate-700 shrink-0"
-                    title={t('export_excel')}
-                  >
-                    <i className="fas fa-file-excel text-lg sm:text-xs"></i>
-                    <span className="hidden sm:inline">{t('export')}</span>
-                  </button>
-                  <label className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border border-slate-700 cursor-pointer shrink-0">
-                    <i className="fas fa-file-import text-lg sm:text-xs"></i>
-                    <span className="hidden sm:inline">{t('import')}</span>
-                    <input type="file" accept=".xlsx, .xls" onChange={handleImportUsersExcel} className="hidden" />
-                  </label>
-                  <label
-                    className={`w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border border-slate-700 cursor-pointer shrink-0 ${isCategoryParsing ? 'opacity-60 pointer-events-none' : ''}`}
-                    title="Carica PDF ufficiale FITAV o Excel per aggiornare le categorie"
-                  >
-                    <i className={`fas ${isCategoryParsing ? 'fa-circle-notch fa-spin text-orange-500' : 'fa-edit'} text-lg sm:text-xs`}></i>
-                    <span className="hidden sm:inline">Aggiorna Categorie</span>
-                    <input type="file" accept=".xlsx,.xls,.pdf,application/pdf" onChange={handleUpdateCategoriesFile} className="hidden" />
-                  </label>
-                  {scheduledCategoriesList.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        fetchScheduledCategories();
-                        setShowScheduledModal(true);
-                      }}
-                      className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-1.5 bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 border border-amber-500/30 shrink-0 cursor-pointer relative"
-                      title="Visualizza o annulla i cambi categoria programmati"
-                    >
-                      <i className="fas fa-clock text-lg sm:text-xs"></i>
-                      <span className="hidden sm:inline">Programmate</span>
-                      <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black leading-none">
-                        {scheduledCategoriesList.length}
-                      </span>
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-2 flex-1 sm:justify-end min-w-0">
+      <div className="flex flex-col gap-3 mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-4">
+            <h2 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
+              <i className="fas fa-users-cog text-orange-500"></i> {currentUser?.role === 'society' ? t('shooter_management') : (currentUser?.role === 'admin' ? t('user_management_label') : t('users'))}
+              {(loading || backgroundLoading) && <i className="fas fa-circle-notch fa-spin text-orange-500 text-xs ml-2"></i>}
+            </h2>
+            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest whitespace-nowrap bg-slate-950 px-2 py-1 rounded-lg border border-slate-800">
+              {totalUsers} {totalUsers === 1 ? t('user') : t('users')}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 min-w-0">
             <button 
               onClick={() => setShowFilters(!showFilters)}
               className={`w-10 h-10 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center sm:gap-2 border shrink-0 ${
@@ -1419,6 +1631,69 @@ const UserManagement: React.FC<UserManagementProps> = ({
             </div>
           </div>
         </div>
+
+        {currentUser?.role === 'admin' && !showUserForm && (
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-2 border-t border-slate-800/60">
+            <button 
+              onClick={() => setShowDashboard(!showDashboard)}
+              className={`w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 border shrink-0 ${
+                showDashboard 
+                  ? 'bg-orange-600/10 text-orange-500 border-orange-500/30' 
+                  : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border-slate-700'
+              }`}
+              title={showDashboard ? t('close_label') : t('show_dashboard')}
+            >
+              <i className={`fas ${showDashboard ? 'fa-chart-line' : 'fa-chart-bar'} text-lg sm:text-xs`}></i>
+              <span className="hidden sm:inline">{t('dashboard_label')}</span>
+            </button>
+            <button 
+              onClick={handleDownloadTemplate}
+              className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border border-slate-700 shrink-0"
+              title={t('download_template')}
+            >
+              <i className="fas fa-file-download text-lg sm:text-xs"></i>
+              <span className="hidden sm:inline">{t('template_label')}</span>
+            </button>
+            <button 
+              onClick={handleExportUsersExcel}
+              className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border border-slate-700 shrink-0"
+              title={t('export_excel')}
+            >
+              <i className="fas fa-file-excel text-lg sm:text-xs"></i>
+              <span className="hidden sm:inline">{t('export')}</span>
+            </button>
+            <label className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border border-slate-700 cursor-pointer shrink-0">
+              <i className="fas fa-file-import text-lg sm:text-xs"></i>
+              <span className="hidden sm:inline">{t('import')}</span>
+              <input type="file" accept=".xlsx, .xls" onChange={handleImportUsersExcel} className="hidden" />
+            </label>
+            <label
+              className={`w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border border-slate-700 cursor-pointer shrink-0 ${isCategoryParsing ? 'opacity-60 pointer-events-none' : ''}`}
+              title="Carica PDF ufficiale FITAV o Excel per aggiornare le categorie"
+            >
+              <i className={`fas ${isCategoryParsing ? 'fa-circle-notch fa-spin text-orange-500' : 'fa-edit'} text-lg sm:text-xs`}></i>
+              <span className="hidden sm:inline">Aggiorna Categorie</span>
+              <input type="file" accept=".xlsx,.xls,.pdf,application/pdf" onChange={handleUpdateCategoriesFile} className="hidden" />
+            </label>
+            {scheduledCategoriesList.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  fetchScheduledCategories();
+                  setShowScheduledModal(true);
+                }}
+                className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-1.5 bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 border border-amber-500/30 shrink-0 cursor-pointer relative"
+                title="Visualizza o annulla i cambi categoria programmati"
+              >
+                <i className="fas fa-clock text-lg sm:text-xs"></i>
+                <span className="hidden sm:inline">Programmate</span>
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black leading-none">
+                  {scheduledCategoriesList.length}
+                </span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {showFilters && !showUserForm && (
@@ -1759,7 +2034,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                             <i className={`fas ${isSelected ? 'fa-check-square' : 'fa-square'} text-[10px]`}></i>
                             <span>{d.code}</span>
                             {isDetected && (
-                              <span className="text-[9px] px-1 py-0.2 rounded bg-black/30 text-orange-200">PDF</span>
+                              <span className={`text-[9px] px-1.5 py-0.5 rounded font-black ${isSelected ? 'bg-black/25 text-white' : 'bg-orange-500/15 text-orange-400'}`}>PDF</span>
                             )}
                           </button>
                         );
@@ -1947,7 +2222,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
               {/* Scrollable List */}
               <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3">
                 {filteredItems.length === 0 ? (
-                  <div className="text-center py-10 text-xs text-slate-500">
+                  <div className="text-center py-10 text-xs text-slate-400">
                     Nessun tiratore corrisponde ai filtri selezionati.
                   </div>
                 ) : (
@@ -1997,7 +2272,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                               ? 'border-red-500/40 bg-red-500/[0.03]'
                               : item.action === 'update'
                                 ? 'border-blue-500/35 bg-blue-500/[0.02]'
-                                : 'border-slate-800 bg-slate-900/40 opacity-60'
+                                : 'border-slate-800 bg-slate-900/40 opacity-80'
                         }`}
                       >
                         <div className="p-3 sm:p-4 flex flex-col gap-3">
@@ -2071,7 +2346,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           {isFound && (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
                               <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5">
-                                <div className="text-[10px] font-black text-slate-500 uppercase mb-1">Attuale in archivio</div>
+                                <div className="text-[10px] font-black text-slate-400 uppercase mb-1">Attuale in archivio</div>
                                 <div className="flex flex-wrap gap-1 items-center">
                                   {item.existing?.category && (
                                     <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold">
@@ -2089,7 +2364,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                         </span>
                                       ))
                                   ) : (
-                                    <span className="text-[11px] text-slate-500 italic">Nessuna categoria disciplina</span>
+                                    <span className="text-[11px] text-slate-400 italic">Nessuna categoria disciplina</span>
                                   )}
                                 </div>
                               </div>
@@ -2101,7 +2376,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                     : 'Nuova categoria dal file'}
                                 </div>
                                 <div className="text-xs font-bold text-white flex items-center gap-2 flex-wrap">
-                                  <span className="px-2 py-0.5 rounded bg-blue-600/30 border border-blue-500/40 text-blue-200 font-black">
+                                  <span className="px-2 py-0.5 rounded bg-blue-600/25 border border-blue-500/40 text-blue-300 font-black">
                                     {item.row.category || item.row.discipline_categories}
                                   </span>
                                   <span className="text-[11px] text-slate-300">{previewTargetLabel}</span>
@@ -2246,9 +2521,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 </div>
               ) : scheduledCategoriesList.length === 0 ? (
                 <div className="py-12 text-center space-y-2">
-                  <i className="fas fa-calendar-check text-3xl text-slate-700"></i>
-                  <p className="text-sm font-bold text-slate-400">Nessun passaggio di categoria programmato.</p>
-                  <p className="text-xs text-slate-500">
+                  <i className="fas fa-calendar-check text-3xl text-slate-600"></i>
+                  <p className="text-sm font-bold text-slate-300">Nessun passaggio di categoria programmato.</p>
+                  <p className="text-xs text-slate-400">
                     Puoi programmare un cambio futuro caricando un file da &quot;Aggiorna Categorie&quot; e scegliendo &quot;Programma da una data&quot;.
                   </p>
                 </div>
@@ -2270,7 +2545,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       <div className="text-xs text-slate-300 flex flex-wrap items-center gap-2">
                         <span className="text-slate-400">Ambito:</span>
                         <span className="font-bold text-white">{formatScheduledDisciplinesText(sc)}</span>
-                        <span className="text-slate-600">•</span>
+                        <span className="text-slate-500">•</span>
                         <span className="text-slate-400">Attuale:</span>
                         <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[11px] font-bold">
                           {sc.current_category || '-'}
@@ -2281,7 +2556,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         </span>
                       </div>
                       {sc.source_label && (
-                        <div className="text-[10px] text-slate-500 truncate">
+                        <div className="text-[10px] text-slate-400 truncate">
                           Origine: {sc.source_label}
                         </div>
                       )}
@@ -2327,6 +2602,246 @@ const UserManagement: React.FC<UserManagementProps> = ({
         document.body
       )}
 
+      {isFitavSearching && createPortal(
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9995] flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-cyan-500/30 rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center">
+              <i className="fas fa-globe fa-spin text-2xl text-cyan-400"></i>
+            </div>
+            <div>
+              <h4 className="text-base font-black text-white uppercase tracking-tight">Banca Dati FITAV.it</h4>
+              <p className="text-xs text-slate-400 mt-1">
+                Consultazione diretta dell&apos;archivio ufficiale FITAV (nessun consumo di token AI)...
+              </p>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {fitavLookupResults && createPortal((() => {
+        const applyCount = fitavLookupResults.filter((i) => i.apply).length;
+        const foundCount = fitavLookupResults.filter((i) => i.found).length;
+        return (
+          <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[9985] flex items-center justify-center p-2 sm:p-4">
+            <datalist id="fitav-societies-datalist">
+              {societies.map((s: any) => (
+                <option key={s.id || s.name} value={s.name} />
+              ))}
+            </datalist>
+            <div className="bg-slate-950 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl">
+              <div className="bg-slate-900 border-b border-slate-800 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+                <div>
+                  <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
+                    <i className="fas fa-globe text-cyan-400"></i>
+                    Verifica Dati Trovati su FITAV.it
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Controlla Società, Data di nascita e Categorie trovate prima di salvarle sui profili ({foundCount}/{fitavLookupResults.length} trovati).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFitavLookupResults(null)}
+                  className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-red-600/20 hover:text-red-400 text-slate-400 transition-all flex items-center justify-center cursor-pointer shrink-0 self-end sm:self-center"
+                >
+                  <i className="fas fa-times"></i>
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3 custom-scrollbar">
+                {fitavLookupResults.map((item, idx) => {
+                  const updateFitavItem = (patch: any) => {
+                    setFitavLookupResults((prev) => {
+                      if (!prev) return prev;
+                      const next = [...prev];
+                      next[idx] = { ...next[idx], ...patch };
+                      return next;
+                    });
+                  };
+                  const updateProposed = (propPatch: any) => {
+                    setFitavLookupResults((prev) => {
+                      if (!prev) return prev;
+                      const next = [...prev];
+                      next[idx] = {
+                        ...next[idx],
+                        proposed: { ...next[idx].proposed, ...propPatch },
+                      };
+                      return next;
+                    });
+                  };
+
+                  return (
+                    <div
+                      key={`${item.userId ?? 'new'}-${idx}`}
+                      className={`rounded-2xl border p-3.5 sm:p-4 space-y-3 transition-all ${
+                        item.apply
+                          ? 'border-cyan-500/40 bg-cyan-950/10'
+                          : 'border-slate-800 bg-slate-900/40 opacity-85'
+                      }`}
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <span className="font-mono text-xs font-black bg-slate-900 border border-slate-700 text-orange-400 px-2 py-0.5 rounded-lg uppercase">
+                            {item.proposed?.shooter_code || item.current?.shooter_code || 'SENZA CODICE'}
+                          </span>
+                          <span className="text-sm font-black text-white uppercase truncate">
+                            {item.current?.surname} {item.current?.name}
+                          </span>
+                          {item.found ? (
+                            <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-black uppercase">
+                              Trovato su FITAV
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-black uppercase">
+                              {item.error || 'Non trovato'}
+                            </span>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => updateFitavItem({ apply: !item.apply })}
+                          className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase border cursor-pointer transition-all shrink-0 self-start sm:self-center ${
+                            item.apply
+                              ? 'bg-cyan-600 text-white border-cyan-500'
+                              : 'bg-slate-800 text-slate-400 border-slate-700'
+                          }`}
+                        >
+                          {item.apply ? 'Applica' : 'Ignora'}
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <div className="sm:col-span-2">
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="text-[10px] font-black text-slate-400 uppercase">Società</label>
+                            {item.proposed?.society_raw && !item.proposed?.society_matched && (
+                              <span className="text-[9px] text-amber-400 font-bold">
+                                FITAV: {item.proposed.society_raw} (verifica corrispondenza)
+                              </span>
+                            )}
+                            {item.proposed?.society_matched && (
+                              <span className="text-[9px] text-emerald-400 font-bold">
+                                Abbinata a società in archivio
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            type="text"
+                            list="fitav-societies-datalist"
+                            value={item.proposed?.society || ''}
+                            onChange={(e) => updateProposed({ society: e.target.value })}
+                            placeholder={item.current?.society || 'Nessuna società trovata'}
+                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Data di nascita</label>
+                          <input
+                            type="date"
+                            value={item.proposed?.birth_date || ''}
+                            onChange={(e) => updateProposed({ birth_date: e.target.value })}
+                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold focus:border-cyan-500 focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Qualifica</label>
+                          <input
+                            type="text"
+                            value={item.proposed?.qualification || ''}
+                            onChange={(e) => updateProposed({ qualification: e.target.value })}
+                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
+                          />
+                        </div>
+
+                        <div className="sm:col-span-2 lg:col-span-4">
+                          <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">
+                            Categorie per Disciplina (FITAV)
+                          </label>
+                          <input
+                            type="text"
+                            value={item.proposed?.discipline_categories || ''}
+                            onChange={(e) => updateProposed({ discipline_categories: e.target.value })}
+                            placeholder="es. DT:3 EL:2 FO:2 FU:E PC:3 SK:3 SP:3 T1:2 TA:2 TC:3"
+                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:border-cyan-500 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      {Array.isArray(item.scheduled_categories) && item.scheduled_categories.length > 0 && (
+                        <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 flex flex-wrap items-center gap-2 text-[11px] text-amber-200">
+                          <span className="font-black text-amber-400 uppercase flex items-center gap-1.5">
+                            <i className="fas fa-clock"></i> Programmazione attiva:
+                          </span>
+                          {item.scheduled_categories.map((sc: any) => (
+                            <span key={sc.id} className="font-bold">
+                              dal {formatDateIt(sc.effective_date)} ➔ {sc.new_category || sc.new_discipline_categories}
+                            </span>
+                          ))}
+                          <span className="text-amber-300/80">(resterà attiva automaticamente)</span>
+                        </div>
+                      )}
+
+                      {Array.isArray(item.sources) && item.sources.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                          <span className="text-[10px] font-black text-slate-400 uppercase">Fonti:</span>
+                          {item.sources.slice(0, 3).map((src: any, sIdx: number) => (
+                            <a
+                              key={sIdx}
+                              href={src.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-cyan-500/50 text-[10px] text-cyan-400 truncate max-w-[260px]"
+                            >
+                              <i className="fas fa-external-link-alt text-[9px]"></i>
+                              <span className="truncate">{src.title || src.url}</span>
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+                <span className="text-xs text-slate-400">
+                  Selezionati per l&apos;aggiornamento: <strong className="text-cyan-400">{applyCount}</strong> di {fitavLookupResults.length}
+                </span>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setFitavLookupResults(null)}
+                    className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black uppercase tracking-wider cursor-pointer"
+                  >
+                    Annulla
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isFitavApplying || applyCount === 0}
+                    onClick={handleApplyFitavResults}
+                    className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-wider shadow-lg flex items-center gap-2 cursor-pointer"
+                  >
+                    {isFitavApplying ? (
+                      <>
+                        <i className="fas fa-circle-notch fa-spin"></i> Salvataggio...
+                      </>
+                    ) : (
+                      <>
+                        <i className="fas fa-check-circle"></i> Applica Verificati ({applyCount})
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })(), document.body)}
+
       {successPopupDetails && createPortal(
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1300] flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-emerald-500/20 rounded-[2.5rem] p-6 sm:p-8 w-full max-w-md shadow-[0_0_50px_rgba(16,185,129,0.15)] animate-in zoom-in-95 duration-200 max-h-[85vh] flex flex-col">
@@ -2343,7 +2858,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
             </div>
 
             <div className="flex-1 overflow-y-auto custom-scrollbar my-2 space-y-3 pr-1">
-              <p className="text-[10px] font-black uppercase text-slate-500 tracking-wider">
+              <p className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
                 {language === 'it' ? 'Dettaglio variazioni:' : 'Changes details:'}
               </p>
               
@@ -2361,10 +2876,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         <span>{ch.label}</span>
                       </div>
                       <div className="grid grid-cols-11 gap-1 items-center text-xs">
-                        <div className="col-span-5 text-slate-400 font-medium line-through bg-red-950/10 border border-red-500/10 px-2 py-1 rounded-lg truncate text-center" title={ch.old}>
+                        <div className="col-span-5 text-slate-300 font-medium line-through bg-red-950/10 border border-red-500/10 px-2 py-1 rounded-lg truncate text-center" title={ch.old}>
                           {ch.old}
                         </div>
-                        <div className="col-span-1 text-center text-slate-600">
+                        <div className="col-span-1 text-center text-slate-400">
                           <i className="fas fa-arrow-right text-[10px]"></i>
                         </div>
                         <div className="col-span-5 text-emerald-400 font-bold bg-emerald-950/20 border border-emerald-500/10 px-2 py-1 rounded-lg truncate text-center" title={ch.new}>
@@ -2454,9 +2969,38 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
-                  {role === 'society' ? `${t('club_code_required')} *` : isCacciatore ? `${t('shooter_code')}` : `${t('shooter_code')} *`}
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+                    {role === 'society' ? `${t('club_code_required')} *` : isCacciatore ? `${t('shooter_code')}` : `${t('shooter_code')} *`}
+                  </label>
+                  {currentUser?.role === 'admin' && role !== 'society' && !isCacciatore && (shooterCode.trim() || (name.trim() && surname.trim())) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleRunFitavLookup({
+                          shooters: [
+                            {
+                              id: editingUser?.id ?? null,
+                              name,
+                              surname,
+                              shooter_code: shooterCode,
+                              email,
+                              society,
+                              birth_date: birthDate,
+                              category,
+                              qualification,
+                              discipline_categories: disciplineCategories,
+                            }
+                          ]
+                        })
+                      }
+                      className="text-[10px] font-black uppercase text-cyan-400 hover:text-cyan-300 flex items-center gap-1 cursor-pointer"
+                      title="Cerca Società, Data di nascita e Categorie su FITAV.it"
+                    >
+                      <i className="fas fa-globe"></i> Cerca su FITAV
+                    </button>
+                  )}
+                </div>
                 <input 
                   type="text" 
                   required={(role === 'user' || role === 'society') && !isCacciatore} 
@@ -2582,26 +3126,28 @@ const UserManagement: React.FC<UserManagementProps> = ({
               </div>
             </div>
 
-            {/* Row 4: Categoria, Qualifica */}
+            {/* Row 4: Categoria (solo se necessario) e Qualifica */}
             {role !== 'society' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('category')}</label>
-                  <select value={category} disabled={isCacciatore} onChange={e => setCategory(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50">
-                    {isCacciatore ? (
-                      <option value="Cacciatore">{language === 'it' ? 'Cacciatore (CA)' : 'Hunter (CA)'}</option>
-                    ) : (
-                      <>
-                        <option value="">{t('select_dot')}</option>
-                        <option value="E">{language === 'it' ? 'E (Eccellenza)' : 'E (Excellence)'}</option>
-                        <option value="1*">{language === 'it' ? '1* (Prima)' : '1* (1st Class)'}</option>
-                        <option value="2*">{language === 'it' ? '2* (Seconda)' : '2* (2nd Class)'}</option>
-                        <option value="3*">{language === 'it' ? '3* (Terza)' : '3* (3rd Class)'}</option>
-                      </>
-                    )}
-                  </select>
-                </div>
-                <div>
+                {(isCacciatore || currentUser?.role !== 'admin') && (
+                  <div>
+                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('category')}</label>
+                    <select value={category} disabled={isCacciatore} onChange={e => setCategory(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50">
+                      {isCacciatore ? (
+                        <option value="Cacciatore">{language === 'it' ? 'Cacciatore (CA)' : 'Hunter (CA)'}</option>
+                      ) : (
+                        <>
+                          <option value="">{t('select_dot')}</option>
+                          <option value="E">{language === 'it' ? 'E (Eccellenza)' : 'E (Excellence)'}</option>
+                          <option value="1*">{language === 'it' ? '1* (Prima)' : '1* (1st Class)'}</option>
+                          <option value="2*">{language === 'it' ? '2* (Seconda)' : '2* (2nd Class)'}</option>
+                          <option value="3*">{language === 'it' ? '3* (Terza)' : '3* (3rd Class)'}</option>
+                        </>
+                      )}
+                    </select>
+                  </div>
+                )}
+                <div className={(currentUser?.role === 'admin' && !isCacciatore) ? 'md:col-span-2' : ''}>
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('qualification')}</label>
                   <select value={qualification} disabled={isCacciatore} onChange={e => setQualification(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50">
                     {isCacciatore ? (
@@ -2627,8 +3173,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       type="text" 
                       value={disciplineCategories} 
                       onChange={e => setDisciplineCategories(e.target.value)}
-                      placeholder="es. Fossa Olimpica, Skeet"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all" 
+                      placeholder="es. DT:3 EL:2 FO:2 FU:E PC:3 SK:3 SP:3 T1:2 TA:2 TC:3"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm font-mono focus:border-orange-600 outline-none transition-all" 
                     />
                   </div>
                 )}
@@ -2641,8 +3187,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 {/* Cacciatore Toggle */}
                 <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2">
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Tiratore Cacciatore (CA)</span>
-                    <span className="text-[9px] text-slate-500 font-medium leading-none">Non richiede codice FITAV, inserito sotto Cacciatori</span>
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Tiratore Cacciatore (CA)</span>
+                    <span className="text-[9px] text-slate-400 font-medium leading-none">Non richiede codice FITAV, inserito sotto Cacciatori</span>
                   </div>
                   <button
                     type="button"
@@ -2672,8 +3218,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 {currentUser?.role === 'admin' && (
                   <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2">
                     <div className="flex flex-col">
-                      <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">{t('international_shooter_label')}</span>
-                      <span className="text-[9px] text-slate-500 font-medium leading-none">{t('international_shooter_desc')}</span>
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t('international_shooter_label')}</span>
+                      <span className="text-[9px] text-slate-400 font-medium leading-none">{t('international_shooter_desc')}</span>
                     </div>
                     <button
                       type="button"
@@ -2695,8 +3241,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 {currentUser?.role === 'admin' && (
                   <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2">
                     <div className="flex flex-col">
-                      <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">{t('verified_email_label_desc')}</span>
-                      <span className="text-[9px] text-slate-500 font-medium leading-none">{t('verified_email_status_desc')}</span>
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t('verified_email_label_desc')}</span>
+                      <span className="text-[9px] text-slate-400 font-medium leading-none">{t('verified_email_status_desc')}</span>
                     </div>
                     <button
                       type="button"
@@ -2795,6 +3341,32 @@ const UserManagement: React.FC<UserManagementProps> = ({
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto shrink-0 justify-end">
+            {selectedUserIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => handleRunFitavLookup({ userIds: selectedUserIds.slice(0, 50), onlyIncomplete: filterIncomplete })}
+                className="w-full sm:w-auto px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white border border-cyan-500 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-cyan-600/10"
+                title="Cerca Società, Data di nascita e Categorie su Banca Dati FITAV (max 50 per lotto)"
+              >
+                <i className="fas fa-globe"></i> Cerca su FITAV ({Math.min(selectedUserIds.length, 50)})
+              </button>
+            )}
+            {filterIncomplete && selectedUserIds.length === 0 && !loading && sortedUsers.filter(u => isUserIncomplete(u) && (u.shooter_code || (u.name && u.surname))).length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const batchIds = sortedUsers
+                    .filter(u => isUserIncomplete(u) && (u.shooter_code || (u.name && u.surname)))
+                    .slice(0, 50)
+                    .map(u => u.id);
+                  handleRunFitavLookup({ userIds: batchIds, onlyIncomplete: true });
+                }}
+                className="w-full sm:w-auto px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white border border-cyan-500 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-cyan-600/10"
+                title="Cerca nella Banca Dati FITAV i profili incompleti (max 50 per lotto, salvaguardando quelli completi)"
+              >
+                <i className="fas fa-globe"></i> Cerca Incompleti su FITAV ({Math.min(sortedUsers.filter(u => isUserIncomplete(u) && (u.shooter_code || (u.name && u.surname))).length, 50)})
+              </button>
+            )}
             {selectedUserIds.length > 0 && (
               <button 
                 onClick={() => handleBulkDelete()}
@@ -3039,14 +3611,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     <p className="text-sm font-bold text-white uppercase">{selectedUser.shooter_code}</p>
                   </div>
                 )}
-                {getUserCategory(selectedUser) && (
+                {getUserCategory(selectedUser) && !(currentUser?.role === 'admin' && !selectedUser.is_cacciatore && selectedUser.discipline_categories) && (
                   <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
                     <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('category')}</p>
                     <p className="text-sm font-bold text-white uppercase">{getUserCategory(selectedUser)}</p>
                   </div>
                 )}
                 {selectedUser.qualification && (
-                  <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
+                  <div className={`bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50 ${(currentUser?.role === 'admin' && !selectedUser.is_cacciatore && selectedUser.discipline_categories) ? 'col-span-2' : ''}`}>
                     <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('qualification')}</p>
                     <p className="text-sm font-bold text-white">{selectedUser.qualification}</p>
                   </div>
@@ -3078,6 +3650,16 @@ const UserManagement: React.FC<UserManagementProps> = ({
             </div>
 
             <div className="sticky bottom-0 bg-slate-900/95 backdrop-blur-sm p-6 border-t border-slate-800 flex flex-wrap gap-3">
+              {currentUser?.role === 'admin' && selectedUser.role !== 'society' && (selectedUser.shooter_code || (selectedUser.name && selectedUser.surname)) && (
+                <button
+                  type="button"
+                  onClick={() => handleRunFitavLookup({ userIds: [selectedUser.id] })}
+                  className="flex-1 py-4 rounded-2xl bg-cyan-600 text-white font-black text-xs uppercase tracking-widest hover:bg-cyan-500 transition-all flex items-center justify-center gap-2 border border-cyan-500 shadow-lg cursor-pointer"
+                  title="Cerca Società, Data di nascita e Categorie su FITAV.it"
+                >
+                  <i className="fas fa-globe"></i> Cerca FITAV
+                </button>
+              )}
               {(currentUser?.role === 'admin' || currentUser?.role === 'society') && (
                 <button 
                   onClick={() => {
@@ -3179,7 +3761,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           <p className="text-sm font-black text-white uppercase italic tracking-tight">
                             {userDetail.name} {userDetail.surname}
                           </p>
-                          <span className="text-[10px] font-medium text-slate-500">
+                          <span className="text-[10px] font-medium text-slate-400">
                             {userDetail.email}
                           </span>
                         </div>
@@ -3371,7 +3953,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         {isCreate && <i className="fas fa-user-plus"></i>}
                         {isConflict ? 'Rilevato Conflitto (Possibile Omonimia)' : isUpdate ? 'Pianificato per Aggiornamento' : 'Nuovo Tiratore'}
                       </span>
-                      <span className="opacity-70 text-[10px] lowercase italic font-normal">
+                      <span className="opacity-90 text-[10px] lowercase italic font-normal">
                         {v.message || (isCreate ? 'Verrò creato come nuova scheda' : '')}
                       </span>
                     </div>
@@ -3386,23 +3968,23 @@ const UserManagement: React.FC<UserManagementProps> = ({
                             <div className="space-y-2">
                               <p className="text-sm font-black text-white italic">{v.user.name} {v.user.surname}</p>
                               <div className="grid grid-cols-2 gap-2 text-xs text-slate-300">
-                                <div><span className="text-slate-500">Codice:</span> <span className="font-mono uppercase">{v.user.shooter_code || 'Non inserito'}</span></div>
-                                <div><span className="text-slate-500">Email:</span> <span>{v.user.email}</span></div>
-                                <div><span className="text-slate-500">Società:</span> <span className="italic">{v.user.society || 'Nessuna'}</span></div>
-                                <div><span className="text-slate-500">Qualifica:</span> <span>{v.user.qualification || 'Nessuna'}</span></div>
+                                <div><span className="text-slate-400">Codice:</span> <span className="font-mono uppercase">{v.user.shooter_code || 'Non inserito'}</span></div>
+                                <div><span className="text-slate-400">Email:</span> <span>{v.user.email}</span></div>
+                                <div><span className="text-slate-400">Società:</span> <span className="italic">{v.user.society || 'Nessuna'}</span></div>
+                                <div><span className="text-slate-400">Qualifica:</span> <span>{v.user.qualification || 'Nessuna'}</span></div>
                               </div>
                             </div>
                           </div>
 
                           {/* Existing data (db) */}
-                          <div className="bg-slate-900/30 rounded-xl p-4 border border-slate-800/40 opacity-90">
-                            <h5 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">Esistente nel database</h5>
+                          <div className="bg-slate-900/50 rounded-xl p-4 border border-slate-800/60">
+                            <h5 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Esistente nel database</h5>
                             <div className="space-y-2">
-                              <p className="text-sm font-black text-slate-300 italic">{v.existing?.name} {v.existing?.surname}</p>
-                              <div className="grid grid-cols-2 gap-2 text-xs text-slate-400 font-medium">
-                                <div><span className="text-slate-600">Codice:</span> <span className="font-mono uppercase">{v.existing?.shooter_code || 'Non impostato'}</span></div>
-                                <div><span className="text-slate-600">Email:</span> <span>{v.existing?.email}</span></div>
-                                <div><span className="text-slate-600">Società:</span> <span className="italic">{v.existing?.society || 'Nessuna'}</span></div>
+                              <p className="text-sm font-black text-slate-200 italic">{v.existing?.name} {v.existing?.surname}</p>
+                              <div className="grid grid-cols-2 gap-2 text-xs text-slate-300 font-medium">
+                                <div><span className="text-slate-400">Codice:</span> <span className="font-mono uppercase">{v.existing?.shooter_code || 'Non impostato'}</span></div>
+                                <div><span className="text-slate-400">Email:</span> <span>{v.existing?.email}</span></div>
+                                <div><span className="text-slate-400">Società:</span> <span className="italic">{v.existing?.society || 'Nessuna'}</span></div>
                               </div>
                             </div>
                           </div>
@@ -3418,16 +4000,16 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                 </span>
                               )}
                             </p>
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-slate-400">
-                              <span><i className="fas fa-envelope text-slate-600 mr-1"></i> {v.user.email}</span>
-                              {v.user.shooter_code && <span><i className="fas fa-id-card text-slate-600 mr-1 font-mono"></i> <span className="uppercase">{v.user.shooter_code}</span></span>}
-                              {v.user.society && <span><i className="fas fa-building text-slate-600 mr-1"></i> <span className="italic">{v.user.society}</span></span>}
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-slate-300">
+                              <span><i className="fas fa-envelope text-slate-400 mr-1"></i> {v.user.email}</span>
+                              {v.user.shooter_code && <span><i className="fas fa-id-card text-slate-400 mr-1 font-mono"></i> <span className="uppercase">{v.user.shooter_code}</span></span>}
+                              {v.user.society && <span><i className="fas fa-building text-slate-400 mr-1"></i> <span className="italic">{v.user.society}</span></span>}
                             </div>
                           </div>
                           {isUpdate && v.existing && (
-                            <div className="text-xs text-slate-500 flex items-center gap-1">
+                            <div className="text-xs text-slate-400 flex items-center gap-1">
                               <span>Aggiornerà il profilo:</span>
-                              <span className="font-bold text-slate-300 bg-slate-900 border border-slate-800 px-2 py-1 rounded-lg">
+                              <span className="font-bold text-slate-200 bg-slate-900 border border-slate-800 px-2 py-1 rounded-lg">
                                 ID {v.existing.id} - {v.existing.name} {v.existing.surname}
                               </span>
                             </div>
@@ -3439,8 +4021,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         const diffs = getProposedChanges(v);
                         if (diffs.length === 0) {
                           return (
-                            <div className="bg-slate-900/10 border border-slate-800/40 rounded-xl p-3 text-xs text-slate-450 italic mt-2">
-                              <i className="fas fa-info-circle text-slate-500 mr-2"></i>
+                            <div className="bg-slate-900/30 border border-slate-800/60 rounded-xl p-3 text-xs text-slate-300 italic mt-2">
+                              <i className="fas fa-info-circle text-slate-400 mr-2"></i>
                               Tutti i dati personali nel database coincidono con il file Excel. Nessuna modifica necessaria.
                             </div>
                           );
@@ -3453,9 +4035,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
                               {diffs.map((d, dIdx) => (
                                 <div key={dIdx} className="bg-slate-950/45 border border-slate-800/40 rounded-lg p-2.5 flex flex-col justify-between text-xs hover:border-blue-500/10 transition-colors">
-                                  <span className="text-slate-500 font-extrabold uppercase text-[9px] tracking-wider mb-1">{d.label}</span>
+                                  <span className="text-slate-400 font-extrabold uppercase text-[9px] tracking-wider mb-1">{d.label}</span>
                                   <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="text-slate-400 line-through truncate max-w-[120px]" title={d.oldVal}>{d.oldVal}</span>
+                                    <span className="text-slate-300 line-through truncate max-w-[120px]" title={d.oldVal}>{d.oldVal}</span>
                                     <i className="fas fa-arrow-right text-[10px] text-blue-500"></i>
                                     <span className="text-blue-400 font-bold truncate max-w-[150px]" title={d.newVal}>{d.newVal}</span>
                                   </div>
@@ -3543,7 +4125,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
                                 <i className="fas fa-key text-orange-500 mr-1"></i> E-mail d'Accesso Unica del Nuovo Profilo (Omonimo)
                               </label>
-                              <p className="text-[10px] text-slate-500">
+                              <p className="text-[10px] text-slate-400">
                                 Poiché l'e-mail deve essere univoca per ciascun tiratore, per consentire l'accesso separato a Pippo e Pippo2, abbiamo generato un indirizzo e-mail unico di login. Puoi modificarlo liberamente:
                               </p>
                               <input 

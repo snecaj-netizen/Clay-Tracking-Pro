@@ -10,8 +10,8 @@ export const getCategoryForDiscipline = (user: User | undefined | null, discipli
   const discStr = String(normDisc || discipline).toUpperCase();
   if (normDisc === Discipline.DCK || discStr.includes('DCK') || discStr.includes('DOPPIETTO')) {
     targetAcronyms = ['PC', 'CK'];
-  } else if (normDisc === Discipline.TR1 || discStr === 'TR1' || discStr === 'TA') {
-    targetAcronyms = ['TR1', 'TA'];
+  } else if (normDisc === Discipline.TR1 || discStr === 'TR1' || discStr === 'TA' || discStr === 'T1') {
+    targetAcronyms = ['TR1', 'TA', 'T1'];
   } else if (normDisc === Discipline.SK_ISSF || discStr === 'SK ISSF' || discStr === 'SK_ISSF') {
     targetAcronyms = ['SK ISSF', 'SK_ISSF', 'SK'];
   } else {

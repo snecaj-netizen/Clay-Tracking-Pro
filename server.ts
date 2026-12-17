@@ -317,7 +317,7 @@ const normalizeDisciplineBackend = (disc: any): string => {
     return 'DT';
   }
 
-  if (upper === 'TR1' || upper === 'TA' || clean === 'TR1' || clean === 'TA' || clean.includes('TRAP 1')) {
+  if (upper === 'TR1' || upper === 'TA' || upper === 'T1' || clean === 'TR1' || clean === 'TA' || clean === 'T1' || clean.includes('TRAP 1')) {
     return 'TR1';
   }
 
@@ -392,8 +392,8 @@ function getCategoryForDisciplineBackend(disciplineCategories: string | null | u
     acronyms = ['SK ISSF', 'SK_ISSF', 'SK'];
   } else if (upperDisc === 'SK') {
     acronyms = ['SK', 'SK_ISSF', 'SK ISSF'];
-  } else if (upperDisc === 'TR1' || upperDisc === 'TA') {
-    acronyms = ['TR1', 'TA'];
+  } else if (upperDisc === 'TR1' || upperDisc === 'TA' || upperDisc === 'T1') {
+    acronyms = ['TR1', 'TA', 'T1'];
   } else if (upperDisc === 'TC') {
     acronyms = ['TC'];
   } else {
@@ -3406,7 +3406,16 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
     }
 
     if (incomplete === 'true') {
-      whereClauses.push("(society IS NULL OR society = '' OR shooter_code IS NULL OR shooter_code = '' OR ((category IS NULL OR category = '') AND (discipline_categories IS NULL OR discipline_categories = '')))");
+      whereClauses.push(`(
+        role != 'society'
+        AND COALESCE(is_cacciatore, false) = false
+        AND LOWER(TRIM(COALESCE(society, ''))) != 'cacciatori'
+        AND (
+          TRIM(COALESCE(society, '')) = ''
+          OR TRIM(COALESCE(shooter_code, '')) = ''
+          OR (TRIM(COALESCE(category, '')) = '' AND TRIM(COALESCE(discipline_categories, '')) = '')
+        )
+      )`);
     }
     
     if (search) {
@@ -3761,10 +3770,10 @@ const normalizeOptionalCategoryBackend = (catStr: any): string | null => {
   if (!raw) return null;
   const upper = raw.toUpperCase().replace(/\s+/g, ' ');
   if (upper === 'CACCIATORE' || upper === 'CACC' || upper === 'CA' || upper.startsWith('CACC')) return 'Cacciatore';
-  if (upper === 'ECCELLENZA' || upper === 'ECC' || upper === 'E') return 'E';
-  if (upper.includes('PRIMA') || upper === '1' || upper === '1^' || upper === '1*' || upper === '1ª' || upper === '1A' || upper === '1°') return '1*';
-  if (upper.includes('SECONDA') || upper === '2' || upper === '2^' || upper === '2*' || upper === '2ª' || upper === '2A' || upper === '2°') return '2*';
-  if (upper.includes('TERZA') || upper === '3' || upper === '3^' || upper === '3*' || upper === '3ª' || upper === '3A' || upper === '3°') return '3*';
+  if (upper === 'ECCELLENZA' || upper === 'ECC' || upper === 'ECC.' || upper === 'E') return 'E';
+  if (upper.includes('PRIMA') || /^(1|1\^|1\*|1ª|1ᵃ|1A|1°|1º|I)\.?$/i.test(upper)) return '1*';
+  if (upper.includes('SECONDA') || /^(2|2\^|2\*|2ª|2ᵃ|2A|2°|2º|II)\.?$/i.test(upper)) return '2*';
+  if (upper.includes('TERZA') || /^(3|3\^|3\*|3ª|3ᵃ|3A|3°|3º|III)\.?$/i.test(upper)) return '3*';
   return null;
 };
 
@@ -4499,8 +4508,8 @@ app.post('/api/admin/users/update-categories', authenticateToken, requireAdminOr
           null,
           item.category,
           item.discipline_categories,
-          effectiveScope,
-          targetStorageKeys
+          'all',
+          STANDARD_DISCIPLINE_KEYS
         );
         const finalCategory = mainCategory || normalizeOptionalCategoryBackend(item.category) || '2*';
         const finalQualification = item.qualification
@@ -4597,6 +4606,636 @@ app.delete('/api/admin/users/scheduled-categories', authenticateToken, requireAd
     res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+const stripSocietyPrefixesBackend = (raw: string): string => {
+  return String(raw || '')
+    .toUpperCase()
+    .replace(/[.'’]/g, ' ')
+    .replace(/\b(A\s*S\s*D|S\s*S\s*D|S\s*R\s*L|T\s*A\s*V|TIRO\s+A\s+VOLO|TIRO\s+VOLO|ASSOCIAZIONE\s+SPORTIVA\s+DILETTANTISTICA|SOCIETA)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+};
+
+const matchSocietyNameBackend = (
+  rawSociety: string | null | undefined,
+  societiesList: Array<{ name: string; code?: string | null }>
+): { matchedName: string | null; rawName: string } => {
+  const cleanRaw = String(rawSociety || '').trim().toUpperCase();
+  if (!cleanRaw) return { matchedName: null, rawName: '' };
+
+  for (const s of societiesList) {
+    if (s.code && s.code.trim().toUpperCase() === cleanRaw) {
+      return { matchedName: s.name, rawName: cleanRaw };
+    }
+    if (s.name && s.name.trim().toUpperCase() === cleanRaw) {
+      return { matchedName: s.name, rawName: cleanRaw };
+    }
+  }
+
+  const strippedInput = stripSocietyPrefixesBackend(cleanRaw);
+  if (strippedInput.length >= 3) {
+    for (const s of societiesList) {
+      const strippedDb = stripSocietyPrefixesBackend(s.name || '');
+      if (strippedDb && strippedDb === strippedInput) {
+        return { matchedName: s.name, rawName: cleanRaw };
+      }
+    }
+    const candidates = societiesList.filter((s) => {
+      const strippedDb = stripSocietyPrefixesBackend(s.name || '');
+      if (!strippedDb || strippedDb.length < 4) return false;
+      return strippedDb.includes(strippedInput) || strippedInput.includes(strippedDb);
+    });
+    if (candidates.length === 1) {
+      return { matchedName: candidates[0].name, rawName: cleanRaw };
+    }
+  }
+
+  return { matchedName: null, rawName: cleanRaw };
+};
+
+const normalizeBirthDateFitavBackend = (raw: string | null | undefined): string => {
+  if (!raw) return '';
+  const s = String(raw).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const itMatch = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+  if (itMatch) {
+    const dd = itMatch[1].padStart(2, '0');
+    const mm = itMatch[2].padStart(2, '0');
+    const yyyy = itMatch[3];
+    return `${yyyy}-${mm}-${dd}`;
+  }
+  return '';
+};
+
+interface FitavShooterEntry {
+  fitavId: number | null;
+  societyCode: string;
+  year: string;
+  shooterCode: string;
+  regionalCode: string;
+  fullName: string;
+  birthDate: string;
+  disciplineCategories: string;
+}
+
+interface FitavAsdEntry {
+  asdId: number | null;
+  region: string;
+  province: string;
+  city: string;
+  code: string;
+  name: string;
+  disciplines: string;
+}
+
+interface FitavDirectoryCacheData {
+  fetchedAt: number;
+  byCode: Map<string, FitavShooterEntry>;
+  byName: Map<string, FitavShooterEntry[]>;
+  asdByCode: Map<string, FitavAsdEntry>;
+  totalShooters: number;
+  totalSocieties: number;
+}
+
+const FITAV_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 ore
+let fitavDirectoryCache: FitavDirectoryCacheData | null = null;
+let fitavDirectoryInFlight: Promise<FitavDirectoryCacheData> | null = null;
+
+const normalizeFitavPersonName = (raw: string | null | undefined): string => {
+  return String(raw || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toUpperCase();
+};
+
+const fetchFitavJson = async (url: string): Promise<any> => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
+  try {
+    const resp = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; ClayTracker/1.0)',
+        'Accept': 'application/json',
+      },
+      signal: controller.signal,
+    });
+    if (!resp.ok) {
+      throw new Error(`FITAV API HTTP ${resp.status}`);
+    }
+    const text = await resp.text();
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new Error('Risposta non valida dal portale FITAV.it');
+    }
+  } finally {
+    clearTimeout(timeout);
+  }
+};
+
+const getFitavDirectoryCache = async (forceRefresh = false): Promise<FitavDirectoryCacheData> => {
+  if (!forceRefresh && fitavDirectoryCache && Date.now() - fitavDirectoryCache.fetchedAt < FITAV_CACHE_TTL_MS) {
+    return fitavDirectoryCache;
+  }
+  if (!forceRefresh && fitavDirectoryInFlight) {
+    return fitavDirectoryInFlight;
+  }
+
+  fitavDirectoryInFlight = (async () => {
+    const [tesseratiJson, asdJson] = await Promise.all([
+      fetchFitavJson('https://www.fitav.it/wp-json/fitav-banca-dati/v1/get-tesserati'),
+      fetchFitavJson('https://www.fitav.it/wp-json/fitav-banca-dati/v1/get-asd'),
+    ]);
+
+    const tesseratiRows = Array.isArray(tesseratiJson?.data) ? tesseratiJson.data : [];
+    const asdRows = Array.isArray(asdJson?.data) ? asdJson.data : [];
+
+    if (tesseratiRows.length === 0) {
+      throw new Error('Banca Dati FITAV momentaneamente non disponibile (nessun tesserato restituito)');
+    }
+
+    const asdByCode = new Map<string, FitavAsdEntry>();
+    for (const row of asdRows) {
+      if (!Array.isArray(row)) continue;
+      const code = String(row[4] || '').trim().toUpperCase();
+      const name = String(row[5] || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      if (!code) continue;
+      asdByCode.set(code, {
+        asdId: row[0] != null ? Number(row[0]) : null,
+        region: String(row[1] || '').trim(),
+        province: String(row[2] || '').trim().toUpperCase(),
+        city: String(row[3] || '').trim(),
+        code,
+        name,
+        disciplines: String(row[6] || '').trim(),
+      });
+    }
+
+    const byCode = new Map<string, FitavShooterEntry>();
+    const byName = new Map<string, FitavShooterEntry[]>();
+
+    for (const row of tesseratiRows) {
+      if (!Array.isArray(row)) continue;
+      const shooterCode = String(row[3] || '').trim().toUpperCase();
+      const fullName = String(row[5] || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      if (!shooterCode && !fullName) continue;
+
+      const entry: FitavShooterEntry = {
+        fitavId: row[0] != null ? Number(row[0]) : null,
+        societyCode: String(row[1] || '').trim().toUpperCase(),
+        year: String(row[2] || '').trim(),
+        shooterCode,
+        regionalCode: String(row[4] || '').trim().toUpperCase(),
+        fullName,
+        birthDate: String(row[6] || '').trim(),
+        disciplineCategories: String(row[7] || '').trim(),
+      };
+
+      if (shooterCode) {
+        byCode.set(shooterCode, entry);
+      }
+      const normName = normalizeFitavPersonName(fullName);
+      if (normName) {
+        const list = byName.get(normName);
+        if (list) {
+          list.push(entry);
+        } else {
+          byName.set(normName, [entry]);
+        }
+      }
+    }
+
+    const cacheData: FitavDirectoryCacheData = {
+      fetchedAt: Date.now(),
+      byCode,
+      byName,
+      asdByCode,
+      totalShooters: byCode.size,
+      totalSocieties: asdByCode.size,
+    };
+    fitavDirectoryCache = cacheData;
+    return cacheData;
+  })().finally(() => {
+    fitavDirectoryInFlight = null;
+  });
+
+  return fitavDirectoryInFlight;
+};
+
+const isUserIncompleteBackend = (u: any): boolean => {
+  if (!u || u.role === 'society' || u.is_cacciatore) return false;
+  const soc = String(u.society || '').trim();
+  if (soc.toLowerCase() === 'cacciatori') return false;
+  const code = String(u.shooter_code || '').trim();
+  const cat = String(u.category || '').trim();
+  const discCats = String(u.discipline_categories || '').trim();
+  return !soc || !code || (!cat && !discCats);
+};
+
+const INCOMPLETE_SHOOTER_SQL_FILTER = `(
+  role != 'society'
+  AND COALESCE(is_cacciatore, false) = false
+  AND LOWER(TRIM(COALESCE(society, ''))) != 'cacciatori'
+  AND (
+    TRIM(COALESCE(society, '')) = ''
+    OR TRIM(COALESCE(shooter_code, '')) = ''
+    OR (TRIM(COALESCE(category, '')) = '' AND TRIM(COALESCE(discipline_categories, '')) = '')
+  )
+)`;
+
+app.post('/api/admin/users/fitav-lookup', authenticateToken, requireAdmin, async (req: any, res) => {
+  const { userIds, shooters, forceRefresh, onlyIncomplete } = req.body || {};
+
+  try {
+    let targetShooters: Array<{
+      id: number | null;
+      name: string;
+      surname: string;
+      shooter_code: string;
+      email: string;
+      society: string;
+      birth_date: string;
+      category: string;
+      qualification: string;
+      discipline_categories: string;
+      role?: string;
+      is_cacciatore?: boolean;
+    }> = [];
+
+    if (Array.isArray(userIds) && userIds.length > 0) {
+      const cleanIds = userIds
+        .map((id: any) => parseInt(id, 10))
+        .filter((id: number) => !isNaN(id) && id > 0)
+        .slice(0, 50);
+      if (cleanIds.length === 0) {
+        return res.status(400).json({ error: 'Nessun utente valido selezionato' });
+      }
+      const { rows } = await pool.query(
+        `SELECT id, role, is_cacciatore, name, surname, shooter_code, email, society, birth_date, category, qualification, discipline_categories
+         FROM users
+         WHERE id = ANY($1) ${onlyIncomplete ? `AND ${INCOMPLETE_SHOOTER_SQL_FILTER}` : ''}
+         ORDER BY surname ASC, name ASC`,
+        [cleanIds]
+      );
+      targetShooters = rows
+        .filter((u) => !onlyIncomplete || isUserIncompleteBackend(u))
+        .map((u) => ({
+          id: u.id,
+          role: u.role,
+          is_cacciatore: Boolean(u.is_cacciatore),
+          name: u.name || '',
+          surname: u.surname || '',
+          shooter_code: u.shooter_code || '',
+          email: u.email || '',
+          society: u.society || '',
+          birth_date: u.birth_date ? String(u.birth_date).split('T')[0] : '',
+          category: u.category || '',
+          qualification: u.qualification || '',
+          discipline_categories: u.discipline_categories || '',
+        }));
+      if (onlyIncomplete && targetShooters.length === 0) {
+        return res.status(400).json({ error: 'I tiratori selezionati hanno già tutti i dati completi.' });
+      }
+    } else if (onlyIncomplete) {
+      const { rows } = await pool.query(
+        `SELECT id, role, is_cacciatore, name, surname, shooter_code, email, society, birth_date, category, qualification, discipline_categories
+         FROM users
+         WHERE ${INCOMPLETE_SHOOTER_SQL_FILTER}
+           AND (TRIM(COALESCE(shooter_code, '')) != '' OR (TRIM(COALESCE(name, '')) != '' AND TRIM(COALESCE(surname, '')) != ''))
+         ORDER BY created_at DESC
+         LIMIT 50`
+      );
+      targetShooters = rows
+        .filter((u) => isUserIncompleteBackend(u))
+        .map((u) => ({
+          id: u.id,
+          role: u.role,
+          is_cacciatore: Boolean(u.is_cacciatore),
+          name: u.name || '',
+          surname: u.surname || '',
+          shooter_code: u.shooter_code || '',
+          email: u.email || '',
+          society: u.society || '',
+          birth_date: u.birth_date ? String(u.birth_date).split('T')[0] : '',
+          category: u.category || '',
+          qualification: u.qualification || '',
+          discipline_categories: u.discipline_categories || '',
+        }));
+      if (targetShooters.length === 0) {
+        return res.status(400).json({ error: 'Nessun tiratore incompleto da cercare su FITAV.' });
+      }
+    } else if (Array.isArray(shooters) && shooters.length > 0) {
+      targetShooters = shooters.slice(0, 50).map((s: any) => ({
+        id: s.id ? parseInt(s.id, 10) : null,
+        name: String(s.name || '').trim().toUpperCase(),
+        surname: String(s.surname || '').trim().toUpperCase(),
+        shooter_code: String(s.shooter_code || '').trim().toUpperCase(),
+        email: String(s.email || '').trim().toLowerCase(),
+        society: String(s.society || '').trim(),
+        birth_date: s.birth_date ? String(s.birth_date).split('T')[0] : '',
+        category: String(s.category || '').trim(),
+        qualification: String(s.qualification || '').trim(),
+        discipline_categories: String(s.discipline_categories || '').trim(),
+      }));
+    } else {
+      return res.status(400).json({ error: 'Seleziona almeno un tiratore da cercare su FITAV' });
+    }
+
+    const shooterIdsWithDb = targetShooters.map((s) => s.id).filter((id): id is number => id !== null && id > 0);
+    const [{ rows: societiesList }, fitavDir, scheduledRes] = await Promise.all([
+      pool.query('SELECT name, code FROM societies ORDER BY name ASC'),
+      getFitavDirectoryCache(Boolean(forceRefresh)),
+      shooterIdsWithDb.length > 0
+        ? pool.query(
+            `SELECT id, user_id, effective_date, scope, selected_disciplines, new_category, new_discipline_categories, source_label
+             FROM scheduled_category_updates
+             WHERE user_id = ANY($1) AND status = 'pending'
+             ORDER BY effective_date ASC, id ASC`,
+            [shooterIdsWithDb]
+          )
+        : Promise.resolve({ rows: [] as any[] }),
+    ]);
+
+    const scheduledByUser = new Map<number, any[]>();
+    for (const sc of scheduledRes.rows) {
+      const list = scheduledByUser.get(sc.user_id) || [];
+      list.push(sc);
+      scheduledByUser.set(sc.user_id, list);
+    }
+
+    const results = targetShooters.map((shooter) => {
+      const userScheduled = shooter.id ? scheduledByUser.get(shooter.id) || [] : [];
+      const code = shooter.shooter_code.trim().toUpperCase();
+      const surnameName = normalizeFitavPersonName(`${shooter.surname} ${shooter.name}`);
+      const nameSurname = normalizeFitavPersonName(`${shooter.name} ${shooter.surname}`);
+
+      if (!code && !surnameName) {
+        return {
+          userId: shooter.id,
+          current: shooter,
+          found: false,
+          apply: false,
+          scheduled_categories: userScheduled,
+          proposed: {
+            shooter_code: shooter.shooter_code,
+            society: shooter.society,
+            society_raw: '',
+            society_matched: false,
+            birth_date: shooter.birth_date,
+            discipline_categories: shooter.discipline_categories,
+            category: shooter.category,
+            qualification: shooter.qualification,
+          },
+          sources: [],
+          error: 'Codice tiratore e nominativo mancanti',
+        };
+      }
+
+      let fitavMatch: FitavShooterEntry | undefined;
+      let lookupNote = '';
+
+      if (code) {
+        fitavMatch = fitavDir.byCode.get(code);
+      }
+
+      if (!fitavMatch && surnameName) {
+        let candidates = fitavDir.byName.get(surnameName) || [];
+        if (candidates.length === 0 && nameSurname && nameSurname !== surnameName) {
+          candidates = fitavDir.byName.get(nameSurname) || [];
+        }
+        if (candidates.length === 1) {
+          fitavMatch = candidates[0];
+        } else if (candidates.length > 1) {
+          let narrowed = candidates;
+          if (shooter.birth_date) {
+            const byDob = narrowed.filter((c) => normalizeBirthDateFitavBackend(c.birthDate) === shooter.birth_date);
+            if (byDob.length > 0) narrowed = byDob;
+          }
+          if (narrowed.length > 1 && shooter.society) {
+            const socDbMatch = matchSocietyNameBackend(shooter.society, societiesList);
+            const targetSoc = (socDbMatch.matchedName || shooter.society).toUpperCase();
+            const bySoc = narrowed.filter((c) => {
+              const asd = fitavDir.asdByCode.get(c.societyCode);
+              const asdName = asd?.name || '';
+              return (
+                c.societyCode === targetSoc ||
+                asdName === targetSoc ||
+                (asdName && targetSoc.includes(asdName)) ||
+                (asdName && asdName.includes(targetSoc))
+              );
+            });
+            if (bySoc.length > 0) narrowed = bySoc;
+          }
+          if (narrowed.length === 1) {
+            fitavMatch = narrowed[0];
+          } else {
+            lookupNote = `Trovati ${candidates.length} omonimi su FITAV: verifica codice tiratore`;
+          }
+        }
+      }
+
+      if (!fitavMatch) {
+        return {
+          userId: shooter.id,
+          current: shooter,
+          found: false,
+          apply: false,
+          scheduled_categories: userScheduled,
+          proposed: {
+            shooter_code: shooter.shooter_code,
+            society: shooter.society,
+            society_raw: '',
+            society_matched: false,
+            birth_date: shooter.birth_date,
+            discipline_categories: shooter.discipline_categories,
+            category: shooter.category,
+            qualification: shooter.qualification,
+          },
+          sources: [],
+          error: lookupNote || 'Non trovato nella Banca Dati FITAV',
+        };
+      }
+
+      const asdEntry = fitavMatch.societyCode ? fitavDir.asdByCode.get(fitavMatch.societyCode) : undefined;
+      const cleanAsdName = asdEntry?.name || '';
+      const matchByCode = fitavMatch.societyCode ? matchSocietyNameBackend(fitavMatch.societyCode, societiesList) : { matchedName: null, rawName: '' };
+      const matchByName = !matchByCode.matchedName && cleanAsdName
+        ? matchSocietyNameBackend(cleanAsdName, societiesList)
+        : { matchedName: null, rawName: '' };
+
+      const matchedSocietyName = matchByCode.matchedName || matchByName.matchedName || null;
+      const rawSocietyLabel = cleanAsdName
+        ? (fitavMatch.societyCode ? `${cleanAsdName} (${fitavMatch.societyCode})` : cleanAsdName)
+        : fitavMatch.societyCode;
+
+      const foundBirthDate = normalizeBirthDateFitavBackend(fitavMatch.birthDate);
+      const rawFitavDiscCats = String(fitavMatch.disciplineCategories || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      const parsedDiscMap = parseDisciplineCategoriesMapBackend(rawFitavDiscCats);
+
+      // Derive background single category from FITAV disciplines (preferring FO, PC, or first available)
+      const normalizedMainCat =
+        parsedDiscMap.get('FO') ||
+        parsedDiscMap.get('PC') ||
+        Array.from(parsedDiscMap.values())[0] ||
+        shooter.category ||
+        '';
+
+      const bestBirthDate = (onlyIncomplete && shooter.birth_date ? shooter.birth_date : '') || foundBirthDate || shooter.birth_date || '';
+      const computedQual =
+        shooter.qualification ||
+        getAutoQualification(bestBirthDate || null, null, shooter.name) ||
+        '';
+
+      const fitavSociety = matchedSocietyName || cleanAsdName || fitavMatch.societyCode || '';
+      const proposedSociety =
+        (onlyIncomplete && shooter.society ? shooter.society : '') ||
+        fitavSociety ||
+        shooter.society ||
+        '';
+      const proposedShooterCode = shooter.shooter_code || fitavMatch.shooterCode || '';
+
+      return {
+        userId: shooter.id,
+        current: shooter,
+        found: true,
+        apply: true,
+        scheduled_categories: userScheduled,
+        proposed: {
+          shooter_code: proposedShooterCode,
+          society: proposedSociety,
+          society_raw: rawSocietyLabel,
+          society_matched: Boolean(matchedSocietyName),
+          birth_date: bestBirthDate,
+          discipline_categories: rawFitavDiscCats || shooter.discipline_categories || '',
+          category: normalizedMainCat,
+          qualification: computedQual,
+        },
+        sources: [
+          {
+            url: 'https://www.fitav.it/attivita-sportiva/banca-dati-tesserati/',
+            title: `Banca Dati FITAV ${fitavMatch.year || ''}`.trim() + (fitavMatch.societyCode ? ` • Cod. Soc. ${fitavMatch.societyCode}` : ''),
+          },
+        ],
+      };
+    });
+
+    res.json({
+      items: results,
+      totalFitavRecords: fitavDir.totalShooters,
+    });
+  } catch (err: any) {
+    console.error('FITAV lookup error:', err);
+    res.status(500).json({ error: err?.message || 'Errore durante la consultazione della Banca Dati FITAV' });
+  }
+});
+
+app.post('/api/admin/users/fitav-apply', authenticateToken, requireAdmin, async (req: any, res) => {
+  const { updates } = req.body || {};
+  if (!Array.isArray(updates) || updates.length === 0) {
+    return res.status(400).json({ error: 'Nessun aggiornamento selezionato' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows: societiesList } = await client.query('SELECT name, code FROM societies');
+    let updatedCount = 0;
+
+    for (const upd of updates) {
+      const userId = parseInt(upd.userId, 10);
+      if (!userId) continue;
+
+      const { rows: userRows } = await client.query(
+        'SELECT id, name, surname, email, password, shooter_code, society, birth_date, category, qualification, discipline_categories FROM users WHERE id = $1 FOR UPDATE',
+        [userId]
+      );
+      if (userRows.length === 0) continue;
+      const existing = userRows[0];
+
+      const rawSociety = String(upd.society || '').trim();
+      let nextSociety = existing.society || null;
+      if (rawSociety) {
+        const socMatch = matchSocietyNameBackend(rawSociety, societiesList);
+        nextSociety = socMatch.matchedName || rawSociety.toUpperCase();
+      }
+
+      const nextShooterCode =
+        existing.shooter_code ||
+        (upd.shooter_code ? String(upd.shooter_code).trim().toUpperCase() : null);
+
+      const cleanBirthDate = normalizeBirthDateFitavBackend(upd.birth_date);
+      const nextBirthDate = cleanBirthDate || existing.birth_date || null;
+
+      let nextDiscCats = existing.discipline_categories || null;
+      if (upd.discipline_categories && String(upd.discipline_categories).trim()) {
+        // Salva esattamente la dicitura FITAV (es. "DT:3 EL:2 FO:2 FU:E PC:3 SK:3 SP:3 T1:2 TA:2 TC:3") senza alterarla
+        nextDiscCats = String(upd.discipline_categories).replace(/\s+/g, ' ').trim().toUpperCase();
+      }
+
+      let nextCategory = existing.category || null;
+      const explicitCat = normalizeOptionalCategoryBackend(upd.category);
+      if (explicitCat) {
+        nextCategory = explicitCat;
+      } else if (nextDiscCats) {
+        const map = parseDisciplineCategoriesMapBackend(nextDiscCats);
+        nextCategory = map.get('FO') || map.get('PC') || Array.from(map.values())[0] || nextCategory;
+      }
+
+      let nextQual = String(upd.qualification || '').trim().toUpperCase() || existing.qualification || null;
+      if (!nextQual && (nextBirthDate || existing.name)) {
+        nextQual = getAutoQualification(nextBirthDate, null, existing.name) || null;
+      }
+
+      let nextEmail = existing.email;
+      if (!nextEmail || !String(nextEmail).trim()) {
+        const cleanName = String(existing.name || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '') || 'tiratore';
+        const cleanSurname = String(existing.surname || nextShooterCode || 'fitav').toLowerCase().replace(/[^a-z0-9]/g, '') || 'fitav';
+        const baseEmail = `${cleanName}.${cleanSurname}@gmail.com`;
+        let attempt = baseEmail;
+        let suffix = 1;
+        while (true) {
+          const { rows: dup } = await client.query('SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND id <> $2', [attempt, userId]);
+          if (dup.length === 0) break;
+          attempt = `${cleanName}.${cleanSurname}${suffix++}@gmail.com`;
+        }
+        nextEmail = attempt;
+      }
+
+      if ((!existing.password || !String(existing.password).trim()) && nextShooterCode) {
+        const salt = bcrypt.genSaltSync(10);
+        const hash = bcrypt.hashSync(String(nextShooterCode).trim().toUpperCase(), salt);
+        await client.query(
+          `UPDATE users
+           SET shooter_code = $1, society = $2, birth_date = $3, discipline_categories = $4, category = $5, qualification = $6, email = $7, password = $8
+           WHERE id = $9`,
+          [nextShooterCode, nextSociety, nextBirthDate, nextDiscCats, nextCategory, nextQual, nextEmail, hash, userId]
+        );
+      } else {
+        await client.query(
+          `UPDATE users
+           SET shooter_code = $1, society = $2, birth_date = $3, discipline_categories = $4, category = $5, qualification = $6, email = $7
+           WHERE id = $8`,
+          [nextShooterCode, nextSociety, nextBirthDate, nextDiscCats, nextCategory, nextQual, nextEmail, userId]
+        );
+      }
+
+      updatedCount++;
+    }
+
+    await client.query('COMMIT');
+    res.json({ success: true, updated: updatedCount });
+  } catch (err: any) {
+    await client.query('ROLLBACK');
+    console.error('FITAV apply error:', err);
+    res.status(500).json({ error: err?.message || 'Errore durante il salvataggio dei dati FITAV' });
+  } finally {
+    client.release();
   }
 });
 

@@ -424,9 +424,16 @@ export const AdminProvider: React.FC<{
   const [kpiFilter, setKpiFilter] = useState('total');
   const [fetchedDashboardStats] = useState<any | null>(null);
 
+  const fetchUsersAbortRef = useRef<AbortController | null>(null);
+
   // Fetch Functions
   const fetchUsers = useCallback(async (signal?: AbortSignal, isBackground = false) => {
     if (currentUser?.role !== 'admin' && currentUser?.role !== 'society') return;
+    if (!signal) {
+      fetchUsersAbortRef.current?.abort();
+      fetchUsersAbortRef.current = new AbortController();
+    }
+    const effectiveSignal = signal || fetchUsersAbortRef.current?.signal;
     if (!isBackground) setLoading(true);
     else setBackgroundLoading(true);
     try {
@@ -445,7 +452,7 @@ export const AdminProvider: React.FC<{
       
       const res = await fetch(`/api/admin/users?${queryParams.toString()}`, {
         headers: { 'Authorization': `Bearer ${token}` },
-        signal
+        signal: effectiveSignal
       });
       if (res.status === 401 || res.status === 403) {
         setError('Sessione scaduta. Effettua nuovamente l\'accesso.');
@@ -453,6 +460,7 @@ export const AdminProvider: React.FC<{
       }
       if (!res.ok) throw new Error('Errore nel caricamento degli utenti');
       const data = await res.json();
+      if (effectiveSignal?.aborted) return;
       
       if (data.users) {
         setUsers(data.users);
@@ -466,8 +474,10 @@ export const AdminProvider: React.FC<{
       if (err.name === 'AbortError') return;
       setError(err.message === 'Failed to fetch' ? 'Errore di connessione. Controlla la tua rete.' : err.message);
     } finally {
-      if (!isBackground) setLoading(false);
-      else setBackgroundLoading(false);
+      if (!effectiveSignal?.aborted) {
+        if (!isBackground) setLoading(false);
+        else setBackgroundLoading(false);
+      }
     }
   }, [currentUser?.role, token]);
 
@@ -795,7 +805,9 @@ export const AdminProvider: React.FC<{
   // Trigger fetchUsers when debounced search term or other filters change
   useEffect(() => {
     if (token && (currentUser?.role === 'admin' || currentUser?.role === 'society')) {
-      fetchUsers();
+      const controller = new AbortController();
+      fetchUsers(controller.signal);
+      return () => controller.abort();
     }
   }, [debouncedUserSearchTerm, usersPage, usersPerPage, filterRole, userFilterSociety, filterIncomplete, fetchUsers, token, currentUser?.role]);
 
