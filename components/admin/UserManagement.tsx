@@ -227,7 +227,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
   const {
     users, totalUsers, loading, backgroundLoading, error, setError, fetchUsers, fetchSocieties, societies,
     userSearchTerm, setUserSearchTerm, usersPage, setUsersPage, usersPerPage, setUsersPerPage, filterRole, setFilterRole,
-    userFilterSociety, setUserFilterSociety,
+    userFilterSociety, setUserFilterSociety, filterIncomplete, setFilterIncomplete,
     showDashboard, setShowDashboard,
     showUserForm, setShowUserForm, editingUser, setEditingUser,
     name, setName, surname, setSurname, email, setEmail, password, setPassword,
@@ -373,7 +373,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
     return `${displayDisc}:${cat}`;
   };
 
-  const hasActiveFilters = filterRole !== '' || userSearchTerm !== '' || userFilterSociety !== '';
+  const hasActiveFilters = filterRole !== '' || userSearchTerm !== '' || userFilterSociety !== '' || filterIncomplete;
 
   const [birthDateDisplay, setBirthDateDisplay] = useState('');
 
@@ -1479,15 +1479,35 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 </div>
               )}
 
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                  <i className="fas fa-exclamation-triangle text-amber-500"></i>
+                  Filtro Stato Dati
+                </label>
+                <label className="flex items-center gap-2.5 bg-slate-900 border border-slate-800 text-white text-xs rounded-xl px-4 py-3 cursor-pointer hover:border-amber-500/50 transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={filterIncomplete}
+                    onChange={(e) => {
+                      setFilterIncomplete(e.target.checked);
+                      setUsersPage(1);
+                    }}
+                    className="w-4 h-4 rounded bg-slate-950 border-slate-700 text-amber-500 focus:ring-0 focus:ring-offset-0 cursor-pointer"
+                  />
+                  <span className="font-bold">Profili incompleti (Senza Società o Dati)</span>
+                </label>
+              </div>
+
               <div className="flex items-end justify-end pt-2">
                 <button 
                   onClick={() => {
                     setUserSearchTerm('');
                     setFilterRole('');
                     setUserFilterSociety('');
+                    setFilterIncomplete(false);
                     setUsersPage(1);
                   }}
-                  className="text-[10px] font-black text-orange-500 uppercase tracking-widest hover:text-orange-400 transition-colors flex items-center gap-2"
+                  className="text-[10px] font-black text-orange-500 uppercase tracking-widest hover:text-orange-400 transition-colors flex items-center gap-2 cursor-pointer"
                 >
                   <i className="fas fa-undo-alt"></i>
                   {t('reset_filters')}

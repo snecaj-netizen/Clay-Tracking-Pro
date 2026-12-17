@@ -24,6 +24,8 @@ interface AdminContextType {
   setFilterRole: React.Dispatch<React.SetStateAction<string>>;
   userFilterSociety: string;
   setUserFilterSociety: React.Dispatch<React.SetStateAction<string>>;
+  filterIncomplete: boolean;
+  setFilterIncomplete: React.Dispatch<React.SetStateAction<boolean>>;
   fetchUsers: (signal?: AbortSignal, isBackground?: boolean) => Promise<void>;
   fetchAllUsers: (signal?: AbortSignal) => Promise<void>;
 
@@ -228,18 +230,21 @@ export const AdminProvider: React.FC<{
   const debouncedUserSearchTerm = useDebounce(userSearchTerm, 500);
   const [filterRole, setFilterRole] = useState('');
   const [userFilterSociety, setUserFilterSociety] = useState('');
+  const [filterIncomplete, setFilterIncomplete] = useState(false);
 
   const usersPageRef = useRef(usersPage);
   const usersPerPageRef = useRef(usersPerPage);
   const userSearchTermRef = useRef(userSearchTerm);
   const filterRoleRef = useRef(filterRole);
   const userFilterSocietyRef = useRef(userFilterSociety);
+  const filterIncompleteRef = useRef(filterIncomplete);
 
   useEffect(() => { usersPageRef.current = usersPage; }, [usersPage]);
   useEffect(() => { usersPerPageRef.current = usersPerPage; }, [usersPerPage]);
   useEffect(() => { userSearchTermRef.current = userSearchTerm; }, [userSearchTerm]);
   useEffect(() => { filterRoleRef.current = filterRole; }, [filterRole]);
   useEffect(() => { userFilterSocietyRef.current = userFilterSociety; }, [userFilterSociety]);
+  useEffect(() => { filterIncompleteRef.current = filterIncomplete; }, [filterIncomplete]);
 
   // Teams State
   const [teams, setTeams] = useState<any[]>([]);
@@ -430,7 +435,8 @@ export const AdminProvider: React.FC<{
         limit: usersPerPageRef.current.toString(),
         search: userSearchTermRef.current,
         role: filterRoleRef.current,
-        society: userFilterSocietyRef.current
+        society: userFilterSocietyRef.current,
+        incomplete: filterIncompleteRef.current ? 'true' : ''
       });
       
       if (filterRoleRef.current !== 'society') {
@@ -791,7 +797,7 @@ export const AdminProvider: React.FC<{
     if (token && (currentUser?.role === 'admin' || currentUser?.role === 'society')) {
       fetchUsers();
     }
-  }, [debouncedUserSearchTerm, usersPage, usersPerPage, filterRole, userFilterSociety, fetchUsers, token, currentUser?.role]);
+  }, [debouncedUserSearchTerm, usersPage, usersPerPage, filterRole, userFilterSociety, filterIncomplete, fetchUsers, token, currentUser?.role]);
 
   // Trigger fetchAllResults when debounced shooter search or other filters change
   useEffect(() => {
@@ -803,7 +809,7 @@ export const AdminProvider: React.FC<{
 
   const value = {
     currentUser, token,
-    users, setUsers, allUsers, setAllUsers, totalUsers, usersPage, setUsersPage, usersPerPage, setUsersPerPage, userSearchTerm, setUserSearchTerm, filterRole, setFilterRole, userFilterSociety, setUserFilterSociety, fetchUsers, fetchAllUsers,
+    users, setUsers, allUsers, setAllUsers, totalUsers, usersPage, setUsersPage, usersPerPage, setUsersPerPage, userSearchTerm, setUserSearchTerm, filterRole, setFilterRole, userFilterSociety, setUserFilterSociety, filterIncomplete, setFilterIncomplete, fetchUsers, fetchAllUsers,
     teams, setTeams, teamStats, setTeamStats, fetchTeams, fetchTeamStats,
     societies, setSocieties, selectedSociety, setSelectedSociety, societySearch, setSocietySearch, societyRegionSearch, setSocietyRegionSearch, societyViewMode, setSocietyViewMode, fetchSocieties,
     events, setEvents, fetchEvents,
