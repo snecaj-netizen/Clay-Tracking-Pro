@@ -4692,8 +4692,10 @@ interface FitavAsdEntry {
 
 interface FitavDirectoryCacheData {
   fetchedAt: number;
+  allShooters: FitavShooterEntry[];
   byCode: Map<string, FitavShooterEntry>;
   byName: Map<string, FitavShooterEntry[]>;
+  bySocietyCode: Map<string, FitavShooterEntry[]>;
   asdByCode: Map<string, FitavAsdEntry>;
   totalShooters: number;
   totalSocieties: number;
@@ -4777,8 +4779,10 @@ const getFitavDirectoryCache = async (forceRefresh = false): Promise<FitavDirect
       });
     }
 
+    const allShooters: FitavShooterEntry[] = [];
     const byCode = new Map<string, FitavShooterEntry>();
     const byName = new Map<string, FitavShooterEntry[]>();
+    const bySocietyCode = new Map<string, FitavShooterEntry[]>();
 
     for (const row of tesseratiRows) {
       if (!Array.isArray(row)) continue;
@@ -4797,8 +4801,14 @@ const getFitavDirectoryCache = async (forceRefresh = false): Promise<FitavDirect
         disciplineCategories: String(row[7] || '').trim(),
       };
 
+      allShooters.push(entry);
       if (shooterCode) {
         byCode.set(shooterCode, entry);
+      }
+      if (entry.societyCode) {
+        const socList = bySocietyCode.get(entry.societyCode);
+        if (socList) socList.push(entry);
+        else bySocietyCode.set(entry.societyCode, [entry]);
       }
       const normName = normalizeFitavPersonName(fullName);
       if (normName) {
@@ -4813,8 +4823,10 @@ const getFitavDirectoryCache = async (forceRefresh = false): Promise<FitavDirect
 
     const cacheData: FitavDirectoryCacheData = {
       fetchedAt: Date.now(),
+      allShooters,
       byCode,
       byName,
+      bySocietyCode,
       asdByCode,
       totalShooters: byCode.size,
       totalSocieties: asdByCode.size,
@@ -4826,6 +4838,54 @@ const getFitavDirectoryCache = async (forceRefresh = false): Promise<FitavDirect
   });
 
   return fitavDirectoryInFlight;
+};
+
+const ITALIAN_SURNAME_PARTICLES = new Set([
+  'DE', 'DI', 'DA', 'DAL', 'DALLA', 'DALLE', 'DEI', 'DEL', 'DELLA', 'DELLE', 'DELLO', 'DEGLI',
+  'LA', 'LO', 'LI', 'LE', 'SAN', 'SANTA', 'VAN', 'VON', 'MC', 'MAC'
+]);
+
+const splitFitavFullNameBackend = (
+  fullName: string,
+  shooterCode?: string
+): { surname: string; name: string } => {
+  const tokens = String(fullName || '').replace(/\s+/g, ' ').trim().toUpperCase().split(' ').filter(Boolean);
+  if (tokens.length === 0) return { surname: '', name: '' };
+  if (tokens.length === 1) return { surname: tokens[0], name: '' };
+  if (tokens.length === 2) return { surname: tokens[0], name: tokens[1] };
+
+  const cleanCode = String(shooterCode || '').trim().toUpperCase();
+  if (/^[A-Z]{2}[MF]\d/.test(cleanCode)) {
+    const sInit = cleanCode[0];
+    const nInit = cleanCode[1];
+    const tokenInitial = (t: string) => t.replace(/^[^A-Z]/, '')[0] || t[0];
+    if (tokenInitial(tokens[0]) === sInit) {
+      const preferStart = ITALIAN_SURNAME_PARTICLES.has(tokens[0]) ? 2 : 1;
+      for (let i = preferStart; i < tokens.length; i++) {
+        if (tokenInitial(tokens[i]) === nInit) {
+          return {
+            surname: tokens.slice(0, i).join(' '),
+            name: tokens.slice(i).join(' '),
+          };
+        }
+      }
+      if (preferStart === 2 && tokenInitial(tokens[1]) === nInit) {
+        return { surname: tokens[0], name: tokens.slice(1).join(' ') };
+      }
+    }
+  }
+
+  if (ITALIAN_SURNAME_PARTICLES.has(tokens[0]) && tokens.length >= 3) {
+    return {
+      surname: tokens.slice(0, 2).join(' '),
+      name: tokens.slice(2).join(' '),
+    };
+  }
+
+  return {
+    surname: tokens[0],
+    name: tokens.slice(1).join(' '),
+  };
 };
 
 const isUserIncompleteBackend = (u: any): boolean => {
@@ -5234,6 +5294,377 @@ app.post('/api/admin/users/fitav-apply', authenticateToken, requireAdmin, async 
     await client.query('ROLLBACK');
     console.error('FITAV apply error:', err);
     res.status(500).json({ error: err?.message || 'Errore durante il salvataggio dei dati FITAV' });
+  } finally {
+    client.release();
+  }
+});
+
+app.get('/api/admin/users/fitav-societies', authenticateToken, requireAdmin, async (req: any, res) => {
+  try {
+    const forceRefresh = req.query.refresh === '1';
+    const [{ rows: societiesList }, fitavDir] = await Promise.all([
+      pool.query('SELECT name, code FROM societies ORDER BY name ASC'),
+      getFitavDirectoryCache(forceRefresh),
+    ]);
+
+    const societies = Array.from(fitavDir.asdByCode.values())
+      .map((asd) => {
+        const matchCode = matchSocietyNameBackend(asd.code, societiesList);
+        const matchName = !matchCode.matchedName ? matchSocietyNameBackend(asd.name, societiesList) : { matchedName: null };
+        const shooterCount = (fitavDir.bySocietyCode.get(asd.code) || []).length;
+        return {
+          code: asd.code,
+          name: asd.name,
+          region: asd.region,
+          province: asd.province,
+          city: asd.city,
+          shooterCount,
+          matchedAppSociety: matchCode.matchedName || matchName.matchedName || null,
+        };
+      })
+      .filter((s) => s.shooterCount > 0)
+      .sort((a, b) => a.name.localeCompare(b.name, 'it'));
+
+    res.json({
+      societies,
+      totalFitavRecords: fitavDir.totalShooters,
+    });
+  } catch (err: any) {
+    console.error('FITAV societies error:', err);
+    res.status(500).json({ error: err?.message || 'Errore durante il caricamento delle società FITAV' });
+  }
+});
+
+app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAdmin, async (req: any, res) => {
+  const {
+    query = '',
+    societyCode = '',
+    societyName = '',
+    onlyMissing = true,
+    limit = 120,
+    forceRefresh = false,
+  } = req.body || {};
+
+  try {
+    const cleanQuery = String(query || '').trim();
+    const cleanSocCode = String(societyCode || '').trim().toUpperCase();
+    const cleanSocName = String(societyName || '').trim();
+    const maxItems = Math.min(Math.max(parseInt(limit, 10) || 120, 1), 250);
+
+    if (!cleanQuery && !cleanSocCode && !cleanSocName) {
+      return res.status(400).json({ error: 'Inserisci un nome, cognome, codice tiratore oppure seleziona una società.' });
+    }
+
+    const [{ rows: dbUsers }, { rows: societiesList }, fitavDir] = await Promise.all([
+      pool.query(
+        `SELECT id, name, surname, shooter_code, society, email
+         FROM users
+         WHERE role != 'society'`
+      ),
+      pool.query('SELECT name, code FROM societies ORDER BY name ASC'),
+      getFitavDirectoryCache(Boolean(forceRefresh)),
+    ]);
+
+    const dbByCode = new Map<string, any>();
+    const dbByName = new Map<string, any[]>();
+    const usedEmails = new Set<string>();
+
+    for (const u of dbUsers) {
+      if (u.email) usedEmails.add(String(u.email).trim().toLowerCase());
+      const code = String(u.shooter_code || '').trim().toUpperCase();
+      if (code) dbByCode.set(code, u);
+
+      const sn = normalizeFitavPersonName(`${u.surname || ''} ${u.name || ''}`);
+      const ns = normalizeFitavPersonName(`${u.name || ''} ${u.surname || ''}`);
+      if (sn) {
+        const list = dbByName.get(sn) || [];
+        list.push(u);
+        dbByName.set(sn, list);
+      }
+      if (ns && ns !== sn) {
+        const list = dbByName.get(ns) || [];
+        list.push(u);
+        dbByName.set(ns, list);
+      }
+    }
+
+    // Resolve matching FITAV society codes if society filter was requested
+    let allowedSocietyCodes: Set<string> | null = null;
+    if (cleanSocCode || cleanSocName) {
+      allowedSocietyCodes = new Set<string>();
+      if (cleanSocCode) {
+        if (fitavDir.asdByCode.has(cleanSocCode) || fitavDir.bySocietyCode.has(cleanSocCode)) {
+          allowedSocietyCodes.add(cleanSocCode);
+        }
+      }
+      if (cleanSocName) {
+        const upperSoc = cleanSocName.toUpperCase();
+        const appSoc = societiesList.find(
+          (s) => s.name.trim().toUpperCase() === upperSoc || (s.code && s.code.trim().toUpperCase() === upperSoc)
+        );
+        if (appSoc?.code) {
+          allowedSocietyCodes.add(appSoc.code.trim().toUpperCase());
+        }
+        const strippedTarget = stripSocietyPrefixesBackend(appSoc?.name || cleanSocName);
+        for (const asd of fitavDir.asdByCode.values()) {
+          const strippedAsd = stripSocietyPrefixesBackend(asd.name);
+          if (
+            asd.code === upperSoc ||
+            asd.name === upperSoc ||
+            (strippedTarget.length >= 3 && strippedAsd && (
+              strippedAsd === strippedTarget ||
+              strippedAsd.includes(strippedTarget) ||
+              strippedTarget.includes(strippedAsd)
+            ))
+          ) {
+            allowedSocietyCodes.add(asd.code);
+          }
+        }
+      }
+    }
+
+    let poolEntries: FitavShooterEntry[] = [];
+    if (allowedSocietyCodes) {
+      for (const sc of allowedSocietyCodes) {
+        const entries = fitavDir.bySocietyCode.get(sc);
+        if (entries) poolEntries.push(...entries);
+      }
+    } else {
+      poolEntries = fitavDir.allShooters;
+    }
+
+    let matchedEntries: FitavShooterEntry[] = poolEntries;
+    if (cleanQuery) {
+      const upperQ = cleanQuery.toUpperCase().replace(/\s+/g, '');
+      const normTokens = normalizeFitavPersonName(cleanQuery).split(' ').filter(Boolean);
+      const exactCodeMatches: FitavShooterEntry[] = [];
+      const prefixCodeMatches: FitavShooterEntry[] = [];
+      const nameMatches: FitavShooterEntry[] = [];
+
+      for (const entry of poolEntries) {
+        const eCode = entry.shooterCode;
+        if (eCode && eCode === upperQ) {
+          exactCodeMatches.push(entry);
+          continue;
+        }
+        if (eCode && upperQ.length >= 4 && eCode.includes(upperQ)) {
+          prefixCodeMatches.push(entry);
+          continue;
+        }
+        if (normTokens.length > 0) {
+          const normFull = normalizeFitavPersonName(entry.fullName);
+          if (normTokens.every((tok) => normFull.includes(tok))) {
+            nameMatches.push(entry);
+          }
+        }
+      }
+
+      nameMatches.sort((a, b) => a.fullName.localeCompare(b.fullName, 'it'));
+      matchedEntries = [...exactCodeMatches, ...prefixCodeMatches, ...nameMatches];
+    } else {
+      matchedEntries = [...poolEntries].sort((a, b) => a.fullName.localeCompare(b.fullName, 'it'));
+    }
+
+    const totalMatches = matchedEntries.length;
+    let totalMissing = 0;
+
+    const annotated = matchedEntries.filter((entry) => {
+      const exists = entry.shooterCode ? dbByCode.has(entry.shooterCode) : false;
+      if (!exists) totalMissing++;
+      return onlyMissing ? !exists : true;
+    });
+
+    const sliced = annotated.slice(0, maxItems);
+    const items = sliced.map((entry, idx) => {
+      const { surname, name } = splitFitavFullNameBackend(entry.fullName, entry.shooterCode);
+      const existingByCode = entry.shooterCode ? dbByCode.get(entry.shooterCode) : null;
+      let possibleHomonym: any = null;
+      if (!existingByCode) {
+        const normKey1 = normalizeFitavPersonName(`${surname} ${name}`);
+        const normKey2 = normalizeFitavPersonName(`${name} ${surname}`);
+        const homCandidates = dbByName.get(normKey1) || dbByName.get(normKey2) || [];
+        if (homCandidates.length > 0) {
+          possibleHomonym = homCandidates[0];
+        }
+      }
+
+      const asdEntry = entry.societyCode ? fitavDir.asdByCode.get(entry.societyCode) : undefined;
+      const cleanAsdName = asdEntry?.name || '';
+      const matchByCode = entry.societyCode ? matchSocietyNameBackend(entry.societyCode, societiesList) : { matchedName: null };
+      const matchByName = !matchByCode.matchedName && cleanAsdName
+        ? matchSocietyNameBackend(cleanAsdName, societiesList)
+        : { matchedName: null };
+      const matchedSocietyName = matchByCode.matchedName || matchByName.matchedName || null;
+      const society = matchedSocietyName || cleanAsdName || entry.societyCode || '';
+      const societyRaw = cleanAsdName
+        ? (entry.societyCode ? `${cleanAsdName} (${entry.societyCode})` : cleanAsdName)
+        : entry.societyCode;
+
+      const birthDate = normalizeBirthDateFitavBackend(entry.birthDate);
+      const rawDiscCats = String(entry.disciplineCategories || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      const discMap = parseDisciplineCategoriesMapBackend(rawDiscCats);
+      const mainCategory = discMap.get('FO') || discMap.get('PC') || Array.from(discMap.values())[0] || '';
+      const qualification = getAutoQualification(birthDate || null, null, name) || '';
+
+      const cleanN = (name || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '') || 'tiratore';
+      const cleanS = (surname || entry.shooterCode || 'fitav').toLowerCase().replace(/[^a-z0-9]/g, '') || 'fitav';
+      const baseEmail = `${cleanN}.${cleanS}@gmail.com`;
+      let suggestedEmail = baseEmail;
+      let suffix = 1;
+      while (usedEmails.has(suggestedEmail)) {
+        suggestedEmail = `${cleanN}.${cleanS}${suffix++}@gmail.com`;
+      }
+      usedEmails.add(suggestedEmail);
+
+      return {
+        index: idx,
+        fitavId: entry.fitavId,
+        shooter_code: entry.shooterCode,
+        fullName: entry.fullName,
+        surname,
+        name,
+        society,
+        society_code: entry.societyCode,
+        society_raw: societyRaw,
+        society_matched: Boolean(matchedSocietyName),
+        birth_date: birthDate,
+        qualification,
+        discipline_categories: rawDiscCats,
+        category: mainCategory,
+        email: suggestedEmail,
+        year: entry.year,
+        alreadyExists: Boolean(existingByCode),
+        existingUser: existingByCode
+          ? {
+              id: existingByCode.id,
+              name: existingByCode.name,
+              surname: existingByCode.surname,
+              shooter_code: existingByCode.shooter_code,
+              society: existingByCode.society,
+              email: existingByCode.email,
+            }
+          : null,
+        possibleHomonym: possibleHomonym
+          ? {
+              id: possibleHomonym.id,
+              name: possibleHomonym.name,
+              surname: possibleHomonym.surname,
+              shooter_code: possibleHomonym.shooter_code,
+              society: possibleHomonym.society,
+              email: possibleHomonym.email,
+            }
+          : null,
+        selected: !existingByCode && !possibleHomonym,
+      };
+    });
+
+    res.json({
+      items,
+      totalMatches,
+      totalMissing,
+      truncated: annotated.length > maxItems,
+      totalFitavRecords: fitavDir.totalShooters,
+    });
+  } catch (err: any) {
+    console.error('FITAV directory search error:', err);
+    res.status(500).json({ error: err?.message || 'Errore durante la ricerca nella Banca Dati FITAV' });
+  }
+});
+
+app.post('/api/admin/users/fitav-create', authenticateToken, requireAdmin, async (req: any, res) => {
+  const { shooters } = req.body || {};
+  if (!Array.isArray(shooters) || shooters.length === 0) {
+    return res.status(400).json({ error: 'Nessun tiratore selezionato per l\'importazione' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows: societiesList } = await client.query('SELECT name, code FROM societies');
+
+    let created = 0;
+    let skipped = 0;
+    let errors = 0;
+
+    for (const s of shooters) {
+      const shooterCode = String(s.shooter_code || '').trim().toUpperCase();
+      const upperName = String(s.name || '').trim().toUpperCase();
+      const upperSurname = String(s.surname || '').trim().toUpperCase();
+
+      if (!shooterCode || (!upperName && !upperSurname)) {
+        errors++;
+        continue;
+      }
+
+      const { rows: dupCode } = await client.query(
+        'SELECT id FROM users WHERE LOWER(TRIM(shooter_code)) = LOWER($1)',
+        [shooterCode]
+      );
+      if (dupCode.length > 0) {
+        skipped++;
+        continue;
+      }
+
+      const rawSociety = String(s.society || '').trim();
+      let finalSociety: string | null = null;
+      if (rawSociety) {
+        const socMatch = matchSocietyNameBackend(rawSociety, societiesList);
+        finalSociety = socMatch.matchedName || rawSociety.toUpperCase();
+      }
+
+      const cleanBirthDate = normalizeBirthDateFitavBackend(s.birth_date) || null;
+      const rawDiscCats = String(s.discipline_categories || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      const discMap = parseDisciplineCategoriesMapBackend(rawDiscCats);
+      const explicitCat = normalizeOptionalCategoryBackend(s.category);
+      const derivedCat = discMap.get('FO') || discMap.get('PC') || Array.from(discMap.values())[0] || explicitCat || '2*';
+      const finalQual = String(s.qualification || '').trim().toUpperCase() || getAutoQualification(cleanBirthDate, null, upperName) || null;
+
+      const cleanN = (upperName || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '') || 'tiratore';
+      const cleanS = (upperSurname || shooterCode).toLowerCase().replace(/[^a-z0-9]/g, '') || 'fitav';
+      let email = String(s.email || '').trim().toLowerCase();
+      if (!email || !email.includes('@')) {
+        email = `${cleanN}.${cleanS}@gmail.com`;
+      }
+      const [localPart, domainPart] = email.split('@');
+      let emailAttempt = email;
+      let suffix = 1;
+      while (true) {
+        const { rows: dupEmail } = await client.query(
+          'SELECT id FROM users WHERE LOWER(email) = LOWER($1)',
+          [emailAttempt]
+        );
+        if (dupEmail.length === 0) break;
+        emailAttempt = `${localPart}${suffix++}@${domainPart || 'gmail.com'}`;
+      }
+
+      const salt = bcrypt.genSaltSync(10);
+      const hash = bcrypt.hashSync(shooterCode, salt);
+
+      await client.query(
+        `INSERT INTO users (name, surname, email, password, role, category, qualification, society, shooter_code, birth_date, status, discipline_categories)
+         VALUES ($1, $2, $3, $4, 'user', $5, $6, $7, $8, $9, 'active', $10)`,
+        [
+          upperName || 'TIRATORE',
+          upperSurname || shooterCode,
+          emailAttempt,
+          hash,
+          derivedCat,
+          finalQual,
+          finalSociety,
+          shooterCode,
+          cleanBirthDate,
+          rawDiscCats || null,
+        ]
+      );
+      created++;
+    }
+
+    await client.query('COMMIT');
+    res.json({ success: true, created, skipped, errors });
+  } catch (err: any) {
+    await client.query('ROLLBACK');
+    console.error('FITAV create error:', err);
+    res.status(500).json({ error: err?.message || 'Errore durante la creazione dei tiratori da FITAV' });
   } finally {
     client.release();
   }

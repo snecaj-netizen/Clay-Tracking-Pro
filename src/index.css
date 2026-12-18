@@ -282,7 +282,13 @@ html.light-theme .text-blue-400 { color: #1d4ed8 !important; }
 html.light-theme .text-blue-500 { color: #1d4ed8 !important; }
 
 html.light-theme .bg-cyan-950\/10 { background-color: #ecfeff !important; }
+html.light-theme .bg-cyan-500\/10 { background-color: #ecfeff !important; }
 html.light-theme .bg-cyan-500\/15 { background-color: #cffafe !important; }
+html.light-theme .bg-cyan-500\/20 { background-color: #cffafe !important; }
+html.light-theme .bg-cyan-600\/15 { background-color: #cffafe !important; }
+html.light-theme .bg-cyan-600\/25 { background-color: #a5f3fc !important; }
+html.light-theme .hover\:bg-cyan-600\/25:hover { background-color: #a5f3fc !important; }
+html.light-theme .hover\:bg-amber-500\/25:hover { background-color: #fde68a !important; }
 html.light-theme .text-cyan-300 { color: #0e7490 !important; }
 html.light-theme .text-cyan-400 { color: #0e7490 !important; }
 
