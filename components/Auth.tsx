@@ -796,31 +796,51 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
       <div className="mt-6 text-center space-y-4">
         {authMode === 'login' ? (
           <>
-            <div className="flex flex-col gap-2">
-              <button type="button" onClick={() => setAuthMode('activate')} className="text-cyan-400 hover:text-cyan-300 [.light-theme_&]:text-cyan-700 [.light-theme_&]:hover:text-cyan-800 text-xs font-bold transition-colors cursor-pointer">
-                {displayLang === 'it' ? 'Sei già in archivio FITAV? Attiva il tuo profilo' : 'Already in the FITAV roster? Activate your profile'}
+            <div className="flex flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={() => setAuthMode('activate')}
+                className="w-full py-3 px-4 rounded-xl bg-cyan-950/40 hover:bg-cyan-900/50 [.light-theme_&]:bg-cyan-50 [.light-theme_&]:hover:bg-cyan-100 border border-cyan-500/40 [.light-theme_&]:border-cyan-300 text-cyan-200 [.light-theme_&]:text-cyan-900 text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+              >
+                <i className="fas fa-user-check text-cyan-400 [.light-theme_&]:text-cyan-700"></i>
+                <span>
+                  {displayLang === 'it' ? 'Sei già in archivio FITAV? ' : 'Already in the FITAV roster? '}
+                  <span className="underline decoration-2 underline-offset-2 font-black text-cyan-300 [.light-theme_&]:text-cyan-700">
+                    {displayLang === 'it' ? 'Attiva il tuo profilo' : 'Activate your profile'}
+                  </span>
+                </span>
               </button>
-              <button type="button" onClick={() => setAuthMode('register')} className="text-orange-500 hover:text-orange-400 text-xs font-bold transition-colors cursor-pointer">
-                {displayLang === 'it' ? 'Non hai un account? Registrati ora' : 'Don\'t have an account? Register now'}
+              <button
+                type="button"
+                onClick={() => setAuthMode('register')}
+                className="w-full py-3 px-4 rounded-xl bg-orange-950/40 hover:bg-orange-900/50 [.light-theme_&]:bg-orange-50 [.light-theme_&]:hover:bg-orange-100 border border-orange-500/40 [.light-theme_&]:border-orange-300 text-orange-200 [.light-theme_&]:text-orange-900 text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+              >
+                <i className="fas fa-user-plus text-orange-400 [.light-theme_&]:text-orange-600"></i>
+                <span>
+                  {displayLang === 'it' ? 'Non hai un account? ' : 'Don\'t have an account? '}
+                  <span className="underline decoration-2 underline-offset-2 font-black text-orange-400 [.light-theme_&]:text-orange-600">
+                    {displayLang === 'it' ? 'Registrati ora' : 'Register now'}
+                  </span>
+                </span>
               </button>
             </div>
             <div>
-              <button type="button" onClick={handleForgotPassword} className="text-slate-400 hover:text-white text-xs transition-colors">
+              <button type="button" onClick={handleForgotPassword} className="text-slate-400 [.light-theme_&]:text-slate-500 hover:text-white [.light-theme_&]:hover:text-slate-900 text-xs transition-colors">
                 {displayLang === 'it' ? 'Hai dimenticato la password?' : 'Forgot your password?'}
               </button>
             </div>
           </>
         ) : (
-          <button type="button" onClick={() => setAuthMode('login')} className="text-slate-400 hover:text-white text-xs font-bold transition-colors">
+          <button type="button" onClick={() => setAuthMode('login')} className="text-slate-400 [.light-theme_&]:text-slate-600 hover:text-white [.light-theme_&]:hover:text-slate-900 text-xs font-bold transition-colors">
             {displayLang === 'it' ? 'Hai già un account? Torna al login' : 'Already have an account? Back to login'}
           </button>
         )}
         
-        <div className="pt-6 border-t border-slate-800/50">
+        <div className="pt-6 border-t border-slate-800/50 [.light-theme_&]:border-slate-200">
           {!isModal && onGoToPortal && (
             <button 
               onClick={onGoToPortal}
-              className="w-full mb-6 bg-slate-950 border border-slate-800 hover:bg-slate-800 text-slate-300 font-bold py-3 rounded-xl transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-widest"
+              className="w-full mb-4 bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 hover:bg-slate-800 [.light-theme_&]:hover:bg-slate-100 text-slate-300 [.light-theme_&]:text-slate-700 font-bold py-3 rounded-xl transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-widest"
             >
               <i className="fas fa-external-link-alt text-orange-500"></i>
               {t('results_portal')}
@@ -828,15 +848,9 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
           )}
           
           {authMode === 'login' && (
-            <div className="space-y-4">
-              <p className="text-slate-400 text-xs leading-relaxed">
-                {displayLang === 'it' ? 'Sei un tiratore e vuoi utilizzare l\'App?' : 'Are you a shooter and want to use the App?'}<br/>
-                <span className="text-orange-500 font-semibold mt-1 block">{displayLang === 'it' ? 'Chiedi alla tua Società le credenziali di accesso!' : 'Ask your Club for access credentials!'}</span>
-              </p>
-              <p className="text-slate-500 text-[10px] mt-4 italic">
-                {displayLang === 'it' ? 'Tip: Puoi installare Clay Performance come un\'app sul tuo telefono per un accesso più rapido.' : 'Tip: You can install Clay Performance as an app on your phone for faster access.'}
-              </p>
-            </div>
+            <p className="text-slate-500 [.light-theme_&]:text-slate-500 text-[10px] italic">
+              {displayLang === 'it' ? 'Tip: Puoi installare Clay Performance come un\'app sul tuo telefono per un accesso più rapido.' : 'Tip: You can install Clay Performance as an app on your phone for faster access.'}
+            </p>
           )}
         </div>
       </div>
