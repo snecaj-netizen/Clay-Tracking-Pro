@@ -13,6 +13,7 @@ import crypto from 'crypto';
 import webpush from 'web-push';
 import cron from 'node-cron';
 import { GoogleGenAI, Type } from '@google/genai';
+import { Worker } from 'node:worker_threads';
 
 let aiInstance: GoogleGenAI | null = null;
 function getGeminiClient(): GoogleGenAI {
@@ -4386,7 +4387,7 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
     }));
     
     if (limit) {
-      res.json({ users: usersWithStatus, total, statusCounts });
+      res.json({ users: usersWithStatus, total, statusCounts, legacyMigration: legacyPreloadedMigrationState });
     } else {
       res.json(usersWithStatus);
     }
@@ -14583,6 +14584,173 @@ function serveStatic(app: any) {
   });
 }
 
+const legacyPreloadedMigrationState = {
+  running: false,
+  done: false,
+  scanned: 0,
+  total: 0,
+  migrated: 0,
+};
+
+const runBcryptWorkerChunk = (items: Array<{ id: number; shooter_code: string; password: string }>): Promise<number[]> => {
+  if (items.length === 0) return Promise.resolve([]);
+  const workerScript = `
+    import { parentPort, workerData } from 'node:worker_threads';
+    import bcrypt from 'bcryptjs';
+    const matchedIds = [];
+    for (const u of workerData.items) {
+      const rawCode = String(u.shooter_code || '').trim();
+      if (!rawCode) continue;
+      const upperCode = rawCode.toUpperCase();
+      const lowerCode = rawCode.toLowerCase();
+      let matches = bcrypt.compareSync(upperCode, u.password);
+      if (!matches && rawCode !== upperCode) {
+        matches = bcrypt.compareSync(rawCode, u.password);
+      }
+      if (!matches && lowerCode !== upperCode && lowerCode !== rawCode) {
+        matches = bcrypt.compareSync(lowerCode, u.password);
+      }
+      if (matches) matchedIds.push(Number(u.id));
+    }
+    parentPort.postMessage(matchedIds);
+  `;
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(workerScript, {
+      eval: true,
+      workerData: { items },
+    });
+    worker.once('message', (ids: number[]) => resolve(Array.isArray(ids) ? ids : []));
+    worker.once('error', (err) => reject(err));
+    worker.once('exit', (code) => {
+      if (code !== 0) reject(new Error(`Worker stopped with exit code ${code}`));
+    });
+  });
+};
+
+const startLegacyShooterCodeMigration = async () => {
+  if (legacyPreloadedMigrationState.running) return;
+  const markerKey = 'legacy_shooter_code_preloaded_v2';
+  legacyPreloadedMigrationState.running = true;
+  try {
+    const { rows: markerRows } = await pool.query(
+      "SELECT value FROM app_settings WHERE key = $1 LIMIT 1",
+      [markerKey]
+    );
+    let saved: any = null;
+    if (markerRows.length > 0 && markerRows[0]?.value) {
+      try {
+        saved = typeof markerRows[0].value === 'string' ? JSON.parse(markerRows[0].value) : markerRows[0].value;
+      } catch {
+        saved = null;
+      }
+    }
+    if (saved?.done) {
+      legacyPreloadedMigrationState.done = true;
+      legacyPreloadedMigrationState.scanned = Number(saved.scanned || 0);
+      legacyPreloadedMigrationState.total = Number(saved.total || saved.scanned || 0);
+      legacyPreloadedMigrationState.migrated = Number(saved.migrated || 0);
+      return;
+    }
+
+    let lastId = Number(saved?.lastId || 0);
+    let scanned = Number(saved?.scanned || 0);
+    let migrated = Number(saved?.migrated || 0);
+
+    const { rows: remCountRows } = await pool.query(
+      `SELECT COUNT(*)::int AS cnt
+       FROM users
+       WHERE role = 'user'
+         AND status = 'active'
+         AND shooter_code IS NOT NULL
+         AND TRIM(shooter_code) != ''
+         AND password LIKE '$2%'
+         AND id > $1`,
+      [lastId]
+    );
+    const total = scanned + Number(remCountRows[0]?.cnt || 0);
+    legacyPreloadedMigrationState.scanned = scanned;
+    legacyPreloadedMigrationState.total = total;
+    legacyPreloadedMigrationState.migrated = migrated;
+
+    const CHUNK_SIZE = 60;
+    while (true) {
+      const { rows: batch } = await pool.query(
+        `SELECT id, shooter_code, password
+         FROM users
+         WHERE role = 'user'
+           AND status = 'active'
+           AND shooter_code IS NOT NULL
+           AND TRIM(shooter_code) != ''
+           AND password LIKE '$2%'
+           AND id > $1
+         ORDER BY id ASC
+         LIMIT $2`,
+        [lastId, CHUNK_SIZE]
+      );
+      if (batch.length === 0) break;
+
+      const mid = Math.ceil(batch.length / 2);
+      const [idsA, idsB] = await Promise.all([
+        runBcryptWorkerChunk(batch.slice(0, mid)),
+        runBcryptWorkerChunk(batch.slice(mid)),
+      ]);
+      const matchedIds = [...idsA, ...idsB];
+      if (matchedIds.length > 0) {
+        await pool.query(
+          `UPDATE users SET status = 'preloaded' WHERE id = ANY($1) AND role = 'user' AND status = 'active'`,
+          [matchedIds]
+        );
+        migrated += matchedIds.length;
+      }
+
+      lastId = Number(batch[batch.length - 1].id);
+      scanned += batch.length;
+      legacyPreloadedMigrationState.scanned = scanned;
+      legacyPreloadedMigrationState.migrated = migrated;
+
+      await pool.query(
+        `INSERT INTO app_settings (key, value, updated_at)
+         VALUES ($1, $2, CURRENT_TIMESTAMP)
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP`,
+        [
+          markerKey,
+          JSON.stringify({
+            done: false,
+            lastId,
+            scanned,
+            total,
+            migrated,
+            at: new Date().toISOString(),
+          }),
+        ]
+      );
+    }
+
+    legacyPreloadedMigrationState.done = true;
+    await pool.query(
+      `INSERT INTO app_settings (key, value, updated_at)
+       VALUES ($1, $2, CURRENT_TIMESTAMP)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP`,
+      [
+        markerKey,
+        JSON.stringify({
+          done: true,
+          lastId,
+          scanned,
+          total,
+          migrated,
+          at: new Date().toISOString(),
+        }),
+      ]
+    );
+    console.log(`✅ Legacy shooter-code password migration completed: ${migrated}/${scanned} moved to preloaded.`);
+  } catch (migErr: any) {
+    console.error('Legacy shooter-code migration warning:', migErr?.message || migErr);
+  } finally {
+    legacyPreloadedMigrationState.running = false;
+  }
+};
+
 async function startApp() {
   try {
     // Bind port 3000 immediately so container ingress and health checks respond instantly
@@ -14605,71 +14773,9 @@ async function startApp() {
     initDB().then(() => {
       console.log('✅ Database schema verified & ready');
 
-      // One-time migration: move legacy active shooter accounts still using their shooter_code as password to 'preloaded'
-      setTimeout(async () => {
-        const markerKey = 'legacy_shooter_code_preloaded_v1';
-        try {
-          const { rows: markerRows } = await pool.query(
-            "SELECT value FROM app_settings WHERE key = $1 LIMIT 1",
-            [markerKey]
-          );
-          if (markerRows.length > 0 && markerRows[0]?.value) {
-            return;
-          }
-
-          const { rows: candidates } = await pool.query(`
-            SELECT id, shooter_code, password
-            FROM users
-            WHERE role = 'user'
-              AND status = 'active'
-              AND shooter_code IS NOT NULL
-              AND TRIM(shooter_code) != ''
-              AND password LIKE '$2%'
-          `);
-
-          const idsToPreload: number[] = [];
-          for (const u of candidates) {
-            const rawCode = String(u.shooter_code || '').trim();
-            if (!rawCode) continue;
-            const upperCode = rawCode.toUpperCase();
-            const lowerCode = rawCode.toLowerCase();
-            let matches = await bcrypt.compare(upperCode, u.password);
-            if (!matches && lowerCode !== upperCode) {
-              matches = await bcrypt.compare(lowerCode, u.password);
-            }
-            if (!matches && rawCode !== upperCode && rawCode !== lowerCode) {
-              matches = await bcrypt.compare(rawCode, u.password);
-            }
-            if (matches) {
-              idsToPreload.push(Number(u.id));
-            }
-          }
-
-          if (idsToPreload.length > 0) {
-            await pool.query(
-              `UPDATE users SET status = 'preloaded' WHERE id = ANY($1) AND role = 'user' AND status = 'active'`,
-              [idsToPreload]
-            );
-          }
-
-          await pool.query(
-            `INSERT INTO app_settings (key, value, updated_at)
-             VALUES ($1, $2, CURRENT_TIMESTAMP)
-             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP`,
-            [
-              markerKey,
-              JSON.stringify({
-                done: true,
-                scanned: candidates.length,
-                migrated: idsToPreload.length,
-                at: new Date().toISOString(),
-              }),
-            ]
-          );
-          console.log(`✅ Legacy shooter-code password migration completed: ${idsToPreload.length}/${candidates.length} moved to preloaded.`);
-        } catch (migErr: any) {
-          console.error('Legacy shooter-code migration warning:', migErr?.message || migErr);
-        }
+      // Resumable non-blocking worker migration for legacy shooter-code password accounts
+      setTimeout(() => {
+        startLegacyShooterCodeMigration();
       }, 1500);
 
       // Catch-up check: if a previous weekly report exists and is older than 7 days (e.g. restart skipped Monday 08:00), run it once

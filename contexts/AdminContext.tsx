@@ -29,6 +29,7 @@ interface AdminContextType {
   userFilterStatus: string;
   setUserFilterStatus: React.Dispatch<React.SetStateAction<string>>;
   userStatusCounts: { total: number; pending_requests: number; active: number; preloaded: number; suspended: number } | null;
+  userLegacyMigration: { running: boolean; done: boolean; scanned: number; total: number; migrated: number } | null;
   fetchUsers: (signal?: AbortSignal, isBackground?: boolean) => Promise<void>;
   fetchAllUsers: (signal?: AbortSignal) => Promise<void>;
 
@@ -238,6 +239,7 @@ export const AdminProvider: React.FC<{
   const [filterIncomplete, setFilterIncomplete] = useState(false);
   const [userFilterStatus, setUserFilterStatus] = useState('');
   const [userStatusCounts, setUserStatusCounts] = useState<{ total: number; pending_requests: number; active: number; preloaded: number; suspended: number } | null>(null);
+  const [userLegacyMigration, setUserLegacyMigration] = useState<{ running: boolean; done: boolean; scanned: number; total: number; migrated: number } | null>(null);
 
   const usersPageRef = useRef(usersPage);
   const usersPerPageRef = useRef(usersPerPage);
@@ -496,6 +498,7 @@ export const AdminProvider: React.FC<{
         setUsers(data.users);
         setTotalUsers(data.total);
         if (data.statusCounts) setUserStatusCounts(data.statusCounts);
+        if (data.legacyMigration) setUserLegacyMigration(data.legacyMigration);
       } else {
         setUsers(data);
         setTotalUsers(data.length);
@@ -858,7 +861,7 @@ export const AdminProvider: React.FC<{
 
   const value = {
     currentUser, token,
-    users, setUsers, allUsers, setAllUsers, totalUsers, usersPage, setUsersPage, usersPerPage, setUsersPerPage, userSearchTerm, setUserSearchTerm, filterRole, setFilterRole, userFilterSociety, setUserFilterSociety, filterIncomplete, setFilterIncomplete, userFilterStatus, setUserFilterStatus, userStatusCounts, fetchUsers, fetchAllUsers,
+    users, setUsers, allUsers, setAllUsers, totalUsers, usersPage, setUsersPage, usersPerPage, setUsersPerPage, userSearchTerm, setUserSearchTerm, filterRole, setFilterRole, userFilterSociety, setUserFilterSociety, filterIncomplete, setFilterIncomplete, userFilterStatus, setUserFilterStatus, userStatusCounts, userLegacyMigration, fetchUsers, fetchAllUsers,
     teams, setTeams, teamStats, setTeamStats, fetchTeams, fetchTeamStats,
     societies, setSocieties, selectedSociety, setSelectedSociety, societySearch, setSocietySearch, societyRegionSearch, setSocietyRegionSearch, societyViewMode, setSocietyViewMode, fetchSocieties,
     events, setEvents, fetchEvents,

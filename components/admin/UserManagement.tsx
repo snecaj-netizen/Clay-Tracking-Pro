@@ -286,7 +286,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
     users, totalUsers, loading, backgroundLoading, error, setError, fetchUsers, fetchSocieties, societies,
     userSearchTerm, setUserSearchTerm, usersPage, setUsersPage, usersPerPage, setUsersPerPage, filterRole, setFilterRole,
     userFilterSociety, setUserFilterSociety, filterIncomplete, setFilterIncomplete,
-    userFilterStatus, setUserFilterStatus, userStatusCounts,
+    userFilterStatus, setUserFilterStatus, userStatusCounts, userLegacyMigration,
     showUserForm, setShowUserForm, editingUser, setEditingUser,
     name, setName, surname, setSurname, email, setEmail, password, setPassword,
     role, setRole, category, setCategory, qualification, setQualification,
@@ -741,6 +741,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
   };
 
   const hasActiveFilters = filterRole !== '' || userSearchTerm !== '' || userFilterSociety !== '' || filterIncomplete || userFilterStatus !== '';
+  const hasBulkActionFilters = filterRole !== '' || userSearchTerm !== '' || userFilterSociety !== '' || filterIncomplete;
 
   const [birthDateDisplay, setBirthDateDisplay] = useState('');
 
@@ -2554,47 +2555,79 @@ const UserManagement: React.FC<UserManagementProps> = ({
             </div>
           )}
 
+          {userLegacyMigration?.running && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-amber-950/30 [.light-theme_&]:bg-amber-50 border border-amber-500/35 [.light-theme_&]:border-amber-300 text-xs">
+              <div className="flex items-center gap-2 text-amber-200 [.light-theme_&]:text-amber-900 font-bold">
+                <i className="fas fa-sync-alt fa-spin text-amber-400 [.light-theme_&]:text-amber-700"></i>
+                <span>
+                  Allineamento in corso dei vecchi account con password = codice tiratore:{' '}
+                  <strong>{userLegacyMigration.scanned}</strong> su <strong>{userLegacyMigration.total}</strong> verificati
+                  {userLegacyMigration.migrated > 0 ? ` (${userLegacyMigration.migrated} spostati in Pre-caricati)` : ''}.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => fetchUsers()}
+                className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-black uppercase tracking-wider shrink-0 cursor-pointer self-start sm:self-center"
+              >
+                Aggiorna conteggi
+              </button>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {[
               {
                 key: '',
                 label: 'Tutti',
                 count: userStatusCounts?.total,
-                activeCls: 'bg-slate-800 text-white border-slate-600',
-                idleCls: 'bg-slate-900/70 text-slate-400 border-slate-800 hover:text-white',
-                badgeCls: 'bg-slate-700 text-slate-200',
+                activeCls: 'bg-slate-800 text-white border-slate-600 [.light-theme_&]:bg-slate-900 [.light-theme_&]:text-white [.light-theme_&]:border-slate-900',
+                idleCls: 'bg-slate-900/70 text-slate-300 border-slate-800 hover:text-white [.light-theme_&]:bg-white [.light-theme_&]:text-slate-700 [.light-theme_&]:border-slate-300 [.light-theme_&]:hover:text-slate-950',
+                badgeCls: isActive => isActive
+                  ? 'bg-slate-700 text-white [.light-theme_&]:bg-slate-700 [.light-theme_&]:text-white'
+                  : 'bg-slate-800 text-slate-200 [.light-theme_&]:bg-slate-200 [.light-theme_&]:text-slate-800',
               },
               {
                 key: 'pending_requests',
                 label: 'Richieste in attesa',
                 count: userStatusCounts?.pending_requests,
-                activeCls: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50',
-                idleCls: 'bg-slate-900/70 text-slate-400 border-slate-800 hover:text-cyan-300',
-                badgeCls: Number(userStatusCounts?.pending_requests || 0) > 0 ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-slate-400',
+                activeCls: 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50 [.light-theme_&]:bg-cyan-100 [.light-theme_&]:text-cyan-900 [.light-theme_&]:border-cyan-500',
+                idleCls: 'bg-slate-900/70 text-slate-300 border-slate-800 hover:text-cyan-300 [.light-theme_&]:bg-white [.light-theme_&]:text-slate-700 [.light-theme_&]:border-slate-300 [.light-theme_&]:hover:text-cyan-800',
+                badgeCls: (isActive, count) => Number(count || 0) > 0
+                  ? 'bg-cyan-500 text-slate-950 [.light-theme_&]:bg-cyan-600 [.light-theme_&]:text-white'
+                  : isActive
+                    ? 'bg-cyan-700/60 text-white [.light-theme_&]:bg-cyan-700 [.light-theme_&]:text-white'
+                    : 'bg-slate-800 text-slate-300 [.light-theme_&]:bg-slate-200 [.light-theme_&]:text-slate-800',
               },
               {
                 key: 'active',
                 label: 'Attivi',
                 count: userStatusCounts?.active,
-                activeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50',
-                idleCls: 'bg-slate-900/70 text-slate-400 border-slate-800 hover:text-emerald-300',
-                badgeCls: 'bg-emerald-500/25 text-emerald-200',
+                activeCls: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50 [.light-theme_&]:bg-emerald-100 [.light-theme_&]:text-emerald-900 [.light-theme_&]:border-emerald-500',
+                idleCls: 'bg-slate-900/70 text-slate-300 border-slate-800 hover:text-emerald-300 [.light-theme_&]:bg-white [.light-theme_&]:text-slate-700 [.light-theme_&]:border-slate-300 [.light-theme_&]:hover:text-emerald-800',
+                badgeCls: isActive => isActive
+                  ? 'bg-emerald-600 text-white [.light-theme_&]:bg-emerald-700 [.light-theme_&]:text-white'
+                  : 'bg-emerald-900/60 text-emerald-200 [.light-theme_&]:bg-emerald-100 [.light-theme_&]:text-emerald-900',
               },
               {
                 key: 'preloaded',
                 label: 'Pre-caricati',
                 count: userStatusCounts?.preloaded,
-                activeCls: 'bg-slate-700/70 text-slate-100 border-slate-500',
-                idleCls: 'bg-slate-900/70 text-slate-400 border-slate-800 hover:text-slate-200',
-                badgeCls: 'bg-slate-700 text-slate-200',
+                activeCls: 'bg-slate-700/80 text-white border-slate-500 [.light-theme_&]:bg-slate-700 [.light-theme_&]:text-white [.light-theme_&]:border-slate-700',
+                idleCls: 'bg-slate-900/70 text-slate-300 border-slate-800 hover:text-white [.light-theme_&]:bg-white [.light-theme_&]:text-slate-700 [.light-theme_&]:border-slate-300 [.light-theme_&]:hover:text-slate-950',
+                badgeCls: isActive => isActive
+                  ? 'bg-slate-900 text-white [.light-theme_&]:bg-slate-900 [.light-theme_&]:text-white'
+                  : 'bg-slate-800 text-slate-200 [.light-theme_&]:bg-slate-200 [.light-theme_&]:text-slate-800',
               },
               {
                 key: 'suspended',
                 label: 'Sospesi',
                 count: userStatusCounts?.suspended,
-                activeCls: 'bg-red-500/20 text-red-300 border-red-500/50',
-                idleCls: 'bg-slate-900/70 text-slate-400 border-slate-800 hover:text-red-300',
-                badgeCls: 'bg-red-500/25 text-red-200',
+                activeCls: 'bg-red-500/20 text-red-200 border-red-500/50 [.light-theme_&]:bg-red-100 [.light-theme_&]:text-red-900 [.light-theme_&]:border-red-500',
+                idleCls: 'bg-slate-900/70 text-slate-300 border-slate-800 hover:text-red-300 [.light-theme_&]:bg-white [.light-theme_&]:text-slate-700 [.light-theme_&]:border-slate-300 [.light-theme_&]:hover:text-red-800',
+                badgeCls: isActive => isActive
+                  ? 'bg-red-600 text-white [.light-theme_&]:bg-red-700 [.light-theme_&]:text-white'
+                  : 'bg-red-900/50 text-red-200 [.light-theme_&]:bg-red-100 [.light-theme_&]:text-red-900',
               },
             ].map((tab) => {
               const isActive = userFilterStatus === tab.key;
@@ -2612,7 +2645,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 >
                   <span>{tab.label}</span>
                   {typeof tab.count === 'number' && (
-                    <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-black leading-none tabular-nums ${tab.badgeCls}`}>
+                    <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-black leading-none tabular-nums ${tab.badgeCls(isActive, tab.count)}`}>
                       {tab.count}
                     </span>
                   )}
@@ -5566,14 +5599,17 @@ const UserManagement: React.FC<UserManagementProps> = ({
     )}
 
       {/* Bulk actions and filters context indicator bar */}
-      {(currentUser?.role === 'admin' && (selectedUserIds.length > 0 || (hasActiveFilters && sortedUsers.length > 0))) && (
+      {(currentUser?.role === 'admin' && (selectedUserIds.length > 0 || (hasBulkActionFilters && sortedUsers.length > 0))) && (
         <div className="mb-6 p-4 rounded-2xl bg-slate-900 border border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 animate-in slide-in-from-top-3 duration-200">
           <div className="flex items-center gap-2.5 text-xs font-bold text-slate-300">
             <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
             {selectedUserIds.length > 0 ? (
               <span>Selezionati <strong>{selectedUserIds.length}</strong> tiratori. Puoi cancellarli tutti insieme o deselezionarli.</span>
             ) : (
-              <span>Filtri attivi. Trovati <strong>{sortedUsers.length}</strong> tiratori corrispondenti. Puoi eliminarli in blocco.</span>
+              <span>
+                Filtri attivi. Trovati <strong>{totalUsers}</strong> tiratori corrispondenti
+                {totalUsers > sortedUsers.length ? ` (${sortedUsers.length} in questa pagina)` : ''}.
+              </span>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto shrink-0 justify-end">
@@ -5611,7 +5647,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 <i className="fas fa-trash"></i> Elimina selezionati ({selectedUserIds.length})
               </button>
             )}
-            {hasActiveFilters && sortedUsers.filter(u => u.email !== 'snecaj@gmail.com').length > 0 && (
+            {hasBulkActionFilters && sortedUsers.filter(u => u.email !== 'snecaj@gmail.com').length > 0 && (
               <button 
                 onClick={handleDeleteAllFiltered}
                 className="w-full sm:w-auto px-4 py-2.5 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white border border-red-500/20 hover:border-red-500 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2"
