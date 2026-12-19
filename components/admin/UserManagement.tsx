@@ -3999,7 +3999,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                               </span>
                             ) : item.possibleHomonym ? (
                               <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-black uppercase">
-                                Possibile omonimo in archivio
+                                Omonimo senza codice in archivio
                               </span>
                             ) : (
                               <span className="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 text-[10px] font-black uppercase">
@@ -4034,6 +4034,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
                         {isUpdate && Array.isArray(item.changes) && item.changes.length > 0 && (
                           <div className="space-y-2">
+                            {item.existingUser?.shooter_code && (
+                              <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-2">
+                                <span>Corrispondenza verificata per codice tiratore:</span>
+                                <span className="font-mono font-bold text-orange-400">FITAV {item.shooter_code}</span>
+                                <i className="fas fa-equals text-[9px] text-emerald-400"></i>
+                                <span className="font-mono font-bold text-emerald-400">App {item.existingUser.shooter_code}</span>
+                              </div>
+                            )}
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="text-[10px] font-black text-slate-400 uppercase mr-1">Campi da aggiornare:</span>
                               {item.changes.map((ch: any) => (
@@ -4072,7 +4080,12 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
                         {isUnchanged && item.existingUser && (
                           <div className="text-xs text-slate-300 bg-slate-900/60 border border-slate-800 rounded-xl p-2.5 flex flex-wrap items-center gap-3">
-                            <span><strong className="text-emerald-400">Archivio App:</strong> {item.existingUser.surname} {item.existingUser.name}</span>
+                            <span>
+                              <strong className="text-emerald-400">Archivio App:</strong> {item.existingUser.surname} {item.existingUser.name}
+                              {item.existingUser.shooter_code && (
+                                <span className="ml-1.5 font-mono text-[11px] font-bold text-orange-400">({item.existingUser.shooter_code})</span>
+                              )}
+                            </span>
                             {item.existingUser.society && <span className="text-slate-400">• {item.existingUser.society}</span>}
                             {item.existingUser.birth_date && <span className="text-slate-400">• {formatDateIt(item.existingUser.birth_date)}</span>}
                             {item.existingUser.discipline_categories && (
@@ -4085,9 +4098,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] text-amber-200 flex flex-wrap items-center gap-2">
                             <i className="fas fa-exclamation-triangle text-amber-400"></i>
                             <span>
-                              In archivio esiste già <strong>{item.possibleHomonym.surname} {item.possibleHomonym.name}</strong>
-                              {item.possibleHomonym.shooter_code ? ` (${item.possibleHomonym.shooter_code})` : ' (senza codice)'}
-                              {item.possibleHomonym.society ? ` — ${item.possibleHomonym.society}` : ''}. Seleziona solo se si tratta di un omonimo diverso.
+                              Codice FITAV: <strong className="font-mono text-orange-300">{item.shooter_code}</strong>. In archivio esiste un omonimo{' '}
+                              <strong>{item.possibleHomonym.surname} {item.possibleHomonym.name}</strong>{' '}
+                              <strong>senza codice tiratore</strong>
+                              {item.possibleHomonym.society ? ` — ${item.possibleHomonym.society}` : ''}. Verifica se si tratta della stessa persona prima di creare un nuovo profilo.
                             </span>
                           </div>
                         )}
@@ -4478,7 +4492,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                     : 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400'
                               }`}
                             >
-                              {isUpdate ? 'Da aggiornare' : item.possibleHomonym ? 'Possibile omonimo' : 'Nuovo in app'}
+                              {isUpdate ? 'Da aggiornare' : item.possibleHomonym ? 'Omonimo senza codice' : 'Nuovo in app'}
                             </span>
                             {item.society && (
                               <span className="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold uppercase">
@@ -4534,12 +4548,23 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           </div>
                         )}
 
+                        {isUpdate && item.existingUser?.shooter_code && (
+                          <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-2 px-1">
+                            <span>Corrispondenza verificata per codice tiratore:</span>
+                            <span className="font-mono font-bold text-orange-400">FITAV {item.shooter_code}</span>
+                            <i className="fas fa-equals text-[9px] text-emerald-400"></i>
+                            <span className="font-mono font-bold text-emerald-400">App {item.existingUser.shooter_code}</span>
+                          </div>
+                        )}
+
                         {!isUpdate && item.possibleHomonym && (
                           <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] text-amber-200 flex items-center gap-2">
                             <i className="fas fa-exclamation-triangle text-amber-400"></i>
                             <span>
-                              Possibile omonimo in archivio: <strong>{item.possibleHomonym.surname} {item.possibleHomonym.name}</strong>
-                              {item.possibleHomonym.shooter_code ? ` (${item.possibleHomonym.shooter_code})` : ''}.
+                              Codice FITAV: <strong className="font-mono text-orange-300">{item.shooter_code}</strong>. In archivio esiste un omonimo{' '}
+                              <strong>{item.possibleHomonym.surname} {item.possibleHomonym.name}</strong>{' '}
+                              <strong>senza codice tiratore</strong>
+                              {item.possibleHomonym.society ? ` — ${item.possibleHomonym.society}` : ''}.
                             </span>
                           </div>
                         )}

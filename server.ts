@@ -6428,7 +6428,8 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
       if (!existingByCode) {
         const normKey1 = normalizeFitavPersonName(`${surname} ${name}`);
         const normKey2 = normalizeFitavPersonName(`${name} ${surname}`);
-        const homCandidates = dbByName.get(normKey1) || dbByName.get(normKey2) || [];
+        const homCandidates = (dbByName.get(normKey1) || dbByName.get(normKey2) || [])
+          .filter((u: any) => !String(u.shooter_code || '').trim());
         if (homCandidates.length > 0) {
           possibleHomonym = homCandidates[0];
         }
@@ -6862,8 +6863,13 @@ const buildLiveFitavSyncReportResponse = async (reportRow: any) => {
 
     if (item.status === 'new') {
       if (existing) continue; // Already imported!
+      // Shooter code always governs identity: drop legacy homonym warnings where archive user had a different code
+      const homHasCode = Boolean(String(item.possibleHomonym?.shooter_code || '').trim());
+      const cleanedItem = homHasCode
+        ? { ...item, possibleHomonym: null, selected: true }
+        : item;
       liveTotalNew++;
-      liveItems.push(item);
+      liveItems.push(cleanedItem);
       continue;
     }
 
@@ -7123,7 +7129,8 @@ const runWeeklyFitavSyncCheck = async (opts?: {
         let possibleHomonym: any = null;
         const normKey1 = normalizeFitavPersonName(`${surname} ${name}`);
         const normKey2 = normalizeFitavPersonName(`${name} ${surname}`);
-        const homCandidates = dbByName.get(normKey1) || dbByName.get(normKey2) || [];
+        const homCandidates = (dbByName.get(normKey1) || dbByName.get(normKey2) || [])
+          .filter((u: any) => !String(u.shooter_code || '').trim());
         if (homCandidates.length > 0) possibleHomonym = homCandidates[0];
 
         const cleanN = (name || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '') || 'tiratore';
