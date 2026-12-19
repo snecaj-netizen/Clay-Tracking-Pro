@@ -313,12 +313,12 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
     const fetchShooters = async () => {
       try {
         const usersUrl = (user.role === 'admin' || user.role === 'society')
-          ? `/api/admin/users?limit=10000&excludeRole=society${user.role === 'society' ? '&all=true' : ''}`
+          ? `/api/admin/users?lite=true&excludeRole=society${user.role === 'society' ? '&all=true' : ''}`
           : `/api/shooters-list`;
         const res = await fetch(usersUrl);
         if (res.ok) {
           const data = await res.json();
-          const shootersData = data.users || data;
+          const shootersData = Array.isArray(data) ? data : (data.users || []);
           setShooters(shootersData);
         }
       } catch (err) {

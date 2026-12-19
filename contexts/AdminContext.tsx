@@ -518,13 +518,13 @@ export const AdminProvider: React.FC<{
   const fetchAllUsers = useCallback(async (signal?: AbortSignal) => {
     if (currentUser?.role !== 'admin' && currentUser?.role !== 'society') return;
     try {
-      const res = await fetch(`/api/admin/users?limit=2000&excludeRole=society`, {
+      const res = await fetch(`/api/admin/users?lite=true&excludeRole=society`, {
         headers: { 'Authorization': `Bearer ${token}` },
         signal
       });
       if (!res.ok) throw new Error('Errore nel caricamento di tutti gli utenti');
       const data = await res.json();
-      setAllUsers(data.users || data);
+      setAllUsers(Array.isArray(data) ? data : (data.users || []));
     } catch (err: any) {
       if (err.name === 'AbortError') return;
       console.error('Error fetching all users:', err);

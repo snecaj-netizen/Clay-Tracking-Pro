@@ -2276,13 +2276,14 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
       // Fetch users (shooters) only if authenticated
       if (token) {
-        const usersUrl = `/api/admin/users?limit=10000&excludeRole=society${user?.role === 'society' ? '&all=true' : ''}`;
+        const usersUrl = `/api/admin/users?lite=true&excludeRole=society${user?.role === 'society' ? '&all=true' : ''}`;
         const resUsers = await fetch(usersUrl, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (resUsers.ok) {
           const data = await resUsers.json();
-          let filteredUsers = (data.users || []).filter((u: any) => u.role === 'user' || u.role === 'admin');
+          const rawUsers = Array.isArray(data) ? data : (data.users || []);
+          let filteredUsers = rawUsers.filter((u: any) => u.role === 'user' || u.role === 'admin');
           setUsers(filteredUsers);
         }
       }

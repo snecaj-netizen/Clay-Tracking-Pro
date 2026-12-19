@@ -111,12 +111,13 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
 
   const fetchUsers = async () => {
     try {
-      const res = await fetch('/api/admin/users', {
+      const res = await fetch('/api/admin/users?lite=true', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
         const data = await res.json();
-        setUsers(data.filter((u: any) => u.role !== 'society'));
+        const list = Array.isArray(data) ? data : (data.users || []);
+        setUsers(list.filter((u: any) => u.role !== 'society'));
       }
     } catch (err) {
       if (err instanceof Error && err.message !== 'Failed to fetch') {

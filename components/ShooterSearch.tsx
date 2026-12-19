@@ -62,19 +62,23 @@ const ShooterSearch: React.FC<ShooterSearchProps> = ({
   }, [value, shooters, useId, multiple]);
 
   const filteredShooters = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
     return shooters.filter(s => {
       // Always exclude society role from shooter search
       if (s.role === 'society') return false;
 
-      const searchStr = `${s.surname} ${s.name} ${s.email || ''} ${s.shooter_code || ''}`.toLowerCase();
-      const matchesSearch = searchTerm === '' || searchStr.includes(searchTerm.toLowerCase());
-      
       if (multiple && Array.isArray(value)) {
-        return matchesSearch && !value.includes(useId ? s.id : `${s.surname} ${s.name}`);
+        if (value.includes(useId ? s.id : `${s.surname} ${s.name}`)) return false;
       }
-      return matchesSearch;
+
+      if (!q) return true;
+      const safeEmail = s.email && !String(s.email).endsWith('@noemail.fitav.local') ? s.email : '';
+      const searchStr = `${s.surname || ''} ${s.name || ''} ${s.name || ''} ${s.surname || ''} ${safeEmail} ${s.shooter_code || ''}`.toLowerCase();
+      return searchStr.includes(q);
     });
   }, [shooters, searchTerm, multiple, value, useId]);
+
+  const visibleShooters = useMemo(() => filteredShooters.slice(0, 80), [filteredShooters]);
 
   const handleSelect = (shooter: any) => {
     if (multiple) {
@@ -162,33 +166,40 @@ const ShooterSearch: React.FC<ShooterSearchProps> = ({
 
       {isOpen && !disabled && (
         <div className="absolute z-50 w-full mt-2 bg-slate-950 border border-slate-800 rounded-xl shadow-2xl max-h-60 overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-2 duration-200">
-          {filteredShooters.length > 0 ? (
-            filteredShooters.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className={`w-full text-left px-4 py-3 text-sm hover:bg-orange-600/20 hover:text-orange-500 transition-colors border-b border-slate-800 last:border-0 ${(!multiple && (useId ? (value === s.id || Number(value) === s.id) : value === `${s.name} ${s.surname}`)) ? 'bg-orange-600/10 text-orange-500 font-bold' : 'text-slate-300'}`}
-                onClick={() => handleSelect(s)}
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="block font-bold">
-                      {s.surname} {s.name}
-                      {(s.category || s.qualification) && (
-                        <span className="ml-2 text-[10px] font-black text-orange-500 uppercase tracking-tighter bg-orange-600/10 px-1.5 py-0.5 rounded">
-                          {shortenCategoryName(s.category || s.qualification)}
-                        </span>
-                      )}
-                    </span>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      {s.email && <span className="text-[10px] opacity-50">{s.email}</span>}
-                      {s.shooter_code && <span className="text-[10px] text-orange-500/70 font-black uppercase tracking-tighter">#{s.shooter_code}</span>}
+          {visibleShooters.length > 0 ? (
+            <>
+              {visibleShooters.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`w-full text-left px-4 py-3 text-sm hover:bg-orange-600/20 hover:text-orange-500 transition-colors border-b border-slate-800 last:border-0 ${(!multiple && (useId ? (value === s.id || Number(value) === s.id) : value === `${s.name} ${s.surname}`)) ? 'bg-orange-600/10 text-orange-500 font-bold' : 'text-slate-300'}`}
+                  onClick={() => handleSelect(s)}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="block font-bold">
+                        {s.surname} {s.name}
+                        {(s.category || s.qualification) && (
+                          <span className="ml-2 text-[10px] font-black text-orange-500 uppercase tracking-tighter bg-orange-600/10 px-1.5 py-0.5 rounded">
+                            {shortenCategoryName(s.category || s.qualification)}
+                          </span>
+                        )}
+                      </span>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        {s.email && !String(s.email).endsWith('@noemail.fitav.local') && <span className="text-[10px] opacity-50">{s.email}</span>}
+                        {s.shooter_code && <span className="text-[10px] text-orange-500/70 font-black uppercase tracking-tighter">#{s.shooter_code}</span>}
+                      </div>
                     </div>
+                    {s.role === 'admin' && <span className="text-[10px] bg-orange-600/20 text-orange-500 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter">Admin</span>}
                   </div>
-                  {s.role === 'admin' && <span className="text-[10px] bg-orange-600/20 text-orange-500 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter">Admin</span>}
+                </button>
+              ))}
+              {filteredShooters.length > visibleShooters.length && (
+                <div className="px-4 py-2 text-[11px] text-slate-400 bg-slate-900/60 border-t border-slate-800 text-center">
+                  Mostrati {visibleShooters.length} di {filteredShooters.length} tiratori — digita per filtrare
                 </div>
-              </button>
-            ))
+              )}
+            </>
           ) : (
             <div className="px-4 py-3 text-sm text-slate-500 italic">
               Nessun tiratore trovato

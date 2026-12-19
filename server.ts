@@ -4246,14 +4246,17 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
     const societyFilter = req.query.society as string;
     const incomplete = req.query.incomplete as string;
     const statusFilter = String(req.query.status || '').trim().toLowerCase();
+    const isLite = req.query.lite === 'true';
     
-    let query = "SELECT id, name, surname, email, role, category, qualification, society, shooter_code, avatar, birth_date, phone, status, claim_status, pending_claim_email, pending_claim_requested_at, login_count, last_login, created_at, email_verified, is_international, is_cacciatore, nationality, international_id, original_club, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories FROM users";
+    let query = isLite
+      ? "SELECT id, name, surname, email, role, category, qualification, society, shooter_code, birth_date, phone, status, is_international, is_cacciatore, nationality, international_id, original_club, discipline_categories FROM users"
+      : "SELECT id, name, surname, email, role, category, qualification, society, shooter_code, avatar, birth_date, phone, status, claim_status, pending_claim_email, pending_claim_requested_at, login_count, last_login, created_at, email_verified, is_international, is_cacciatore, nationality, international_id, original_club, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories FROM users";
     let countQuery = "SELECT COUNT(*) FROM users";
     let params: any[] = [];
     let whereClauses: string[] = [];
     
     if (req.user.role !== 'admin') {
-      whereClauses.push("LOWER(society) != LOWER('International Shooters')");
+      whereClauses.push("LOWER(TRIM(COALESCE(society, ''))) != LOWER('International Shooters')");
     }
 
     if (req.user.role === 'society') {
@@ -4330,6 +4333,20 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
       countQuery += wherePart;
     }
     
+    if (isLite) {
+      query += " ORDER BY COALESCE(surname, '') ASC, COALESCE(name, '') ASC, id ASC";
+      if (limit) {
+        const offset = (page - 1) * limit;
+        query += ` LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
+        params.push(limit, offset);
+      }
+      const { rows } = await pool.query(query, params);
+      if (limit) {
+        return res.json({ users: rows, total: rows.length });
+      }
+      return res.json(rows);
+    }
+
     // Get total count and live status counts in parallel
     const statusCountsQuery = `
       SELECT

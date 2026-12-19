@@ -104,12 +104,11 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
 
   useEffect(() => {
     if (currentUser?.role === 'admin' || currentUser?.role === 'society') {
-      fetch('/api/admin/users?all=true')
+      fetch('/api/admin/users?all=true&lite=true')
       .then(res => res.json())
       .then(data => {
-        if (Array.isArray(data)) {
-          setUsers(data.filter(u => u.role !== 'society'));
-        }
+        const list = Array.isArray(data) ? data : (data.users || []);
+        setUsers(list.filter((u: any) => u.role !== 'society'));
       })
       .catch(err => handleNetworkError(err));
     }
