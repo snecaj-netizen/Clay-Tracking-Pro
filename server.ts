@@ -111,7 +111,7 @@ try {
 }
 
 // 1. IMMEDIATE HEALTH CHECK (Must be first)
-app.get('/ping', (req, res) => res.send('pong'));
+app.get('/ping', (_req, res) => res.send('pong'));
 
 const JWT_SECRET = process.env.JWT_SECRET || (() => {
   console.warn('⚠️ JWT_SECRET non configurata: uso di una chiave casuale temporanea in memoria.');
@@ -429,7 +429,7 @@ const transporter = nodemailer.createTransport({
 });
 
 // Verify SMTP connection on startup
-transporter.verify((error, success) => {
+transporter.verify((error, _success) => {
   if (error) {
     console.error('❌ SMTP Connection Error:', error);
   } else {
@@ -958,7 +958,7 @@ const sendUnregistrationEmail = async (email: string, name: string, eventName: s
   }
 };
 
-const getAuthCookieOptions = (req: any) => {
+const getAuthCookieOptions = (_req: any) => {
   return {
     httpOnly: true,
     secure: true,
@@ -1005,7 +1005,7 @@ app.use('/api', (req: any, res: any, next: any) => {
   }
   next();
 });
-app.use((req, res, next) => {
+app.use((req, _res, next) => {
   console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
   next();
 });
@@ -1027,7 +1027,7 @@ const rawPoolQuery = pool.query.bind(pool);
   const maxRetries = 2;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      return await rawPoolQuery(...args);
+      return await (rawPoolQuery as (...a: any[]) => Promise<any>)(...args);
     } catch (err: any) {
       const msg = err?.message || '';
       const isTransient = 
@@ -1847,7 +1847,7 @@ const initDB = async () => {
     // Add updated_at if it's missing (for existing tables)
     try {
       await pool.query("ALTER TABLE event_registrations ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP");
-    } catch (e) {
+    } catch (_e) {
       // column might already exist
     }
 
@@ -2003,39 +2003,8 @@ const initDB = async () => {
       }
     }
 
-    // Migrate existing societies from users, teams, events and competitions
-    try {
-      await pool.query(`
-        INSERT INTO societies (name, email)
-        SELECT DISTINCT TRIM(society), ''
-        FROM users
-        WHERE society IS NOT NULL AND TRIM(society) != ''
-        ON CONFLICT (name) DO NOTHING;
-      `);
-      await pool.query(`
-        INSERT INTO societies (name, email)
-        SELECT DISTINCT TRIM(society), ''
-        FROM teams
-        WHERE society IS NOT NULL AND TRIM(society) != ''
-        ON CONFLICT (name) DO NOTHING;
-      `);
-      await pool.query(`
-        INSERT INTO societies (name, email)
-        SELECT DISTINCT TRIM(location), ''
-        FROM events
-        WHERE location IS NOT NULL AND TRIM(location) != ''
-        ON CONFLICT (name) DO NOTHING;
-      `);
-      await pool.query(`
-        INSERT INTO societies (name, email)
-        SELECT DISTINCT TRIM(location), ''
-        FROM competitions
-        WHERE location IS NOT NULL AND TRIM(location) != ''
-        ON CONFLICT (name) DO NOTHING;
-      `);
-    } catch (e) {
-      console.log("Error migrating societies:", e);
-    }
+    // Note: automatic society seeding from free-text fields in users/teams/events/competitions was intentionally removed
+    // so regional names (e.g. from Rappresentativa Regionale) and ad-hoc locations are not created as ghost societies.
 
     // Migration: Update qualifications for existing users based on birth_date
     try {
@@ -2450,11 +2419,11 @@ const requireAdminOrSociety = (req: any, res: any, next: any) => {
 
 // --- API ROUTES ---
 
-app.get('/api/health', (req, res) => {
+app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', version: '1.0.0' });
 });
 
-app.get('/api/app-version', (req, res) => {
+app.get('/api/app-version', (_req, res) => {
   res.json({
     bootId: SERVER_BOOT_ID,
     buildHash: CLIENT_BUILD_HASH,
@@ -2516,7 +2485,7 @@ app.post('/api/ai/generate', authenticateToken, async (req: any, res) => {
 
 
 // Push Notifications Routes
-app.get('/api/vapidPublicKey', (req, res) => {
+app.get('/api/vapidPublicKey', (_req, res) => {
   pool.query("SELECT public_key FROM vapid_keys WHERE id = 1")
     .then(({ rows }) => {
       if (rows.length > 0) {
@@ -2917,7 +2886,7 @@ app.get('/verify-email', async (req, res) => {
         </div>
       `);
     }
-  } catch (err) {
+  } catch (_err) {
     res.status(500).send('Errore durante la verifica.');
   }
 });
@@ -3203,15 +3172,14 @@ app.post('/api/auth/login', authLoginLimiter, async (req, res) => {
         discipline_categories: user.discipline_categories
       } 
     });
-  } catch (err: any) {
+  } catch (_err: any) {
     res.status(500).json({ error: 'Errore durante l\'autenticazione.' });
   }
 });
 
 app.post('/api/auth/logout', (req: any, res: any) => {
-  const opts = getAuthCookieOptions(req);
-  delete opts.maxAge;
-  res.clearCookie('auth_token', opts);
+  const { maxAge: _maxAge, ...clearOpts } = getAuthCookieOptions(req);
+  res.clearCookie('auth_token', clearOpts);
   res.json({ success: true });
 });
 app.get('/api/user/profile', authenticateToken, async (req: any, res) => {
@@ -4398,7 +4366,7 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
           if (!scheduledByUser.has(sr.user_id)) scheduledByUser.set(sr.user_id, []);
           scheduledByUser.get(sr.user_id)!.push(sr);
         }
-      } catch (e) {
+      } catch (_e) {
         // Ignore if table not yet ready
       }
     }
@@ -7943,7 +7911,7 @@ app.post('/api/admin/users/import', authenticateToken, requireAdminOrSociety, as
               if (oldBirth !== newBirth) {
                 changes.push(`Data di Nascita: '${oldBirth || "Nessuna"}' ➔ '${newBirth}'`);
               }
-            } catch (e) {
+            } catch (_e) {
               // ignore date parsing error in comparison
             }
           }
@@ -8740,7 +8708,7 @@ app.patch('/api/admin/users/:id/status', authenticateToken, requireAdmin, async 
   }
 });
 
-app.get('/api/admin/export-all', authenticateToken, requireAdmin, async (req, res) => {
+app.get('/api/admin/export-all', authenticateToken, requireAdmin, async (_req, res) => {
   try {
     const compsRes = await pool.query("SELECT * FROM competitions");
     const cartsRes = await pool.query("SELECT * FROM cartridges");
@@ -9004,7 +8972,7 @@ app.post('/api/admin/societies/update-codes', authenticateToken, requireAdmin, a
           [u.code, u.name]
         );
         
-        if (rowCount > 0) {
+        if ((rowCount || 0) > 0) {
           results.updated++;
         } else {
           // Check if it already has the same code or name doesn't exist or already has a different code
@@ -9021,6 +8989,421 @@ app.post('/api/admin/societies/update-codes', authenticateToken, requireAdmin, a
   } catch (err: any) {
     await client.query('ROLLBACK');
     res.status(500).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+const ITALIAN_REGION_NAMES = new Set([
+  'ABRUZZO',
+  'BASILICATA',
+  'CALABRIA',
+  'CAMPANIA',
+  'EMILIA ROMAGNA',
+  'EMILIA-ROMAGNA',
+  'FRIULI VENEZIA GIULIA',
+  'FRIULI-VENEZIA GIULIA',
+  'LAZIO',
+  'LIGURIA',
+  'LOMBARDIA',
+  'MARCHE',
+  'MOLISE',
+  'PIEMONTE',
+  'PUGLIA',
+  'SARDEGNA',
+  'SICILIA',
+  'TOSCANA',
+  'TRENTINO ALTO ADIGE',
+  'TRENTINO-ALTO ADIGE',
+  'ALTO ADIGE',
+  'TRENTINO',
+  'UMBRIA',
+  "VALLE D'AOSTA",
+  'VALLE DAOSTA',
+  'VENETO',
+]);
+
+const isItalianRegionNameBackend = (raw: string | null | undefined): boolean => {
+  const clean = String(raw || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  if (!clean) return false;
+  if (ITALIAN_REGION_NAMES.has(clean)) return true;
+  const noHyphen = clean.replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+  return ITALIAN_REGION_NAMES.has(noHyphen);
+};
+
+const computeFitavSocietiesSyncPlan = async (forceRefresh = false) => {
+  const [socRes, fitavDir, usersCountRes, eventsCountRes, teamsCountRes, compsCountRes, challengesCountRes, eventTeamsCountRes, friendlyCountRes] = await Promise.all([
+    pool.query(`
+      SELECT s.*,
+             EXISTS(
+               SELECT 1 FROM users u
+               WHERE u.role = 'society' AND LOWER(TRIM(u.society)) = LOWER(TRIM(s.name))
+             ) AS has_account
+      FROM societies s
+      ORDER BY s.name ASC
+    `),
+    getFitavDirectoryCache(forceRefresh),
+    pool.query(`
+      SELECT LOWER(TRIM(society)) AS key, COUNT(*)::int AS cnt
+      FROM users
+      WHERE role != 'society' AND society IS NOT NULL AND TRIM(society) != ''
+      GROUP BY LOWER(TRIM(society))
+    `),
+    pool.query(`
+      SELECT LOWER(TRIM(location)) AS key, COUNT(*)::int AS cnt
+      FROM events
+      WHERE location IS NOT NULL AND TRIM(location) != ''
+      GROUP BY LOWER(TRIM(location))
+    `),
+    pool.query(`
+      SELECT LOWER(TRIM(society)) AS key, COUNT(*)::int AS cnt
+      FROM teams
+      WHERE society IS NOT NULL AND TRIM(society) != ''
+      GROUP BY LOWER(TRIM(society))
+    `),
+    pool.query(`
+      SELECT LOWER(TRIM(location)) AS key, COUNT(*)::int AS cnt
+      FROM competitions
+      WHERE location IS NOT NULL AND TRIM(location) != ''
+      GROUP BY LOWER(TRIM(location))
+    `),
+    pool.query(`
+      SELECT society_id, COUNT(*)::int AS cnt
+      FROM challenges
+      GROUP BY society_id
+    `),
+    pool.query(`
+      SELECT LOWER(TRIM(society)) AS key, COUNT(*)::int AS cnt
+      FROM event_teams
+      WHERE society IS NOT NULL AND TRIM(society) != ''
+      GROUP BY LOWER(TRIM(society))
+    `),
+    pool.query(`
+      SELECT LOWER(TRIM(location)) AS key, COUNT(*)::int AS cnt
+      FROM friendly_challenges
+      WHERE location IS NOT NULL AND TRIM(location) != ''
+      GROUP BY LOWER(TRIM(location))
+    `),
+  ]);
+
+  const appSocieties = socRes.rows;
+  const usersCountMap = new Map<string, number>(usersCountRes.rows.map((r: any) => [r.key, Number(r.cnt)]));
+  const eventsCountMap = new Map<string, number>(eventsCountRes.rows.map((r: any) => [r.key, Number(r.cnt)]));
+  const teamsCountMap = new Map<string, number>(teamsCountRes.rows.map((r: any) => [r.key, Number(r.cnt)]));
+  const compsCountMap = new Map<string, number>(compsCountRes.rows.map((r: any) => [r.key, Number(r.cnt)]));
+  const challengesCountMap = new Map<number, number>(challengesCountRes.rows.map((r: any) => [Number(r.society_id), Number(r.cnt)]));
+  const eventTeamsCountMap = new Map<string, number>(eventTeamsCountRes.rows.map((r: any) => [r.key, Number(r.cnt)]));
+  const friendlyCountMap = new Map<string, number>(friendlyCountRes.rows.map((r: any) => [r.key, Number(r.cnt)]));
+
+  const matchedSocietyIds = new Set<number>();
+  const toCreate: Array<{
+    code: string;
+    name: string;
+    city: string;
+    region: string;
+    province: string;
+    disciplines: string;
+  }> = [];
+  const toUpdate: Array<{
+    id: number;
+    name: string;
+    code: string;
+    has_account: boolean;
+    fitavCode: string;
+    fitavName: string;
+    changes: Array<{ field: 'name' | 'code' | 'city' | 'region' | 'disciplines'; label: string; current: string; next: string }>;
+    patch: { name?: string; code?: string; city?: string; region?: string; disciplines?: string };
+  }> = [];
+
+  const asdList = Array.from(fitavDir.asdByCode.values()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+
+  for (const asd of asdList) {
+    const cleanAsdCode = asd.code.trim().toUpperCase();
+    const cleanAsdName = asd.name.trim().toUpperCase();
+
+    let matched = appSocieties.find((s: any) => s.code && String(s.code).trim().toUpperCase() === cleanAsdCode);
+    if (!matched) {
+      matched = appSocieties.find((s: any) => !matchedSocietyIds.has(s.id) && String(s.name || '').trim().toUpperCase() === cleanAsdName);
+    }
+    if (!matched) {
+      const m = matchSocietyNameBackend(cleanAsdName, appSocieties.filter((s: any) => !matchedSocietyIds.has(s.id)));
+      if (m.matchedName) {
+        matched = appSocieties.find((s: any) => s.name === m.matchedName && !matchedSocietyIds.has(s.id));
+      }
+    }
+
+    const fitavCity = String(asd.city || '').trim();
+    const fitavRegion = String(asd.region || '').trim();
+    const fitavDisciplines = normalizeSocietyDisciplinesBackend(asd.disciplines) || '';
+
+    if (!matched) {
+      toCreate.push({
+        code: cleanAsdCode,
+        name: cleanAsdName,
+        city: fitavCity,
+        region: fitavRegion,
+        province: asd.province || '',
+        disciplines: fitavDisciplines,
+      });
+      continue;
+    }
+
+    matchedSocietyIds.add(matched.id);
+
+    const changes: Array<{ field: 'name' | 'code' | 'city' | 'region' | 'disciplines'; label: string; current: string; next: string }> = [];
+    const patch: { name?: string; code?: string; city?: string; region?: string; disciplines?: string } = {};
+
+    const curName = String(matched.name || '').trim();
+    if (cleanAsdName && curName.toUpperCase() !== cleanAsdName) {
+      changes.push({ field: 'name', label: 'Nome Ufficiale FITAV', current: curName, next: cleanAsdName });
+      patch.name = cleanAsdName;
+    }
+
+    const curCode = String(matched.code || '').trim();
+    if (!curCode && cleanAsdCode) {
+      changes.push({ field: 'code', label: 'Codice', current: '', next: cleanAsdCode });
+      patch.code = cleanAsdCode;
+    }
+
+    const curCity = String(matched.city || '').trim();
+    if (!curCity && fitavCity) {
+      changes.push({ field: 'city', label: 'Città', current: '', next: fitavCity });
+      patch.city = fitavCity;
+    }
+
+    const curRegion = String(matched.region || '').trim();
+    if (!curRegion && fitavRegion) {
+      changes.push({ field: 'region', label: 'Regione', current: '', next: fitavRegion });
+      patch.region = fitavRegion;
+    }
+
+    const curDiscRaw = String(matched.disciplines || '').trim();
+    if (!curDiscRaw && fitavDisciplines) {
+      changes.push({ field: 'disciplines', label: 'Discipline', current: '', next: fitavDisciplines });
+      patch.disciplines = fitavDisciplines;
+    }
+
+    if (changes.length > 0) {
+      toUpdate.push({
+        id: matched.id,
+        name: matched.name,
+        code: curCode || cleanAsdCode,
+        has_account: Boolean(matched.has_account),
+        fitavCode: cleanAsdCode,
+        fitavName: cleanAsdName,
+        changes,
+        patch,
+      });
+    }
+  }
+
+  const anomalies = appSocieties
+    .filter((s: any) => {
+      if (matchedSocietyIds.has(s.id)) return false;
+      if (s.has_account) return false;
+      const upperName = String(s.name || '').trim().toUpperCase();
+      const upperCode = String(s.code || '').trim().toUpperCase();
+      if (upperName === 'INTERNATIONAL SHOOTERS' || upperCode === 'INT00' || upperName === 'CACCIATORI') return false;
+      return true;
+    })
+    .map((s: any) => {
+      const key = String(s.name || '').trim().toLowerCase();
+      const usersCount = usersCountMap.get(key) || 0;
+      const eventsCount = eventsCountMap.get(key) || 0;
+      const teamsCount = (teamsCountMap.get(key) || 0) + (eventTeamsCountMap.get(key) || 0);
+      const competitionsCount = compsCountMap.get(key) || 0;
+      const challengesCount = challengesCountMap.get(Number(s.id)) || 0;
+      const friendlyChallengesCount = friendlyCountMap.get(key) || 0;
+      return {
+        id: s.id,
+        name: s.name,
+        code: s.code || '',
+        city: s.city || '',
+        region: s.region || '',
+        email: s.email || '',
+        isRegionName: isItalianRegionNameBackend(s.name),
+        usersCount,
+        eventsCount,
+        teamsCount,
+        competitionsCount,
+        challengesCount,
+        friendlyChallengesCount,
+      };
+    });
+
+  const protectedActiveCount = appSocieties.filter((s: any) => Boolean(s.has_account)).length;
+
+  return {
+    totalFitavSocieties: asdList.length,
+    totalAppSocieties: appSocieties.length,
+    protectedActiveCount,
+    toCreate,
+    toUpdate,
+    anomalies,
+  };
+};
+
+app.get('/api/admin/societies/fitav-preview', authenticateToken, requireAdmin, async (req: any, res) => {
+  try {
+    const forceRefresh = req.query.refresh === '1';
+    const plan = await computeFitavSocietiesSyncPlan(forceRefresh);
+    res.json(plan);
+  } catch (err: any) {
+    console.error('Error previewing FITAV societies sync:', err);
+    res.status(500).json({ error: err.message || 'Errore nel recupero della banca dati FITAV' });
+  }
+});
+
+app.post('/api/admin/societies/fitav-apply', authenticateToken, requireAdmin, async (req: any, res) => {
+  const updateIds = new Set<number>(Array.isArray(req.body?.updateIds) ? req.body.updateIds.map(Number).filter(Boolean) : []);
+  const createCodes = new Set<string>(Array.isArray(req.body?.createCodes) ? req.body.createCodes.map((c: any) => String(c || '').trim().toUpperCase()).filter(Boolean) : []);
+  const deleteAnomalyIds = new Set<number>(Array.isArray(req.body?.deleteAnomalyIds) ? req.body.deleteAnomalyIds.map(Number).filter(Boolean) : []);
+
+  const client = await pool.connect();
+  const summary = { created: 0, updated: 0, renamed: 0, deleted: 0, skipped: 0 };
+
+  try {
+    const plan = await computeFitavSocietiesSyncPlan(false);
+    await client.query('BEGIN');
+
+    // 1. Delete selected anomalous entries first so official renames do not collide with deleted ghost rows
+    const allowedAnomalyIds = new Set(plan.anomalies.filter((a) => a.challengesCount === 0).map((a) => a.id));
+    const safeDeleteIds = Array.from(deleteAnomalyIds).filter((id) => allowedAnomalyIds.has(id));
+    if (safeDeleteIds.length > 0) {
+      const delRes = await client.query(
+        `DELETE FROM societies s
+         WHERE s.id = ANY($1)
+           AND UPPER(TRIM(s.name)) != 'INTERNATIONAL SHOOTERS'
+           AND NOT EXISTS (
+             SELECT 1 FROM users u
+             WHERE u.role = 'society' AND LOWER(TRIM(u.society)) = LOWER(TRIM(s.name))
+           )
+           AND NOT EXISTS (
+             SELECT 1 FROM challenges c
+             WHERE c.society_id = s.id
+           )`,
+        [safeDeleteIds]
+      );
+      summary.deleted = delRes.rowCount || 0;
+    }
+
+    // 2. Rename & fill missing fields on matched societies (safeguarding contact/address/logo/maps fields)
+    for (const upd of plan.toUpdate) {
+      if (!updateIds.has(upd.id)) continue;
+      const setClauses: string[] = [];
+      const params: any[] = [];
+      let renamedFrom: string | null = null;
+      let renamedTo: string | null = null;
+
+      if (upd.patch.name) {
+        const { rows: nameConflict } = await client.query(
+          'SELECT id FROM societies WHERE LOWER(TRIM(name)) = LOWER(TRIM($1)) AND id != $2 LIMIT 1',
+          [upd.patch.name, upd.id]
+        );
+        if (nameConflict.length === 0) {
+          params.push(upd.patch.name);
+          setClauses.push(`name = $${params.length}`);
+          renamedFrom = upd.name;
+          renamedTo = upd.patch.name;
+        }
+      }
+      if (upd.patch.code) {
+        const { rows: codeConflict } = await client.query(
+          'SELECT id FROM societies WHERE LOWER(TRIM(code)) = LOWER(TRIM($1)) AND id != $2 LIMIT 1',
+          [upd.patch.code, upd.id]
+        );
+        if (codeConflict.length === 0) {
+          params.push(upd.patch.code);
+          setClauses.push(`code = $${params.length}`);
+        }
+      }
+      if (upd.patch.city) {
+        params.push(upd.patch.city);
+        setClauses.push(`city = $${params.length}`);
+      }
+      if (upd.patch.region) {
+        params.push(upd.patch.region);
+        setClauses.push(`region = $${params.length}`);
+      }
+      if (upd.patch.disciplines) {
+        params.push(upd.patch.disciplines);
+        setClauses.push(`disciplines = $${params.length}`);
+      }
+
+      if (setClauses.length > 0) {
+        params.push(upd.id);
+        await client.query(
+          `UPDATE societies SET ${setClauses.join(', ')} WHERE id = $${params.length}`,
+          params
+        );
+        summary.updated++;
+
+        if (renamedFrom && renamedTo && renamedFrom.trim().toLowerCase() !== renamedTo.trim().toLowerCase()) {
+          summary.renamed++;
+          await client.query(
+            "UPDATE users SET society = $1 WHERE LOWER(TRIM(COALESCE(society, ''))) = LOWER(TRIM($2))",
+            [renamedTo, renamedFrom]
+          );
+          await client.query(
+            "UPDATE events SET location = $1 WHERE LOWER(TRIM(COALESCE(location, ''))) = LOWER(TRIM($2))",
+            [renamedTo, renamedFrom]
+          );
+          await client.query(
+            "UPDATE competitions SET location = $1 WHERE LOWER(TRIM(COALESCE(location, ''))) = LOWER(TRIM($2))",
+            [renamedTo, renamedFrom]
+          );
+          await client.query(
+            "UPDATE competitions SET society_at_time = $1 WHERE LOWER(TRIM(COALESCE(society_at_time, ''))) = LOWER(TRIM($2))",
+            [renamedTo, renamedFrom]
+          );
+          await client.query(
+            "UPDATE teams SET society = $1 WHERE LOWER(TRIM(COALESCE(society, ''))) = LOWER(TRIM($2))",
+            [renamedTo, renamedFrom]
+          );
+          await client.query(
+            "UPDATE teams SET location = $1 WHERE LOWER(TRIM(COALESCE(location, ''))) = LOWER(TRIM($2))",
+            [renamedTo, renamedFrom]
+          );
+          await client.query(
+            "UPDATE event_teams SET society = $1 WHERE LOWER(TRIM(COALESCE(society, ''))) = LOWER(TRIM($2))",
+            [renamedTo, renamedFrom]
+          );
+          await client.query(
+            "UPDATE friendly_challenges SET location = $1 WHERE LOWER(TRIM(COALESCE(location, ''))) = LOWER(TRIM($2))",
+            [renamedTo, renamedFrom]
+          );
+        }
+      } else {
+        summary.skipped++;
+      }
+    }
+
+    // 3. Create missing official FITAV societies
+    for (const item of plan.toCreate) {
+      if (!createCodes.has(item.code)) continue;
+      const { rows: existing } = await client.query(
+        'SELECT id FROM societies WHERE LOWER(TRIM(name)) = LOWER(TRIM($1)) OR LOWER(TRIM(code)) = LOWER(TRIM($2)) LIMIT 1',
+        [item.name, item.code]
+      );
+      if (existing.length > 0) {
+        summary.skipped++;
+        continue;
+      }
+      await client.query(
+        `INSERT INTO societies (name, code, city, region, disciplines)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT DO NOTHING`,
+        [item.name, item.code, item.city || null, item.region || null, item.disciplines || null]
+      );
+      summary.created++;
+    }
+
+    await client.query('COMMIT');
+    res.json(summary);
+  } catch (err: any) {
+    await client.query('ROLLBACK');
+    console.error('Error applying FITAV societies sync:', err);
+    res.status(500).json({ error: err.message || 'Errore durante l\'allineamento con FITAV' });
   } finally {
     client.release();
   }
@@ -9218,7 +9601,7 @@ app.get('/api/friendly-challenges', authenticateToken, async (req: any, res) => 
             userNameFull.includes(s.name.toLowerCase())
           ))
         );
-      } catch (err) {
+      } catch (_err) {
         return false;
       }
     });
@@ -9275,7 +9658,7 @@ app.put('/api/friendly-challenges/:id', authenticateToken, async (req: any, res)
     try {
       const existingShooters = JSON.parse(challenge.shooters || '[]');
       isParticipant = existingShooters.some((s: any) => s.id && String(s.id) === String(req.user.id));
-    } catch (e) {}
+    } catch (_e) {}
 
     if (!isCreator && !isParticipant && req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Non hai l\'autorizzazione per aggiornare questa sfida.' });
@@ -12353,7 +12736,7 @@ app.post('/api/events/:id/validate', authenticateToken, async (req: any, res) =>
         try {
           if (typeof aDetailed === 'string') aDetailed = JSON.parse(aDetailed);
           if (typeof bDetailed === 'string') bDetailed = JSON.parse(bDetailed);
-        } catch (e) {
+        } catch (_e) {
           // Ignore parse errors
         }
         
@@ -12505,7 +12888,7 @@ const sendAdminCompactNotification = async (entityType: 'gara' | 'sfida', name: 
   }
 };
 // Public endpoints for results portal
-app.get('/api/public/events', async (req, res) => {
+app.get('/api/public/events', async (_req, res) => {
   try {
     const query = `
       SELECT 
@@ -13892,7 +14275,7 @@ app.get('/api/regional-championships/:id/ranking', authenticateToken, async (req
               if (!rawScores) return [];
               if (Array.isArray(rawScores)) return rawScores;
               if (typeof rawScores === 'string') {
-                try { return JSON.parse(rawScores); } catch (e) { return []; }
+                try { return JSON.parse(rawScores); } catch (_e) { return []; }
               }
               return [];
             };
@@ -13912,7 +14295,7 @@ app.get('/api/regional-championships/:id/ranking', authenticateToken, async (req
               if (!rawDetailed) return null;
               if (Array.isArray(rawDetailed)) return rawDetailed;
               if (typeof rawDetailed === 'string') {
-                try { return JSON.parse(rawDetailed); } catch (e) { return null; }
+                try { return JSON.parse(rawDetailed); } catch (_e) { return null; }
               }
               return null;
             };
@@ -14115,7 +14498,7 @@ app.get('/api/regional-championships/:id/ranking', authenticateToken, async (req
 });
 
 // Cartridge Types Routes
-app.get('/api/cartridge-types', authenticateToken, async (req: any, res) => {
+app.get('/api/cartridge-types', authenticateToken, async (_req: any, res) => {
   try {
     const { rows } = await pool.query(`
       SELECT ct.*, u.name as creator_name, u.surname as creator_surname 
@@ -14472,7 +14855,7 @@ app.post('/api/import', authenticateToken, async (req: any, res) => {
 });
 
 // Settings endpoints
-app.get('/api/settings', async (req, res) => {
+app.get('/api/settings', async (_req, res) => {
   try {
     const { rows } = await pool.query("SELECT key, value FROM app_settings");
     const settings = rows.reduce((acc, row) => {
@@ -14565,8 +14948,65 @@ async function setupVite(app: any) {
     try {
       const { createServer: createViteServer } = await import('vite');
       const vite = await createViteServer({
-        server: { middlewareMode: true, hmr: false },
+        server: { middlewareMode: true, hmr: false, ws: false },
         appType: "spa",
+      });
+      // HMR is disabled in this environment; serve a clean no-WebSocket @vite/client shim
+      // preserving style/HMR-context exports so the browser never logs failed WebSocket errors.
+      app.get('/@vite/client', (_req: any, res: any) => {
+        res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(`import "/node_modules/vite/dist/client/env.mjs";
+const sheetsMap = new Map();
+let lastInsertedStyle;
+export function updateStyle(id, content) {
+  let style = sheetsMap.get(id);
+  if (!style) {
+    style = document.createElement('style');
+    style.setAttribute('type', 'text/css');
+    style.setAttribute('data-vite-dev-id', id);
+    style.textContent = content;
+    if (!lastInsertedStyle) {
+      document.head.appendChild(style);
+      setTimeout(() => { lastInsertedStyle = undefined; }, 0);
+    } else {
+      lastInsertedStyle.insertAdjacentElement('afterend', style);
+    }
+    lastInsertedStyle = style;
+  } else {
+    style.textContent = content;
+  }
+  sheetsMap.set(id, style);
+}
+export function removeStyle(id) {
+  const style = sheetsMap.get(id);
+  if (style) {
+    style.remove();
+    sheetsMap.delete(id);
+  }
+}
+export function injectQuery(url, queryToInject) {
+  if (!url || (url[0] !== '.' && url[0] !== '/')) return url;
+  const pathname = url.replace(/[?#].*$/, '');
+  const { search, hash } = new URL(url, 'http://vite.dev');
+  return \`\${pathname}?\${queryToInject}\${search ? '&' + search.slice(1) : ''}\${hash || ''}\`;
+}
+export function createHotContext() {
+  return {
+    data: {},
+    accept() {},
+    acceptExports() {},
+    dispose() {},
+    prune() {},
+    decline() {},
+    invalidate() {},
+    on() {},
+    off() {},
+    send() {},
+  };
+}
+export class ErrorOverlay extends HTMLElement {}
+`);
       });
       app.use(vite.middlewares);
       console.log('Vite middleware initialized');
@@ -14575,7 +15015,7 @@ async function setupVite(app: any) {
       if (fs.existsSync(buildPath)) {
         serveStatic(app);
       } else {
-        app.get('*all', (req: any, res: any) => {
+        app.get('*all', (_req: any, res: any) => {
           res.status(500).send('Vite failed to start and no build found. Please check server logs.');
         });
       }
@@ -14586,7 +15026,7 @@ async function setupVite(app: any) {
       serveStatic(app);
     } else {
       console.error('Production mode enabled but build directory not found');
-      app.get('*all', (req: any, res: any) => {
+      app.get('*all', (_req: any, res: any) => {
         res.status(500).send('Production build not found. Run npm run build.');
       });
     }
@@ -14608,7 +15048,7 @@ function serveStatic(app: any) {
       }
     }
   }));
-  app.use((req: any, res: any) => {
+  app.use((_req: any, res: any) => {
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.sendFile(path.resolve(buildPath, 'index.html'));
   });
@@ -14792,7 +15232,7 @@ async function startApp() {
     await setupVite(app);
 
     // Safe fallback error handler (never expose stack traces to clients)
-    app.use((err: any, req: any, res: any, _next: any) => {
+    app.use((err: any, _req: any, res: any, _next: any) => {
       console.error('Unhandled request error:', err?.message || err);
       if (res.headersSent) return;
       const status = typeof err?.status === 'number' && err.status >= 400 && err.status < 600 ? err.status : 500;

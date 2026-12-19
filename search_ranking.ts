@@ -1,5 +1,4 @@
 import fs from 'fs';
-import path from 'path';
 
 function searchInFile(filePath: string) {
   if (!fs.existsSync(filePath)) return;

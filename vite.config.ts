@@ -16,6 +16,7 @@ export default defineConfig(({ mode }) => {
         host: '0.0.0.0',
         allowedHosts: true,
         hmr: false,
+        ws: false,
       },
       plugins: [
         react(),

@@ -2030,7 +2030,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
       <ExpandingFAB 
         show={activeTab === 'registrations' && (user?.role === 'admin' || user?.role === 'society') && !!onRegisterShooter}
         label="Iscrivi Tiratore"
-        onClick={onRegisterShooter}
+        onClick={onRegisterShooter || (() => {})}
       />
 
       {/* Swap Modal */}

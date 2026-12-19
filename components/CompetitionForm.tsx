@@ -463,7 +463,7 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
       chokes,
       usedCartridges,
       ranking_preference: rankingPreference,
-      ranking_preference_override: rankingPreferenceOverride,
+      ranking_preference_override: rankingPreferenceOverride ?? undefined,
       weather: weatherTemp !== undefined ? { temp: weatherTemp, icon: weatherIcon } : undefined
     };
     if (initialData?.id) {

@@ -218,7 +218,7 @@ const PublicPortal: React.FC<PublicPortalProps> = ({ token, onPushState }) => {
       const matchesSearch = event.name.toLowerCase().includes(search.toLowerCase()) || 
                             event.location.toLowerCase().includes(search.toLowerCase()) ||
                             (event.region && event.region.toLowerCase().includes(search.toLowerCase()));
-      const matchesRegion = selectedRegion === '' || normalizeRegion(event.region) === normalizeRegion(selectedRegion);
+      const matchesRegion = selectedRegion === '' || normalizeRegion(event.region || '') === normalizeRegion(selectedRegion);
       const matchesDiscipline = selectedDiscipline === '' || normalizeDiscipline(event.discipline) === normalizeDiscipline(selectedDiscipline);
       const matchesYear = selectedYear === '' || (event.start_date && event.start_date.slice(0, 4) === selectedYear);
       return matchesSearch && matchesRegion && matchesDiscipline && matchesYear;

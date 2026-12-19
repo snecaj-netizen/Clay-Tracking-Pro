@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -154,6 +154,126 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
     socName, setSocName, socCode, setSocCode, socEmail, setSocEmail, socWebsite, setSocWebsite, socGoogleMapsLink, setSocGoogleMapsLink, socContactName, setSocContactName, socAddress, setSocAddress, socCity, setSocCity, socRegion, setSocRegion, socZip, setSocZip, socPhone, setSocPhone, socMobile, setSocMobile, socLogo, setSocLogo, socOpeningHours, setSocOpeningHours, socDisciplines, setSocDisciplines,
     socLat, setSocLat, socLng, setSocLng
   } = useAdmin();
+
+  const [showFitavSyncModal, setShowFitavSyncModal] = useState(false);
+  const [fitavSyncLoading, setFitavSyncLoading] = useState(false);
+  const [fitavSyncApplying, setFitavSyncApplying] = useState(false);
+  const [fitavSyncTab, setFitavSyncTab] = useState<'update' | 'create' | 'anomalies'>('anomalies');
+  const [fitavPlan, setFitavPlan] = useState<{
+    totalFitavSocieties: number;
+    totalAppSocieties: number;
+    protectedActiveCount: number;
+    toCreate: Array<{ code: string; name: string; city: string; region: string; province: string; disciplines: string }>;
+    toUpdate: Array<{
+      id: number;
+      name: string;
+      code: string;
+      has_account: boolean;
+      fitavCode: string;
+      fitavName: string;
+      changes: Array<{ field: string; label: string; current: string; next: string }>;
+    }>;
+    anomalies: Array<{
+      id: number;
+      name: string;
+      code: string;
+      city: string;
+      region: string;
+      email: string;
+      isRegionName: boolean;
+      usersCount: number;
+      eventsCount: number;
+      teamsCount: number;
+      competitionsCount: number;
+      challengesCount: number;
+      friendlyChallengesCount: number;
+    }>;
+  } | null>(null);
+  const [selectedUpdateIds, setSelectedUpdateIds] = useState<number[]>([]);
+  const [selectedCreateCodes, setSelectedCreateCodes] = useState<string[]>([]);
+  const [selectedDeleteIds, setSelectedDeleteIds] = useState<number[]>([]);
+  const [fitavConfirmStep, setFitavConfirmStep] = useState(false);
+
+  const loadFitavPreview = async (forceRefresh = false) => {
+    setFitavConfirmStep(false);
+    setFitavSyncLoading(true);
+    setShowFitavSyncModal(true);
+    try {
+      const res = await fetch(`/api/admin/societies/fitav-preview${forceRefresh ? '?refresh=1' : ''}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Errore nel recupero dei dati FITAV');
+      }
+      setFitavPlan(data);
+      setSelectedUpdateIds((data.toUpdate || []).map((u: any) => Number(u.id)));
+      setSelectedCreateCodes((data.toCreate || []).map((c: any) => String(c.code)));
+      setSelectedDeleteIds(
+        (data.anomalies || [])
+          .filter(
+            (a: any) =>
+              a.isRegionName &&
+              Number(a.usersCount) === 0 &&
+              Number(a.eventsCount) === 0 &&
+              Number(a.teamsCount) === 0 &&
+              Number(a.competitionsCount) === 0 &&
+              Number(a.challengesCount || 0) === 0
+          )
+          .map((a: any) => Number(a.id))
+      );
+      if ((data.toUpdate || []).length > 0) {
+        setFitavSyncTab('update');
+      } else if ((data.anomalies || []).length > 0) {
+        setFitavSyncTab('anomalies');
+      } else {
+        setFitavSyncTab('create');
+      }
+    } catch (err: any) {
+      triggerToast?.(err.message || 'Errore nel recupero della banca dati FITAV', 'error');
+      setShowFitavSyncModal(false);
+    } finally {
+      setFitavSyncLoading(false);
+    }
+  };
+
+  const handleApplyFitavSync = async () => {
+    if (!fitavPlan) return;
+    if (selectedUpdateIds.length === 0 && selectedCreateCodes.length === 0 && selectedDeleteIds.length === 0) {
+      triggerToast?.('Seleziona almeno una voce da applicare.', 'info');
+      return;
+    }
+    setFitavSyncApplying(true);
+    try {
+      const res = await fetch('/api/admin/societies/fitav-apply', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          updateIds: selectedUpdateIds,
+          createCodes: selectedCreateCodes,
+          deleteAnomalyIds: selectedDeleteIds,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Errore durante l\'allineamento con FITAV');
+      }
+      await fetchSocieties();
+      setShowFitavSyncModal(false);
+      setFitavConfirmStep(false);
+      triggerToast?.(
+        `Allineamento FITAV completato: ${data.created || 0} create, ${data.updated || 0} aggiornate (${data.renamed || 0} rinominate), ${data.deleted || 0} anomale rimosse.`,
+        'success'
+      );
+    } catch (err: any) {
+      triggerToast?.(err.message || 'Errore durante l\'allineamento', 'error');
+    } finally {
+      setFitavSyncApplying(false);
+    }
+  };
 
   const filteredSocieties = useMemo(() => {
     const list = societies.filter(soc => {
@@ -482,6 +602,15 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
               </div>
               {currentUser?.role === 'admin' && !showSocietyForm && (
                 <div className="flex gap-1.5 sm:gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-hide scroll-shadows">
+                  <button
+                    onClick={() => loadFitavPreview(false)}
+                    disabled={fitavSyncLoading}
+                    className="px-3 sm:px-4 py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center gap-2 bg-cyan-950/50 [.light-theme_&]:bg-cyan-50 text-cyan-300 [.light-theme_&]:text-cyan-800 hover:bg-cyan-900/60 [.light-theme_&]:hover:bg-cyan-100 border border-cyan-500/40 [.light-theme_&]:border-cyan-300 shrink-0 cursor-pointer disabled:opacity-50"
+                    title="Allinea elenco società con la banca dati ufficiale FITAV"
+                  >
+                    <i className={`fas ${fitavSyncLoading ? 'fa-spinner fa-spin' : 'fa-shield-alt'}`}></i>
+                    <span>Allinea FITAV</span>
+                  </button>
                   <button 
                     onClick={handleExportSocietiesExcel}
                     className="px-3 sm:px-4 py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center gap-2 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border border-slate-700 shrink-0"
@@ -822,6 +951,475 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
             handleDeleteSociety(id);
           } : undefined}
         />
+      )}
+
+      {showFitavSyncModal && createPortal(
+        <div className="fixed inset-0 bg-black/80 [.light-theme_&]:bg-slate-900/50 backdrop-blur-sm z-[1300] flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-slate-900 [.light-theme_&]:bg-white border border-slate-800 [.light-theme_&]:border-slate-200 rounded-3xl w-full max-w-4xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            <div className="p-4 sm:p-6 border-b border-slate-800 [.light-theme_&]:border-slate-200 flex items-center justify-between gap-3 bg-slate-950/60 [.light-theme_&]:bg-slate-50 shrink-0">
+              <div>
+                <h3 className="text-base sm:text-lg font-black text-white [.light-theme_&]:text-slate-900 uppercase tracking-tight flex items-center gap-2">
+                  <i className="fas fa-shield-alt text-cyan-400 [.light-theme_&]:text-cyan-700"></i>
+                  Allineamento Società FITAV
+                </h3>
+                <p className="text-xs text-slate-400 [.light-theme_&]:text-slate-600 mt-0.5">
+                  Confronta l&apos;elenco con la banca dati ufficiale FITAV salvaguardando le società attive in app.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => loadFitavPreview(true)}
+                  disabled={fitavSyncLoading || fitavSyncApplying}
+                  className="px-3 py-2 rounded-xl bg-slate-800 [.light-theme_&]:bg-slate-200 hover:bg-slate-700 [.light-theme_&]:hover:bg-slate-300 text-slate-200 [.light-theme_&]:text-slate-800 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <i className={`fas fa-sync-alt ${fitavSyncLoading ? 'fa-spin' : ''}`}></i>
+                  <span className="hidden sm:inline">Aggiorna da FITAV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => !fitavSyncApplying && setShowFitavSyncModal(false)}
+                  className="w-9 h-9 rounded-xl bg-slate-800 [.light-theme_&]:bg-slate-200 text-slate-400 [.light-theme_&]:text-slate-700 hover:bg-red-600 hover:text-white transition-all flex items-center justify-center cursor-pointer"
+                >
+                  <i className="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+
+            {fitavSyncLoading && !fitavPlan ? (
+              <div className="p-12 text-center space-y-3">
+                <i className="fas fa-circle-notch fa-spin text-3xl text-cyan-400 [.light-theme_&]:text-cyan-700"></i>
+                <p className="text-sm font-bold text-slate-300 [.light-theme_&]:text-slate-700">Caricamento elenco ufficiale ASD da FITAV...</p>
+              </div>
+            ) : fitavPlan ? (
+              fitavConfirmStep ? (
+                <>
+                  <div className="p-4 sm:p-6 overflow-y-auto custom-scrollbar flex-1 space-y-4">
+                    <div className="bg-amber-950/30 [.light-theme_&]:bg-amber-50 border border-amber-500/40 [.light-theme_&]:border-amber-300 rounded-2xl p-4 text-xs text-amber-200 [.light-theme_&]:text-amber-900 flex items-start gap-3">
+                      <i className="fas fa-clipboard-check text-base mt-0.5 text-amber-400 [.light-theme_&]:text-amber-700"></i>
+                      <div className="space-y-1">
+                        <p className="font-black uppercase tracking-wider">Pagina di Verifica e Conferma</p>
+                        <p>
+                          Controlla il riepilogo qui sotto prima di confermare. Le società rinominate al nome ufficiale FITAV aggiorneranno automaticamente anche i collegamenti su account società, tiratori, gare, squadre e risultati, preservando email, indirizzi, telefoni, loghi e coordinate esistenti. L&apos;eventuale rimozione di voci anomale o nomi di Regione riguarda solo la rubrica società e <strong>non cancella né modifica risultati gare, gare o nomi delle squadre</strong>.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="p-3.5 rounded-2xl bg-cyan-950/30 [.light-theme_&]:bg-cyan-50 border border-cyan-500/30 [.light-theme_&]:border-cyan-200">
+                        <div className="text-[10px] font-black uppercase tracking-wider text-cyan-300 [.light-theme_&]:text-cyan-800">Rinomine / Integrazioni</div>
+                        <div className="text-2xl font-black text-white [.light-theme_&]:text-slate-900 mt-1">{selectedUpdateIds.length}</div>
+                      </div>
+                      <div className="p-3.5 rounded-2xl bg-orange-950/30 [.light-theme_&]:bg-orange-50 border border-orange-500/30 [.light-theme_&]:border-orange-200">
+                        <div className="text-[10px] font-black uppercase tracking-wider text-orange-300 [.light-theme_&]:text-orange-800">Nuove Società FITAV</div>
+                        <div className="text-2xl font-black text-white [.light-theme_&]:text-slate-900 mt-1">{selectedCreateCodes.length}</div>
+                      </div>
+                      <div className="p-3.5 rounded-2xl bg-red-950/30 [.light-theme_&]:bg-red-50 border border-red-500/30 [.light-theme_&]:border-red-200">
+                        <div className="text-[10px] font-black uppercase tracking-wider text-red-300 [.light-theme_&]:text-red-800">Voci Anomale da Rimuovere</div>
+                        <div className="text-2xl font-black text-white [.light-theme_&]:text-slate-900 mt-1">{selectedDeleteIds.length}</div>
+                      </div>
+                    </div>
+
+                    {selectedUpdateIds.length > 0 && (
+                      <div className="space-y-2">
+                        <h4 className="text-xs font-black uppercase tracking-wider text-cyan-300 [.light-theme_&]:text-cyan-800">
+                          Dettaglio Rinomine e Dati Integrati ({selectedUpdateIds.length})
+                        </h4>
+                        <div className="space-y-1.5 max-h-52 overflow-y-auto custom-scrollbar pr-1">
+                          {fitavPlan.toUpdate
+                            .filter((u) => selectedUpdateIds.includes(u.id))
+                            .map((u) => (
+                              <div
+                                key={u.id}
+                                className="p-2.5 rounded-xl bg-slate-950/60 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 text-xs"
+                              >
+                                <div className="flex flex-wrap items-center gap-2 font-bold text-white [.light-theme_&]:text-slate-900">
+                                  <span>{u.name}</span>
+                                  <span className="text-[10px] font-mono text-orange-400 [.light-theme_&]:text-orange-700">({u.fitavCode})</span>
+                                  <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${u.has_account ? 'bg-emerald-500/20 [.light-theme_&]:bg-emerald-100 text-emerald-300 [.light-theme_&]:text-emerald-800' : 'bg-slate-800 [.light-theme_&]:bg-slate-200 text-slate-300 [.light-theme_&]:text-slate-700'}`}>
+                                    {u.has_account ? 'Account Attivo' : 'Inattiva'}
+                                  </span>
+                                </div>
+                                <div className="mt-1 flex flex-wrap gap-1.5">
+                                  {u.changes.map((c, idx) => (
+                                    <span key={idx} className="text-[11px] text-slate-300 [.light-theme_&]:text-slate-700 bg-slate-900 [.light-theme_&]:bg-white px-2 py-0.5 rounded border border-slate-700 [.light-theme_&]:border-slate-300">
+                                      <strong>{c.label}:</strong> {c.current ? `${c.current} → ${c.next}` : c.next}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedDeleteIds.length > 0 && (
+                      <div className="space-y-2">
+                        <h4 className="text-xs font-black uppercase tracking-wider text-red-300 [.light-theme_&]:text-red-800">
+                          Voci Anomale / Regioni che saranno eliminate ({selectedDeleteIds.length})
+                        </h4>
+                        <div className="flex flex-wrap gap-1.5">
+                          {fitavPlan.anomalies
+                            .filter((a) => selectedDeleteIds.includes(a.id))
+                            .map((a) => (
+                              <span
+                                key={a.id}
+                                className="px-2.5 py-1 rounded-lg bg-red-950/40 [.light-theme_&]:bg-red-50 border border-red-500/40 [.light-theme_&]:border-red-200 text-xs font-bold text-red-200 [.light-theme_&]:text-red-900"
+                              >
+                                {a.name}
+                              </span>
+                            ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="p-4 sm:p-6 border-t border-slate-800 [.light-theme_&]:border-slate-200 bg-slate-950/60 [.light-theme_&]:bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setFitavConfirmStep(false)}
+                      disabled={fitavSyncApplying}
+                      className="px-4 py-2.5 rounded-xl bg-slate-800 [.light-theme_&]:bg-slate-200 hover:bg-slate-700 [.light-theme_&]:hover:bg-slate-300 text-slate-200 [.light-theme_&]:text-slate-800 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      <i className="fas fa-arrow-left"></i>
+                      Torna a Modificare
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleApplyFitavSync}
+                      disabled={fitavSyncApplying}
+                      className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      {fitavSyncApplying ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-check-double"></i>}
+                      Conferma ed Esegui
+                    </button>
+                  </div>
+                </>
+              ) : (
+              <>
+                <div className="px-4 sm:px-6 pt-3 pb-2 border-b border-slate-800 [.light-theme_&]:border-slate-200 space-y-3 shrink-0">
+                  <div className="bg-emerald-950/30 [.light-theme_&]:bg-emerald-50 border border-emerald-500/30 [.light-theme_&]:border-emerald-200 rounded-xl p-3 text-xs text-emerald-200 [.light-theme_&]:text-emerald-900 flex items-start gap-2.5">
+                    <i className="fas fa-lock mt-0.5 text-emerald-400 [.light-theme_&]:text-emerald-700"></i>
+                    <div>
+                      <span className="font-bold">Dati operativi salvaguardati ({fitavPlan.protectedActiveCount} società con account):</span> email, indirizzi, telefoni, loghi e coordinate GPS esistenti non vengono mai sovrascritti. Tutte le società abbinate (attive e inattive) possono essere rinominate al nome ufficiale FITAV e integrate nei campi mancanti, aggiornando automaticamente i collegamenti in app.
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setFitavSyncTab('update')}
+                      className={`px-3 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer border ${
+                        fitavSyncTab === 'update'
+                          ? 'bg-cyan-600 text-white border-cyan-500'
+                          : 'bg-slate-950 [.light-theme_&]:bg-slate-100 text-slate-300 [.light-theme_&]:text-slate-700 border-slate-800 [.light-theme_&]:border-slate-200'
+                      }`}
+                    >
+                      <span>Rinomine e Dati Mancanti</span>
+                      <span className="px-1.5 py-0.5 rounded bg-black/25 text-[10px]">{fitavPlan.toUpdate.length}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFitavSyncTab('anomalies')}
+                      className={`px-3 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer border ${
+                        fitavSyncTab === 'anomalies'
+                          ? 'bg-red-600 text-white border-red-500'
+                          : 'bg-slate-950 [.light-theme_&]:bg-slate-100 text-slate-300 [.light-theme_&]:text-slate-700 border-slate-800 [.light-theme_&]:border-slate-200'
+                      }`}
+                    >
+                      <span>Voci Anomale / Regioni</span>
+                      <span className="px-1.5 py-0.5 rounded bg-black/25 text-[10px]">{fitavPlan.anomalies.length}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFitavSyncTab('create')}
+                      className={`px-3 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer border ${
+                        fitavSyncTab === 'create'
+                          ? 'bg-orange-600 text-white border-orange-500'
+                          : 'bg-slate-950 [.light-theme_&]:bg-slate-100 text-slate-300 [.light-theme_&]:text-slate-700 border-slate-800 [.light-theme_&]:border-slate-200'
+                      }`}
+                    >
+                      <span>Nuove Società FITAV</span>
+                      <span className="px-1.5 py-0.5 rounded bg-black/25 text-[10px]">{fitavPlan.toCreate.length}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-4 sm:p-6 overflow-y-auto custom-scrollbar flex-1 space-y-3">
+                  {fitavSyncTab === 'anomalies' && (
+                    <>
+                      <div className="space-y-2 pb-2">
+                        <div className="bg-emerald-950/25 [.light-theme_&]:bg-emerald-50 border border-emerald-500/30 [.light-theme_&]:border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-200 [.light-theme_&]:text-emerald-900">
+                          <strong>Garanzia integrità dati:</strong> risultati delle gare, gare e nomi delle squadre (incluse quelle create per la Gara delle Regioni) sono salvati in modo indipendente e non vengono mai eliminati o alterati rimuovendo queste voci dall&apos;elenco società. Eventuali voci collegate a Sfide di Società sono protette e bloccate.
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs text-slate-400 [.light-theme_&]:text-slate-600">
+                            Voci senza account società e non presenti in FITAV. Quelle con badge <span className="font-bold text-red-400 [.light-theme_&]:text-red-700">Nome Regione</span> e zero utilizzi vengono preselezionate.
+                          </p>
+                          {fitavPlan.anomalies.length > 0 && (
+                            <div className="flex gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedDeleteIds(fitavPlan.anomalies.filter((a) => (a.challengesCount || 0) === 0).map((a) => a.id))}
+                                className="text-[11px] font-bold text-cyan-400 [.light-theme_&]:text-cyan-700 hover:underline cursor-pointer"
+                              >
+                                Tutte idonee
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedDeleteIds([])}
+                                className="text-[11px] font-bold text-slate-400 [.light-theme_&]:text-slate-600 hover:underline cursor-pointer"
+                              >
+                                Nessuna
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      {fitavPlan.anomalies.length === 0 ? (
+                        <div className="p-8 text-center text-sm text-slate-400 [.light-theme_&]:text-slate-600">
+                          Nessuna voce anomala rilevata nell&apos;elenco società.
+                        </div>
+                      ) : (
+                        fitavPlan.anomalies.map((a) => {
+                          const hasChallenges = (a.challengesCount || 0) > 0;
+                          const checked = !hasChallenges && selectedDeleteIds.includes(a.id);
+                          const totalLinks = a.usersCount + a.eventsCount + a.teamsCount + a.competitionsCount + (a.challengesCount || 0) + (a.friendlyChallengesCount || 0);
+                          return (
+                            <label
+                              key={a.id}
+                              className={`flex items-start gap-3 p-3 rounded-xl border transition-all ${
+                                hasChallenges
+                                  ? 'bg-slate-950/40 [.light-theme_&]:bg-slate-100 border-amber-500/40 [.light-theme_&]:border-amber-300 opacity-75 cursor-not-allowed'
+                                  : checked
+                                  ? 'bg-red-950/30 [.light-theme_&]:bg-red-50 border-red-500/40 [.light-theme_&]:border-red-300 cursor-pointer'
+                                  : 'bg-slate-950/60 [.light-theme_&]:bg-slate-50 border-slate-800 [.light-theme_&]:border-slate-200 cursor-pointer'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                disabled={hasChallenges}
+                                onChange={(e) =>
+                                  !hasChallenges &&
+                                  setSelectedDeleteIds((prev) =>
+                                    e.target.checked ? [...prev, a.id] : prev.filter((id) => id !== a.id)
+                                  )
+                                }
+                                className="mt-1 accent-red-600"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-sm font-black text-white [.light-theme_&]:text-slate-900">{a.name}</span>
+                                  {a.isRegionName && (
+                                    <span className="px-2 py-0.5 rounded bg-red-600/20 [.light-theme_&]:bg-red-100 text-red-300 [.light-theme_&]:text-red-800 text-[10px] font-black uppercase">
+                                      Nome Regione
+                                    </span>
+                                  )}
+                                  {hasChallenges && (
+                                    <span className="px-2 py-0.5 rounded bg-amber-600/20 [.light-theme_&]:bg-amber-100 text-amber-300 [.light-theme_&]:text-amber-800 text-[10px] font-black uppercase">
+                                      Protetta ({a.challengesCount} sfide)
+                                    </span>
+                                  )}
+                                  {a.code && (
+                                    <span className="px-2 py-0.5 rounded bg-slate-800 [.light-theme_&]:bg-slate-200 text-slate-300 [.light-theme_&]:text-slate-700 text-[10px] font-mono">
+                                      {a.code}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[11px] text-slate-400 [.light-theme_&]:text-slate-600 mt-1 flex flex-wrap gap-3">
+                                  <span>
+                                    {hasChallenges
+                                      ? 'Collegata a Sfide di Società: eliminazione bloccata.'
+                                      : totalLinks === 0
+                                      ? 'Nessun riferimento in app (sicura da rimuovere)'
+                                      : `Riferimenti testuali: ${a.usersCount} tiratori, ${a.eventsCount} gare, ${a.teamsCount} squadre, ${a.competitionsCount} risultati (non verranno toccati)`}
+                                  </span>
+                                </div>
+                              </div>
+                            </label>
+                          );
+                        })
+                      )}
+                    </>
+                  )}
+
+                  {fitavSyncTab === 'update' && (
+                    <>
+                      <div className="flex items-center justify-between gap-2 pb-2">
+                        <p className="text-xs text-slate-400 [.light-theme_&]:text-slate-600">
+                          Società abbinate (sia attive che inattive) da rinominare al nome ufficiale FITAV e/o integrare nei campi mancanti.
+                        </p>
+                        {fitavPlan.toUpdate.length > 0 && (
+                          <div className="flex gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedUpdateIds(fitavPlan.toUpdate.map((u) => u.id))}
+                              className="text-[11px] font-bold text-cyan-400 [.light-theme_&]:text-cyan-700 hover:underline cursor-pointer"
+                            >
+                              Tutte
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedUpdateIds([])}
+                              className="text-[11px] font-bold text-slate-400 [.light-theme_&]:text-slate-600 hover:underline cursor-pointer"
+                            >
+                              Nessuna
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      {fitavPlan.toUpdate.length === 0 ? (
+                        <div className="p-8 text-center text-sm text-slate-400 [.light-theme_&]:text-slate-600">
+                          Tutte le società abbinate hanno già nome ufficiale, codice, città, regione e discipline completi.
+                        </div>
+                      ) : (
+                        fitavPlan.toUpdate.map((u) => {
+                          const checked = selectedUpdateIds.includes(u.id);
+                          return (
+                            <label
+                              key={u.id}
+                              className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                                checked
+                                  ? 'bg-cyan-950/30 [.light-theme_&]:bg-cyan-50 border-cyan-500/40 [.light-theme_&]:border-cyan-300'
+                                  : 'bg-slate-950/60 [.light-theme_&]:bg-slate-50 border-slate-800 [.light-theme_&]:border-slate-200'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) =>
+                                  setSelectedUpdateIds((prev) =>
+                                    e.target.checked ? [...prev, u.id] : prev.filter((id) => id !== u.id)
+                                  )
+                                }
+                                className="mt-1 accent-cyan-600"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-sm font-black text-white [.light-theme_&]:text-slate-900">{u.name}</span>
+                                  <span className="text-[11px] font-mono text-orange-400 [.light-theme_&]:text-orange-700">({u.fitavCode})</span>
+                                  <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${u.has_account ? 'bg-emerald-500/20 [.light-theme_&]:bg-emerald-100 text-emerald-300 [.light-theme_&]:text-emerald-800' : 'bg-slate-800 [.light-theme_&]:bg-slate-200 text-slate-300 [.light-theme_&]:text-slate-700'}`}>
+                                    {u.has_account ? 'Account Attivo' : 'Inattiva'}
+                                  </span>
+                                </div>
+                                <div className="flex flex-wrap gap-2 mt-1.5">
+                                  {u.changes.map((c, idx) => (
+                                    <span
+                                      key={idx}
+                                      className="px-2 py-0.5 rounded bg-slate-900 [.light-theme_&]:bg-white border border-slate-700 [.light-theme_&]:border-slate-300 text-[11px] text-slate-200 [.light-theme_&]:text-slate-800"
+                                    >
+                                      <strong>{c.label}:</strong> {c.current ? `${c.current} → ${c.next}` : c.next}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            </label>
+                          );
+                        })
+                      )}
+                    </>
+                  )}
+
+                  {fitavSyncTab === 'create' && (
+                    <>
+                      <div className="flex items-center justify-between gap-2 pb-2">
+                        <p className="text-xs text-slate-400 [.light-theme_&]:text-slate-600">
+                          Società ufficiali presenti in banca dati FITAV non ancora presenti in app.
+                        </p>
+                        {fitavPlan.toCreate.length > 0 && (
+                          <div className="flex gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedCreateCodes(fitavPlan.toCreate.map((c) => c.code))}
+                              className="text-[11px] font-bold text-orange-400 [.light-theme_&]:text-orange-700 hover:underline cursor-pointer"
+                            >
+                              Tutte
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedCreateCodes([])}
+                              className="text-[11px] font-bold text-slate-400 [.light-theme_&]:text-slate-600 hover:underline cursor-pointer"
+                            >
+                              Nessuna
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      {fitavPlan.toCreate.length === 0 ? (
+                        <div className="p-8 text-center text-sm text-slate-400 [.light-theme_&]:text-slate-600">
+                          Tutte le società ufficiali FITAV sono già presenti in elenco.
+                        </div>
+                      ) : (
+                        fitavPlan.toCreate.map((c) => {
+                          const checked = selectedCreateCodes.includes(c.code);
+                          return (
+                            <label
+                              key={c.code}
+                              className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                                checked
+                                  ? 'bg-orange-950/30 [.light-theme_&]:bg-orange-50 border-orange-500/40 [.light-theme_&]:border-orange-300'
+                                  : 'bg-slate-950/60 [.light-theme_&]:bg-slate-50 border-slate-800 [.light-theme_&]:border-slate-200'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) =>
+                                  setSelectedCreateCodes((prev) =>
+                                    e.target.checked ? [...prev, c.code] : prev.filter((code) => code !== c.code)
+                                  )
+                                }
+                                className="mt-1 accent-orange-600"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-sm font-black text-white [.light-theme_&]:text-slate-900">{c.name}</span>
+                                  <span className="text-[11px] font-mono text-orange-400 [.light-theme_&]:text-orange-700 font-bold">({c.code})</span>
+                                </div>
+                                <div className="text-[11px] text-slate-400 [.light-theme_&]:text-slate-600 mt-0.5 flex flex-wrap gap-3">
+                                  <span>{c.city}{c.province ? ` (${c.province})` : ''} — {c.region}</span>
+                                  {c.disciplines && <span className="font-bold text-orange-400 [.light-theme_&]:text-orange-700">{c.disciplines}</span>}
+                                </div>
+                              </div>
+                            </label>
+                          );
+                        })
+                      )}
+                    </>
+                  )}
+                </div>
+
+                <div className="p-4 sm:p-6 border-t border-slate-800 [.light-theme_&]:border-slate-200 bg-slate-950/60 [.light-theme_&]:bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+                  <div className="text-xs text-slate-300 [.light-theme_&]:text-slate-700">
+                    Selezionate: <strong>{selectedUpdateIds.length}</strong> da aggiornare/rinominare, <strong>{selectedCreateCodes.length}</strong> nuove, <strong className="text-red-400 [.light-theme_&]:text-red-700">{selectedDeleteIds.length}</strong> anomale da rimuovere.
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowFitavSyncModal(false)}
+                      disabled={fitavSyncApplying}
+                      className="px-4 py-2.5 rounded-xl bg-slate-800 [.light-theme_&]:bg-slate-200 hover:bg-slate-700 [.light-theme_&]:hover:bg-slate-300 text-slate-200 [.light-theme_&]:text-slate-800 text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      Annulla
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFitavConfirmStep(true)}
+                      disabled={fitavSyncApplying || (selectedUpdateIds.length === 0 && selectedCreateCodes.length === 0 && selectedDeleteIds.length === 0)}
+                      className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      <i className="fas fa-arrow-right"></i>
+                      Verifica e Conferma
+                    </button>
+                  </div>
+                </div>
+              </>
+              )
+            ) : null}
+          </div>
+        </div>,
+        document.body
       )}
       </div>
     </div>

@@ -157,7 +157,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
   }, [results]);
 
   const teamTypes = useMemo(() => {
-    const list = [];
+    const list: Array<{ id: string; name: string; size: number }> = [];
     const normDisc = normalizeDiscipline(event.discipline);
     if (normDisc === Discipline.PC) {
       list.push(

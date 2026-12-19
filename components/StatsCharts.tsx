@@ -127,7 +127,7 @@ const StatsCharts: React.FC<StatsChartsProps> = ({ competitions }) => {
                 labelStyle={{ color: 'var(--chart-tooltip-label)', fontWeight: 'bold', marginBottom: '4px' }}
               />
               <Bar dataKey="avg" radius={[8, 8, 0, 0]} barSize={40}>
-                {disciplineData.map((entry, index) => (
+                {disciplineData.map((_entry, index) => (
                   <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#f97316' : '#ea580c'} />
                 ))}
               </Bar>

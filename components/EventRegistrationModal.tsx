@@ -363,7 +363,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
     }
   }, [eventDays, isSingleDay, initialData, formData.registration_day]);
 
-  const handleShooterSelect = (val: any, id?: number) => {
+  const handleShooterSelect = (_val: any, id?: number) => {
     const shooter = shooters.find(s => s.id === id);
     if (shooter) {
       setSelectedShooter(shooter);

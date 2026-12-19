@@ -1800,7 +1800,7 @@ const App: React.FC = () => {
                 user={user} 
                 token={token || ''} 
                 initialTab="societies" 
-                initialSocietyName={initialSocietyName}
+                initialSocietyName={initialSocietyName || undefined}
                 onCloseSocietyDetail={handleCloseSocietyDetail}
                 competitions={competitions}
                 cartridges={cartridges}
