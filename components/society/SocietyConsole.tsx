@@ -170,7 +170,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
   prefillTeam,
   onPrefillTeamUsed,
 }) => {
-  const { triggerToast } = useUI();
+  const { triggerToast, isHeaderVisible, setIsHeaderVisible } = useUI();
   const { language, t, setLanguage } = useLanguage();
   const {
     activeTab,
@@ -301,17 +301,33 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
     return { groupLabel: 'Panoramica', itemLabel: 'Dashboard Società' };
   }, [currentTab]);
 
+  useEffect(() => {
+    setIsHeaderVisible(true);
+  }, [setIsHeaderVisible]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isHeaderVisible) {
+      root.style.setProperty('--header-top', '64px');
+      root.style.setProperty('--header-translate', '0px');
+    } else {
+      root.style.setProperty('--header-top', '0px');
+      root.style.setProperty('--header-translate', '-64px');
+    }
+  }, [isHeaderVisible]);
+
   const handleSelectTab = useCallback(
     (tab: SocietyConsoleTab) => {
       setActiveTab(tab);
       setMobileMenuOpen(false);
+      setIsHeaderVisible(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       try {
         const nextUrl = tab === 'overview' ? '/la-mia-societa' : `/la-mia-societa?tab=${tab}`;
         window.history.replaceState({ ...(window.history.state || {}), view: 'la-mia-societa', tab }, '', nextUrl);
       } catch {}
     },
-    [setActiveTab]
+    [setActiveTab, setIsHeaderVisible]
   );
 
   const toggleTheme = () => {
@@ -589,7 +605,11 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
 
       {/* Main Shell */}
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
-        <header className="h-16 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <header
+          className={`fixed top-0 left-0 lg:left-64 right-0 h-16 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl z-[1100] px-2.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 transition-transform duration-300 ${
+            !isHeaderVisible ? '-translate-y-full' : 'translate-y-0'
+          }`}
+        >
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -624,7 +644,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 p-4 pb-24 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-4 pt-20 pb-24 sm:px-6 sm:pt-20 sm:pb-24 lg:px-8 lg:pt-20 lg:pb-24 max-w-7xl w-full mx-auto">
           {currentTab === 'overview' && (
             <div className="space-y-8">
               <div className="pb-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

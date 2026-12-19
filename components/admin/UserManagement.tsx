@@ -268,11 +268,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
   const [fitavDirectoryQuery, setFitavDirectoryQuery] = useState('');
   const [fitavDirectoryRegion, setFitavDirectoryRegion] = useState('');
   const [fitavDirectorySocietyInput, setFitavDirectorySocietyInput] = useState('');
-  const [fitavDirectoryOnlyMissing, setFitavDirectoryOnlyMissing] = useState(true);
+  const [fitavDirectoryShowUnchanged, setFitavDirectoryShowUnchanged] = useState(false);
+  const [fitavDirectoryResultTab, setFitavDirectoryResultTab] = useState<'all' | 'new' | 'update'>('all');
+  const [fitavLockedSociety, setFitavLockedSociety] = useState<{ code: string; name: string } | null>(null);
+  const [isSyncingSingleFitavCats, setIsSyncingSingleFitavCats] = useState(false);
   const [fitavDirectoryLoading, setFitavDirectoryLoading] = useState(false);
   const [fitavDirectoryCreating, setFitavDirectoryCreating] = useState(false);
   const [fitavDirectoryItems, setFitavDirectoryItems] = useState<any[]>([]);
-  const [fitavDirectoryMeta, setFitavDirectoryMeta] = useState<{ totalMatches: number; totalMissing: number; truncated: boolean; totalFitavRecords: number } | null>(null);
+  const [fitavDirectoryMeta, setFitavDirectoryMeta] = useState<{ totalMatches: number; totalMissing: number; totalNew: number; totalUpdates: number; totalUnchanged: number; truncated: boolean; totalFitavRecords: number } | null>(null);
   const [fitavDirectoryError, setFitavDirectoryError] = useState<string | null>(null);
   const [fitavSocietiesList, setFitavSocietiesList] = useState<Array<{ code: string; name: string; region: string; province: string; city: string; shooterCount: number; matchedAppSociety: string | null }>>([]);
   const [fitavRegionsList, setFitavRegionsList] = useState<Array<{ name: string; societyCount: number; shooterCount: number }>>([]);
@@ -283,6 +286,148 @@ const UserManagement: React.FC<UserManagementProps> = ({
   const fitavSocietyDropdownRef = useRef<HTMLDivElement>(null);
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [successPopupDetails, setSuccessPopupDetails] = useState<any | null>(null);
+  const [showFitavSyncModal, setShowFitavSyncModal] = useState(false);
+  const [fitavSyncReport, setFitavSyncReport] = useState<any | null>(null);
+  const [fitavSyncItems, setFitavSyncItems] = useState<any[]>([]);
+  const [fitavSyncLoading, setFitavSyncLoading] = useState(false);
+  const [fitavSyncRunning, setFitavSyncRunning] = useState(false);
+  const [fitavSyncApplying, setFitavSyncApplying] = useState(false);
+  const [fitavSyncTab, setFitavSyncTab] = useState<'all' | 'update' | 'new'>('all');
+  const [fitavSyncError, setFitavSyncError] = useState<string | null>(null);
+  const [fitavSyncSearch, setFitavSyncSearch] = useState('');
+
+  const fetchFitavSyncReport = useCallback(async () => {
+    if (!token || currentUser?.role !== 'admin') return;
+    setFitavSyncLoading(true);
+    try {
+      const res = await fetch('/api/admin/users/fitav-sync-report', {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setFitavSyncReport(data.report || null);
+        setFitavSyncItems(Array.isArray(data.report?.items) ? data.report.items : []);
+      }
+    } catch {
+      // silent background check
+    } finally {
+      setFitavSyncLoading(false);
+    }
+  }, [token, currentUser?.role]);
+
+  useEffect(() => {
+    if (currentUser?.role === 'admin' && token) {
+      fetchFitavSyncReport();
+    }
+  }, [currentUser?.role, token, fetchFitavSyncReport]);
+
+  const handleRunFitavSyncNow = async (sendNotifications = false) => {
+    if (!token || currentUser?.role !== 'admin') return;
+    setFitavSyncRunning(true);
+    setFitavSyncError(null);
+    try {
+      const res = await fetch('/api/admin/users/fitav-sync-run', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ forceRefresh: true, sendNotifications }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(payload.error || 'Errore durante la verifica con la Banca Dati FITAV');
+      }
+      const rep = payload.report || null;
+      setFitavSyncReport(rep);
+      setFitavSyncItems(Array.isArray(rep?.items) ? rep.items : []);
+      if (triggerToast) {
+        const total = Number(rep?.total_pending || 0);
+        triggerToast(
+          total > 0
+            ? `Verifica completata: ${rep.total_updates} da aggiornare, ${rep.total_new} nuovi tiratori.`
+            : 'Verifica completata: tutti i tiratori risultano allineati alla Banca Dati FITAV.',
+          total > 0 ? 'info' : 'success'
+        );
+      }
+    } catch (err: any) {
+      const msg = err?.message || 'Errore durante la verifica con FITAV';
+      setFitavSyncError(msg);
+      if (triggerToast) triggerToast(msg, 'error');
+    } finally {
+      setFitavSyncRunning(false);
+    }
+  };
+
+  const handleApplyFitavSyncItems = async () => {
+    const toSync = fitavSyncItems.filter(
+      (item) => item.selected && (item.status === 'new' || item.status === 'update')
+    );
+    if (toSync.length === 0) {
+      if (triggerToast) triggerToast('Seleziona almeno un tiratore da aggiornare o importare.', 'error');
+      return;
+    }
+
+    setFitavSyncApplying(true);
+    setFitavSyncError(null);
+    try {
+      const res = await fetch('/api/admin/users/fitav-create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          shooters: toSync.map((item) => ({
+            shooter_code: item.shooter_code,
+            surname: item.surname,
+            name: item.name,
+            society: item.society,
+            birth_date: item.birth_date,
+            discipline_categories: item.discipline_categories,
+            category: item.category,
+            qualification: item.qualification,
+            email: item.email,
+          })),
+        }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(payload.error || 'Errore durante l\'applicazione degli aggiornamenti FITAV');
+      }
+      await Promise.all([fetchUsers(), fetchFitavSyncReport()]);
+      if (triggerToast) {
+        const parts: string[] = [];
+        if (payload.updated > 0) parts.push(`${payload.updated} aggiornati`);
+        if (payload.created > 0) parts.push(`${payload.created} nuovi aggiunti`);
+        if (payload.protectedCategories > 0) parts.push(`${payload.protectedCategories} protetti da cambio programmato`);
+        if (payload.skipped > 0) parts.push(`${payload.skipped} ignorati`);
+        triggerToast(
+          parts.length > 0 ? `Allineamento FITAV applicato: ${parts.join(', ')}.` : 'Nessuna modifica applicata.',
+          payload.updated > 0 || payload.created > 0 ? 'success' : 'info'
+        );
+      }
+    } catch (err: any) {
+      const msg = err?.message || 'Errore durante l\'applicazione degli aggiornamenti FITAV';
+      setFitavSyncError(msg);
+      if (triggerToast) triggerToast(msg, 'error');
+    } finally {
+      setFitavSyncApplying(false);
+    }
+  };
+
+  useEffect(() => {
+    if (showUserForm && !editingUser && currentUser?.role === 'society') {
+      setRole('user');
+      setIsCacciatore(true);
+      setIsInternational(false);
+      setSociety(currentUser.society || '');
+      setCategory('Cacciatore');
+      setQualification('Cacciatori');
+      setShooterCode('');
+      setDisciplineCategories('');
+    }
+  }, [showUserForm, editingUser, currentUser?.role, currentUser?.society]);
 
   const formatDateIt = (isoDate: string | null | undefined) => {
     if (!isoDate) return '';
@@ -1685,20 +1830,76 @@ const UserManagement: React.FC<UserManagementProps> = ({
     return { societyCode: '', societyName: clean };
   };
 
+  const getSocietyDisplayLabel = (socName?: string | null) => {
+    const cleanName = String(socName || '').trim();
+    if (fitavLockedSociety?.name) {
+      return `${fitavLockedSociety.name} (${fitavLockedSociety.code})`;
+    }
+    if (!cleanName) return '';
+    const found = (societies as any[]).find(
+      (s: any) => String(s.name || '').trim().toUpperCase() === cleanName.toUpperCase()
+    );
+    if (found?.code) return `${found.name || cleanName} (${String(found.code).trim().toUpperCase()})`;
+    return cleanName;
+  };
+
+  const handleSyncSingleFitavCategories = async () => {
+    if (!editingUser?.id || !token) return;
+    setIsSyncingSingleFitavCats(true);
+    try {
+      const res = await fetch(`/api/admin/users/${editingUser.id}/fitav-sync-categories`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ forceRefresh: false }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(payload.error || 'Errore durante l\'aggiornamento delle categorie da FITAV');
+      }
+      if (payload.protected) {
+        if (triggerToast) triggerToast(payload.message || 'Cambio categoria programmato attivo: categorie protette.', 'info');
+      } else if (payload.updated) {
+        setDisciplineCategories(payload.discipline_categories || '');
+        if (payload.category) setCategory(payload.category);
+        setEditingUser((prev: any) =>
+          prev
+            ? {
+                ...prev,
+                discipline_categories: payload.discipline_categories || prev.discipline_categories,
+                category: payload.category || prev.category,
+              }
+            : prev
+        );
+        fetchUsers();
+        if (triggerToast) triggerToast(payload.message || 'Discipline Categories aggiornate dalla Banca Dati FITAV.', 'success');
+      } else {
+        if (triggerToast) triggerToast(payload.message || 'Le categorie sono già allineate alla Banca Dati FITAV.', 'info');
+      }
+    } catch (err: any) {
+      if (triggerToast) triggerToast(err?.message || 'Errore durante il collegamento alla Banca Dati FITAV', 'error');
+    } finally {
+      setIsSyncingSingleFitavCats(false);
+    }
+  };
+
   const runFitavDirectorySearch = async (opts?: {
     query?: string;
     region?: string;
     societyInput?: string;
-    onlyMissing?: boolean;
+    showUnchanged?: boolean;
     forceRefresh?: boolean;
   }) => {
+    const isSocietyUser = currentUser?.role === 'society';
     const nextQuery = opts?.query !== undefined ? opts.query : fitavDirectoryQuery;
-    const nextRegion = opts?.region !== undefined ? opts.region : fitavDirectoryRegion;
-    const nextSocInput = opts?.societyInput !== undefined ? opts.societyInput : fitavDirectorySocietyInput;
-    const nextOnlyMissing = opts?.onlyMissing !== undefined ? opts.onlyMissing : fitavDirectoryOnlyMissing;
-    const { societyCode, societyName } = parseFitavSocietyFilter(nextSocInput);
+    const nextRegion = isSocietyUser ? '' : (opts?.region !== undefined ? opts.region : fitavDirectoryRegion);
+    const nextSocInput = isSocietyUser ? '' : (opts?.societyInput !== undefined ? opts.societyInput : fitavDirectorySocietyInput);
+    const nextShowUnchanged = opts?.showUnchanged !== undefined ? opts.showUnchanged : fitavDirectoryShowUnchanged;
+    const { societyCode, societyName } = isSocietyUser ? { societyCode: '', societyName: '' } : parseFitavSocietyFilter(nextSocInput);
 
-    if (!nextQuery.trim() && !nextRegion.trim() && !societyCode && !societyName) {
+    if (!isSocietyUser && !nextQuery.trim() && !nextRegion.trim() && !societyCode && !societyName) {
       setFitavDirectoryError('Inserisci un nome, cognome, codice tiratore oppure scegli una regione o una società.');
       return;
     }
@@ -1707,6 +1908,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
     setShowFitavSocietyDropdown(false);
     setFitavDirectoryLoading(true);
     setFitavDirectoryError(null);
+    setFitavDirectoryResultTab('all');
     try {
       const res = await fetch('/api/admin/users/fitav-search-directory', {
         method: 'POST',
@@ -1719,8 +1921,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
           region: nextRegion.trim(),
           societyCode,
           societyName,
-          onlyMissing: nextOnlyMissing,
-          limit: 120,
+          showUnchanged: nextShowUnchanged,
+          limit: 150,
           forceRefresh: Boolean(opts?.forceRefresh),
         }),
       });
@@ -1728,10 +1930,20 @@ const UserManagement: React.FC<UserManagementProps> = ({
       if (!res.ok) {
         throw new Error(payload.error || 'Errore durante la consultazione della Banca Dati FITAV');
       }
+      if (payload.lockedSociety) {
+        setFitavLockedSociety(payload.lockedSociety);
+        setFitavDirectorySocietyInput(`${payload.lockedSociety.name} (${payload.lockedSociety.code})`);
+      }
       setFitavDirectoryItems(Array.isArray(payload.items) ? payload.items : []);
+      const totalNew = Number(payload.totalNew ?? payload.totalMissing ?? 0);
+      const totalUpdates = Number(payload.totalUpdates ?? 0);
+      const totalUnchanged = Number(payload.totalUnchanged ?? 0);
       setFitavDirectoryMeta({
         totalMatches: Number(payload.totalMatches || 0),
-        totalMissing: Number(payload.totalMissing || 0),
+        totalMissing: totalNew,
+        totalNew,
+        totalUpdates,
+        totalUnchanged,
         truncated: Boolean(payload.truncated),
         totalFitavRecords: Number(payload.totalFitavRecords || 0),
       });
@@ -1748,38 +1960,45 @@ const UserManagement: React.FC<UserManagementProps> = ({
     query?: string;
     region?: string;
     societyInput?: string;
-    onlyMissing?: boolean;
+    showUnchanged?: boolean;
     autoSearch?: boolean;
   }) => {
+    const isSocietyUser = currentUser?.role === 'society';
     const nextQuery = prefill?.query ?? '';
-    const nextRegion = prefill?.region ?? '';
-    const nextSociety = prefill?.societyInput ?? '';
-    const nextOnlyMissing = prefill?.onlyMissing ?? true;
+    const nextRegion = isSocietyUser ? '' : (prefill?.region ?? '');
+    const nextSociety = isSocietyUser ? getSocietyDisplayLabel(currentUser?.society) : (prefill?.societyInput ?? '');
+    const nextShowUnchanged = prefill?.showUnchanged ?? false;
     setFitavDirectoryQuery(nextQuery);
     setFitavDirectoryRegion(nextRegion);
     setFitavDirectorySocietyInput(nextSociety);
-    setFitavDirectoryOnlyMissing(nextOnlyMissing);
+    setFitavDirectoryShowUnchanged(nextShowUnchanged);
+    setFitavDirectoryResultTab('all');
+    if (!isSocietyUser) setFitavLockedSociety(null);
     setFitavDirectoryError(null);
     setFitavDirectoryItems([]);
     setFitavDirectoryMeta(null);
     setShowFitavRegionDropdown(false);
     setShowFitavSocietyDropdown(false);
     setShowFitavImportModal(true);
-    loadFitavSocieties(false);
-    if (prefill?.autoSearch && (nextQuery.trim() || nextRegion.trim() || nextSociety.trim())) {
+    if (!isSocietyUser) {
+      loadFitavSocieties(false);
+    }
+    if (isSocietyUser || (prefill?.autoSearch && (nextQuery.trim() || nextRegion.trim() || nextSociety.trim()))) {
       runFitavDirectorySearch({
         query: nextQuery,
         region: nextRegion,
         societyInput: nextSociety,
-        onlyMissing: nextOnlyMissing,
+        showUnchanged: nextShowUnchanged,
       });
     }
   };
 
   const handleCreateFromFitavDirectory = async () => {
-    const toCreate = fitavDirectoryItems.filter((item) => item.selected && !item.alreadyExists);
-    if (toCreate.length === 0) {
-      if (triggerToast) triggerToast('Seleziona almeno un tiratore mancante da importare.', 'error');
+    const toSync = fitavDirectoryItems.filter(
+      (item) => item.selected && (item.status === 'new' || item.status === 'update')
+    );
+    if (toSync.length === 0) {
+      if (triggerToast) triggerToast('Seleziona almeno un tiratore nuovo o da aggiornare.', 'error');
       return;
     }
 
@@ -1792,7 +2011,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
           'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
-          shooters: toCreate.map((item) => ({
+          shooters: toSync.map((item) => ({
             shooter_code: item.shooter_code,
             surname: item.surname,
             name: item.name,
@@ -1807,19 +2026,24 @@ const UserManagement: React.FC<UserManagementProps> = ({
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(payload.error || 'Errore durante l\'importazione dei tiratori da FITAV');
+        throw new Error(payload.error || 'Errore durante la sincronizzazione con la Banca Dati FITAV');
       }
       await fetchUsers();
+      if (currentUser?.role === 'admin') fetchFitavSyncReport();
       setShowFitavImportModal(false);
       if (triggerToast) {
-        const msg =
-          payload.created > 0
-            ? `Importati ${payload.created} tiratori dalla Banca Dati FITAV${payload.skipped > 0 ? ` (${payload.skipped} già presenti)` : ''}.`
-            : `Nessun nuovo tiratore creato (${payload.skipped || 0} già presenti).`;
-        triggerToast(msg, payload.created > 0 ? 'success' : 'info');
+        const parts: string[] = [];
+        if (payload.created > 0) parts.push(`${payload.created} nuovi aggiunti`);
+        if (payload.updated > 0) parts.push(`${payload.updated} aggiornati`);
+        if (payload.protectedCategories > 0) parts.push(`${payload.protectedCategories} con cambio programmato protetto`);
+        if (payload.skipped > 0) parts.push(`${payload.skipped} ignorati`);
+        const msg = parts.length > 0
+          ? `Sincronizzazione FITAV completata: ${parts.join(', ')}.`
+          : 'Nessuna modifica applicata.';
+        triggerToast(msg, (payload.created > 0 || payload.updated > 0) ? 'success' : 'info');
       }
     } catch (err: any) {
-      const msg = err?.message || 'Errore durante l\'importazione da FITAV';
+      const msg = err?.message || 'Errore durante la sincronizzazione con FITAV';
       setFitavDirectoryError(msg);
       if (triggerToast) triggerToast(msg, 'error');
     } finally {
@@ -1916,20 +2140,22 @@ const UserManagement: React.FC<UserManagementProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 min-w-0">
-            <button 
-              onClick={() => setShowFilters(!showFilters)}
-              className={`w-10 h-10 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center sm:gap-2 border shrink-0 ${
-                showFilters || hasActiveFilters 
-                  ? 'bg-orange-600/10 text-orange-500 border-orange-500/30 shadow-[0_0_15px_rgba(249,115,22,0.1)]' 
-                  : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
-              }`}
-            >
-              <i className={`fas fa-sliders-h ${showFilters ? 'rotate-180 text-orange-500' : ''} transition-transform`}></i>
-              <span className="hidden sm:inline">{t('filters_label')}</span>
-              {hasActiveFilters && !showFilters && (
-                <span className="w-1.5 h-1.5 rounded-full bg-orange-500 ml-1"></span>
-              )}
-            </button>
+            {currentUser?.role !== 'society' && (
+              <button 
+                onClick={() => setShowFilters(!showFilters)}
+                className={`w-10 h-10 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center sm:gap-2 border shrink-0 ${
+                  showFilters || hasActiveFilters 
+                    ? 'bg-orange-600/10 text-orange-500 border-orange-500/30 shadow-[0_0_15px_rgba(249,115,22,0.1)]' 
+                    : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
+                }`}
+              >
+                <i className={`fas fa-sliders-h ${showFilters ? 'rotate-180 text-orange-500' : ''} transition-transform`}></i>
+                <span className="hidden sm:inline">{t('filters_label')}</span>
+                {hasActiveFilters && !showFilters && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500 ml-1"></span>
+                )}
+              </button>
+            )}
 
             <div className="flex items-center gap-2 shrink-0 max-w-full min-w-0">
               <select
@@ -1985,15 +2211,39 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 openFitavImportModal({
                   query: userSearchTerm.trim(),
                   societyInput: userFilterSociety || '',
-                  onlyMissing: true,
+                  showUnchanged: false,
                   autoSearch: Boolean(userFilterSociety || userSearchTerm.trim()),
                 })
               }
               className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-cyan-600/15 text-cyan-400 hover:bg-cyan-600/25 border border-cyan-500/30 shrink-0 cursor-pointer"
-              title="Cerca e carica tiratori mancanti direttamente dalla Banca Dati ufficiale FITAV"
+              title="Cerca, importa e allinea i tiratori dalla Banca Dati ufficiale FITAV"
             >
               <i className="fas fa-cloud-download-alt text-lg sm:text-xs"></i>
               <span className="hidden sm:inline">Importa da FITAV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowFitavSyncModal(true);
+                setFitavSyncError(null);
+                setFitavSyncTab('all');
+                setFitavSyncSearch('');
+                fetchFitavSyncReport();
+              }}
+              className={`w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-1.5 border shrink-0 cursor-pointer relative ${
+                Number(fitavSyncReport?.total_pending || 0) > 0
+                  ? 'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border-amber-500/40'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border-slate-700'
+              }`}
+              title="Controllo settimanale automatico e allineamento rapido con la Banca Dati FITAV"
+            >
+              <i className={`fas ${fitavSyncRunning ? 'fa-circle-notch fa-spin text-cyan-400' : 'fa-clipboard-check'} text-lg sm:text-xs`}></i>
+              <span className="hidden sm:inline">Allineamento FITAV</span>
+              {Number(fitavSyncReport?.total_pending || 0) > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black leading-none">
+                  {fitavSyncReport.total_pending}
+                </span>
+              )}
             </button>
             {scheduledCategoriesList.length > 0 && (
               <button
@@ -2014,9 +2264,31 @@ const UserManagement: React.FC<UserManagementProps> = ({
             )}
           </div>
         )}
+        {currentUser?.role === 'society' && !showUserForm && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/60">
+            <span className="text-[11px] text-slate-400">
+              Per aggiungere o aggiornare tiratori tesserati FITAV della tua società usa la Banca Dati ufficiale.
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                openFitavImportModal({
+                  query: userSearchTerm.trim(),
+                  showUnchanged: false,
+                  autoSearch: true,
+                })
+              }
+              className="px-3.5 py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center gap-2 bg-cyan-600/15 text-cyan-400 hover:bg-cyan-600/25 border border-cyan-500/30 shrink-0 cursor-pointer"
+              title="Importa o aggiorna i tiratori della tua società dalla Banca Dati ufficiale FITAV"
+            >
+              <i className="fas fa-cloud-download-alt text-xs"></i>
+              <span>Importa da FITAV</span>
+            </button>
+          </div>
+        )}
       </div>
 
-      {showFilters && !showUserForm && (
+      {(showFilters || currentUser?.role === 'society') && !showUserForm && (
         <div className="mt-4 p-3 sm:p-5 bg-slate-950/50 rounded-xl sm:rounded-2xl border border-slate-800/80 shadow-2xl backdrop-blur-xl animate-in slide-in-from-top-4 duration-300 mb-4 sm:mb-6">
           <div className={`grid grid-cols-1 ${currentUser?.role === 'admin' ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-6`}>
             {currentUser?.role === 'admin' && (
@@ -2047,27 +2319,27 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   {t('search_user_placeholder')}
                 </label>
                 <UserSearchInput 
-                  placeholder={t('search_user_placeholder')} 
+                  placeholder={t('search_shooter_input_placeholder')} 
                   value={userSearchTerm}
                   onChange={(val) => {
                     setUserSearchTerm(val);
                     setUsersPage(1);
                   }}
                 />
-                {currentUser?.role === 'admin' && userSearchTerm.trim().length >= 2 && (
+                {(currentUser?.role === 'admin' || currentUser?.role === 'society') && userSearchTerm.trim().length >= 2 && (
                   <button
                     type="button"
                     onClick={() =>
                       openFitavImportModal({
                         query: userSearchTerm.trim(),
-                        onlyMissing: false,
+                        showUnchanged: true,
                         autoSearch: true,
                       })
                     }
                     className="text-[10px] font-black uppercase text-cyan-400 hover:text-cyan-300 flex items-center gap-1.5 cursor-pointer ml-1 pt-0.5"
                   >
                     <i className="fas fa-globe"></i>
-                    <span>Non trovato? Cerca &quot;{userSearchTerm.trim()}&quot; su FITAV</span>
+                    <span>Non trovato o da aggiornare? Cerca &quot;{userSearchTerm.trim()}&quot; su FITAV</span>
                   </button>
                 )}
               </div>
@@ -3174,8 +3446,26 @@ const UserManagement: React.FC<UserManagementProps> = ({
       })(), document.body)}
 
       {showFitavImportModal && createPortal((() => {
-        const selectableItems = fitavDirectoryItems.filter((i) => !i.alreadyExists);
-        const selectedCount = selectableItems.filter((i) => i.selected).length;
+        const isSocietyUser = currentUser?.role === 'society';
+        const indexedItems = fitavDirectoryItems.map((item, idx) => ({ item, idx }));
+        const newItems = indexedItems.filter(({ item }) => item.status === 'new');
+        const updateItems = indexedItems.filter(({ item }) => item.status === 'update');
+        const selectableItems = indexedItems.filter(({ item }) => item.status === 'new' || item.status === 'update');
+        const selectedNewCount = newItems.filter(({ item }) => item.selected).length;
+        const selectedUpdateCount = updateItems.filter(({ item }) => item.selected).length;
+        const selectedCount = selectedNewCount + selectedUpdateCount;
+
+        const visibleItems = indexedItems.filter(({ item }) => {
+          if (fitavDirectoryResultTab === 'new') return item.status === 'new';
+          if (fitavDirectoryResultTab === 'update') return item.status === 'update';
+          return true;
+        });
+
+        const visibleSelectableIndexes = new Set(
+          visibleItems
+            .filter(({ item }) => item.status === 'new' || item.status === 'update')
+            .map(({ idx }) => idx)
+        );
 
         const updateDirItem = (idx: number, patch: any) => {
           setFitavDirectoryItems((prev) => {
@@ -3184,6 +3474,18 @@ const UserManagement: React.FC<UserManagementProps> = ({
             return next;
           });
         };
+
+        const formatDiffValue = (field: string, value: string) => {
+          if (!value || value === 'Mancante') return 'Mancante';
+          if (field === 'birth_date' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+            return formatDateIt(value);
+          }
+          return value;
+        };
+
+        const lockedSocietyLabel = fitavLockedSociety
+          ? `${fitavLockedSociety.name} (${fitavLockedSociety.code})`
+          : getSocietyDisplayLabel(currentUser?.society);
 
         return (
           <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[9985] flex items-center justify-center p-2 sm:p-4">
@@ -3199,10 +3501,12 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 <div>
                   <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
                     <i className="fas fa-cloud-download-alt text-cyan-400"></i>
-                    Carica Tiratori da Banca Dati FITAV
+                    Carica / Aggiorna Tiratori da Banca Dati FITAV
                   </h3>
                   <p className="text-xs text-slate-400 mt-1">
-                    Cerca per nome, cognome, codice tiratore, regione o società per importare i tiratori mancanti con i dati ufficiali FITAV.
+                    {isSocietyUser
+                      ? 'Aggiungi i nuovi tiratori o aggiorna i dati mancanti/disallineati della tua società. I cambi categoria programmati restano protetti.'
+                      : 'Cerca per nome, cognome, codice tiratore, regione o società per importare i nuovi tiratori o aggiornare i dati mancanti/disallineati (cambi programmati protetti).'}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
@@ -3210,8 +3514,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     type="button"
                     disabled={fitavDirectoryLoading}
                     onClick={() => {
-                      loadFitavSocieties(true);
-                      if (fitavDirectoryQuery.trim() || fitavDirectoryRegion.trim() || fitavDirectorySocietyInput.trim()) {
+                      if (!isSocietyUser) loadFitavSocieties(true);
+                      if (isSocietyUser || fitavDirectoryQuery.trim() || fitavDirectoryRegion.trim() || fitavDirectorySocietyInput.trim()) {
                         runFitavDirectorySearch({ forceRefresh: true });
                       }
                     }}
@@ -3234,7 +3538,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
               {/* Search Controls */}
               <div className="relative z-20 bg-slate-900/70 border-b border-slate-800 p-4 space-y-3 shrink-0">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                  <div className="md:col-span-4">
+                  <div className={isSocietyUser ? 'md:col-span-5' : 'md:col-span-4'}>
                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1">
                       Nome, Cognome o Codice Tiratore
                     </label>
@@ -3265,232 +3569,248 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     </div>
                   </div>
 
-                  {/* Regione custom in-app dropdown */}
-                  <div className="md:col-span-3 relative" ref={fitavRegionDropdownRef}>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1">
-                      Regione (FITAV) {fitavSocietiesLoading && <i className="fas fa-circle-notch fa-spin text-cyan-400 ml-1"></i>}
-                    </label>
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowFitavRegionDropdown((prev) => !prev);
-                          setShowFitavSocietyDropdown(false);
-                        }}
-                        className={`w-full bg-slate-950 border rounded-xl pl-8 pr-12 py-2 text-left text-xs font-bold uppercase transition-colors cursor-pointer flex items-center justify-between ${
-                          showFitavRegionDropdown
-                            ? 'border-cyan-500 text-white'
-                            : 'border-slate-800 text-white hover:border-slate-700'
-                        }`}
-                      >
-                        <i className="fas fa-map-marker-alt absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-                        <span className={`truncate ${fitavDirectoryRegion ? 'text-white' : 'text-slate-400 font-semibold normal-case'}`}>
-                          {fitavDirectoryRegion || 'Tutte le regioni'}
-                        </span>
-                      </button>
-                      <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                        {fitavDirectoryRegion && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setFitavDirectoryRegion('');
-                            }}
-                            className="text-slate-400 hover:text-white cursor-pointer"
-                            title="Rimuovi filtro regione"
-                          >
-                            <i className="fas fa-times-circle text-xs"></i>
-                          </button>
-                        )}
-                        <i className={`fas fa-chevron-down text-[10px] text-slate-400 pointer-events-none transition-transform duration-150 ${showFitavRegionDropdown ? 'rotate-180 text-cyan-400' : ''}`}></i>
-                      </div>
-                    </div>
-
-                    {showFitavRegionDropdown && (
-                      <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-slate-950 border border-slate-700 rounded-xl shadow-2xl max-h-60 overflow-y-auto custom-scrollbar">
+                  {/* Regione custom in-app dropdown (Admin only) */}
+                  {!isSocietyUser && (
+                    <div className="md:col-span-3 relative" ref={fitavRegionDropdownRef}>
+                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1">
+                        Regione (FITAV) {fitavSocietiesLoading && <i className="fas fa-circle-notch fa-spin text-cyan-400 ml-1"></i>}
+                      </label>
+                      <div className="relative">
                         <button
                           type="button"
                           onClick={() => {
-                            setFitavDirectoryRegion('');
-                            setShowFitavRegionDropdown(false);
+                            setShowFitavRegionDropdown((prev) => !prev);
+                            setShowFitavSocietyDropdown(false);
                           }}
-                          className={`w-full text-left px-3.5 py-2.5 text-xs font-bold border-b border-slate-800 transition-colors cursor-pointer flex items-center justify-between ${
-                            !fitavDirectoryRegion
-                              ? 'bg-cyan-500/15 text-cyan-400'
-                              : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                          className={`w-full bg-slate-950 border rounded-xl pl-8 pr-12 py-2 text-left text-xs font-bold uppercase transition-colors cursor-pointer flex items-center justify-between ${
+                            showFitavRegionDropdown
+                              ? 'border-cyan-500 text-white'
+                              : 'border-slate-800 text-white hover:border-slate-700'
                           }`}
                         >
-                          <span>Tutte le regioni</span>
-                          {!fitavDirectoryRegion && <i className="fas fa-check text-[10px]"></i>}
+                          <i className="fas fa-map-marker-alt absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                          <span className={`truncate ${fitavDirectoryRegion ? 'text-white' : 'text-slate-400 font-semibold normal-case'}`}>
+                            {fitavDirectoryRegion || 'Tutte le regioni'}
+                          </span>
                         </button>
-                        {fitavRegionsList.length > 0 ? (
-                          fitavRegionsList.map((r) => {
-                            const isSelected = normalizeFitavRegionLocal(fitavDirectoryRegion) === normalizeFitavRegionLocal(r.name);
-                            return (
-                              <button
-                                key={r.name}
-                                type="button"
-                                onClick={() => {
-                                  setFitavDirectoryRegion(r.name);
-                                  setShowFitavRegionDropdown(false);
-                                  // Clear currently selected society if it belongs to a different region
-                                  if (fitavDirectorySocietyInput.trim()) {
-                                    const parsed = parseFitavSocietyFilter(fitavDirectorySocietyInput);
-                                    if (parsed.societyCode) {
-                                      const socObj = fitavSocietiesList.find((s) => s.code.toUpperCase() === parsed.societyCode);
-                                      if (socObj && normalizeFitavRegionLocal(socObj.region) !== normalizeFitavRegionLocal(r.name)) {
-                                        setFitavDirectorySocietyInput('');
-                                      }
-                                    }
-                                  }
-                                }}
-                                className={`w-full text-left px-3.5 py-2 text-xs font-bold border-b border-slate-800/70 last:border-0 transition-colors cursor-pointer flex items-center justify-between gap-2 ${
-                                  isSelected
-                                    ? 'bg-cyan-500/15 text-cyan-400'
-                                    : 'text-white hover:bg-slate-800'
-                                }`}
-                              >
-                                <span className="uppercase truncate">{r.name}</span>
-                                <span className="text-[10px] font-semibold text-slate-400 shrink-0">
-                                  {r.societyCount} soc. • {r.shooterCount}
-                                </span>
-                              </button>
-                            );
-                          })
-                        ) : (
-                          <div className="px-3.5 py-3 text-xs text-slate-400 italic">
-                            {fitavSocietiesLoading ? 'Caricamento regioni FITAV...' : 'Nessuna regione disponibile'}
-                          </div>
-                        )}
+                        <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                          {fitavDirectoryRegion && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setFitavDirectoryRegion('');
+                              }}
+                              className="text-slate-400 hover:text-white cursor-pointer"
+                              title="Rimuovi filtro regione"
+                            >
+                              <i className="fas fa-times-circle text-xs"></i>
+                            </button>
+                          )}
+                          <i className={`fas fa-chevron-down text-[10px] text-slate-400 pointer-events-none transition-transform duration-150 ${showFitavRegionDropdown ? 'rotate-180 text-cyan-400' : ''}`}></i>
+                        </div>
                       </div>
-                    )}
-                  </div>
 
-                  {/* Società custom in-app searchable dropdown */}
-                  <div className="md:col-span-3 relative" ref={fitavSocietyDropdownRef}>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1">
-                      Filtra per Società (App o FITAV)
-                    </label>
-                    <div className="relative">
-                      <i className="fas fa-building absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-                      <input
-                        type="text"
-                        value={fitavDirectorySocietyInput}
-                        onFocus={() => {
-                          setShowFitavSocietyDropdown(true);
-                          setShowFitavRegionDropdown(false);
-                        }}
-                        onChange={(e) => {
-                          setFitavDirectorySocietyInput(e.target.value);
-                          setShowFitavSocietyDropdown(true);
-                          setShowFitavRegionDropdown(false);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            setShowFitavSocietyDropdown(false);
-                            runFitavDirectorySearch();
-                          }
-                        }}
-                        placeholder={fitavDirectoryRegion ? `Società in ${fitavDirectoryRegion}...` : 'Cerca società o codice...'}
-                        className={`w-full bg-slate-950 border rounded-xl pl-8 pr-12 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none ${
-                          showFitavSocietyDropdown ? 'border-cyan-500' : 'border-slate-800'
-                        }`}
-                      />
-                      <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                        {fitavDirectorySocietyInput && (
+                      {showFitavRegionDropdown && (
+                        <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-slate-950 border border-slate-700 rounded-xl shadow-2xl max-h-60 overflow-y-auto custom-scrollbar">
                           <button
                             type="button"
                             onClick={() => {
-                              setFitavDirectorySocietyInput('');
-                              setShowFitavSocietyDropdown(true);
+                              setFitavDirectoryRegion('');
+                              setShowFitavRegionDropdown(false);
                             }}
-                            className="text-slate-400 hover:text-white cursor-pointer"
-                            title="Rimuovi filtro società"
+                            className={`w-full text-left px-3.5 py-2.5 text-xs font-bold border-b border-slate-800 transition-colors cursor-pointer flex items-center justify-between ${
+                              !fitavDirectoryRegion
+                                ? 'bg-cyan-500/15 text-cyan-400'
+                                : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                            }`}
                           >
-                            <i className="fas fa-times-circle text-xs"></i>
+                            <span>Tutte le regioni</span>
+                            {!fitavDirectoryRegion && <i className="fas fa-check text-[10px]"></i>}
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowFitavSocietyDropdown((prev) => !prev);
-                            setShowFitavRegionDropdown(false);
-                          }}
-                          className="text-slate-400 hover:text-white cursor-pointer"
-                          tabIndex={-1}
-                        >
-                          <i className={`fas fa-chevron-down text-[10px] transition-transform duration-150 ${showFitavSocietyDropdown ? 'rotate-180 text-cyan-400' : ''}`}></i>
-                        </button>
-                      </div>
-                    </div>
-
-                    {showFitavSocietyDropdown && (
-                      <div className="absolute left-0 right-0 md:left-auto md:w-[340px] lg:w-[380px] top-full mt-1.5 z-50 bg-slate-950 border border-slate-700 rounded-xl shadow-2xl max-h-64 overflow-y-auto custom-scrollbar">
-                        {fitavSocietyDropdownOptions.items.length > 0 ? (
-                          <>
-                            {fitavSocietyDropdownOptions.items.map((opt) => {
-                              const isSelected = fitavDirectorySocietyInput.trim().toUpperCase() === opt.value.toUpperCase();
+                          {fitavRegionsList.length > 0 ? (
+                            fitavRegionsList.map((r) => {
+                              const isSelected = normalizeFitavRegionLocal(fitavDirectoryRegion) === normalizeFitavRegionLocal(r.name);
                               return (
                                 <button
-                                  key={opt.key}
+                                  key={r.name}
                                   type="button"
                                   onClick={() => {
-                                    setFitavDirectorySocietyInput(opt.value);
-                                    setShowFitavSocietyDropdown(false);
+                                    setFitavDirectoryRegion(r.name);
+                                    setShowFitavRegionDropdown(false);
+                                    if (fitavDirectorySocietyInput.trim()) {
+                                      const parsed = parseFitavSocietyFilter(fitavDirectorySocietyInput);
+                                      if (parsed.societyCode) {
+                                        const socObj = fitavSocietiesList.find((s) => s.code.toUpperCase() === parsed.societyCode);
+                                        if (socObj && normalizeFitavRegionLocal(socObj.region) !== normalizeFitavRegionLocal(r.name)) {
+                                          setFitavDirectorySocietyInput('');
+                                        }
+                                      }
+                                    }
                                   }}
-                                  className={`w-full text-left px-3.5 py-2.5 border-b border-slate-800/70 last:border-0 transition-colors cursor-pointer ${
+                                  className={`w-full text-left px-3.5 py-2 text-xs font-bold border-b border-slate-800/70 last:border-0 transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                                     isSelected
                                       ? 'bg-cyan-500/15 text-cyan-400'
                                       : 'text-white hover:bg-slate-800'
                                   }`}
                                 >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="text-xs font-bold uppercase truncate">
-                                      {opt.name}
-                                      {opt.code && (
-                                        <span className="text-orange-400 font-mono font-black ml-1">({opt.code})</span>
-                                      )}
-                                    </span>
-                                    <span
-                                      className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase shrink-0 ${
-                                        opt.source === 'app'
-                                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                                          : 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30'
-                                      }`}
-                                    >
-                                      {opt.source === 'app' ? 'APP' : 'FITAV'}
-                                    </span>
-                                  </div>
-                                  {(opt.city || opt.region || opt.shooterCount != null) && (
-                                    <div className="flex items-center justify-between gap-2 mt-0.5 text-[10px] text-slate-400">
-                                      <span className="truncate uppercase">
-                                        {[opt.city, opt.province ? `(${opt.province})` : '', opt.region].filter(Boolean).join(' ')}
-                                      </span>
-                                      {opt.shooterCount != null && (
-                                        <span className="shrink-0 font-semibold">{opt.shooterCount} tess.</span>
-                                      )}
-                                    </div>
-                                  )}
+                                  <span className="uppercase truncate">{r.name}</span>
+                                  <span className="text-[10px] font-semibold text-slate-400 shrink-0">
+                                    {r.societyCount} soc. • {r.shooterCount}
+                                  </span>
                                 </button>
                               );
-                            })}
-                            {fitavSocietyDropdownOptions.totalCount > fitavSocietyDropdownOptions.items.length && (
-                              <div className="px-3.5 py-2 text-[10px] text-slate-400 bg-slate-900 border-t border-slate-800 text-center">
-                                Mostrate le prime {fitavSocietyDropdownOptions.items.length} di {fitavSocietyDropdownOptions.totalCount} società. Scrivi per affinare la ricerca.
+                            })
+                          ) : (
+                            <div className="px-3.5 py-3 text-xs text-slate-400 italic">
+                              {fitavSocietiesLoading ? 'Caricamento regioni FITAV...' : 'Nessuna regione disponibile'}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Società (locked for Society user, custom dropdown for Admin) */}
+                  <div className={isSocietyUser ? 'md:col-span-5 relative' : 'md:col-span-3 relative'} ref={fitavSocietyDropdownRef}>
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1">
+                      {isSocietyUser ? 'La tua Società (bloccata)' : 'Filtra per Società (App o FITAV)'}
+                    </label>
+                    {isSocietyUser ? (
+                      <div className="relative">
+                        <i className="fas fa-lock absolute left-3 top-1/2 -translate-y-1/2 text-amber-400 text-xs"></i>
+                        <input
+                          type="text"
+                          value={lockedSocietyLabel}
+                          readOnly
+                          disabled
+                          className="w-full bg-slate-950/70 border border-slate-700 rounded-xl pl-8 pr-4 py-2 text-xs text-slate-300 font-bold uppercase opacity-80 cursor-not-allowed"
+                        />
+                      </div>
+                    ) : (
+                      <>
+                        <div className="relative">
+                          <i className="fas fa-building absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                          <input
+                            type="text"
+                            value={fitavDirectorySocietyInput}
+                            onFocus={() => {
+                              setShowFitavSocietyDropdown(true);
+                              setShowFitavRegionDropdown(false);
+                            }}
+                            onChange={(e) => {
+                              setFitavDirectorySocietyInput(e.target.value);
+                              setShowFitavSocietyDropdown(true);
+                              setShowFitavRegionDropdown(false);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                setShowFitavSocietyDropdown(false);
+                                runFitavDirectorySearch();
+                              }
+                            }}
+                            placeholder={fitavDirectoryRegion ? `Società in ${fitavDirectoryRegion}...` : 'Cerca società o codice...'}
+                            className={`w-full bg-slate-950 border rounded-xl pl-8 pr-12 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none ${
+                              showFitavSocietyDropdown ? 'border-cyan-500' : 'border-slate-800'
+                            }`}
+                          />
+                          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                            {fitavDirectorySocietyInput && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setFitavDirectorySocietyInput('');
+                                  setShowFitavSocietyDropdown(true);
+                                }}
+                                className="text-slate-400 hover:text-white cursor-pointer"
+                                title="Rimuovi filtro società"
+                              >
+                                <i className="fas fa-times-circle text-xs"></i>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowFitavSocietyDropdown((prev) => !prev);
+                                setShowFitavRegionDropdown(false);
+                              }}
+                              className="text-slate-400 hover:text-white cursor-pointer"
+                              tabIndex={-1}
+                            >
+                              <i className={`fas fa-chevron-down text-[10px] transition-transform duration-150 ${showFitavSocietyDropdown ? 'rotate-180 text-cyan-400' : ''}`}></i>
+                            </button>
+                          </div>
+                        </div>
+
+                        {showFitavSocietyDropdown && (
+                          <div className="absolute left-0 right-0 md:left-auto md:w-[340px] lg:w-[380px] top-full mt-1.5 z-50 bg-slate-950 border border-slate-700 rounded-xl shadow-2xl max-h-64 overflow-y-auto custom-scrollbar">
+                            {fitavSocietyDropdownOptions.items.length > 0 ? (
+                              <>
+                                {fitavSocietyDropdownOptions.items.map((opt) => {
+                                  const isSelected = fitavDirectorySocietyInput.trim().toUpperCase() === opt.value.toUpperCase();
+                                  return (
+                                    <button
+                                      key={opt.key}
+                                      type="button"
+                                      onClick={() => {
+                                        setFitavDirectorySocietyInput(opt.value);
+                                        setShowFitavSocietyDropdown(false);
+                                      }}
+                                      className={`w-full text-left px-3.5 py-2.5 border-b border-slate-800/70 last:border-0 transition-colors cursor-pointer ${
+                                        isSelected
+                                          ? 'bg-cyan-500/15 text-cyan-400'
+                                          : 'text-white hover:bg-slate-800'
+                                      }`}
+                                    >
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="text-xs font-bold uppercase truncate">
+                                          {opt.name}
+                                          {opt.code && (
+                                            <span className="text-orange-400 font-mono font-black ml-1">({opt.code})</span>
+                                          )}
+                                        </span>
+                                        <span
+                                          className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase shrink-0 ${
+                                            opt.source === 'app'
+                                              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                              : 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30'
+                                          }`}
+                                        >
+                                          {opt.source === 'app' ? 'APP' : 'FITAV'}
+                                        </span>
+                                      </div>
+                                      {(opt.city || opt.region || opt.shooterCount != null) && (
+                                        <div className="flex items-center justify-between gap-2 mt-0.5 text-[10px] text-slate-400">
+                                          <span className="truncate uppercase">
+                                            {[opt.city, opt.province ? `(${opt.province})` : '', opt.region].filter(Boolean).join(' ')}
+                                          </span>
+                                          {opt.shooterCount != null && (
+                                            <span className="shrink-0 font-semibold">{opt.shooterCount} tess.</span>
+                                          )}
+                                        </div>
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                                {fitavSocietyDropdownOptions.totalCount > fitavSocietyDropdownOptions.items.length && (
+                                  <div className="px-3.5 py-2 text-[10px] text-slate-400 bg-slate-900 border-t border-slate-800 text-center">
+                                    Mostrate le prime {fitavSocietyDropdownOptions.items.length} di {fitavSocietyDropdownOptions.totalCount} società. Scrivi per affinare la ricerca.
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <div className="px-3.5 py-3 text-xs text-slate-400 italic">
+                                {fitavSocietiesLoading
+                                  ? 'Caricamento società FITAV...'
+                                  : fitavDirectoryRegion
+                                    ? `Nessuna società trovata in ${fitavDirectoryRegion}.`
+                                    : 'Nessuna società trovata.'}
                               </div>
                             )}
-                          </>
-                        ) : (
-                          <div className="px-3.5 py-3 text-xs text-slate-400 italic">
-                            {fitavSocietiesLoading
-                              ? 'Caricamento società FITAV...'
-                              : fitavDirectoryRegion
-                                ? `Nessuna società trovata in ${fitavDirectoryRegion}.`
-                                : 'Nessuna società trovata.'}
                           </div>
                         )}
-                      </div>
+                      </>
                     )}
                   </div>
 
@@ -3511,55 +3831,96 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   <label className="inline-flex items-center gap-2 text-xs text-slate-300 font-semibold cursor-pointer">
                     <input
                       type="checkbox"
-                      checked={fitavDirectoryOnlyMissing}
+                      checked={fitavDirectoryShowUnchanged}
                       onChange={(e) => {
                         const val = e.target.checked;
-                        setFitavDirectoryOnlyMissing(val);
-                        if (fitavDirectoryQuery.trim() || fitavDirectoryRegion.trim() || fitavDirectorySocietyInput.trim()) {
-                          runFitavDirectorySearch({ onlyMissing: val });
+                        setFitavDirectoryShowUnchanged(val);
+                        if (isSocietyUser || fitavDirectoryQuery.trim() || fitavDirectoryRegion.trim() || fitavDirectorySocietyInput.trim()) {
+                          runFitavDirectorySearch({ showUnchanged: val });
                         }
                       }}
                       className="w-4 h-4 rounded bg-slate-950 border-slate-700 text-cyan-500 focus:ring-0 cursor-pointer"
                     />
-                    <span>Mostra solo tiratori non ancora registrati in app</span>
+                    <span>Mostra anche tiratori già allineati</span>
                   </label>
 
-                  {fitavDirectoryItems.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      {fitavDirectoryMeta && (
-                        <span className="text-[11px] text-slate-400 mr-2">
-                          Trovati <strong className="text-white">{fitavDirectoryMeta.totalMatches}</strong> su FITAV (<strong className="text-cyan-400">{fitavDirectoryMeta.totalMissing}</strong> mancanti in app{fitavDirectoryMeta.truncated ? ', mostrati primi 120' : ''})
-                        </span>
-                      )}
-                      {selectableItems.length > 0 && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setFitavDirectoryItems((prev) =>
-                                prev.map((it) => (it.alreadyExists ? it : { ...it, selected: true }))
-                              )
-                            }
-                            className="px-2.5 py-1 rounded-lg bg-cyan-600/15 hover:bg-cyan-600/25 border border-cyan-500/30 text-[10px] font-black text-cyan-400 uppercase cursor-pointer"
-                          >
-                            Seleziona tutti ({selectableItems.length})
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setFitavDirectoryItems((prev) =>
-                                prev.map((it) => ({ ...it, selected: false }))
-                              )
-                            }
-                            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-black text-slate-300 uppercase cursor-pointer"
-                          >
-                            Deseleziona
-                          </button>
-                        </>
-                      )}
-                    </div>
+                  {fitavDirectoryMeta && (
+                    <span className="text-[11px] text-slate-400">
+                      Trovati <strong className="text-white">{fitavDirectoryMeta.totalMatches}</strong> su FITAV:
+                      {' '}<strong className="text-cyan-400">{fitavDirectoryMeta.totalNew}</strong> nuovi,
+                      {' '}<strong className="text-amber-300">{fitavDirectoryMeta.totalUpdates}</strong> da aggiornare,
+                      {' '}<strong className="text-emerald-400">{fitavDirectoryMeta.totalUnchanged}</strong> allineati
+                      {fitavDirectoryMeta.truncated ? ' (mostrati primi 150)' : ''}
+                    </span>
                   )}
                 </div>
+
+                {fitavDirectoryItems.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setFitavDirectoryResultTab('all')}
+                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
+                          fitavDirectoryResultTab === 'all'
+                            ? 'bg-slate-800 text-white border-slate-600'
+                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                        }`}
+                      >
+                        Tutti ({indexedItems.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFitavDirectoryResultTab('new')}
+                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
+                          fitavDirectoryResultTab === 'new'
+                            ? 'bg-cyan-500/15 text-cyan-400 border-cyan-500/40'
+                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-cyan-400'
+                        }`}
+                      >
+                        Nuovi ({newItems.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFitavDirectoryResultTab('update')}
+                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
+                          fitavDirectoryResultTab === 'update'
+                            ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-amber-300'
+                        }`}
+                      >
+                        Da aggiornare ({updateItems.length})
+                      </button>
+                    </div>
+
+                    {selectableItems.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFitavDirectoryItems((prev) =>
+                              prev.map((it, i) => (visibleSelectableIndexes.has(i) ? { ...it, selected: true } : it))
+                            )
+                          }
+                          className="px-2.5 py-1 rounded-lg bg-cyan-600/15 hover:bg-cyan-600/25 border border-cyan-500/30 text-[10px] font-black text-cyan-400 uppercase cursor-pointer"
+                        >
+                          Seleziona visibili ({visibleSelectableIndexes.size})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFitavDirectoryItems((prev) =>
+                              prev.map((it, i) => (visibleSelectableIndexes.has(i) ? { ...it, selected: false } : it))
+                            )
+                          }
+                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-black text-slate-300 uppercase cursor-pointer"
+                        >
+                          Deseleziona visibili
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Body */}
@@ -3575,193 +3936,269 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   <div className="py-16 text-center space-y-3">
                     <i className="fas fa-globe fa-spin text-3xl text-cyan-400"></i>
                     <p className="text-sm font-black text-white uppercase">Consultazione Banca Dati FITAV...</p>
-                    <p className="text-xs text-slate-400">Ricerca dei tesserati e confronto con l&apos;archivio dell&apos;app in corso.</p>
+                    <p className="text-xs text-slate-400">Confronto di nuovi tesserati, date di nascita, società e categorie con l&apos;archivio dell&apos;app.</p>
                   </div>
-                ) : fitavDirectoryItems.length === 0 ? (
+                ) : visibleItems.length === 0 ? (
                   <div className="py-14 text-center space-y-2 max-w-md mx-auto">
                     <i className="fas fa-address-book text-3xl text-slate-600"></i>
                     <p className="text-sm font-bold text-slate-300">
                       {fitavDirectoryMeta
-                        ? 'Nessun tiratore mancante trovato per i criteri selezionati.'
+                        ? fitavDirectoryResultTab === 'new'
+                          ? 'Nessun nuovo tiratore da aggiungere in questo elenco.'
+                          : fitavDirectoryResultTab === 'update'
+                            ? 'Nessun tiratore con dati da aggiornare in questo elenco.'
+                            : 'Tutto allineato! Nessun tiratore nuovo o da aggiornare.'
                         : 'Cerca un tiratore o scegli una regione o una società per consultare la Banca Dati FITAV.'}
                     </p>
                     <p className="text-xs text-slate-400">
-                      {fitavDirectoryMeta && fitavDirectoryOnlyMissing && fitavDirectoryMeta.totalMatches > 0
-                        ? `Tutti i ${fitavDirectoryMeta.totalMatches} tiratori trovati risultano già registrati nell'app.`
-                        : 'Puoi cercare per nominativo (es. "MARIO ROSSI"), per codice tiratore FITAV (es. "BMM09TO01"), per regione o selezionare una società dall\'elenco.'}
+                      {fitavDirectoryMeta && !fitavDirectoryShowUnchanged && fitavDirectoryMeta.totalUnchanged > 0
+                        ? `${fitavDirectoryMeta.totalUnchanged} tiratori risultano già allineati ai dati ufficiali FITAV.`
+                        : 'Attiva "Mostra anche tiratori già allineati" per verificare l\'intero elenco.'}
                     </p>
                   </div>
                 ) : (
-                  fitavDirectoryItems.map((item, idx) => (
-                    <div
-                      key={`${item.shooter_code || idx}-${idx}`}
-                      className={`rounded-2xl border p-3.5 sm:p-4 space-y-3 transition-all ${
-                        item.alreadyExists
-                          ? 'border-slate-800 bg-slate-900/40 opacity-85'
-                          : item.selected
-                            ? 'border-cyan-500/40 bg-cyan-950/10'
-                            : 'border-slate-800 bg-slate-900/40 opacity-85'
-                      }`}
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2 min-w-0">
-                          <span className="font-mono text-xs font-black bg-slate-900 border border-slate-700 text-orange-400 px-2 py-0.5 rounded-lg uppercase">
-                            {item.shooter_code || 'SENZA CODICE'}
-                          </span>
-                          <span className="text-sm font-black text-white uppercase truncate">
-                            {item.fullName || `${item.surname} ${item.name}`}
-                          </span>
-                          {item.region && (
-                            <span className="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold uppercase">
-                              {item.region}
+                  visibleItems.map(({ item, idx }) => {
+                    const isNew = item.status === 'new';
+                    const isUpdate = item.status === 'update';
+                    const isUnchanged = item.status === 'unchanged';
+                    const cardClass = isUnchanged
+                      ? 'border-slate-800 bg-slate-900/40 opacity-85'
+                      : isUpdate
+                        ? item.selected
+                          ? 'border-amber-500/40 bg-amber-950/10'
+                          : 'border-slate-800 bg-slate-900/40 opacity-85'
+                        : item.selected
+                          ? 'border-cyan-500/40 bg-cyan-950/10'
+                          : 'border-slate-800 bg-slate-900/40 opacity-85';
+
+                    return (
+                      <div
+                        key={`${item.shooter_code || idx}-${idx}`}
+                        className={`rounded-2xl border p-3.5 sm:p-4 space-y-3 transition-all ${cardClass}`}
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2 min-w-0">
+                            <span className="font-mono text-xs font-black bg-slate-900 border border-slate-700 text-orange-400 px-2 py-0.5 rounded-lg uppercase">
+                              {item.shooter_code || 'SENZA CODICE'}
                             </span>
-                          )}
-                          {item.alreadyExists ? (
-                            <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-black uppercase">
-                              Già in app
+                            <span className="text-sm font-black text-white uppercase truncate">
+                              {item.fullName || `${item.surname} ${item.name}`}
                             </span>
-                          ) : item.possibleHomonym ? (
-                            <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-black uppercase">
-                              Possibile omonimo in archivio
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 text-[10px] font-black uppercase">
-                              Mancante in app
-                            </span>
+                            {item.region && (
+                              <span className="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold uppercase">
+                                {item.region}
+                              </span>
+                            )}
+                            {isUnchanged ? (
+                              <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-black uppercase">
+                                Già allineato
+                              </span>
+                            ) : isUpdate ? (
+                              <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-black uppercase">
+                                Da aggiornare
+                              </span>
+                            ) : item.possibleHomonym ? (
+                              <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-black uppercase">
+                                Possibile omonimo in archivio
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 text-[10px] font-black uppercase">
+                                Nuovo in app
+                              </span>
+                            )}
+                            {item.hasPendingSchedule && (
+                              <span className="px-2 py-0.5 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-black uppercase flex items-center gap-1">
+                                <i className="fas fa-clock text-[9px]"></i>
+                                Categoria programmata attiva — protetta
+                              </span>
+                            )}
+                          </div>
+
+                          {(isNew || isUpdate) && (
+                            <button
+                              type="button"
+                              onClick={() => updateDirItem(idx, { selected: !item.selected })}
+                              className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase border cursor-pointer transition-all shrink-0 self-start sm:self-center flex items-center gap-1.5 ${
+                                item.selected
+                                  ? isUpdate
+                                    ? 'bg-amber-600 text-white border-amber-500'
+                                    : 'bg-cyan-600 text-white border-cyan-500'
+                                  : 'bg-slate-800 text-slate-400 border-slate-700'
+                              }`}
+                            >
+                              <i className={`fas ${item.selected ? 'fa-check-square' : 'fa-square'}`}></i>
+                              <span>{item.selected ? (isUpdate ? 'Aggiorna' : 'Selezionato') : 'Ignora'}</span>
+                            </button>
                           )}
                         </div>
 
-                        {!item.alreadyExists && (
-                          <button
-                            type="button"
-                            onClick={() => updateDirItem(idx, { selected: !item.selected })}
-                            className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase border cursor-pointer transition-all shrink-0 self-start sm:self-center flex items-center gap-1.5 ${
-                              item.selected
-                                ? 'bg-cyan-600 text-white border-cyan-500'
-                                : 'bg-slate-800 text-slate-400 border-slate-700'
-                            }`}
-                          >
-                            <i className={`fas ${item.selected ? 'fa-check-square' : 'fa-square'}`}></i>
-                            <span>{item.selected ? 'Selezionato' : 'Ignora'}</span>
-                          </button>
+                        {isUpdate && Array.isArray(item.changes) && item.changes.length > 0 && (
+                          <div className="space-y-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-[10px] font-black text-slate-400 uppercase mr-1">Campi da aggiornare:</span>
+                              {item.changes.map((ch: any) => (
+                                <span
+                                  key={`${idx}-chip-${ch.field}`}
+                                  className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold uppercase"
+                                >
+                                  {ch.label}
+                                </span>
+                              ))}
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                              {item.changes.map((ch: any) => (
+                                <div
+                                  key={`${idx}-diff-${ch.field}`}
+                                  className="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2 text-xs space-y-1"
+                                >
+                                  <div className="text-[10px] font-black text-amber-300 uppercase tracking-wider">{ch.label}</div>
+                                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                                    <span className="text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                                      App: {formatDiffValue(ch.field, ch.oldValue)}
+                                    </span>
+                                    <i className="fas fa-arrow-right text-amber-400 text-[10px]"></i>
+                                    <span className="text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30 font-bold">
+                                      FITAV: {formatDiffValue(ch.field, ch.newValue)}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                            <p className="text-[10px] text-slate-400">
+                              Email, password, telefono, avatar e attrezzatura esistenti non verranno toccati.
+                            </p>
+                          </div>
+                        )}
+
+                        {isUnchanged && item.existingUser && (
+                          <div className="text-xs text-slate-300 bg-slate-900/60 border border-slate-800 rounded-xl p-2.5 flex flex-wrap items-center gap-3">
+                            <span><strong className="text-emerald-400">Archivio App:</strong> {item.existingUser.surname} {item.existingUser.name}</span>
+                            {item.existingUser.society && <span className="text-slate-400">• {item.existingUser.society}</span>}
+                            {item.existingUser.birth_date && <span className="text-slate-400">• {formatDateIt(item.existingUser.birth_date)}</span>}
+                            {item.existingUser.discipline_categories && (
+                              <span className="text-slate-400 font-mono text-[11px]">• {item.existingUser.discipline_categories}</span>
+                            )}
+                          </div>
+                        )}
+
+                        {isNew && item.possibleHomonym && (
+                          <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] text-amber-200 flex flex-wrap items-center gap-2">
+                            <i className="fas fa-exclamation-triangle text-amber-400"></i>
+                            <span>
+                              In archivio esiste già <strong>{item.possibleHomonym.surname} {item.possibleHomonym.name}</strong>
+                              {item.possibleHomonym.shooter_code ? ` (${item.possibleHomonym.shooter_code})` : ' (senza codice)'}
+                              {item.possibleHomonym.society ? ` — ${item.possibleHomonym.society}` : ''}. Seleziona solo se si tratta di un omonimo diverso.
+                            </span>
+                          </div>
+                        )}
+
+                        {isNew && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                            <div>
+                              <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Cognome</label>
+                              <input
+                                type="text"
+                                value={item.surname || ''}
+                                onChange={(e) => updateDirItem(idx, { surname: e.target.value })}
+                                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Nome</label>
+                              <input
+                                type="text"
+                                value={item.name || ''}
+                                onChange={(e) => updateDirItem(idx, { name: e.target.value })}
+                                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
+                              />
+                            </div>
+                            <div className="sm:col-span-2">
+                              <div className="flex items-center justify-between mb-1 gap-2">
+                                <label className="text-[10px] font-black text-slate-400 uppercase">Società</label>
+                                {isSocietyUser ? (
+                                  <span className="text-[9px] text-amber-400 font-bold flex items-center gap-1">
+                                    <i className="fas fa-lock"></i> Bloccata
+                                  </span>
+                                ) : item.society_raw && !item.society_matched ? (
+                                  <span className="text-[9px] text-amber-400 font-bold truncate">
+                                    FITAV: {item.society_raw}
+                                  </span>
+                                ) : item.society_matched ? (
+                                  <span className="text-[9px] text-emerald-400 font-bold">
+                                    Abbinata in archivio
+                                  </span>
+                                ) : null}
+                              </div>
+                              <input
+                                type="text"
+                                list={isSocietyUser ? undefined : 'fitav-import-app-societies-datalist'}
+                                value={item.society || ''}
+                                readOnly={isSocietyUser}
+                                disabled={isSocietyUser}
+                                onChange={(e) => updateDirItem(idx, { society: e.target.value })}
+                                className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold uppercase focus:border-cyan-500 focus:outline-none ${isSocietyUser ? 'text-slate-400 opacity-75 cursor-not-allowed' : 'text-white'}`}
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Data di nascita</label>
+                              <input
+                                type="date"
+                                value={item.birth_date || ''}
+                                onChange={(e) => updateDirItem(idx, { birth_date: e.target.value })}
+                                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold focus:border-cyan-500 focus:outline-none"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Qualifica</label>
+                              <input
+                                type="text"
+                                value={item.qualification || ''}
+                                onChange={(e) => updateDirItem(idx, { qualification: e.target.value })}
+                                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
+                              />
+                            </div>
+                            <div className="sm:col-span-2">
+                              <div className="flex items-center justify-between mb-1 gap-2">
+                                <label className="text-[10px] font-black text-slate-400 uppercase">Email di accesso</label>
+                                <span className="text-[9px] text-slate-400">Password iniziale: <strong className="font-mono">{item.shooter_code}</strong></span>
+                              </div>
+                              <input
+                                type="email"
+                                value={item.email || ''}
+                                onChange={(e) => updateDirItem(idx, { email: e.target.value })}
+                                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-semibold focus:border-cyan-500 focus:outline-none"
+                              />
+                            </div>
+
+                            <div className="sm:col-span-2 lg:col-span-4">
+                              <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">
+                                Categorie per Disciplina (FITAV)
+                              </label>
+                              <input
+                                type="text"
+                                value={item.discipline_categories || ''}
+                                readOnly={isSocietyUser}
+                                disabled={isSocietyUser}
+                                onChange={(e) => updateDirItem(idx, { discipline_categories: e.target.value })}
+                                className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono focus:border-cyan-500 focus:outline-none ${isSocietyUser ? 'text-slate-400 opacity-75 cursor-not-allowed' : 'text-white'}`}
+                              />
+                            </div>
+                          </div>
                         )}
                       </div>
-
-                      {item.alreadyExists && item.existingUser && (
-                        <div className="text-xs text-slate-300 bg-slate-900/60 border border-slate-800 rounded-xl p-2.5 flex flex-wrap items-center gap-3">
-                          <span><strong className="text-emerald-400">Archivio App:</strong> {item.existingUser.surname} {item.existingUser.name}</span>
-                          {item.existingUser.society && <span className="text-slate-400">• {item.existingUser.society}</span>}
-                          {item.existingUser.email && <span className="text-slate-400">• {item.existingUser.email}</span>}
-                        </div>
-                      )}
-
-                      {!item.alreadyExists && item.possibleHomonym && (
-                        <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] text-amber-200 flex flex-wrap items-center gap-2">
-                          <i className="fas fa-exclamation-triangle text-amber-400"></i>
-                          <span>
-                            In archivio esiste già <strong>{item.possibleHomonym.surname} {item.possibleHomonym.name}</strong>
-                            {item.possibleHomonym.shooter_code ? ` (${item.possibleHomonym.shooter_code})` : ' (senza codice)'}
-                            {item.possibleHomonym.society ? ` — ${item.possibleHomonym.society}` : ''}. Seleziona solo se si tratta di un omonimo diverso.
-                          </span>
-                        </div>
-                      )}
-
-                      {!item.alreadyExists && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                          <div>
-                            <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Cognome</label>
-                            <input
-                              type="text"
-                              value={item.surname || ''}
-                              onChange={(e) => updateDirItem(idx, { surname: e.target.value })}
-                              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
-                            />
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Nome</label>
-                            <input
-                              type="text"
-                              value={item.name || ''}
-                              onChange={(e) => updateDirItem(idx, { name: e.target.value })}
-                              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
-                            />
-                          </div>
-                          <div className="sm:col-span-2">
-                            <div className="flex items-center justify-between mb-1 gap-2">
-                              <label className="text-[10px] font-black text-slate-400 uppercase">Società</label>
-                              {item.society_raw && !item.society_matched && (
-                                <span className="text-[9px] text-amber-400 font-bold truncate">
-                                  FITAV: {item.society_raw}
-                                </span>
-                              )}
-                              {item.society_matched && (
-                                <span className="text-[9px] text-emerald-400 font-bold">
-                                  Abbinata in archivio
-                                </span>
-                              )}
-                            </div>
-                            <input
-                              type="text"
-                              list="fitav-import-app-societies-datalist"
-                              value={item.society || ''}
-                              onChange={(e) => updateDirItem(idx, { society: e.target.value })}
-                              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Data di nascita</label>
-                            <input
-                              type="date"
-                              value={item.birth_date || ''}
-                              onChange={(e) => updateDirItem(idx, { birth_date: e.target.value })}
-                              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold focus:border-cyan-500 focus:outline-none"
-                            />
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Qualifica</label>
-                            <input
-                              type="text"
-                              value={item.qualification || ''}
-                              onChange={(e) => updateDirItem(idx, { qualification: e.target.value })}
-                              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
-                            />
-                          </div>
-                          <div className="sm:col-span-2">
-                            <div className="flex items-center justify-between mb-1 gap-2">
-                              <label className="text-[10px] font-black text-slate-400 uppercase">Email di accesso</label>
-                              <span className="text-[9px] text-slate-400">Password iniziale: <strong className="font-mono">{item.shooter_code}</strong></span>
-                            </div>
-                            <input
-                              type="email"
-                              value={item.email || ''}
-                              onChange={(e) => updateDirItem(idx, { email: e.target.value })}
-                              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-semibold focus:border-cyan-500 focus:outline-none"
-                            />
-                          </div>
-
-                          <div className="sm:col-span-2 lg:col-span-4">
-                            <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">
-                              Categorie per Disciplina (FITAV)
-                            </label>
-                            <input
-                              type="text"
-                              value={item.discipline_categories || ''}
-                              onChange={(e) => updateDirItem(idx, { discipline_categories: e.target.value })}
-                              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:border-cyan-500 focus:outline-none"
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
 
               {/* Footer */}
               <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
                 <span className="text-xs text-slate-400">
-                  Pronti per l&apos;importazione: <strong className="text-cyan-400">{selectedCount}</strong> tiratori selezionati
+                  Selezionati:{' '}
+                  <strong className="text-cyan-400">{selectedNewCount} nuovi</strong>
+                  {' · '}
+                  <strong className="text-amber-300">{selectedUpdateCount} da aggiornare</strong>
                 </span>
                 <div className="flex items-center gap-2.5">
                   <button
@@ -3779,11 +4216,367 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   >
                     {fitavDirectoryCreating ? (
                       <>
-                        <i className="fas fa-circle-notch fa-spin"></i> Importazione...
+                        <i className="fas fa-circle-notch fa-spin"></i> Applicazione...
                       </>
                     ) : (
                       <>
-                        <i className="fas fa-user-plus"></i> Importa Selezionati ({selectedCount})
+                        <i className="fas fa-check-circle"></i> Applica Selezionati ({selectedCount})
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })(), document.body)}
+
+      {showFitavSyncModal && currentUser?.role === 'admin' && createPortal((() => {
+        const searchNorm = fitavSyncSearch.trim().toLowerCase();
+        const indexed = fitavSyncItems.map((item, idx) => ({ item, idx }));
+        const filteredBySearch = searchNorm
+          ? indexed.filter(({ item }) =>
+              `${item.fullName || ''} ${item.surname || ''} ${item.name || ''} ${item.shooter_code || ''} ${item.society || ''} ${item.region || ''}`
+                .toLowerCase()
+                .includes(searchNorm)
+            )
+          : indexed;
+        const updateList = filteredBySearch.filter(({ item }) => item.status === 'update');
+        const newList = filteredBySearch.filter(({ item }) => item.status === 'new');
+        const visibleList = filteredBySearch.filter(({ item }) => {
+          if (fitavSyncTab === 'update') return item.status === 'update';
+          if (fitavSyncTab === 'new') return item.status === 'new';
+          return true;
+        });
+        const visibleIdxSet = new Set(visibleList.map(({ idx }) => idx));
+        const selectedUpdateCount = fitavSyncItems.filter((it) => it.status === 'update' && it.selected).length;
+        const selectedNewCount = fitavSyncItems.filter((it) => it.status === 'new' && it.selected).length;
+        const selectedTotal = selectedUpdateCount + selectedNewCount;
+
+        const formatDiffValue = (field: string, value: string) => {
+          if (!value || value === 'Mancante') return 'Mancante';
+          if (field === 'birth_date' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDateIt(value);
+          return value;
+        };
+
+        const toggleSyncItem = (idx: number) => {
+          setFitavSyncItems((prev) => {
+            const next = [...prev];
+            next[idx] = { ...next[idx], selected: !next[idx].selected };
+            return next;
+          });
+        };
+
+        const checkedDateLabel = fitavSyncReport?.checked_at
+          ? new Date(fitavSyncReport.checked_at).toLocaleString('it-IT', {
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            })
+          : null;
+
+        return (
+          <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[9988] flex items-center justify-center p-2 sm:p-4">
+            <div className="bg-slate-950 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl">
+              {/* Header */}
+              <div className="bg-slate-900 border-b border-slate-800 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+                <div>
+                  <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
+                    <i className="fas fa-clipboard-check text-amber-400"></i>
+                    Allineamento Settimanale FITAV
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Verifica automatica ogni <strong className="text-slate-200">lunedì alle 08:00</strong> su tutti i tiratori e le società in app (notifica ed email a tutti gli admin).
+                  </p>
+                  {checkedDateLabel && (
+                    <p className="text-[11px] text-slate-400 mt-1 flex flex-wrap items-center gap-2">
+                      <span>Ultima verifica: <strong className="text-white">{checkedDateLabel}</strong> ({fitavSyncReport.trigger_type === 'weekly' ? 'Automatica' : 'Manuale'})</span>
+                      <span>• {fitavSyncReport.total_app_shooters} tiratori e {fitavSyncReport.total_app_societies} società controllate</span>
+                      {Number(fitavSyncReport.total_protected || 0) > 0 && (
+                        <span className="px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold">
+                          {fitavSyncReport.total_protected} protetti da cambio programmato
+                        </span>
+                      )}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                  <button
+                    type="button"
+                    disabled={fitavSyncRunning || fitavSyncApplying}
+                    onClick={() => handleRunFitavSyncNow(false)}
+                    className="px-3.5 py-2 rounded-xl bg-cyan-600/15 hover:bg-cyan-600/25 border border-cyan-500/40 text-cyan-400 text-[10px] font-black uppercase flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <i className={`fas ${fitavSyncRunning ? 'fa-circle-notch fa-spin' : 'fa-sync-alt'}`}></i>
+                    <span>{fitavSyncRunning ? 'Verifica...' : 'Esegui verifica ora'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowFitavSyncModal(false)}
+                    className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-red-600/20 hover:text-red-400 text-slate-400 transition-all flex items-center justify-center cursor-pointer"
+                  >
+                    <i className="fas fa-times"></i>
+                  </button>
+                </div>
+              </div>
+
+              {/* Filter Bar */}
+              {fitavSyncItems.length > 0 && (
+                <div className="bg-slate-900/70 border-b border-slate-800 p-3.5 sm:p-4 space-y-3 shrink-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setFitavSyncTab('all')}
+                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
+                          fitavSyncTab === 'all'
+                            ? 'bg-slate-800 text-white border-slate-600'
+                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                        }`}
+                      >
+                        Tutti ({filteredBySearch.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFitavSyncTab('update')}
+                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
+                          fitavSyncTab === 'update'
+                            ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-amber-300'
+                        }`}
+                      >
+                        Da aggiornare ({updateList.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFitavSyncTab('new')}
+                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
+                          fitavSyncTab === 'new'
+                            ? 'bg-cyan-500/15 text-cyan-400 border-cyan-500/40'
+                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-cyan-400'
+                        }`}
+                      >
+                        Nuovi ({newList.length})
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="relative">
+                        <i className="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[10px]"></i>
+                        <input
+                          type="text"
+                          value={fitavSyncSearch}
+                          onChange={(e) => setFitavSyncSearch(e.target.value)}
+                          placeholder="Filtra nome, codice, società..."
+                          className="bg-slate-950 border border-slate-800 rounded-lg pl-7 pr-3 py-1.5 text-xs text-white focus:border-cyan-500 focus:outline-none w-52"
+                        />
+                      </div>
+                      {visibleIdxSet.size > 0 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFitavSyncItems((prev) =>
+                                prev.map((it, i) => (visibleIdxSet.has(i) ? { ...it, selected: true } : it))
+                              )
+                            }
+                            className="px-2.5 py-1.5 rounded-lg bg-cyan-600/15 hover:bg-cyan-600/25 border border-cyan-500/30 text-[10px] font-black text-cyan-400 uppercase cursor-pointer"
+                          >
+                            Seleziona visibili ({visibleIdxSet.size})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFitavSyncItems((prev) =>
+                                prev.map((it, i) => (visibleIdxSet.has(i) ? { ...it, selected: false } : it))
+                              )
+                            }
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-black text-slate-300 uppercase cursor-pointer"
+                          >
+                            Deseleziona
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Body */}
+              <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3 custom-scrollbar">
+                {fitavSyncError && (
+                  <div className="bg-red-950/40 border border-red-500/40 rounded-xl p-3 text-xs text-red-400 flex items-center gap-2">
+                    <i className="fas fa-exclamation-triangle"></i>
+                    <span>{fitavSyncError}</span>
+                  </div>
+                )}
+
+                {fitavSyncRunning || fitavSyncLoading ? (
+                  <div className="py-16 text-center space-y-3">
+                    <i className="fas fa-globe fa-spin text-3xl text-cyan-400"></i>
+                    <p className="text-sm font-black text-white uppercase">
+                      {fitavSyncRunning ? 'Confronto completo con Banca Dati FITAV...' : 'Caricamento ultimo report...'}
+                    </p>
+                    <p className="text-xs text-slate-400">
+                      Controllo di tutti i tiratori registrati e delle società presenti in app.
+                    </p>
+                  </div>
+                ) : !fitavSyncReport ? (
+                  <div className="py-14 text-center space-y-3 max-w-md mx-auto">
+                    <i className="fas fa-calendar-check text-3xl text-slate-600"></i>
+                    <p className="text-sm font-bold text-white">Nessuna verifica ancora eseguita</p>
+                    <p className="text-xs text-slate-400">
+                      Il primo controllo automatico partirà lunedì alle 08:00. Puoi anche cliccare <strong className="text-cyan-400">Esegui verifica ora</strong> per controllare subito.
+                    </p>
+                  </div>
+                ) : visibleList.length === 0 ? (
+                  <div className="py-14 text-center space-y-2 max-w-md mx-auto">
+                    <i className="fas fa-check-circle text-3xl text-emerald-400"></i>
+                    <p className="text-sm font-bold text-white">
+                      {fitavSyncItems.length === 0
+                        ? 'Tutto allineato con la Banca Dati FITAV!'
+                        : 'Nessun risultato per i filtri selezionati.'}
+                    </p>
+                    <p className="text-xs text-slate-400">
+                      {fitavSyncItems.length === 0
+                        ? 'Non ci sono tiratori nuovi o dati disallineati da applicare al momento.'
+                        : 'Prova a cambiare filtro o ricerca per visualizzare gli altri nominativi.'}
+                    </p>
+                  </div>
+                ) : (
+                  visibleList.map(({ item, idx }) => {
+                    const isUpdate = item.status === 'update';
+                    return (
+                      <div
+                        key={`sync-${item.shooter_code}-${idx}`}
+                        className={`rounded-2xl border p-3.5 sm:p-4 space-y-2.5 transition-all ${
+                          isUpdate
+                            ? item.selected
+                              ? 'border-amber-500/40 bg-amber-950/10'
+                              : 'border-slate-800 bg-slate-900/40 opacity-80'
+                            : item.selected
+                              ? 'border-cyan-500/40 bg-cyan-950/10'
+                              : 'border-slate-800 bg-slate-900/40 opacity-80'
+                        }`}
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2 min-w-0">
+                            <span className="font-mono text-xs font-black bg-slate-900 border border-slate-700 text-orange-400 px-2 py-0.5 rounded-lg uppercase">
+                              {item.shooter_code}
+                            </span>
+                            <span className="text-sm font-black text-white uppercase truncate">
+                              {item.fullName || `${item.surname} ${item.name}`}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase border ${
+                                isUpdate
+                                  ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                                  : item.possibleHomonym
+                                    ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                                    : 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400'
+                              }`}
+                            >
+                              {isUpdate ? 'Da aggiornare' : item.possibleHomonym ? 'Possibile omonimo' : 'Nuovo in app'}
+                            </span>
+                            {item.society && (
+                              <span className="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold uppercase">
+                                {item.society}
+                              </span>
+                            )}
+                            {item.hasPendingSchedule && (
+                              <span className="px-2 py-0.5 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-black uppercase flex items-center gap-1">
+                                <i className="fas fa-clock text-[9px]"></i>
+                                Protetto da cambio programmato
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => toggleSyncItem(idx)}
+                            className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase border cursor-pointer transition-all shrink-0 self-start sm:self-center flex items-center gap-1.5 ${
+                              item.selected
+                                ? isUpdate
+                                  ? 'bg-amber-600 text-white border-amber-500'
+                                  : 'bg-cyan-600 text-white border-cyan-500'
+                                : 'bg-slate-800 text-slate-400 border-slate-700'
+                            }`}
+                          >
+                            <i className={`fas ${item.selected ? 'fa-check-square' : 'fa-square'}`}></i>
+                            <span>{item.selected ? (isUpdate ? 'Aggiorna' : 'Importa') : 'Ignora'}</span>
+                          </button>
+                        </div>
+
+                        {isUpdate && Array.isArray(item.changes) && item.changes.length > 0 ? (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            {item.changes.map((ch: any) => (
+                              <div key={`sync-ch-${idx}-${ch.field}`} className="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2 text-xs space-y-1">
+                                <div className="text-[10px] font-black text-amber-300 uppercase tracking-wider">{ch.label}</div>
+                                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                                  <span className="text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                                    App: {formatDiffValue(ch.field, ch.oldValue)}
+                                  </span>
+                                  <i className="fas fa-arrow-right text-amber-400 text-[10px]"></i>
+                                  <span className="text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30 font-bold">
+                                    FITAV: {formatDiffValue(ch.field, ch.newValue)}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300 bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2">
+                            {item.birth_date && <span>Nascita: <strong className="text-white">{formatDateIt(item.birth_date)}</strong></span>}
+                            {item.qualification && <span>Qualifica: <strong className="text-white">{item.qualification}</strong></span>}
+                            {item.discipline_categories && <span className="font-mono text-[11px]">Cat: <strong className="text-cyan-400">{item.discipline_categories}</strong></span>}
+                            {item.email && <span className="text-slate-400">Email suggerita: {item.email}</span>}
+                          </div>
+                        )}
+
+                        {!isUpdate && item.possibleHomonym && (
+                          <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] text-amber-200 flex items-center gap-2">
+                            <i className="fas fa-exclamation-triangle text-amber-400"></i>
+                            <span>
+                              Possibile omonimo in archivio: <strong>{item.possibleHomonym.surname} {item.possibleHomonym.name}</strong>
+                              {item.possibleHomonym.shooter_code ? ` (${item.possibleHomonym.shooter_code})` : ''}.
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Footer */}
+              <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+                <span className="text-xs text-slate-400">
+                  Pronti: <strong className="text-amber-300">{selectedUpdateCount} da aggiornare</strong>
+                  {' · '}
+                  <strong className="text-cyan-400">{selectedNewCount} nuovi</strong>
+                </span>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowFitavSyncModal(false)}
+                    className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black uppercase tracking-wider cursor-pointer"
+                  >
+                    Chiudi
+                  </button>
+                  <button
+                    type="button"
+                    disabled={fitavSyncApplying || fitavSyncRunning || selectedTotal === 0}
+                    onClick={handleApplyFitavSyncItems}
+                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-wider shadow-lg flex items-center gap-2 cursor-pointer"
+                  >
+                    {fitavSyncApplying ? (
+                      <>
+                        <i className="fas fa-circle-notch fa-spin"></i> Applicazione...
+                      </>
+                    ) : (
+                      <>
+                        <i className="fas fa-check-double"></i> Applica Tutti i Selezionati ({selectedTotal})
                       </>
                     )}
                   </button>
@@ -3874,7 +4667,30 @@ const UserManagement: React.FC<UserManagementProps> = ({
             
             <div className="p-6 sm:p-8 overflow-y-auto custom-scrollbar flex-1">
               <form id="admin-user-form" onSubmit={handleSubmit} className="space-y-6">
-                
+
+                {currentUser?.role === 'society' && !editingUser && (
+                  <div className="rounded-2xl bg-cyan-500/10 border border-cyan-500/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-start gap-2.5 text-xs text-slate-300">
+                      <i className="fas fa-info-circle text-cyan-400 mt-0.5 shrink-0"></i>
+                      <span>
+                        Da questo modulo puoi inserire manualmente solo un <strong className="text-white">Cacciatore (CA)</strong>. Per aggiungere un tiratore con codice FITAV, usa la ricerca ufficiale.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowUserForm(false);
+                        setEditingUser(null);
+                        openFitavImportModal({ showUnchanged: false, autoSearch: true });
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-[10px] font-black uppercase tracking-wider shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <i className="fas fa-cloud-download-alt"></i>
+                      <span>Importa da FITAV</span>
+                    </button>
+                  </div>
+                )}
+
                 <div className="flex flex-col items-center mb-6">
             <div className="relative group">
               <div className="w-24 h-24 rounded-full bg-slate-900 border-2 border-slate-800 overflow-hidden flex items-center justify-center mb-2">
@@ -3958,11 +4774,11 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   required={(role === 'user' || role === 'society') && !isCacciatore} 
                   value={shooterCode} 
                   onChange={e => setShooterCode(role === 'user' ? e.target.value.toUpperCase() : e.target.value)} 
-                  disabled={(currentUser?.role === 'society' && !!editingUser) || isCacciatore}
+                  disabled={currentUser?.role === 'society' || isCacciatore}
                   pattern={(role === 'user' && !isCacciatore) ? "[A-Z]{3}\\d{2}[A-Z]{2}\\d{2}" : undefined}
                   title={(role === 'user' && !isCacciatore) ? t('shooter_code_format_title') : undefined}
                   placeholder={role === 'user' ? (isCacciatore ? 'Generato automaticamente' : t('shooter_code_placeholder')) : ""}
-                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${currentUser?.role === 'society' && !!editingUser ? 'opacity-50 cursor-not-allowed' : ''} ${role === 'user' ? 'uppercase' : ''}`} 
+                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${currentUser?.role === 'society' || isCacciatore ? 'opacity-50 cursor-not-allowed' : ''} ${role === 'user' ? 'uppercase' : ''}`} 
                 />
               </div>
             </div>
@@ -4078,30 +4894,20 @@ const UserManagement: React.FC<UserManagementProps> = ({
               </div>
             </div>
 
-            {/* Row 4: Categoria (solo se necessario) e Qualifica */}
+            {/* Row 4: Categoria (solo per Cacciatore) e Qualifica + Discipline Categories */}
             {role !== 'society' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {(isCacciatore || currentUser?.role !== 'admin') && (
+                {isCacciatore && (
                   <div>
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('category')}</label>
-                    <select value={category} disabled={isCacciatore} onChange={e => setCategory(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50">
-                      {isCacciatore ? (
-                        <option value="Cacciatore">{language === 'it' ? 'Cacciatore (CA)' : 'Hunter (CA)'}</option>
-                      ) : (
-                        <>
-                          <option value="">{t('select_dot')}</option>
-                          <option value="E">{language === 'it' ? 'E (Eccellenza)' : 'E (Excellence)'}</option>
-                          <option value="1*">{language === 'it' ? '1* (Prima)' : '1* (1st Class)'}</option>
-                          <option value="2*">{language === 'it' ? '2* (Seconda)' : '2* (2nd Class)'}</option>
-                          <option value="3*">{language === 'it' ? '3* (Terza)' : '3* (3rd Class)'}</option>
-                        </>
-                      )}
+                    <select value={category} disabled onChange={e => setCategory(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50">
+                      <option value="Cacciatore">{language === 'it' ? 'Cacciatore (CA)' : 'Hunter (CA)'}</option>
                     </select>
                   </div>
                 )}
-                <div className={(currentUser?.role === 'admin' && !isCacciatore) ? 'md:col-span-2' : ''}>
+                <div className={!isCacciatore ? 'md:col-span-2' : ''}>
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('qualification')}</label>
-                  <select value={qualification} disabled={isCacciatore} onChange={e => setQualification(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50">
+                  <select value={qualification} disabled={isCacciatore || (currentUser?.role === 'society' && !!editingUser)} onChange={e => setQualification(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50 disabled:cursor-not-allowed">
                     {isCacciatore ? (
                       <option value="Cacciatori">{language === 'it' ? 'Cacciatori' : 'Hunters'}</option>
                     ) : (
@@ -4117,16 +4923,38 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     )}
                   </select>
                 </div>
-                
-                {currentUser?.role === 'admin' && !isCacciatore && (role === 'user' || role === 'admin') && (
-                  <div className="md:col-span-2">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Discipline Categories</label>
+
+                {(currentUser?.role === 'admin' || (currentUser?.role === 'society' && !!editingUser)) && !isCacciatore && (role === 'user' || role === 'admin') && (
+                  <div className="md:col-span-2 space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center gap-1.5">
+                        {currentUser?.role === 'society' && <i className="fas fa-lock text-amber-400 text-[9px]"></i>}
+                        Discipline Categories
+                        {currentUser?.role === 'society' && (
+                          <span className="text-[9px] font-bold text-slate-400 normal-case tracking-normal">(sola lettura)</span>
+                        )}
+                      </label>
+                      {editingUser?.id && shooterCode.trim() && (
+                        <button
+                          type="button"
+                          disabled={isSyncingSingleFitavCats}
+                          onClick={handleSyncSingleFitavCategories}
+                          className="px-2.5 py-1 rounded-lg bg-cyan-600/15 hover:bg-cyan-600/25 border border-cyan-500/30 text-[10px] font-black uppercase text-cyan-400 flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all"
+                          title="Aggiorna le categorie ufficiali esclusivamente dalla Banca Dati FITAV"
+                        >
+                          <i className={`fas ${isSyncingSingleFitavCats ? 'fa-circle-notch fa-spin' : 'fa-sync-alt'}`}></i>
+                          <span>{isSyncingSingleFitavCats ? 'Aggiornamento...' : 'Aggiorna da FITAV'}</span>
+                        </button>
+                      )}
+                    </div>
                     <input 
                       type="text" 
                       value={disciplineCategories} 
+                      readOnly={currentUser?.role === 'society'}
+                      disabled={currentUser?.role === 'society'}
                       onChange={e => setDisciplineCategories(e.target.value)}
                       placeholder="es. DT:3 EL:2 FO:2 FU:E PC:3 SK:3 SP:3 T1:2 TA:2 TC:3"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm font-mono focus:border-orange-600 outline-none transition-all" 
+                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm font-mono focus:border-orange-600 outline-none transition-all ${currentUser?.role === 'society' ? 'text-slate-300 opacity-75 cursor-not-allowed' : 'text-white'}`} 
                     />
                   </div>
                 )}
@@ -4137,14 +4965,20 @@ const UserManagement: React.FC<UserManagementProps> = ({
             {role === 'user' && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {/* Cacciatore Toggle */}
-                <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2">
+                <div className={`flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2 ${currentUser?.role === 'society' ? 'opacity-75' : ''}`}>
                   <div className="flex flex-col">
                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Tiratore Cacciatore (CA)</span>
-                    <span className="text-[9px] text-slate-400 font-medium leading-none">Non richiede codice FITAV, inserito sotto Cacciatori</span>
+                    <span className="text-[9px] text-slate-400 font-medium leading-none">
+                      {currentUser?.role === 'society' && !editingUser
+                        ? 'Obbligatorio per inserimento manuale società'
+                        : 'Non richiede codice FITAV, inserito sotto Cacciatori'}
+                    </span>
                   </div>
                   <button
                     type="button"
+                    disabled={currentUser?.role === 'society'}
                     onClick={() => {
+                      if (currentUser?.role === 'society') return;
                       const newVal = !isCacciatore;
                       setIsCacciatore(newVal);
                       if (newVal) {
@@ -4160,7 +4994,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         }
                       }
                     }}
-                    className={`w-10 h-5 rounded-full transition-all relative ${isCacciatore ? 'bg-orange-600' : 'bg-slate-700'}`}
+                    className={`w-10 h-5 rounded-full transition-all relative ${isCacciatore ? 'bg-orange-600' : 'bg-slate-700'} ${currentUser?.role === 'society' ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                   >
                     <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isCacciatore ? 'right-1' : 'left-1'}`}></div>
                   </button>
@@ -4412,14 +5246,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 <td colSpan={currentUser?.role === 'society' ? 7 : 8} className="py-8 px-4 text-center text-slate-400 text-sm">
                   <div className="flex flex-col items-center justify-center gap-3">
                     <span className="italic">{t('no_users_found')}</span>
-                    {currentUser?.role === 'admin' && !loading && (userSearchTerm.trim().length >= 2 || userFilterSociety.trim().length > 0) && (
+                    {(currentUser?.role === 'admin' || currentUser?.role === 'society') && !loading && (userSearchTerm.trim().length >= 2 || (currentUser?.role === 'admin' && userFilterSociety.trim().length > 0)) && (
                       <button
                         type="button"
                         onClick={() =>
                           openFitavImportModal({
                             query: userSearchTerm.trim(),
-                            societyInput: userFilterSociety.trim(),
-                            onlyMissing: userSearchTerm.trim().length >= 2 ? false : true,
+                            societyInput: currentUser?.role === 'admin' ? userFilterSociety.trim() : '',
+                            showUnchanged: userSearchTerm.trim().length >= 2,
                             autoSearch: true,
                           })
                         }
@@ -4428,7 +5262,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         <i className="fas fa-globe"></i>
                         {userSearchTerm.trim().length >= 2
                           ? `Cerca "${userSearchTerm.trim()}" nella Banca Dati FITAV`
-                          : `Carica tiratori mancanti di "${userFilterSociety.trim()}" da FITAV`}
+                          : `Carica / aggiorna tiratori di "${userFilterSociety.trim()}" da FITAV`}
                       </button>
                     )}
                   </div>

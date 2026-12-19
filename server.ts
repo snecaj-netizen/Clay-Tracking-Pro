@@ -514,6 +514,125 @@ const sendVerificationEmail = async (email: string, name: string, token: string,
   }
 };
 
+const sendFitavWeeklyAlertEmail = async (
+  email: string,
+  name: string,
+  summary: {
+    totalUpdates: number;
+    totalNew: number;
+    totalProtected: number;
+    totalAppShooters: number;
+    totalAppSocieties: number;
+    previewItems: Array<{ status: string; shooter_code: string; fullName: string; society: string; changes?: Array<{ label: string; oldValue: string; newValue: string }> }>;
+  },
+  host?: string,
+  lang: string = 'it'
+) => {
+  if (!process.env.SMTP_HOST) {
+    console.warn('⚠️ SMTP configuration missing. FITAV weekly alert email not sent.');
+    return;
+  }
+
+  const appUrl = getSafeAppUrl(host);
+  const actionUrl = `${appUrl}/admin`;
+  const safeName = escapeHtml(name || 'Admin');
+  const isEn = lang === 'en';
+
+  const subject = isEn
+    ? `FITAV Sync Check: ${summary.totalUpdates} updates, ${summary.totalNew} new shooters`
+    : `Allineamento FITAV: ${summary.totalUpdates} da aggiornare, ${summary.totalNew} nuovi tiratori`;
+
+  const previewRows = summary.previewItems.slice(0, 15).map((item) => {
+    const badgeColor = item.status === 'update' ? '#f59e0b' : '#22d3ee';
+    const badgeText = item.status === 'update' ? (isEn ? 'UPDATE' : 'AGGIORNA') : (isEn ? 'NEW' : 'NUOVO');
+    const detail = item.status === 'update' && Array.isArray(item.changes) && item.changes.length > 0
+      ? item.changes.map((c) => `${escapeHtml(c.label)}: ${escapeHtml(c.oldValue || '—')} → ${escapeHtml(c.newValue || '—')}`).join('<br>')
+      : escapeHtml(item.society || '—');
+    return `
+      <tr>
+        <td style="padding: 8px 10px; border-bottom: 1px solid #1e293b; font-size: 11px; font-weight: bold; color: ${badgeColor}; white-space: nowrap;">${badgeText}</td>
+        <td style="padding: 8px 10px; border-bottom: 1px solid #1e293b; font-size: 12px; color: #f8fafc;">
+          <strong>${escapeHtml(item.fullName)}</strong><br>
+          <span style="font-family: monospace; font-size: 11px; color: #fb923c;">${escapeHtml(item.shooter_code)}</span>
+        </td>
+        <td style="padding: 8px 10px; border-bottom: 1px solid #1e293b; font-size: 11px; color: #cbd5e1;">${detail}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const extraCount = (summary.totalUpdates + summary.totalNew) - Math.min(summary.previewItems.length, 15);
+
+  const mailOptions = {
+    from: getMailFrom(),
+    to: email,
+    subject,
+    html: `
+      <div style="font-family: sans-serif; max-width: 680px; margin: 0 auto; background-color: #0f172a; color: #ffffff; padding: 32px; border-radius: 20px; border: 1px solid #1e293b;">
+        <h1 style="color: #ea580c; text-transform: uppercase; font-weight: 900; margin: 0 0 8px 0; font-size: 20px;">Clay Performance</h1>
+        <h2 style="color: #22d3ee; text-transform: uppercase; font-weight: 800; margin: 0 0 18px 0; font-size: 16px;">${isEn ? 'Weekly FITAV Database Check' : 'Verifica Settimanale Banca Dati FITAV'}</h2>
+        <p style="font-size: 14px; color: #e2e8f0; margin: 0 0 16px 0;">${isEn ? `Hello ${safeName},` : `Ciao ${safeName},`}</p>
+        <p style="font-size: 13px; color: #cbd5e1; margin: 0 0 20px 0;">
+          ${isEn
+            ? `The automatic weekly comparison against the official FITAV database found records that need review across ${summary.totalAppShooters} shooters and ${summary.totalAppSocieties} clubs in the app.`
+            : `Il controllo automatico settimanale rispetto alla Banca Dati ufficiale FITAV ha rilevato differenze su <strong>${summary.totalAppShooters}</strong> tiratori registrati e <strong>${summary.totalAppSocieties}</strong> società presenti in app.`}
+        </p>
+
+        <table style="width: 100%; border-collapse: separate; border-spacing: 8px 0; margin: 0 -8px 20px -8px;">
+          <tr>
+            <td style="background-color: #1e293b; border: 1px solid rgba(245,158,11,0.35); border-radius: 12px; padding: 14px; text-align: center; width: 33%;">
+              <div style="font-size: 24px; font-weight: 900; color: #fbbf24;">${summary.totalUpdates}</div>
+              <div style="font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; margin-top: 4px;">${isEn ? 'To Update' : 'Da aggiornare'}</div>
+            </td>
+            <td style="background-color: #1e293b; border: 1px solid rgba(34,211,238,0.35); border-radius: 12px; padding: 14px; text-align: center; width: 33%;">
+              <div style="font-size: 24px; font-weight: 900; color: #22d3ee;">${summary.totalNew}</div>
+              <div style="font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; margin-top: 4px;">${isEn ? 'New Shooters' : 'Nuovi tiratori'}</div>
+            </td>
+            <td style="background-color: #1e293b; border: 1px solid rgba(129,140,248,0.35); border-radius: 12px; padding: 14px; text-align: center; width: 33%;">
+              <div style="font-size: 24px; font-weight: 900; color: #a5b4fc;">${summary.totalProtected}</div>
+              <div style="font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; margin-top: 4px;">${isEn ? 'Scheduled Protected' : 'Protetti da progr.'}</div>
+            </td>
+          </tr>
+        </table>
+
+        ${previewRows ? `
+          <div style="background-color: #020617; border: 1px solid #1e293b; border-radius: 12px; overflow: hidden; margin-bottom: 18px;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr style="background-color: #1e293b;">
+                  <th style="padding: 8px 10px; text-align: left; font-size: 10px; color: #94a3b8; text-transform: uppercase;">${isEn ? 'Status' : 'Stato'}</th>
+                  <th style="padding: 8px 10px; text-align: left; font-size: 10px; color: #94a3b8; text-transform: uppercase;">${isEn ? 'Shooter' : 'Tiratore'}</th>
+                  <th style="padding: 8px 10px; text-align: left; font-size: 10px; color: #94a3b8; text-transform: uppercase;">${isEn ? 'Details' : 'Dettaglio'}</th>
+                </tr>
+              </thead>
+              <tbody>${previewRows}</tbody>
+            </table>
+          </div>
+        ` : ''}
+
+        ${extraCount > 0 ? `<p style="font-size: 11px; color: #94a3b8; margin: 0 0 18px 0;">${isEn ? `...and ${extraCount} more records available in the Admin console.` : `...e altri ${extraCount} nominativi disponibili nella console Admin.`}</p>` : ''}
+
+        <div style="text-align: center; margin: 24px 0 12px 0;">
+          <a href="${actionUrl}" style="display: inline-block; background-color: #0891b2; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 12px; font-weight: 900; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em;">
+            ${isEn ? 'OPEN FITAV ALIGNMENT' : 'APRI ALLINEAMENTO FITAV'}
+          </a>
+        </div>
+        <p style="font-size: 11px; color: #64748b; text-align: center; margin: 16px 0 0 0;">
+          ${isEn
+            ? 'No data was modified automatically. Open User Management → FITAV Alignment to review and apply updates together.'
+            : 'Nessun dato è stato modificato in automatico. Apri Gestione Utenti → Allineamento FITAV per verificare e applicare gli aggiornamenti insieme.'}
+        </p>
+      </div>
+    `,
+  };
+
+  try {
+    await transporter.sendMail(mailOptions);
+    console.log(`✅ FITAV weekly alert email sent to admin: ${email}`);
+  } catch (error: any) {
+    console.error(`❌ SMTP Error sending FITAV weekly alert to ${email}:`, error?.message || error);
+  }
+};
+
 const sendRegistrationEmail = async (email: string, name: string, eventName: string, eventDate: string, societyName: string, phone: string, day: string, session: string, lang: string = 'it', isSocietyAction: boolean = false) => {
   if (!process.env.SMTP_HOST) {
     console.warn('⚠️ SMTP configuration missing. Registration email not sent.');
@@ -1307,6 +1426,22 @@ const initDB = async () => {
       `);
       await pool.query("CREATE INDEX IF NOT EXISTS idx_sched_cat_status_date ON scheduled_category_updates(status, effective_date)");
       await pool.query("CREATE INDEX IF NOT EXISTS idx_sched_cat_user_id ON scheduled_category_updates(user_id)");
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS fitav_sync_reports (
+          id SERIAL PRIMARY KEY,
+          checked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          trigger_type TEXT NOT NULL DEFAULT 'weekly',
+          total_app_shooters INTEGER NOT NULL DEFAULT 0,
+          total_app_societies INTEGER NOT NULL DEFAULT 0,
+          total_new INTEGER NOT NULL DEFAULT 0,
+          total_updates INTEGER NOT NULL DEFAULT 0,
+          total_protected INTEGER NOT NULL DEFAULT 0,
+          items_json TEXT NOT NULL DEFAULT '[]',
+          notified_at TIMESTAMP
+        );
+      `);
+      await pool.query("CREATE INDEX IF NOT EXISTS idx_fitav_sync_reports_checked_at ON fitav_sync_reports(checked_at DESC)");
     } catch (e) {
       console.log("Error adding columns or indexes to tables:", e);
     }
@@ -2132,6 +2267,19 @@ const initDB = async () => {
       console.error("Error in cron job for scheduled category updates:", err);
     }
   });
+
+  // Weekly FITAV directory alignment check: every Monday at 08:00 (Europe/Rome)
+  cron.schedule('0 8 * * 1', async () => {
+    try {
+      await runWeeklyFitavSyncCheck({
+        triggerType: 'weekly',
+        forceRefresh: true,
+        sendNotifications: true,
+      });
+    } catch (err) {
+      console.error("Error in weekly FITAV alignment cron job:", err);
+    }
+  }, { timezone: 'Europe/Rome' });
 
   // Setup cron job for competition reminders (at 8 PM)
   cron.schedule('0 20 * * *', async () => {
@@ -3901,8 +4049,9 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
       )`);
     }
     
-    if (search) {
-      const searchParam = "%" + search.toLowerCase() + "%";
+    if (search && search.trim()) {
+      const normalizedSearch = search.trim().replace(/\s+/g, ' ').toLowerCase();
+      const searchParam = "%" + normalizedSearch + "%";
       whereClauses.push("(LOWER(name) LIKE $" + (params.length + 1) + 
                         " OR LOWER(surname) LIKE $" + (params.length + 1) + 
                         " OR LOWER(name || ' ' || surname) LIKE $" + (params.length + 1) + 
@@ -4015,7 +4164,14 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
     if (role && role !== 'user') {
       return res.status(403).json({ error: 'Le società possono creare solo tiratori' });
     }
+    if (!is_cacciatore) {
+      return res.status(403).json({
+        error: 'Le società possono aggiungere manualmente solo utenti Cacciatori. Per i tiratori tesserati utilizza "Importa da FITAV".',
+      });
+    }
     finalSociety = req.user.society;
+    finalCategory = 'Cacciatore';
+    finalQualification = 'Cacciatori';
   }
 
   // Enforce unique shooter_code on creation if provided
@@ -5850,38 +6006,219 @@ app.get('/api/admin/users/fitav-societies', authenticateToken, requireAdmin, asy
   }
 });
 
-app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAdmin, async (req: any, res) => {
+const areDisciplineCategoriesEquivalentBackend = (a: string | null | undefined, b: string | null | undefined): boolean => {
+  const mapA = parseDisciplineCategoriesMapBackend(a);
+  const mapB = parseDisciplineCategoriesMapBackend(b);
+  if (mapA.size === 0 && mapB.size === 0) {
+    return String(a || '').replace(/\s+/g, ' ').trim().toUpperCase() === String(b || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  }
+  if (mapA.size !== mapB.size) return false;
+  for (const [disc, cat] of mapA.entries()) {
+    if (mapB.get(disc) !== cat) return false;
+  }
+  return true;
+};
+
+const resolveRequestingSocietyFitavBackend = async (
+  reqUser: any,
+  societiesList: any[],
+  fitavDir: FitavDirectoryCacheData
+): Promise<{ appSocietyName: string; fitavSocietyCode: string } | null> => {
+  const appSocietyName = String(reqUser?.society || '').trim();
+  if (!appSocietyName) return null;
+
+  const upperSoc = appSocietyName.toUpperCase();
+  const appSoc = societiesList.find(
+    (s: any) => String(s.name || '').trim().toUpperCase() === upperSoc
+  );
+  if (appSoc?.code) {
+    const code = String(appSoc.code).trim().toUpperCase();
+    if (code) return { appSocietyName: appSoc.name || appSocietyName, fitavSocietyCode: code };
+  }
+
+  // Fallback: society account shooter_code often holds the club's FITAV code
+  const { rows: socUsers } = await pool.query(
+    'SELECT shooter_code FROM users WHERE id = $1',
+    [reqUser.id]
+  );
+  const userCode = String(socUsers[0]?.shooter_code || '').trim().toUpperCase();
+  if (userCode && (fitavDir.asdByCode.has(userCode) || fitavDir.bySocietyCode.has(userCode))) {
+    return { appSocietyName: appSoc?.name || appSocietyName, fitavSocietyCode: userCode };
+  }
+
+  // Fallback: match by stripped society name against FITAV directory
+  const strippedTarget = stripSocietyPrefixesBackend(appSocietyName);
+  if (strippedTarget.length >= 3) {
+    for (const asd of fitavDir.asdByCode.values()) {
+      const strippedAsd = stripSocietyPrefixesBackend(asd.name);
+      if (strippedAsd && strippedAsd === strippedTarget) {
+        return { appSocietyName: appSoc?.name || appSocietyName, fitavSocietyCode: asd.code };
+      }
+    }
+  }
+
+  return null;
+};
+
+const buildFitavDiffChangesBackend = (
+  existing: any,
+  fitavData: {
+    birthDate: string;
+    rawDiscCats: string;
+    qualification: string;
+    society: string;
+    matchedSocietyName: string | null;
+    name: string;
+    surname: string;
+  },
+  societiesList: any[],
+  hasPendingSchedule: boolean
+): Array<{ field: string; label: string; oldValue: string; newValue: string }> => {
+  const changes: Array<{ field: string; label: string; oldValue: string; newValue: string }> = [];
+  if (!existing || existing.is_cacciatore) return changes;
+
+  // 1. Birth date: update if missing or different from FITAV
+  const existingBirth = normalizeBirthDateFitavBackend(existing.birth_date || '') || '';
+  if (fitavData.birthDate && existingBirth !== fitavData.birthDate) {
+    changes.push({
+      field: 'birth_date',
+      label: 'Data di nascita',
+      oldValue: existingBirth || 'Mancante',
+      newValue: fitavData.birthDate,
+    });
+  }
+
+  // 2. Discipline categories: skip if pending scheduled category update exists
+  if (fitavData.rawDiscCats && !hasPendingSchedule) {
+    const existingDisc = String(existing.discipline_categories || '').replace(/\s+/g, ' ').trim().toUpperCase();
+    if (!areDisciplineCategoriesEquivalentBackend(existingDisc, fitavData.rawDiscCats)) {
+      changes.push({
+        field: 'discipline_categories',
+        label: 'Discipline Categories',
+        oldValue: existingDisc || 'Mancante',
+        newValue: fitavData.rawDiscCats,
+      });
+    }
+  }
+
+  // 3. Qualification: fill only if missing
+  const existingQual = String(existing.qualification || '').trim().toUpperCase();
+  if (!existingQual && fitavData.qualification) {
+    changes.push({
+      field: 'qualification',
+      label: 'Qualifica',
+      oldValue: 'Mancante',
+      newValue: fitavData.qualification,
+    });
+  }
+
+  // 4. Society: update if missing or transferred to a different club
+  if (fitavData.society) {
+    const existingSocRaw = String(existing.society || '').trim();
+    let isSameSociety = false;
+    if (existingSocRaw) {
+      const existingUpper = existingSocRaw.toUpperCase();
+      const targetUpper = fitavData.society.trim().toUpperCase();
+      if (existingUpper === targetUpper) {
+        isSameSociety = true;
+      } else {
+        const existingMatch = matchSocietyNameBackend(existingSocRaw, societiesList).matchedName;
+        if (
+          existingMatch &&
+          fitavData.matchedSocietyName &&
+          existingMatch.trim().toUpperCase() === fitavData.matchedSocietyName.trim().toUpperCase()
+        ) {
+          isSameSociety = true;
+        } else {
+          const s1 = stripSocietyPrefixesBackend(existingSocRaw);
+          const s2 = stripSocietyPrefixesBackend(fitavData.society);
+          if (s1 && s2 && s1 === s2) {
+            isSameSociety = true;
+          }
+        }
+      }
+    }
+    if (!isSameSociety) {
+      changes.push({
+        field: 'society',
+        label: 'Società',
+        oldValue: existingSocRaw || 'Mancante',
+        newValue: fitavData.society,
+      });
+    }
+  }
+
+  // 5. Name / Surname: fill only if empty
+  if (!String(existing.surname || '').trim() && fitavData.surname) {
+    changes.push({
+      field: 'surname',
+      label: 'Cognome',
+      oldValue: 'Mancante',
+      newValue: fitavData.surname,
+    });
+  }
+  if (!String(existing.name || '').trim() && fitavData.name) {
+    changes.push({
+      field: 'name',
+      label: 'Nome',
+      oldValue: 'Mancante',
+      newValue: fitavData.name,
+    });
+  }
+
+  return changes;
+};
+
+app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
   const {
     query = '',
     societyCode = '',
     societyName = '',
     region = '',
-    onlyMissing = true,
-    limit = 120,
+    showUnchanged = false,
+    limit = 150,
     forceRefresh = false,
   } = req.body || {};
 
   try {
     const cleanQuery = String(query || '').trim();
-    const cleanSocCode = String(societyCode || '').trim().toUpperCase();
-    const cleanSocName = String(societyName || '').trim();
-    const cleanRegion = String(region || '').trim();
-    const normRegion = normalizeFitavRegionBackend(cleanRegion);
-    const maxItems = Math.min(Math.max(parseInt(limit, 10) || 120, 1), 250);
+    let cleanSocCode = String(societyCode || '').trim().toUpperCase();
+    let cleanSocName = String(societyName || '').trim();
+    let cleanRegion = String(region || '').trim();
+    const maxItems = Math.min(Math.max(parseInt(limit, 10) || 150, 1), 250);
 
-    if (!cleanQuery && !cleanSocCode && !cleanSocName && !cleanRegion) {
-      return res.status(400).json({ error: 'Inserisci un nome, cognome, codice tiratore oppure seleziona una regione o una società.' });
-    }
-
-    const [{ rows: dbUsers }, { rows: societiesList }, fitavDir] = await Promise.all([
+    const [{ rows: dbUsers }, { rows: societiesList }, { rows: pendingSchedRows }, fitavDir] = await Promise.all([
       pool.query(
-        `SELECT id, name, surname, shooter_code, society, email
+        `SELECT id, name, surname, shooter_code, society, email, birth_date, qualification, category, discipline_categories, is_cacciatore
          FROM users
          WHERE role != 'society'`
       ),
       pool.query('SELECT name, code FROM societies ORDER BY name ASC'),
+      pool.query(`SELECT DISTINCT user_id FROM scheduled_category_updates WHERE status = 'pending'`),
       getFitavDirectoryCache(Boolean(forceRefresh)),
     ]);
+
+    const pendingScheduledUserIds = new Set<number>(pendingSchedRows.map((r: any) => Number(r.user_id)));
+
+    let lockedSociety: { code: string; name: string } | null = null;
+    if (req.user.role === 'society') {
+      const resolved = await resolveRequestingSocietyFitavBackend(req.user, societiesList, fitavDir);
+      if (!resolved) {
+        return res.status(400).json({
+          error: 'Codice FITAV della società non configurato. Contatta l\'amministratore per associare il codice società.',
+        });
+      }
+      cleanSocCode = resolved.fitavSocietyCode;
+      cleanSocName = '';
+      cleanRegion = '';
+      lockedSociety = { code: resolved.fitavSocietyCode, name: resolved.appSocietyName };
+    }
+
+    const normRegion = normalizeFitavRegionBackend(cleanRegion);
+
+    if (!cleanQuery && !cleanSocCode && !cleanSocName && !cleanRegion) {
+      return res.status(400).json({ error: 'Inserisci un nome, cognome, codice tiratore oppure seleziona una regione o una società.' });
+    }
 
     const dbByCode = new Map<string, any>();
     const dbByName = new Map<string, any[]>();
@@ -5915,7 +6252,7 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
           allowedSocietyCodes.add(cleanSocCode);
         }
       }
-      if (cleanSocName) {
+      if (cleanSocName && req.user.role === 'admin') {
         const upperSoc = cleanSocName.toUpperCase();
         const appSoc = societiesList.find(
           (s) => s.name.trim().toUpperCase() === upperSoc || (s.code && s.code.trim().toUpperCase() === upperSoc)
@@ -5998,18 +6335,95 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
     }
 
     const totalMatches = matchedEntries.length;
-    let totalMissing = 0;
+    let totalNew = 0;
+    let totalUpdates = 0;
+    let totalUnchanged = 0;
 
-    const annotated = matchedEntries.filter((entry) => {
-      const exists = entry.shooterCode ? dbByCode.has(entry.shooterCode) : false;
-      if (!exists) totalMissing++;
-      return onlyMissing ? !exists : true;
-    });
-
-    const sliced = annotated.slice(0, maxItems);
-    const items = sliced.map((entry, idx) => {
+    const evaluated = matchedEntries.map((entry) => {
       const { surname, name } = splitFitavFullNameBackend(entry.fullName, entry.shooterCode);
       const existingByCode = entry.shooterCode ? dbByCode.get(entry.shooterCode) : null;
+      const asdEntry = entry.societyCode ? fitavDir.asdByCode.get(entry.societyCode) : undefined;
+      const cleanAsdName = asdEntry?.name || '';
+      const matchByCode = entry.societyCode ? matchSocietyNameBackend(entry.societyCode, societiesList) : { matchedName: null };
+      const matchByName = !matchByCode.matchedName && cleanAsdName
+        ? matchSocietyNameBackend(cleanAsdName, societiesList)
+        : { matchedName: null };
+      const matchedSocietyName = matchByCode.matchedName || matchByName.matchedName || null;
+      const society = lockedSociety
+        ? lockedSociety.name
+        : (matchedSocietyName || cleanAsdName || entry.societyCode || '');
+      const societyRaw = cleanAsdName
+        ? (entry.societyCode ? `${cleanAsdName} (${entry.societyCode})` : cleanAsdName)
+        : entry.societyCode;
+
+      const birthDate = normalizeBirthDateFitavBackend(entry.birthDate);
+      const rawDiscCats = String(entry.disciplineCategories || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      const discMap = parseDisciplineCategoriesMapBackend(rawDiscCats);
+      const mainCategory = discMap.get('FO') || discMap.get('PC') || Array.from(discMap.values())[0] || '';
+      const qualification = getAutoQualification(birthDate || null, null, name) || '';
+      const hasPendingSchedule = existingByCode ? pendingScheduledUserIds.has(Number(existingByCode.id)) : false;
+
+      let status: 'new' | 'update' | 'unchanged' = 'new';
+      let changes: Array<{ field: string; label: string; oldValue: string; newValue: string }> = [];
+
+      if (existingByCode) {
+        changes = buildFitavDiffChangesBackend(
+          existingByCode,
+          {
+            birthDate,
+            rawDiscCats,
+            qualification,
+            society,
+            matchedSocietyName: lockedSociety ? lockedSociety.name : matchedSocietyName,
+            name,
+            surname,
+          },
+          societiesList,
+          hasPendingSchedule
+        );
+        if (changes.length > 0) {
+          status = 'update';
+          totalUpdates++;
+        } else {
+          status = 'unchanged';
+          totalUnchanged++;
+        }
+      } else {
+        totalNew++;
+      }
+
+      return {
+        entry,
+        surname,
+        name,
+        existingByCode,
+        asdEntry,
+        matchedSocietyName,
+        society,
+        societyRaw,
+        birthDate,
+        rawDiscCats,
+        mainCategory,
+        qualification,
+        hasPendingSchedule,
+        status,
+        changes,
+      };
+    });
+
+    const filtered = evaluated.filter((ev) => {
+      if (ev.status === 'unchanged') return Boolean(showUnchanged);
+      return true;
+    });
+
+    // Prioritize: new first, then update, then unchanged
+    const statusOrder: Record<string, number> = { new: 0, update: 1, unchanged: 2 };
+    filtered.sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);
+
+    const sliced = filtered.slice(0, maxItems);
+    const items = sliced.map((ev, idx) => {
+      const { entry, surname, name, existingByCode, asdEntry, matchedSocietyName, society, societyRaw, birthDate, rawDiscCats, mainCategory, qualification, hasPendingSchedule, status, changes } = ev;
+
       let possibleHomonym: any = null;
       if (!existingByCode) {
         const normKey1 = normalizeFitavPersonName(`${surname} ${name}`);
@@ -6020,37 +6434,25 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
         }
       }
 
-      const asdEntry = entry.societyCode ? fitavDir.asdByCode.get(entry.societyCode) : undefined;
-      const cleanAsdName = asdEntry?.name || '';
-      const matchByCode = entry.societyCode ? matchSocietyNameBackend(entry.societyCode, societiesList) : { matchedName: null };
-      const matchByName = !matchByCode.matchedName && cleanAsdName
-        ? matchSocietyNameBackend(cleanAsdName, societiesList)
-        : { matchedName: null };
-      const matchedSocietyName = matchByCode.matchedName || matchByName.matchedName || null;
-      const society = matchedSocietyName || cleanAsdName || entry.societyCode || '';
-      const societyRaw = cleanAsdName
-        ? (entry.societyCode ? `${cleanAsdName} (${entry.societyCode})` : cleanAsdName)
-        : entry.societyCode;
-
-      const birthDate = normalizeBirthDateFitavBackend(entry.birthDate);
-      const rawDiscCats = String(entry.disciplineCategories || '').replace(/\s+/g, ' ').trim().toUpperCase();
-      const discMap = parseDisciplineCategoriesMapBackend(rawDiscCats);
-      const mainCategory = discMap.get('FO') || discMap.get('PC') || Array.from(discMap.values())[0] || '';
-      const qualification = getAutoQualification(birthDate || null, null, name) || '';
-
-      const cleanN = (name || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '') || 'tiratore';
-      const cleanS = (surname || entry.shooterCode || 'fitav').toLowerCase().replace(/[^a-z0-9]/g, '') || 'fitav';
-      const baseEmail = `${cleanN}.${cleanS}@gmail.com`;
-      let suggestedEmail = baseEmail;
-      let suffix = 1;
-      while (usedEmails.has(suggestedEmail)) {
-        suggestedEmail = `${cleanN}.${cleanS}${suffix++}@gmail.com`;
+      let suggestedEmail = '';
+      if (!existingByCode) {
+        const cleanN = (name || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '') || 'tiratore';
+        const cleanS = (surname || entry.shooterCode || 'fitav').toLowerCase().replace(/[^a-z0-9]/g, '') || 'fitav';
+        const baseEmail = `${cleanN}.${cleanS}@gmail.com`;
+        suggestedEmail = baseEmail;
+        let suffix = 1;
+        while (usedEmails.has(suggestedEmail)) {
+          suggestedEmail = `${cleanN}.${cleanS}${suffix++}@gmail.com`;
+        }
+        usedEmails.add(suggestedEmail);
       }
-      usedEmails.add(suggestedEmail);
 
       return {
         index: idx,
         fitavId: entry.fitavId,
+        status,
+        changes,
+        hasPendingSchedule,
         shooter_code: entry.shooterCode,
         fullName: entry.fullName,
         surname,
@@ -6058,13 +6460,13 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
         society,
         society_code: entry.societyCode,
         society_raw: societyRaw,
-        society_matched: Boolean(matchedSocietyName),
+        society_matched: Boolean(matchedSocietyName || lockedSociety),
         region: asdEntry?.region || '',
         birth_date: birthDate,
         qualification,
         discipline_categories: rawDiscCats,
         category: mainCategory,
-        email: suggestedEmail,
+        email: existingByCode ? (existingByCode.email || '') : suggestedEmail,
         year: entry.year,
         alreadyExists: Boolean(existingByCode),
         existingUser: existingByCode
@@ -6075,6 +6477,9 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
               shooter_code: existingByCode.shooter_code,
               society: existingByCode.society,
               email: existingByCode.email,
+              birth_date: normalizeBirthDateFitavBackend(existingByCode.birth_date || '') || '',
+              qualification: existingByCode.qualification || '',
+              discipline_categories: existingByCode.discipline_categories || '',
             }
           : null,
         possibleHomonym: possibleHomonym
@@ -6087,16 +6492,20 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
               email: possibleHomonym.email,
             }
           : null,
-        selected: !existingByCode && !possibleHomonym,
+        selected: status === 'new' ? !possibleHomonym : status === 'update',
       };
     });
 
     res.json({
       items,
       totalMatches,
-      totalMissing,
-      truncated: annotated.length > maxItems,
+      totalMissing: totalNew,
+      totalNew,
+      totalUpdates,
+      totalUnchanged,
+      truncated: filtered.length > maxItems,
       totalFitavRecords: fitavDir.totalShooters,
+      lockedSociety,
     });
   } catch (err: any) {
     console.error('FITAV directory search error:', err);
@@ -6104,49 +6513,174 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
   }
 });
 
-app.post('/api/admin/users/fitav-create', authenticateToken, requireAdmin, async (req: any, res) => {
+app.post('/api/admin/users/fitav-create', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
   const { shooters } = req.body || {};
   if (!Array.isArray(shooters) || shooters.length === 0) {
-    return res.status(400).json({ error: 'Nessun tiratore selezionato per l\'importazione' });
+    return res.status(400).json({ error: 'Nessun tiratore selezionato' });
   }
 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const { rows: societiesList } = await client.query('SELECT name, code FROM societies');
+    const [{ rows: societiesList }, fitavDir] = await Promise.all([
+      client.query('SELECT name, code FROM societies'),
+      getFitavDirectoryCache(false),
+    ]);
+
+    let lockedSociety: { code: string; name: string } | null = null;
+    if (req.user.role === 'society') {
+      const resolved = await resolveRequestingSocietyFitavBackend(req.user, societiesList, fitavDir);
+      if (!resolved) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: 'Codice FITAV della società non configurato.' });
+      }
+      lockedSociety = { code: resolved.fitavSocietyCode, name: resolved.appSocietyName };
+    }
 
     let created = 0;
+    let updated = 0;
     let skipped = 0;
+    let protectedCategories = 0;
     let errors = 0;
 
     for (const s of shooters) {
       const shooterCode = String(s.shooter_code || '').trim().toUpperCase();
-      const upperName = String(s.name || '').trim().toUpperCase();
-      const upperSurname = String(s.surname || '').trim().toUpperCase();
-
-      if (!shooterCode || (!upperName && !upperSurname)) {
+      if (!shooterCode) {
         errors++;
         continue;
       }
 
-      const { rows: dupCode } = await client.query(
-        'SELECT id FROM users WHERE LOWER(TRIM(shooter_code)) = LOWER($1)',
+      const fitavEntry = fitavDir.byCode.get(shooterCode);
+      if (lockedSociety) {
+        if (!fitavEntry || fitavEntry.societyCode !== lockedSociety.code) {
+          skipped++;
+          continue;
+        }
+      }
+
+      const { rows: existingRows } = await client.query(
+        `SELECT id, name, surname, society, birth_date, qualification, category, discipline_categories, is_cacciatore
+         FROM users
+         WHERE LOWER(TRIM(shooter_code)) = LOWER($1)
+         LIMIT 1`,
         [shooterCode]
       );
-      if (dupCode.length > 0) {
-        skipped++;
+
+      // EXISTING USER -> SAFE DIFF UPDATE ONLY (never touch email/password/phone/avatar/equipment)
+      if (existingRows.length > 0) {
+        const existing = existingRows[0];
+        if (!fitavEntry || existing.is_cacciatore) {
+          skipped++;
+          continue;
+        }
+
+        const { rows: schedRows } = await client.query(
+          `SELECT id FROM scheduled_category_updates WHERE user_id = $1 AND status = 'pending' LIMIT 1`,
+          [existing.id]
+        );
+        const hasPendingSchedule = schedRows.length > 0;
+
+        const { surname: fitavSurname, name: fitavName } = splitFitavFullNameBackend(fitavEntry.fullName, fitavEntry.shooterCode);
+        const asdEntry = fitavEntry.societyCode ? fitavDir.asdByCode.get(fitavEntry.societyCode) : undefined;
+        const cleanAsdName = asdEntry?.name || '';
+        const matchByCode = fitavEntry.societyCode ? matchSocietyNameBackend(fitavEntry.societyCode, societiesList) : { matchedName: null };
+        const matchByName = !matchByCode.matchedName && cleanAsdName
+          ? matchSocietyNameBackend(cleanAsdName, societiesList)
+          : { matchedName: null };
+        const matchedSocietyName = matchByCode.matchedName || matchByName.matchedName || null;
+        const finalSociety = lockedSociety
+          ? lockedSociety.name
+          : (matchedSocietyName || cleanAsdName || fitavEntry.societyCode || '');
+        const cleanBirthDate = normalizeBirthDateFitavBackend(fitavEntry.birthDate);
+        const rawDiscCats = String(fitavEntry.disciplineCategories || '').replace(/\s+/g, ' ').trim().toUpperCase();
+        const discMap = parseDisciplineCategoriesMapBackend(rawDiscCats);
+        const derivedCat = discMap.get('FO') || discMap.get('PC') || Array.from(discMap.values())[0] || null;
+        const autoQual = getAutoQualification(cleanBirthDate || null, null, fitavName) || '';
+
+        const changes = buildFitavDiffChangesBackend(
+          existing,
+          {
+            birthDate: cleanBirthDate,
+            rawDiscCats,
+            qualification: autoQual,
+            society: finalSociety,
+            matchedSocietyName: lockedSociety ? lockedSociety.name : matchedSocietyName,
+            name: fitavName,
+            surname: fitavSurname,
+          },
+          societiesList,
+          hasPendingSchedule
+        );
+
+        if (hasPendingSchedule && rawDiscCats && !areDisciplineCategoriesEquivalentBackend(existing.discipline_categories, rawDiscCats)) {
+          protectedCategories++;
+        }
+
+        if (changes.length === 0) {
+          skipped++;
+          continue;
+        }
+
+        const setClauses: string[] = [];
+        const params: any[] = [];
+        for (const ch of changes) {
+          if (ch.field === 'birth_date') {
+            params.push(cleanBirthDate);
+            setClauses.push(`birth_date = $${params.length}`);
+          } else if (ch.field === 'discipline_categories' && !hasPendingSchedule) {
+            params.push(rawDiscCats);
+            setClauses.push(`discipline_categories = $${params.length}`);
+            if (derivedCat) {
+              params.push(derivedCat);
+              setClauses.push(`category = $${params.length}`);
+            }
+          } else if (ch.field === 'qualification') {
+            params.push(autoQual);
+            setClauses.push(`qualification = $${params.length}`);
+          } else if (ch.field === 'society') {
+            params.push(finalSociety);
+            setClauses.push(`society = $${params.length}`);
+          } else if (ch.field === 'name') {
+            params.push(fitavName);
+            setClauses.push(`name = $${params.length}`);
+          } else if (ch.field === 'surname') {
+            params.push(fitavSurname);
+            setClauses.push(`surname = $${params.length}`);
+          }
+        }
+
+        if (setClauses.length > 0) {
+          params.push(existing.id);
+          await client.query(`UPDATE users SET ${setClauses.join(', ')} WHERE id = $${params.length}`, params);
+          updated++;
+        } else {
+          skipped++;
+        }
         continue;
       }
 
-      const rawSociety = String(s.society || '').trim();
-      let finalSociety: string | null = null;
-      if (rawSociety) {
-        const socMatch = matchSocietyNameBackend(rawSociety, societiesList);
-        finalSociety = socMatch.matchedName || rawSociety.toUpperCase();
+      // NEW USER -> CREATE
+      const upperName = String(s.name || (fitavEntry ? splitFitavFullNameBackend(fitavEntry.fullName, shooterCode).name : '')).trim().toUpperCase();
+      const upperSurname = String(s.surname || (fitavEntry ? splitFitavFullNameBackend(fitavEntry.fullName, shooterCode).surname : '')).trim().toUpperCase();
+
+      if (!upperName && !upperSurname) {
+        errors++;
+        continue;
       }
 
-      const cleanBirthDate = normalizeBirthDateFitavBackend(s.birth_date) || null;
-      const rawDiscCats = String(s.discipline_categories || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      let finalSociety: string | null = null;
+      if (lockedSociety) {
+        finalSociety = lockedSociety.name;
+      } else {
+        const rawSociety = String(s.society || '').trim();
+        if (rawSociety) {
+          const socMatch = matchSocietyNameBackend(rawSociety, societiesList);
+          finalSociety = socMatch.matchedName || rawSociety.toUpperCase();
+        }
+      }
+
+      const cleanBirthDate = normalizeBirthDateFitavBackend(fitavEntry?.birthDate || s.birth_date) || null;
+      const rawDiscCats = String((fitavEntry?.disciplineCategories || s.discipline_categories) || '').replace(/\s+/g, ' ').trim().toUpperCase();
       const discMap = parseDisciplineCategoriesMapBackend(rawDiscCats);
       const explicitCat = normalizeOptionalCategoryBackend(s.category);
       const derivedCat = discMap.get('FO') || discMap.get('PC') || Array.from(discMap.values())[0] || explicitCat || '2*';
@@ -6193,13 +6727,558 @@ app.post('/api/admin/users/fitav-create', authenticateToken, requireAdmin, async
     }
 
     await client.query('COMMIT');
-    res.json({ success: true, created, skipped, errors });
+    res.json({ success: true, created, updated, skipped, protectedCategories, errors });
   } catch (err: any) {
     await client.query('ROLLBACK');
-    console.error('FITAV create error:', err);
-    res.status(500).json({ error: err?.message || 'Errore durante la creazione dei tiratori da FITAV' });
+    console.error('FITAV create/update error:', err);
+    res.status(500).json({ error: err?.message || 'Errore durante la sincronizzazione con la Banca Dati FITAV' });
   } finally {
     client.release();
+  }
+});
+
+// Single-user official FITAV Discipline Categories sync (used in Edit Shooter modal by Society & Admin)
+app.post('/api/admin/users/:id/fitav-sync-categories', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
+  try {
+    const userId = parseInt(req.params.id, 10);
+    if (!userId) return res.status(400).json({ error: 'ID utente non valido' });
+
+    const { rows } = await pool.query(
+      'SELECT id, role, society, shooter_code, discipline_categories, category, is_cacciatore FROM users WHERE id = $1',
+      [userId]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'Utente non trovato' });
+    const target = rows[0];
+
+    if (req.user.role === 'society' && target.society !== req.user.society) {
+      return res.status(403).json({ error: 'Puoi aggiornare solo i tiratori della tua società.' });
+    }
+    if (target.is_cacciatore) {
+      return res.status(400).json({ error: 'I tiratori Cacciatori non hanno categorie FITAV.' });
+    }
+    const shooterCode = String(target.shooter_code || '').trim().toUpperCase();
+    if (!shooterCode) {
+      return res.status(400).json({ error: 'Codice tiratore FITAV mancante.' });
+    }
+
+    const { rows: schedRows } = await pool.query(
+      `SELECT id, effective_date FROM scheduled_category_updates WHERE user_id = $1 AND status = 'pending' LIMIT 1`,
+      [userId]
+    );
+    if (schedRows.length > 0) {
+      return res.json({
+        success: true,
+        updated: false,
+        protected: true,
+        discipline_categories: target.discipline_categories || '',
+        category: target.category || '',
+        message: 'Cambio categoria programmato attivo: le categorie non sono state sovrascritte.',
+      });
+    }
+
+    const fitavDir = await getFitavDirectoryCache(Boolean(req.body?.forceRefresh));
+    const fitavEntry = fitavDir.byCode.get(shooterCode);
+    if (!fitavEntry) {
+      return res.status(404).json({ error: `Codice ${shooterCode} non trovato nella Banca Dati FITAV.` });
+    }
+
+    const rawDiscCats = String(fitavEntry.disciplineCategories || '').replace(/\s+/g, ' ').trim().toUpperCase();
+    if (!rawDiscCats) {
+      return res.status(404).json({ error: 'Nessuna categoria presente su FITAV per questo tiratore.' });
+    }
+
+    if (areDisciplineCategoriesEquivalentBackend(target.discipline_categories, rawDiscCats)) {
+      return res.json({
+        success: true,
+        updated: false,
+        protected: false,
+        discipline_categories: target.discipline_categories || rawDiscCats,
+        category: target.category || '',
+        message: 'Le categorie sono già allineate alla Banca Dati FITAV.',
+      });
+    }
+
+    const discMap = parseDisciplineCategoriesMapBackend(rawDiscCats);
+    const derivedCat = discMap.get('FO') || discMap.get('PC') || Array.from(discMap.values())[0] || target.category || '2*';
+
+    await pool.query(
+      'UPDATE users SET discipline_categories = $1, category = $2 WHERE id = $3',
+      [rawDiscCats, derivedCat, userId]
+    );
+
+    res.json({
+      success: true,
+      updated: true,
+      protected: false,
+      previous_discipline_categories: target.discipline_categories || '',
+      discipline_categories: rawDiscCats,
+      category: derivedCat,
+      message: 'Discipline Categories aggiornate dalla Banca Dati FITAV.',
+    });
+  } catch (err: any) {
+    console.error('FITAV single sync categories error:', err);
+    res.status(500).json({ error: err?.message || 'Errore durante l\'aggiornamento da FITAV' });
+  }
+});
+
+let isFitavSyncCheckRunning = false;
+
+const buildLiveFitavSyncReportResponse = async (reportRow: any) => {
+  if (!reportRow) return null;
+  let storedItems: any[] = [];
+  try {
+    storedItems = JSON.parse(reportRow.items_json || '[]');
+    if (!Array.isArray(storedItems)) storedItems = [];
+  } catch {
+    storedItems = [];
+  }
+
+  // Reconcile stored items against live DB so already-applied or deleted shooters disappear immediately
+  const [{ rows: liveUsers }, { rows: societiesList }, { rows: pendingSchedRows }] = await Promise.all([
+    pool.query(
+      `SELECT id, name, surname, shooter_code, society, email, birth_date, qualification, category, discipline_categories, is_cacciatore
+       FROM users
+       WHERE role != 'society'`
+    ),
+    pool.query('SELECT name, code FROM societies ORDER BY name ASC'),
+    pool.query(`SELECT DISTINCT user_id FROM scheduled_category_updates WHERE status = 'pending'`),
+  ]);
+  const pendingScheduledUserIds = new Set<number>(pendingSchedRows.map((r: any) => Number(r.user_id)));
+  const dbByCode = new Map<string, any>();
+  for (const u of liveUsers) {
+    const code = String(u.shooter_code || '').trim().toUpperCase();
+    if (code) dbByCode.set(code, u);
+  }
+
+  const liveItems: any[] = [];
+  let liveTotalNew = 0;
+  let liveTotalUpdates = 0;
+  let liveTotalProtected = 0;
+
+  for (const item of storedItems) {
+    const code = String(item?.shooter_code || '').trim().toUpperCase();
+    if (!code) continue;
+    const existing = dbByCode.get(code);
+
+    if (item.status === 'new') {
+      if (existing) continue; // Already imported!
+      liveTotalNew++;
+      liveItems.push(item);
+      continue;
+    }
+
+    if (item.status === 'update') {
+      if (!existing || existing.is_cacciatore) continue;
+      const hasPendingSchedule = pendingScheduledUserIds.has(Number(existing.id));
+      const matchedSocietyName = item.society_matched ? item.society : null;
+      const recalculatedChanges = buildFitavDiffChangesBackend(
+        existing,
+        {
+          birthDate: normalizeBirthDateFitavBackend(item.birth_date || '') || '',
+          rawDiscCats: String(item.discipline_categories || '').replace(/\s+/g, ' ').trim().toUpperCase(),
+          qualification: String(item.qualification || '').trim().toUpperCase(),
+          society: String(item.society || '').trim(),
+          matchedSocietyName,
+          name: String(item.name || '').trim().toUpperCase(),
+          surname: String(item.surname || '').trim().toUpperCase(),
+        },
+        societiesList,
+        hasPendingSchedule
+      );
+      if (hasPendingSchedule && item.discipline_categories && !areDisciplineCategoriesEquivalentBackend(existing.discipline_categories, item.discipline_categories)) {
+        liveTotalProtected++;
+      }
+      if (recalculatedChanges.length === 0) continue; // Already updated!
+      liveTotalUpdates++;
+      liveItems.push({
+        ...item,
+        hasPendingSchedule,
+        changes: recalculatedChanges,
+        existingUser: {
+          id: existing.id,
+          name: existing.name,
+          surname: existing.surname,
+          shooter_code: existing.shooter_code,
+          society: existing.society,
+          email: existing.email,
+          birth_date: normalizeBirthDateFitavBackend(existing.birth_date || '') || '',
+          qualification: existing.qualification || '',
+          discipline_categories: existing.discipline_categories || '',
+        },
+      });
+    }
+  }
+
+  return {
+    id: reportRow.id,
+    checked_at: reportRow.checked_at,
+    notified_at: reportRow.notified_at,
+    trigger_type: reportRow.trigger_type,
+    total_app_shooters: Number(reportRow.total_app_shooters || 0),
+    total_app_societies: Number(reportRow.total_app_societies || 0),
+    total_new: liveTotalNew,
+    total_updates: liveTotalUpdates,
+    total_protected: liveTotalProtected,
+    total_pending: liveTotalNew + liveTotalUpdates,
+    snapshot_total_new: Number(reportRow.total_new || 0),
+    snapshot_total_updates: Number(reportRow.total_updates || 0),
+    snapshot_total_protected: Number(reportRow.total_protected || 0),
+    items: liveItems,
+  };
+};
+
+const runWeeklyFitavSyncCheck = async (opts?: {
+  triggerType?: 'weekly' | 'manual';
+  forceRefresh?: boolean;
+  sendNotifications?: boolean;
+  host?: string;
+}) => {
+  if (isFitavSyncCheckRunning) {
+    throw new Error('Una verifica con la Banca Dati FITAV è già in corso. Riprova tra qualche secondo.');
+  }
+  isFitavSyncCheckRunning = true;
+  const triggerType = opts?.triggerType || 'weekly';
+  try {
+    const [{ rows: dbUsers }, { rows: societiesList }, { rows: societyUsers }, { rows: pendingSchedRows }, fitavDir] = await Promise.all([
+      pool.query(
+        `SELECT id, name, surname, shooter_code, society, email, birth_date, qualification, category, discipline_categories, is_cacciatore
+         FROM users
+         WHERE role != 'society'`
+      ),
+      pool.query('SELECT name, code FROM societies ORDER BY name ASC'),
+      pool.query(`SELECT name, society, shooter_code FROM users WHERE role = 'society'`),
+      pool.query(`SELECT DISTINCT user_id FROM scheduled_category_updates WHERE status = 'pending'`),
+      getFitavDirectoryCache(Boolean(opts?.forceRefresh ?? true)),
+    ]);
+
+    const pendingScheduledUserIds = new Set<number>(pendingSchedRows.map((r: any) => Number(r.user_id)));
+    const dbByCode = new Map<string, any>();
+    const dbByName = new Map<string, any[]>();
+    const usedEmails = new Set<string>();
+
+    for (const u of dbUsers) {
+      if (u.email) usedEmails.add(String(u.email).trim().toLowerCase());
+      const code = String(u.shooter_code || '').trim().toUpperCase();
+      if (code) dbByCode.set(code, u);
+
+      const sn = normalizeFitavPersonName(`${u.surname || ''} ${u.name || ''}`);
+      const ns = normalizeFitavPersonName(`${u.name || ''} ${u.surname || ''}`);
+      if (sn) {
+        const list = dbByName.get(sn) || [];
+        list.push(u);
+        dbByName.set(sn, list);
+      }
+      if (ns && ns !== sn) {
+        const list = dbByName.get(ns) || [];
+        list.push(u);
+        dbByName.set(ns, list);
+      }
+    }
+
+    // Resolve all FITAV society codes belonging to societies registered in the app
+    const appSocietyCodes = new Map<string, string>(); // FITAV code -> App society name
+    for (const soc of societiesList) {
+      const socName = String(soc.name || '').trim();
+      if (!socName) continue;
+      const explicitCode = String(soc.code || '').trim().toUpperCase();
+      if (explicitCode && (fitavDir.asdByCode.has(explicitCode) || fitavDir.bySocietyCode.has(explicitCode))) {
+        appSocietyCodes.set(explicitCode, socName);
+        continue;
+      }
+      // Fallback: society account shooter_code
+      const matchingSocUser = societyUsers.find(
+        (su: any) => String(su.society || su.name || '').trim().toUpperCase() === socName.toUpperCase()
+      );
+      const suCode = String(matchingSocUser?.shooter_code || '').trim().toUpperCase();
+      if (suCode && (fitavDir.asdByCode.has(suCode) || fitavDir.bySocietyCode.has(suCode))) {
+        appSocietyCodes.set(suCode, socName);
+        continue;
+      }
+      // Fallback: stripped name match
+      const strippedTarget = stripSocietyPrefixesBackend(socName);
+      if (strippedTarget.length >= 3) {
+        for (const asd of fitavDir.asdByCode.values()) {
+          const strippedAsd = stripSocietyPrefixesBackend(asd.name);
+          if (strippedAsd && strippedAsd === strippedTarget) {
+            appSocietyCodes.set(asd.code, socName);
+            break;
+          }
+        }
+      }
+    }
+
+    const items: any[] = [];
+    let totalUpdates = 0;
+    let totalNew = 0;
+    let totalProtected = 0;
+    let totalAppShootersChecked = 0;
+
+    // Part A: Check ALL existing non-cacciatore shooters in app for diffs against FITAV
+    for (const existing of dbUsers) {
+      if (existing.is_cacciatore) continue;
+      const code = String(existing.shooter_code || '').trim().toUpperCase();
+      if (!code) continue;
+      totalAppShootersChecked++;
+      const entry = fitavDir.byCode.get(code);
+      if (!entry) continue;
+
+      const { surname, name } = splitFitavFullNameBackend(entry.fullName, entry.shooterCode);
+      const asdEntry = entry.societyCode ? fitavDir.asdByCode.get(entry.societyCode) : undefined;
+      const cleanAsdName = asdEntry?.name || '';
+      const matchByCode = entry.societyCode ? matchSocietyNameBackend(entry.societyCode, societiesList) : { matchedName: null };
+      const matchByName = !matchByCode.matchedName && cleanAsdName
+        ? matchSocietyNameBackend(cleanAsdName, societiesList)
+        : { matchedName: null };
+      const matchedSocietyName = matchByCode.matchedName || matchByName.matchedName || null;
+      const society = matchedSocietyName || cleanAsdName || entry.societyCode || '';
+      const societyRaw = cleanAsdName
+        ? (entry.societyCode ? `${cleanAsdName} (${entry.societyCode})` : cleanAsdName)
+        : entry.societyCode;
+      const birthDate = normalizeBirthDateFitavBackend(entry.birthDate);
+      const rawDiscCats = String(entry.disciplineCategories || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      const discMap = parseDisciplineCategoriesMapBackend(rawDiscCats);
+      const mainCategory = discMap.get('FO') || discMap.get('PC') || Array.from(discMap.values())[0] || '';
+      const qualification = getAutoQualification(birthDate || null, null, name) || '';
+      const hasPendingSchedule = pendingScheduledUserIds.has(Number(existing.id));
+
+      if (hasPendingSchedule && rawDiscCats && !areDisciplineCategoriesEquivalentBackend(existing.discipline_categories, rawDiscCats)) {
+        totalProtected++;
+      }
+
+      const changes = buildFitavDiffChangesBackend(
+        existing,
+        {
+          birthDate,
+          rawDiscCats,
+          qualification,
+          society,
+          matchedSocietyName,
+          name,
+          surname,
+        },
+        societiesList,
+        hasPendingSchedule
+      );
+
+      if (changes.length > 0) {
+        totalUpdates++;
+        items.push({
+          fitavId: entry.fitavId,
+          status: 'update',
+          changes,
+          hasPendingSchedule,
+          shooter_code: entry.shooterCode,
+          fullName: entry.fullName,
+          surname,
+          name,
+          society,
+          society_code: entry.societyCode,
+          society_raw: societyRaw,
+          society_matched: Boolean(matchedSocietyName),
+          region: asdEntry?.region || '',
+          birth_date: birthDate,
+          qualification,
+          discipline_categories: rawDiscCats,
+          category: mainCategory,
+          email: existing.email || '',
+          alreadyExists: true,
+          existingUser: {
+            id: existing.id,
+            name: existing.name,
+            surname: existing.surname,
+            shooter_code: existing.shooter_code,
+            society: existing.society,
+            email: existing.email,
+            birth_date: normalizeBirthDateFitavBackend(existing.birth_date || '') || '',
+            qualification: existing.qualification || '',
+            discipline_categories: existing.discipline_categories || '',
+          },
+          possibleHomonym: null,
+          selected: true,
+        });
+      }
+    }
+
+    // Part B: Find ALL new shooters registered in FITAV under any society present in the app
+    const seenNewCodes = new Set<string>();
+    for (const [socCode, appSocName] of appSocietyCodes.entries()) {
+      const entries = fitavDir.bySocietyCode.get(socCode);
+      if (!entries) continue;
+      for (const entry of entries) {
+        if (!entry.shooterCode || dbByCode.has(entry.shooterCode) || seenNewCodes.has(entry.shooterCode)) continue;
+        seenNewCodes.add(entry.shooterCode);
+
+        const { surname, name } = splitFitavFullNameBackend(entry.fullName, entry.shooterCode);
+        const asdEntry = entry.societyCode ? fitavDir.asdByCode.get(entry.societyCode) : undefined;
+        const cleanAsdName = asdEntry?.name || '';
+        const societyRaw = cleanAsdName
+          ? (entry.societyCode ? `${cleanAsdName} (${entry.societyCode})` : cleanAsdName)
+          : entry.societyCode;
+        const birthDate = normalizeBirthDateFitavBackend(entry.birthDate);
+        const rawDiscCats = String(entry.disciplineCategories || '').replace(/\s+/g, ' ').trim().toUpperCase();
+        const discMap = parseDisciplineCategoriesMapBackend(rawDiscCats);
+        const mainCategory = discMap.get('FO') || discMap.get('PC') || Array.from(discMap.values())[0] || '';
+        const qualification = getAutoQualification(birthDate || null, null, name) || '';
+
+        let possibleHomonym: any = null;
+        const normKey1 = normalizeFitavPersonName(`${surname} ${name}`);
+        const normKey2 = normalizeFitavPersonName(`${name} ${surname}`);
+        const homCandidates = dbByName.get(normKey1) || dbByName.get(normKey2) || [];
+        if (homCandidates.length > 0) possibleHomonym = homCandidates[0];
+
+        const cleanN = (name || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '') || 'tiratore';
+        const cleanS = (surname || entry.shooterCode || 'fitav').toLowerCase().replace(/[^a-z0-9]/g, '') || 'fitav';
+        let suggestedEmail = `${cleanN}.${cleanS}@gmail.com`;
+        let suffix = 1;
+        while (usedEmails.has(suggestedEmail)) {
+          suggestedEmail = `${cleanN}.${cleanS}${suffix++}@gmail.com`;
+        }
+        usedEmails.add(suggestedEmail);
+
+        totalNew++;
+        items.push({
+          fitavId: entry.fitavId,
+          status: 'new',
+          changes: [],
+          hasPendingSchedule: false,
+          shooter_code: entry.shooterCode,
+          fullName: entry.fullName,
+          surname,
+          name,
+          society: appSocName,
+          society_code: entry.societyCode,
+          society_raw: societyRaw,
+          society_matched: true,
+          region: asdEntry?.region || '',
+          birth_date: birthDate,
+          qualification,
+          discipline_categories: rawDiscCats,
+          category: mainCategory,
+          email: suggestedEmail,
+          alreadyExists: false,
+          existingUser: null,
+          possibleHomonym: possibleHomonym
+            ? {
+                id: possibleHomonym.id,
+                name: possibleHomonym.name,
+                surname: possibleHomonym.surname,
+                shooter_code: possibleHomonym.shooter_code,
+                society: possibleHomonym.society,
+                email: possibleHomonym.email,
+              }
+            : null,
+          selected: !possibleHomonym,
+        });
+      }
+    }
+
+    // Updates first, then new shooters alphabetically
+    items.sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'update' ? -1 : 1;
+      return String(a.fullName || '').localeCompare(String(b.fullName || ''), 'it');
+    });
+
+    const { rows: insertedRows } = await pool.query(
+      `INSERT INTO fitav_sync_reports (trigger_type, total_app_shooters, total_app_societies, total_new, total_updates, total_protected, items_json)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING *`,
+      [triggerType, totalAppShootersChecked, appSocietyCodes.size, totalNew, totalUpdates, totalProtected, JSON.stringify(items)]
+    );
+    const savedReport = insertedRows[0];
+
+    // Keep only the 15 most recent reports to keep DB lean
+    await pool.query(
+      `DELETE FROM fitav_sync_reports WHERE id NOT IN (SELECT id FROM fitav_sync_reports ORDER BY checked_at DESC LIMIT 15)`
+    );
+
+    if (opts?.sendNotifications && (totalUpdates > 0 || totalNew > 0)) {
+      const { rows: adminUsers } = await pool.query(
+        `SELECT id, name, email, language FROM users WHERE role = 'admin'`
+      );
+      if (adminUsers.length > 0) {
+        const adminIds = adminUsers.map((a: any) => a.id);
+        const parts: string[] = [];
+        if (totalUpdates > 0) parts.push(`${totalUpdates} da aggiornare`);
+        if (totalNew > 0) parts.push(`${totalNew} nuovi`);
+        const protectedNote = totalProtected > 0 ? ` (${totalProtected} protetti da cambio programmato)` : '';
+
+        await sendPushNotification(
+          adminIds,
+          {
+            it: 'Allineamento FITAV disponibile',
+            en: 'FITAV Alignment Available',
+          },
+          {
+            it: `Trovati ${parts.join(' e ')} rispetto alla Banca Dati FITAV${protectedNote}. Apri Gestione Utenti per verificare.`,
+            en: `Found ${totalUpdates} to update and ${totalNew} new shooters vs FITAV database. Open User Management to review.`,
+          },
+          '/admin'
+        );
+
+        await Promise.all(
+          adminUsers
+            .filter((a: any) => a.email && String(a.email).includes('@'))
+            .map((a: any) =>
+              sendFitavWeeklyAlertEmail(
+                a.email,
+                a.name || 'Admin',
+                {
+                  totalUpdates,
+                  totalNew,
+                  totalProtected,
+                  totalAppShooters: totalAppShootersChecked,
+                  totalAppSocieties: appSocietyCodes.size,
+                  previewItems: items,
+                },
+                opts?.host,
+                a.language || 'it'
+              )
+            )
+        );
+
+        await pool.query(
+          `UPDATE fitav_sync_reports SET notified_at = CURRENT_TIMESTAMP WHERE id = $1`,
+          [savedReport.id]
+        );
+        savedReport.notified_at = new Date().toISOString();
+      }
+    }
+
+    console.log(`✅ FITAV sync check (${triggerType}) completed: ${totalUpdates} updates, ${totalNew} new, ${totalProtected} protected (${totalAppShootersChecked} app shooters, ${appSocietyCodes.size} clubs).`);
+    return await buildLiveFitavSyncReportResponse(savedReport);
+  } finally {
+    isFitavSyncCheckRunning = false;
+  }
+};
+
+app.get('/api/admin/users/fitav-sync-report', authenticateToken, requireAdmin, async (_req: any, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT * FROM fitav_sync_reports ORDER BY checked_at DESC LIMIT 1`
+    );
+    if (rows.length === 0) {
+      return res.json({ report: null, running: isFitavSyncCheckRunning });
+    }
+    const report = await buildLiveFitavSyncReportResponse(rows[0]);
+    res.json({ report, running: isFitavSyncCheckRunning });
+  } catch (err: any) {
+    console.error('Error loading FITAV sync report:', err);
+    res.status(500).json({ error: err?.message || 'Errore durante il caricamento del report di allineamento FITAV' });
+  }
+});
+
+app.post('/api/admin/users/fitav-sync-run', authenticateToken, requireAdmin, async (req: any, res) => {
+  try {
+    const report = await runWeeklyFitavSyncCheck({
+      triggerType: 'manual',
+      forceRefresh: req.body?.forceRefresh !== false,
+      sendNotifications: Boolean(req.body?.sendNotifications),
+      host: req.get('host'),
+    });
+    res.json({ success: true, report });
+  } catch (err: any) {
+    console.error('Error running manual FITAV sync check:', err);
+    res.status(500).json({ error: err?.message || 'Errore durante la verifica con la Banca Dati FITAV' });
   }
 });
 
@@ -6649,7 +7728,10 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
   const upperOriginalClub = original_club ? original_club.toUpperCase().trim() : null;
 
   try {
-    const userCheck = await pool.query("SELECT role, society, email_verified, status, name, email, language FROM users WHERE id = $1", [req.params.id]);
+    const userCheck = await pool.query(
+      "SELECT role, society, email_verified, status, name, email, language, shooter_code, discipline_categories, category, is_cacciatore FROM users WHERE id = $1",
+      [req.params.id]
+    );
     if (userCheck.rows.length === 0) return res.status(404).json({ error: 'User not found' });
     
     const oldStatus = userCheck.rows[0].status;
@@ -6671,8 +7753,12 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
     }
 
     const effectiveRole = req.user.role === 'admin' ? finalRole : userCheck.rows[0].role;
-    const effectiveSociety = req.user.role === 'admin' ? upperSociety : req.user.society;
+    const effectiveSociety = req.user.role === 'admin' ? upperSociety : userCheck.rows[0].society;
     const effectiveStatus = req.user.role === 'admin' ? (status || 'active') : userCheck.rows[0].status;
+    const effectiveShooterCode = req.user.role === 'admin' ? shooter_code : userCheck.rows[0].shooter_code;
+    const effectiveCategory = req.user.role === 'admin' ? category : userCheck.rows[0].category;
+    const effectiveDisciplineCategories = req.user.role === 'admin' ? (discipline_categories || null) : userCheck.rows[0].discipline_categories;
+    const effectiveIsCacciatore = req.user.role === 'admin' ? !!is_cacciatore : !!userCheck.rows[0].is_cacciatore;
 
     if (password) {
       const salt = bcrypt.genSaltSync(10);
@@ -6680,22 +7766,22 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
       await pool.query(
         "UPDATE users SET name = $1, surname = $2, email = $3, role = $4, password = $5, category = $6, qualification = $7, society = $8, shooter_code = $9, avatar = $10, birth_date = $11, phone = $12, status = $13, is_international = $14, is_cacciatore = $25, nationality = $15, international_id = $16, original_club = $17, email_verified = $18, language = $20, shotgun_brand = $21, shotgun_model = $22, cartridge_brand = $23, cartridge_model = $24, discipline_categories = $26 WHERE id = $19",
         [
-          upperName, upperSurname, email, effectiveRole, hash, category, finalQualification, effectiveSociety, shooter_code, avatar || null, birth_date || null, phone || null, effectiveStatus,
+          upperName, upperSurname, email, effectiveRole, hash, effectiveCategory, finalQualification, effectiveSociety, effectiveShooterCode, avatar || null, birth_date || null, phone || null, effectiveStatus,
           !!is_international, nationality || null, international_id || null, upperOriginalClub, targetEmailVerified,
           req.params.id, language || 'it',
           shotgun_brand || null, shotgun_model || null, cartridge_brand || null, cartridge_model || null,
-          !!is_cacciatore, discipline_categories || null
+          effectiveIsCacciatore, effectiveDisciplineCategories
         ]
       );
     } else {
       await pool.query(
         "UPDATE users SET name = $1, surname = $2, email = $3, role = $4, category = $5, qualification = $6, society = $7, shooter_code = $8, avatar = $9, birth_date = $10, phone = $11, status = $12, is_international = $13, is_cacciatore = $24, nationality = $14, international_id = $15, original_club = $16, email_verified = $17, language = $19, shotgun_brand = $20, shotgun_model = $21, cartridge_brand = $22, cartridge_model = $23, discipline_categories = $25 WHERE id = $18",
         [
-          upperName, upperSurname, email, effectiveRole, category, finalQualification, effectiveSociety, shooter_code, avatar || null, birth_date || null, phone || null, effectiveStatus,
+          upperName, upperSurname, email, effectiveRole, effectiveCategory, finalQualification, effectiveSociety, effectiveShooterCode, avatar || null, birth_date || null, phone || null, effectiveStatus,
           !!is_international, nationality || null, international_id || null, upperOriginalClub, targetEmailVerified,
           req.params.id, language || 'it',
           shotgun_brand || null, shotgun_model || null, cartridge_brand || null, cartridge_model || null,
-          !!is_cacciatore, discipline_categories || null
+          effectiveIsCacciatore, effectiveDisciplineCategories
         ]
       );
     }
@@ -13099,6 +14185,22 @@ async function startApp() {
     // Initialize DB asynchronously in background so startup is non-blocking
     initDB().then(() => {
       console.log('✅ Database schema verified & ready');
+      // Catch-up check: if a previous weekly report exists and is older than 7 days (e.g. restart skipped Monday 08:00), run it once
+      setTimeout(async () => {
+        try {
+          const { rows } = await pool.query(`SELECT checked_at FROM fitav_sync_reports ORDER BY checked_at DESC LIMIT 1`);
+          if (rows.length > 0 && rows[0].checked_at) {
+            const ageMs = Date.now() - new Date(rows[0].checked_at).getTime();
+            const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+            if (ageMs > sevenDaysMs) {
+              console.log('ℹ️ Last FITAV weekly check is older than 7 days, running catch-up check...');
+              await runWeeklyFitavSyncCheck({ triggerType: 'weekly', forceRefresh: true, sendNotifications: true });
+            }
+          }
+        } catch (err: any) {
+          console.error('FITAV startup catch-up check warning:', err?.message || err);
+        }
+      }, 30000);
     }).catch((err) => {
       console.error('⚠️ Database init background warning:', err);
     });
