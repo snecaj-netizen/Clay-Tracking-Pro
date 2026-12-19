@@ -1145,6 +1145,26 @@ const initDB = async () => {
     `);
 
     await pool.query(`
+      CREATE TABLE IF NOT EXISTS analytics_daily_views (
+        day DATE NOT NULL DEFAULT CURRENT_DATE,
+        section TEXT NOT NULL,
+        views INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (day, section)
+      );
+    `);
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS analytics_daily_users (
+        day DATE NOT NULL DEFAULT CURRENT_DATE,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        device TEXT NOT NULL DEFAULT 'desktop',
+        is_pwa BOOLEAN NOT NULL DEFAULT FALSE,
+        last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (day, user_id)
+      );
+    `);
+
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS competitions (
         id TEXT PRIMARY KEY,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -1244,6 +1264,9 @@ const initDB = async () => {
       await pool.query("CREATE INDEX IF NOT EXISTS idx_cartridges_user_id ON cartridges(user_id)");
       await pool.query("CREATE INDEX IF NOT EXISTS idx_cartridge_types_created_by ON cartridge_types(created_by)");
       await pool.query("CREATE INDEX IF NOT EXISTS idx_login_logs_user_id ON login_logs(user_id)");
+      await pool.query("CREATE INDEX IF NOT EXISTS idx_login_logs_login_at ON login_logs(login_at)");
+      await pool.query("CREATE INDEX IF NOT EXISTS idx_analytics_daily_users_day ON analytics_daily_users(day)");
+      await pool.query("CREATE INDEX IF NOT EXISTS idx_analytics_daily_views_day ON analytics_daily_views(day)");
       await pool.query("CREATE INDEX IF NOT EXISTS idx_users_society ON users(society)");
       await pool.query("CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at)");
       await pool.query("CREATE INDEX IF NOT EXISTS idx_users_name_surname ON users(name, surname)");
@@ -3233,126 +3256,586 @@ app.get('/api/society/stats', authenticateToken, requireAdminOrSociety, async (r
   }
 });
 
-// Dashboard Stats API
+// Analytics Tracking (ultra-lightweight daily aggregates)
+const ANALYTICS_ALLOWED_SECTIONS = new Set([
+  'home', 'le-tue-gare', 'gare', 'la-mia-societa', 'warehouse',
+  'societies', 'new', 'settings', 'profile', 'notifications',
+  'ai-coach', 'dashboard', 'history', 'admin', 'event-results',
+  'admin-events', 'admin-control', 'public-portal'
+]);
+
+const ANALYTICS_SECTION_LABELS: Record<string, string> = {
+  'home': 'Home',
+  'le-tue-gare': 'Le Tue Gare',
+  'gare': 'Gare & Iscrizioni',
+  'la-mia-societa': 'La Mia Società',
+  'warehouse': 'Magazzino',
+  'societies': 'Società',
+  'new': 'Nuovo Risultato',
+  'settings': 'Impostazioni',
+  'profile': 'Profilo',
+  'notifications': 'Notifiche',
+  'ai-coach': 'Coach AI',
+  'dashboard': 'Statistiche Personali',
+  'history': 'Storico',
+  'admin': 'Console Admin',
+  'event-results': 'Risultati Evento',
+  'admin-events': 'Gestione Eventi',
+  'admin-control': 'Controllo Eventi',
+  'public-portal': 'Portale Pubblico',
+};
+
+const analyticsAnonRateMap = new Map<string, { count: number; resetAt: number }>();
+
+app.post('/api/analytics/track', async (req: any, res) => {
+  try {
+    const rawSection = String(req.body?.section || '').trim().toLowerCase();
+    if (!ANALYTICS_ALLOWED_SECTIONS.has(rawSection)) {
+      return res.status(204).end();
+    }
+
+    const rawDevice = String(req.body?.device || '').toLowerCase() === 'mobile' ? 'mobile' : 'desktop';
+    const isPwa = Boolean(req.body?.isPwa);
+
+    let userId: number | null = null;
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+    if (token) {
+      try {
+        const decoded: any = jwt.verify(token, JWT_SECRET);
+        if (decoded?.id) {
+          userId = Number(decoded.id);
+          activeUsers.set(userId, Date.now());
+        }
+      } catch {
+        // invalid/expired token ignored for tracking
+      }
+    }
+
+    if (!userId) {
+      if (rawSection !== 'public-portal') {
+        return res.status(204).end();
+      }
+      const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'anon').split(',')[0].trim();
+      const now = Date.now();
+      const bucket = analyticsAnonRateMap.get(ip);
+      if (bucket && now < bucket.resetAt) {
+        if (bucket.count >= 30) return res.status(204).end();
+        bucket.count += 1;
+      } else {
+        analyticsAnonRateMap.set(ip, { count: 1, resetAt: now + 60 * 1000 });
+        if (analyticsAnonRateMap.size > 5000) analyticsAnonRateMap.clear();
+      }
+    }
+
+    await pool.query(
+      `INSERT INTO analytics_daily_views (day, section, views)
+       VALUES (CURRENT_DATE, $1, 1)
+       ON CONFLICT (day, section)
+       DO UPDATE SET views = analytics_daily_views.views + 1`,
+      [rawSection]
+    );
+
+    if (userId) {
+      await pool.query(
+        `INSERT INTO analytics_daily_users (day, user_id, device, is_pwa, last_seen)
+         VALUES (CURRENT_DATE, $1, $2, $3, CURRENT_TIMESTAMP)
+         ON CONFLICT (day, user_id)
+         DO UPDATE SET
+           device = EXCLUDED.device,
+           is_pwa = (analytics_daily_users.is_pwa OR EXCLUDED.is_pwa),
+           last_seen = CURRENT_TIMESTAMP`,
+        [userId, rawDevice, isPwa]
+      );
+    }
+
+    res.status(204).end();
+  } catch {
+    res.status(204).end();
+  }
+});
+
+// Dashboard Stats & Real Analytics API
 app.get('/api/admin/dashboard-stats', authenticateToken, requireAdmin, async (req: any, res) => {
   try {
-    const { filter } = req.query;
-    let timeFilter = '';
-    
+    const rawFilter = String(req.query.filter || 'month').toLowerCase();
+    const filter = ['day', 'week', 'month', 'year', 'total'].includes(rawFilter) ? rawFilter : 'month';
+
+    let loginTimeFilter = '';
+    let userCreatedFilter = '';
+    let analyticsDayFilter = '';
+    let regTimeFilter = '';
+    let compTimeFilter = '';
+
+    const todayStr = new Date().toISOString().split('T')[0];
+
     if (filter === 'day') {
-      timeFilter = "AND login_at >= CURRENT_DATE";
+      loginTimeFilter = "AND l.login_at >= CURRENT_DATE";
+      userCreatedFilter = "AND created_at >= CURRENT_DATE";
+      analyticsDayFilter = "AND day >= CURRENT_DATE";
+      regTimeFilter = "AND created_at >= CURRENT_DATE";
+      compTimeFilter = `AND c.date >= '${todayStr}'`;
     } else if (filter === 'week') {
-      timeFilter = "AND login_at >= CURRENT_DATE - INTERVAL '7 days'";
+      loginTimeFilter = "AND l.login_at >= CURRENT_DATE - INTERVAL '6 days'";
+      userCreatedFilter = "AND created_at >= CURRENT_DATE - INTERVAL '6 days'";
+      analyticsDayFilter = "AND day >= CURRENT_DATE - INTERVAL '6 days'";
+      regTimeFilter = "AND created_at >= CURRENT_DATE - INTERVAL '6 days'";
+      compTimeFilter = "AND c.date >= TO_CHAR(CURRENT_DATE - INTERVAL '6 days', 'YYYY-MM-DD')";
     } else if (filter === 'month') {
-      timeFilter = "AND login_at >= CURRENT_DATE - INTERVAL '30 days'";
+      loginTimeFilter = "AND l.login_at >= CURRENT_DATE - INTERVAL '29 days'";
+      userCreatedFilter = "AND created_at >= CURRENT_DATE - INTERVAL '29 days'";
+      analyticsDayFilter = "AND day >= CURRENT_DATE - INTERVAL '29 days'";
+      regTimeFilter = "AND created_at >= CURRENT_DATE - INTERVAL '29 days'";
+      compTimeFilter = "AND c.date >= TO_CHAR(CURRENT_DATE - INTERVAL '29 days', 'YYYY-MM-DD')";
     } else if (filter === 'year') {
-      timeFilter = "AND login_at >= CURRENT_DATE - INTERVAL '365 days'";
+      loginTimeFilter = "AND l.login_at >= CURRENT_DATE - INTERVAL '364 days'";
+      userCreatedFilter = "AND created_at >= CURRENT_DATE - INTERVAL '364 days'";
+      analyticsDayFilter = "AND day >= CURRENT_DATE - INTERVAL '364 days'";
+      regTimeFilter = "AND created_at >= CURRENT_DATE - INTERVAL '364 days'";
+      compTimeFilter = "AND c.date >= TO_CHAR(CURRENT_DATE - INTERVAL '364 days', 'YYYY-MM-DD')";
     }
 
     const now = Date.now();
     let onlineUsersCount = 0;
     const onlineSocieties = new Set<string>();
 
-    // Get all users to check online status and society
     const usersRes = await pool.query("SELECT id, society, role FROM users");
-    usersRes.rows.forEach(u => {
+    let totalUsersCount = 0;
+    usersRes.rows.forEach((u) => {
+      if (u.role !== 'society') totalUsersCount++;
       const isOnline = activeUsers.has(u.id) && (now - activeUsers.get(u.id)!) < 5 * 60 * 1000;
       if (isOnline) {
         if (u.role !== 'society') onlineUsersCount++;
         if (u.role === 'society' && u.society) onlineSocieties.add(u.society);
       }
     });
-    
-    let topUserQuery = `
-      SELECT u.name, u.surname, COUNT(l.id) as login_count
-      FROM users u
-      JOIN login_logs l ON u.id = l.user_id
-      WHERE u.role != 'society'
-      ${timeFilter}
-      GROUP BY u.id, u.name, u.surname
-      ORDER BY login_count DESC
-      LIMIT 1
-    `;
-    
-    let topSocQuery = `
-      SELECT u.society, COUNT(l.id) as login_count
-      FROM users u
-      JOIN login_logs l ON u.id = l.user_id
-      WHERE u.role = 'society' AND u.society IS NOT NULL
-      ${timeFilter}
-      GROUP BY u.society
-      ORDER BY login_count DESC
-      LIMIT 1
-    `;
 
-    // New Activity KPIs
-    let compTimeFilter = '';
-    const todayStr = new Date().toISOString().split('T')[0];
-    if (filter === 'day') {
-      compTimeFilter = `AND c.date >= '${todayStr}'`;
-    } else if (filter === 'week') {
-      compTimeFilter = "AND c.date >= TO_CHAR(CURRENT_DATE - INTERVAL '7 days', 'YYYY-MM-DD')";
-    } else if (filter === 'month') {
-      compTimeFilter = "AND c.date >= TO_CHAR(CURRENT_DATE - INTERVAL '30 days', 'YYYY-MM-DD')";
-    } else if (filter === 'year') {
-      compTimeFilter = "AND c.date >= TO_CHAR(CURRENT_DATE - INTERVAL '365 days', 'YYYY-MM-DD')";
-    }
+    const isMonthlyTrend = filter === 'year' || filter === 'total';
+    const trendDays = filter === 'week' ? 7 : 30;
+    const trendSql = isMonthlyTrend
+      ? `
+        WITH buckets AS (
+          SELECT generate_series(
+            DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '11 months',
+            DATE_TRUNC('month', CURRENT_DATE),
+            INTERVAL '1 month'
+          )::date AS bucket
+        ),
+        active_src AS (
+          SELECT DATE_TRUNC('month', day)::date AS bucket, user_id FROM analytics_daily_users WHERE day >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '11 months'
+          UNION
+          SELECT DATE_TRUNC('month', login_at)::date AS bucket, user_id FROM login_logs WHERE login_at >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '11 months'
+        ),
+        active_agg AS (
+          SELECT bucket, COUNT(DISTINCT user_id)::int AS active_users FROM active_src GROUP BY bucket
+        ),
+        comp_agg AS (
+          SELECT DATE_TRUNC('month', TO_DATE(NULLIF(LEFT(date, 10), ''), 'YYYY-MM-DD'))::date AS bucket, COUNT(*)::int AS results
+          FROM competitions
+          WHERE date ~ '^\\d{4}-\\d{2}-\\d{2}'
+            AND TO_DATE(LEFT(date, 10), 'YYYY-MM-DD') >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '11 months'
+          GROUP BY bucket
+        ),
+        reg_agg AS (
+          SELECT DATE_TRUNC('month', created_at)::date AS bucket, COUNT(*)::int AS registrations
+          FROM event_registrations
+          WHERE created_at >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '11 months'
+          GROUP BY bucket
+        )
+        SELECT
+          TO_CHAR(b.bucket, 'MM/YY') AS label,
+          COALESCE(a.active_users, 0)::int AS active_users,
+          COALESCE(c.results, 0)::int AS results,
+          COALESCE(r.registrations, 0)::int AS registrations
+        FROM buckets b
+        LEFT JOIN active_agg a ON a.bucket = b.bucket
+        LEFT JOIN comp_agg c ON c.bucket = b.bucket
+        LEFT JOIN reg_agg r ON r.bucket = b.bucket
+        ORDER BY b.bucket ASC
+      `
+      : `
+        WITH buckets AS (
+          SELECT generate_series(
+            CURRENT_DATE - INTERVAL '${trendDays - 1} days',
+            CURRENT_DATE,
+            INTERVAL '1 day'
+          )::date AS bucket
+        ),
+        active_src AS (
+          SELECT day::date AS bucket, user_id FROM analytics_daily_users WHERE day >= CURRENT_DATE - INTERVAL '${trendDays - 1} days'
+          UNION
+          SELECT login_at::date AS bucket, user_id FROM login_logs WHERE login_at >= CURRENT_DATE - INTERVAL '${trendDays - 1} days'
+        ),
+        active_agg AS (
+          SELECT bucket, COUNT(DISTINCT user_id)::int AS active_users FROM active_src GROUP BY bucket
+        ),
+        comp_agg AS (
+          SELECT TO_DATE(LEFT(date, 10), 'YYYY-MM-DD') AS bucket, COUNT(*)::int AS results
+          FROM competitions
+          WHERE date ~ '^\\d{4}-\\d{2}-\\d{2}'
+            AND TO_DATE(LEFT(date, 10), 'YYYY-MM-DD') >= CURRENT_DATE - INTERVAL '${trendDays - 1} days'
+          GROUP BY bucket
+        ),
+        reg_agg AS (
+          SELECT created_at::date AS bucket, COUNT(*)::int AS registrations
+          FROM event_registrations
+          WHERE created_at >= CURRENT_DATE - INTERVAL '${trendDays - 1} days'
+          GROUP BY bucket
+        )
+        SELECT
+          TO_CHAR(b.bucket, 'DD/MM') AS label,
+          COALESCE(a.active_users, 0)::int AS active_users,
+          COALESCE(c.results, 0)::int AS results,
+          COALESCE(r.registrations, 0)::int AS registrations
+        FROM buckets b
+        LEFT JOIN active_agg a ON a.bucket = b.bucket
+        LEFT JOIN comp_agg c ON c.bucket = b.bucket
+        LEFT JOIN reg_agg r ON r.bucket = b.bucket
+        ORDER BY b.bucket ASC
+      `;
 
-    let topUserByResultsQuery = `
-      SELECT u.name, u.surname, COUNT(c.id) as count
-      FROM users u
-      JOIN competitions c ON u.id = c.user_id
-      WHERE u.role != 'society'
-      ${compTimeFilter}
-      GROUP BY u.id, u.name, u.surname
-      ORDER BY count DESC
-      LIMIT 1
-    `;
+    const [
+      societiesTotalRes,
+      newUsersRes,
+      loginsCountRes,
+      activePeriodRes,
+      dauWauMauRes,
+      activeSocietiesRes,
+      compSummaryRes,
+      registrationsCountRes,
+      deviceSummaryRes,
+      topSectionsRes,
+      trendRes,
+      topUserRes,
+      topSocRes,
+      topUserByResultsRes,
+      topSocByResultsRes,
+      topUserByTargetsRes,
+    ] = await Promise.all([
+      pool.query("SELECT COUNT(*)::int AS total FROM societies"),
+      pool.query(`SELECT COUNT(*)::int AS total FROM users WHERE role != 'society' ${userCreatedFilter}`),
+      pool.query(`SELECT COUNT(*)::int AS total FROM login_logs l WHERE 1=1 ${loginTimeFilter}`),
+      pool.query(`
+        SELECT COUNT(DISTINCT user_id)::int AS total FROM (
+          SELECT user_id FROM analytics_daily_users WHERE 1=1 ${analyticsDayFilter}
+          UNION
+          SELECT l.user_id FROM login_logs l WHERE 1=1 ${loginTimeFilter}
+          ${filter === 'total' ? "UNION SELECT id AS user_id FROM users WHERE last_login IS NOT NULL" : ''}
+        ) active_u
+      `),
+      pool.query(`
+        SELECT
+          (SELECT COUNT(DISTINCT user_id)::int FROM (
+            SELECT user_id FROM analytics_daily_users WHERE day >= CURRENT_DATE
+            UNION
+            SELECT user_id FROM login_logs WHERE login_at >= CURRENT_DATE
+          ) d) AS dau,
+          (SELECT COUNT(DISTINCT user_id)::int FROM (
+            SELECT user_id FROM analytics_daily_users WHERE day >= CURRENT_DATE - INTERVAL '6 days'
+            UNION
+            SELECT user_id FROM login_logs WHERE login_at >= CURRENT_DATE - INTERVAL '6 days'
+          ) w) AS wau,
+          (SELECT COUNT(DISTINCT user_id)::int FROM (
+            SELECT user_id FROM analytics_daily_users WHERE day >= CURRENT_DATE - INTERVAL '29 days'
+            UNION
+            SELECT user_id FROM login_logs WHERE login_at >= CURRENT_DATE - INTERVAL '29 days'
+          ) m) AS mau
+      `),
+      pool.query(`
+        SELECT COUNT(DISTINCT NULLIF(TRIM(u.society), ''))::int AS total
+        FROM users u
+        WHERE u.id IN (
+          SELECT user_id FROM analytics_daily_users WHERE 1=1 ${analyticsDayFilter}
+          UNION
+          SELECT l.user_id FROM login_logs l WHERE 1=1 ${loginTimeFilter}
+        )
+      `),
+      pool.query(`
+        SELECT
+          COUNT(*)::int AS results_count,
+          COALESCE(SUM(c.totaltargets), 0)::int AS targets_total
+        FROM competitions c
+        WHERE 1=1 ${compTimeFilter}
+      `),
+      pool.query(`
+        SELECT COUNT(*)::int AS total
+        FROM event_registrations
+        WHERE 1=1 ${regTimeFilter}
+      `),
+      pool.query(`
+        SELECT
+          COUNT(DISTINCT CASE WHEN device = 'mobile' THEN user_id END)::int AS mobile_users,
+          COUNT(DISTINCT CASE WHEN device = 'desktop' THEN user_id END)::int AS desktop_users,
+          COUNT(DISTINCT CASE WHEN is_pwa = true THEN user_id END)::int AS pwa_users,
+          COUNT(DISTINCT user_id)::int AS tracked_users
+        FROM analytics_daily_users
+        WHERE 1=1 ${analyticsDayFilter}
+      `),
+      pool.query(`
+        SELECT section, SUM(views)::int AS views
+        FROM analytics_daily_views
+        WHERE 1=1 ${analyticsDayFilter}
+        GROUP BY section
+        ORDER BY views DESC
+        LIMIT 8
+      `),
+      pool.query(trendSql),
+      pool.query(`
+        SELECT u.name, u.surname, COUNT(l.id)::int AS login_count
+        FROM users u
+        JOIN login_logs l ON u.id = l.user_id
+        WHERE u.role != 'society' ${loginTimeFilter}
+        GROUP BY u.id, u.name, u.surname
+        ORDER BY login_count DESC
+        LIMIT 1
+      `),
+      pool.query(`
+        SELECT u.society, COUNT(l.id)::int AS login_count
+        FROM users u
+        JOIN login_logs l ON u.id = l.user_id
+        WHERE u.role = 'society' AND u.society IS NOT NULL AND TRIM(u.society) != '' ${loginTimeFilter}
+        GROUP BY u.society
+        ORDER BY login_count DESC
+        LIMIT 1
+      `),
+      pool.query(`
+        SELECT u.name, u.surname, COUNT(c.id)::int AS count
+        FROM users u
+        JOIN competitions c ON u.id = c.user_id
+        WHERE u.role != 'society' ${compTimeFilter}
+        GROUP BY u.id, u.name, u.surname
+        ORDER BY count DESC
+        LIMIT 1
+      `),
+      pool.query(`
+        SELECT u.society, COUNT(c.id)::int AS count
+        FROM users u
+        JOIN competitions c ON u.id = c.user_id
+        WHERE u.society IS NOT NULL AND TRIM(u.society) != '' ${compTimeFilter}
+        GROUP BY u.society
+        ORDER BY count DESC
+        LIMIT 1
+      `),
+      pool.query(`
+        SELECT u.name, u.surname, COALESCE(SUM(c.totaltargets), 0)::int AS total
+        FROM users u
+        JOIN competitions c ON u.id = c.user_id
+        WHERE u.role != 'society' ${compTimeFilter}
+        GROUP BY u.id, u.name, u.surname
+        ORDER BY total DESC
+        LIMIT 1
+      `),
+    ]);
 
-    let topSocByResultsQuery = `
-      SELECT u.society, COUNT(c.id) as count
-      FROM users u
-      JOIN competitions c ON u.id = c.user_id
-      WHERE u.society IS NOT NULL
-      ${compTimeFilter}
-      GROUP BY u.society
-      ORDER BY count DESC
-      LIMIT 1
-    `;
-
-    let topUserByTargetsQuery = `
-      SELECT u.name, u.surname, SUM(c.totaltargets) as total
-      FROM users u
-      JOIN competitions c ON u.id = c.user_id
-      WHERE u.role != 'society'
-      ${compTimeFilter}
-      GROUP BY u.id, u.name, u.surname
-      ORDER BY total DESC
-      LIMIT 1
-    `;
-
-    const topUserRes = await pool.query(topUserQuery);
-    const topSocRes = await pool.query(topSocQuery);
-    const topUserByResultsRes = await pool.query(topUserByResultsQuery);
-    const topSocByResultsRes = await pool.query(topSocByResultsQuery);
-    const topUserByTargetsRes = await pool.query(topUserByTargetsQuery);
+    const resultsCount = compSummaryRes.rows[0]?.results_count || 0;
+    const targetsTotal = compSummaryRes.rows[0]?.targets_total || 0;
+    const trackedUsersCount = deviceSummaryRes.rows[0]?.tracked_users || 0;
+    const mobileUsersCount = deviceSummaryRes.rows[0]?.mobile_users || 0;
+    const desktopUsersCount = deviceSummaryRes.rows[0]?.desktop_users || 0;
+    const pwaUsersCount = deviceSummaryRes.rows[0]?.pwa_users || 0;
+    const browserUsersCount = Math.max(trackedUsersCount - pwaUsersCount, 0);
 
     res.json({
+      filter,
       onlineUsersCount,
       onlineSocietiesCount: onlineSocieties.size,
+      activeUsersCount: activePeriodRes.rows[0]?.total || 0,
+      dauCount: dauWauMauRes.rows[0]?.dau || 0,
+      wauCount: dauWauMauRes.rows[0]?.wau || 0,
+      mauCount: dauWauMauRes.rows[0]?.mau || 0,
+      totalUsersCount,
+      totalSocietiesCount: societiesTotalRes.rows[0]?.total || 0,
+      newUsersCount: newUsersRes.rows[0]?.total || 0,
+      activeSocietiesCount: activeSocietiesRes.rows[0]?.total || 0,
+      totalLoginsCount: loginsCountRes.rows[0]?.total || 0,
+      resultsCount,
+      registrationsCount: registrationsCountRes.rows[0]?.total || 0,
+      targetsTotal,
+      avgTargetsPerResult: resultsCount > 0 ? Math.round(targetsTotal / resultsCount) : 0,
+      mobileUsersCount,
+      desktopUsersCount,
+      pwaUsersCount,
+      browserUsersCount,
+      trackedUsersCount,
+      topSections: topSectionsRes.rows.map((r) => ({
+        section: r.section,
+        label: ANALYTICS_SECTION_LABELS[r.section] || r.section,
+        views: r.views,
+      })),
+      trend: trendRes.rows.map((r) => ({
+        label: r.label,
+        activeUsers: r.active_users,
+        results: r.results,
+        registrations: r.registrations,
+      })),
       topUserName: topUserRes.rows[0] ? `${topUserRes.rows[0].name} ${topUserRes.rows[0].surname}` : '-',
-      topUserLogins: topUserRes.rows[0] ? parseInt(topUserRes.rows[0].login_count) : 0,
+      topUserLogins: topUserRes.rows[0]?.login_count || 0,
       topSocName: topSocRes.rows[0] ? topSocRes.rows[0].society : '-',
-      topSocLogins: topSocRes.rows[0] ? parseInt(topSocRes.rows[0].login_count) : 0,
-      // New fields
+      topSocLogins: topSocRes.rows[0]?.login_count || 0,
       topUserByResultsName: topUserByResultsRes.rows[0] ? `${topUserByResultsRes.rows[0].name} ${topUserByResultsRes.rows[0].surname}` : '-',
-      topUserResultsCount: topUserByResultsRes.rows[0] ? parseInt(topUserByResultsRes.rows[0].count) : 0,
+      topUserResultsCount: topUserByResultsRes.rows[0]?.count || 0,
       topSocByResultsName: topSocByResultsRes.rows[0] ? topSocByResultsRes.rows[0].society : '-',
-      topSocResultsCount: topSocByResultsRes.rows[0] ? parseInt(topSocByResultsRes.rows[0].count) : 0,
+      topSocResultsCount: topSocByResultsRes.rows[0]?.count || 0,
       topUserByTargetsName: topUserByTargetsRes.rows[0] ? `${topUserByTargetsRes.rows[0].name} ${topUserByTargetsRes.rows[0].surname}` : '-',
-      topUserTargetsTotal: topUserByTargetsRes.rows[0] ? parseInt(topUserByTargetsRes.rows[0].total) : 0
+      topUserTargetsTotal: topUserByTargetsRes.rows[0]?.total || 0,
+      updatedAt: new Date().toISOString(),
     });
   } catch (err: any) {
+    console.error('Dashboard stats error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Drill-down details for Active Users / Active Societies cards in KPI Dashboard
+app.get('/api/admin/dashboard-stats/active-details', authenticateToken, requireAdmin, async (req: any, res) => {
+  try {
+    const type = String(req.query.type || 'users').toLowerCase() === 'societies' ? 'societies' : 'users';
+    const rawFilter = String(req.query.filter || 'month').toLowerCase();
+    const filter = ['day', 'week', 'month', 'year', 'total'].includes(rawFilter) ? rawFilter : 'month';
+
+    let loginTimeFilter = '';
+    let analyticsDayFilter = '';
+
+    if (filter === 'day') {
+      loginTimeFilter = "AND l.login_at >= CURRENT_DATE";
+      analyticsDayFilter = "AND day >= CURRENT_DATE";
+    } else if (filter === 'week') {
+      loginTimeFilter = "AND l.login_at >= CURRENT_DATE - INTERVAL '6 days'";
+      analyticsDayFilter = "AND day >= CURRENT_DATE - INTERVAL '6 days'";
+    } else if (filter === 'month') {
+      loginTimeFilter = "AND l.login_at >= CURRENT_DATE - INTERVAL '29 days'";
+      analyticsDayFilter = "AND day >= CURRENT_DATE - INTERVAL '29 days'";
+    } else if (filter === 'year') {
+      loginTimeFilter = "AND l.login_at >= CURRENT_DATE - INTERVAL '364 days'";
+      analyticsDayFilter = "AND day >= CURRENT_DATE - INTERVAL '364 days'";
+    }
+
+    if (type === 'users') {
+      const { rows } = await pool.query(`
+        WITH active_ids AS (
+          SELECT user_id FROM analytics_daily_users WHERE 1=1 ${analyticsDayFilter}
+          UNION
+          SELECT l.user_id FROM login_logs l WHERE 1=1 ${loginTimeFilter}
+          ${filter === 'total' ? "UNION SELECT id AS user_id FROM users WHERE last_login IS NOT NULL" : ''}
+        ),
+        login_agg AS (
+          SELECT l.user_id, COUNT(*)::int AS login_count, MAX(l.login_at) AS last_login_at
+          FROM login_logs l
+          WHERE 1=1 ${loginTimeFilter}
+          GROUP BY l.user_id
+        ),
+        analytics_agg AS (
+          SELECT
+            user_id,
+            MAX(last_seen) AS last_seen,
+            BOOL_OR(is_pwa) AS is_pwa,
+            (ARRAY_AGG(device ORDER BY last_seen DESC))[1] AS latest_device
+          FROM analytics_daily_users
+          WHERE 1=1 ${analyticsDayFilter}
+          GROUP BY user_id
+        )
+        SELECT
+          u.id,
+          u.name,
+          u.surname,
+          u.role,
+          u.society,
+          u.shooter_code,
+          u.email,
+          COALESCE(la.login_count, 0)::int AS login_count,
+          GREATEST(aa.last_seen, la.last_login_at, u.last_login) AS last_activity,
+          aa.latest_device AS device,
+          COALESCE(aa.is_pwa, FALSE) AS is_pwa
+        FROM active_ids ai
+        JOIN users u ON u.id = ai.user_id
+        LEFT JOIN login_agg la ON la.user_id = u.id
+        LEFT JOIN analytics_agg aa ON aa.user_id = u.id
+        ORDER BY GREATEST(aa.last_seen, la.last_login_at, u.last_login) DESC NULLS LAST, COALESCE(la.login_count, 0) DESC, u.surname ASC, u.name ASC
+      `);
+
+      const now = Date.now();
+      return res.json({
+        type,
+        filter,
+        items: rows.map((r) => ({
+          id: r.id,
+          name: r.name || '',
+          surname: r.surname || '',
+          role: r.role || 'user',
+          society: r.society || '',
+          shooter_code: r.shooter_code || '',
+          email: r.email || '',
+          loginCount: r.login_count,
+          lastActivity: r.last_activity,
+          device: r.device || null,
+          isPwa: Boolean(r.is_pwa),
+          isOnline: activeUsers.has(r.id) && (now - activeUsers.get(r.id)!) < 5 * 60 * 1000,
+        })),
+      });
+    }
+
+    const { rows } = await pool.query(`
+      WITH active_ids AS (
+        SELECT user_id FROM analytics_daily_users WHERE 1=1 ${analyticsDayFilter}
+        UNION
+        SELECT l.user_id FROM login_logs l WHERE 1=1 ${loginTimeFilter}
+      ),
+      login_agg AS (
+        SELECT l.user_id, COUNT(*)::int AS login_count, MAX(l.login_at) AS last_login_at
+        FROM login_logs l
+        WHERE 1=1 ${loginTimeFilter}
+        GROUP BY l.user_id
+      ),
+      analytics_agg AS (
+        SELECT user_id, MAX(last_seen) AS last_seen
+        FROM analytics_daily_users
+        WHERE 1=1 ${analyticsDayFilter}
+        GROUP BY user_id
+      ),
+      soc_grouped AS (
+        SELECT
+          TRIM(u.society) AS society_name,
+          COUNT(DISTINCT u.id)::int AS active_users_count,
+          SUM(COALESCE(la.login_count, 0))::int AS login_count,
+          MAX(GREATEST(aa.last_seen, la.last_login_at)) AS last_activity,
+          BOOL_OR(u.role = 'society') AS has_society_account
+        FROM active_ids ai
+        JOIN users u ON u.id = ai.user_id
+        LEFT JOIN login_agg la ON la.user_id = u.id
+        LEFT JOIN analytics_agg aa ON aa.user_id = u.id
+        WHERE u.society IS NOT NULL AND TRIM(u.society) != ''
+        GROUP BY TRIM(u.society)
+      )
+      SELECT
+        sg.society_name,
+        sg.active_users_count,
+        sg.login_count,
+        sg.last_activity,
+        sg.has_society_account,
+        s.city,
+        s.region,
+        s.code
+      FROM soc_grouped sg
+      LEFT JOIN societies s ON LOWER(TRIM(s.name)) = LOWER(sg.society_name)
+      ORDER BY sg.active_users_count DESC, sg.login_count DESC, sg.last_activity DESC NULLS LAST, sg.society_name ASC
+    `);
+
+    res.json({
+      type,
+      filter,
+      items: rows.map((r) => ({
+        society: r.society_name,
+        activeUsersCount: r.active_users_count,
+        loginCount: r.login_count,
+        lastActivity: r.last_activity,
+        hasSocietyAccount: Boolean(r.has_society_account),
+        city: r.city || '',
+        region: r.region || '',
+        code: r.code || '',
+      })),
+    });
+  } catch (err: any) {
+    console.error('Dashboard active details error:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -5299,6 +5782,16 @@ app.post('/api/admin/users/fitav-apply', authenticateToken, requireAdmin, async 
   }
 });
 
+const normalizeFitavRegionBackend = (raw: string | null | undefined): string => {
+  return String(raw || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toUpperCase();
+};
+
 app.get('/api/admin/users/fitav-societies', authenticateToken, requireAdmin, async (req: any, res) => {
   try {
     const forceRefresh = req.query.refresh === '1';
@@ -5306,6 +5799,8 @@ app.get('/api/admin/users/fitav-societies', authenticateToken, requireAdmin, asy
       pool.query('SELECT name, code FROM societies ORDER BY name ASC'),
       getFitavDirectoryCache(forceRefresh),
     ]);
+
+    const regionsMap = new Map<string, { name: string; societyCount: number; shooterCount: number }>();
 
     const societies = Array.from(fitavDir.asdByCode.values())
       .map((asd) => {
@@ -5325,8 +5820,28 @@ app.get('/api/admin/users/fitav-societies', authenticateToken, requireAdmin, asy
       .filter((s) => s.shooterCount > 0)
       .sort((a, b) => a.name.localeCompare(b.name, 'it'));
 
+    for (const s of societies) {
+      const regionName = String(s.region || '').trim();
+      if (!regionName) continue;
+      const key = normalizeFitavRegionBackend(regionName);
+      const existing = regionsMap.get(key);
+      if (existing) {
+        existing.societyCount += 1;
+        existing.shooterCount += s.shooterCount;
+      } else {
+        regionsMap.set(key, {
+          name: regionName,
+          societyCount: 1,
+          shooterCount: s.shooterCount,
+        });
+      }
+    }
+
+    const regions = Array.from(regionsMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+
     res.json({
       societies,
+      regions,
       totalFitavRecords: fitavDir.totalShooters,
     });
   } catch (err: any) {
@@ -5340,6 +5855,7 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
     query = '',
     societyCode = '',
     societyName = '',
+    region = '',
     onlyMissing = true,
     limit = 120,
     forceRefresh = false,
@@ -5349,10 +5865,12 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
     const cleanQuery = String(query || '').trim();
     const cleanSocCode = String(societyCode || '').trim().toUpperCase();
     const cleanSocName = String(societyName || '').trim();
+    const cleanRegion = String(region || '').trim();
+    const normRegion = normalizeFitavRegionBackend(cleanRegion);
     const maxItems = Math.min(Math.max(parseInt(limit, 10) || 120, 1), 250);
 
-    if (!cleanQuery && !cleanSocCode && !cleanSocName) {
-      return res.status(400).json({ error: 'Inserisci un nome, cognome, codice tiratore oppure seleziona una società.' });
+    if (!cleanQuery && !cleanSocCode && !cleanSocName && !cleanRegion) {
+      return res.status(400).json({ error: 'Inserisci un nome, cognome, codice tiratore oppure seleziona una regione o una società.' });
     }
 
     const [{ rows: dbUsers }, { rows: societiesList }, fitavDir] = await Promise.all([
@@ -5429,8 +5947,22 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
         const entries = fitavDir.bySocietyCode.get(sc);
         if (entries) poolEntries.push(...entries);
       }
+    } else if (normRegion) {
+      for (const asd of fitavDir.asdByCode.values()) {
+        if (normalizeFitavRegionBackend(asd.region) === normRegion) {
+          const entries = fitavDir.bySocietyCode.get(asd.code);
+          if (entries) poolEntries.push(...entries);
+        }
+      }
     } else {
       poolEntries = fitavDir.allShooters;
+    }
+
+    if (normRegion && allowedSocietyCodes) {
+      poolEntries = poolEntries.filter((entry) => {
+        const asd = entry.societyCode ? fitavDir.asdByCode.get(entry.societyCode) : undefined;
+        return normalizeFitavRegionBackend(asd?.region) === normRegion;
+      });
     }
 
     let matchedEntries: FitavShooterEntry[] = poolEntries;
@@ -5527,6 +6059,7 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
         society_code: entry.societyCode,
         society_raw: societyRaw,
         society_matched: Boolean(matchedSocietyName),
+        region: asdEntry?.region || '',
         birth_date: birthDate,
         qualification,
         discipline_categories: rawDiscCats,

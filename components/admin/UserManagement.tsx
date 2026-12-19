@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
 import SocietySearch from '../SocietySearch';
@@ -266,6 +266,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
   const [fitavLookupResults, setFitavLookupResults] = useState<any[] | null>(null);
   const [showFitavImportModal, setShowFitavImportModal] = useState(false);
   const [fitavDirectoryQuery, setFitavDirectoryQuery] = useState('');
+  const [fitavDirectoryRegion, setFitavDirectoryRegion] = useState('');
   const [fitavDirectorySocietyInput, setFitavDirectorySocietyInput] = useState('');
   const [fitavDirectoryOnlyMissing, setFitavDirectoryOnlyMissing] = useState(true);
   const [fitavDirectoryLoading, setFitavDirectoryLoading] = useState(false);
@@ -274,7 +275,12 @@ const UserManagement: React.FC<UserManagementProps> = ({
   const [fitavDirectoryMeta, setFitavDirectoryMeta] = useState<{ totalMatches: number; totalMissing: number; truncated: boolean; totalFitavRecords: number } | null>(null);
   const [fitavDirectoryError, setFitavDirectoryError] = useState<string | null>(null);
   const [fitavSocietiesList, setFitavSocietiesList] = useState<Array<{ code: string; name: string; region: string; province: string; city: string; shooterCount: number; matchedAppSociety: string | null }>>([]);
+  const [fitavRegionsList, setFitavRegionsList] = useState<Array<{ name: string; societyCount: number; shooterCount: number }>>([]);
   const [fitavSocietiesLoading, setFitavSocietiesLoading] = useState(false);
+  const [showFitavRegionDropdown, setShowFitavRegionDropdown] = useState(false);
+  const [showFitavSocietyDropdown, setShowFitavSocietyDropdown] = useState(false);
+  const fitavRegionDropdownRef = useRef<HTMLDivElement>(null);
+  const fitavSocietyDropdownRef = useRef<HTMLDivElement>(null);
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [successPopupDetails, setSuccessPopupDetails] = useState<any | null>(null);
 
@@ -1520,9 +1526,48 @@ const UserManagement: React.FC<UserManagementProps> = ({
     }
   };
 
+  const normalizeFitavRegionLocal = (raw: string | null | undefined) => {
+    return String(raw || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^A-Za-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toUpperCase();
+  };
+
+  useEffect(() => {
+    if (!showFitavImportModal) {
+      setShowFitavRegionDropdown(false);
+      setShowFitavSocietyDropdown(false);
+      return;
+    }
+    const handleMouseDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (fitavRegionDropdownRef.current && !fitavRegionDropdownRef.current.contains(target)) {
+        setShowFitavRegionDropdown(false);
+      }
+      if (fitavSocietyDropdownRef.current && !fitavSocietyDropdownRef.current.contains(target)) {
+        setShowFitavSocietyDropdown(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowFitavRegionDropdown(false);
+        setShowFitavSocietyDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showFitavImportModal]);
+
   const loadFitavSocieties = async (forceRefresh = false) => {
     if (!token || currentUser?.role !== 'admin') return;
-    if (!forceRefresh && fitavSocietiesList.length > 0) return;
+    if (!forceRefresh && fitavSocietiesList.length > 0 && fitavRegionsList.length > 0) return;
     setFitavSocietiesLoading(true);
     try {
       const res = await fetch(`/api/admin/users/fitav-societies${forceRefresh ? '?refresh=1' : ''}`, {
@@ -1530,7 +1575,26 @@ const UserManagement: React.FC<UserManagementProps> = ({
       });
       if (res.ok) {
         const data = await res.json();
-        setFitavSocietiesList(Array.isArray(data.societies) ? data.societies : []);
+        const nextSocieties = Array.isArray(data.societies) ? data.societies : [];
+        setFitavSocietiesList(nextSocieties);
+        if (Array.isArray(data.regions) && data.regions.length > 0) {
+          setFitavRegionsList(data.regions);
+        } else {
+          const regionAgg = new Map<string, { name: string; societyCount: number; shooterCount: number }>();
+          for (const s of nextSocieties) {
+            const rName = String(s.region || '').trim();
+            if (!rName) continue;
+            const key = normalizeFitavRegionLocal(rName);
+            const cur = regionAgg.get(key);
+            if (cur) {
+              cur.societyCount += 1;
+              cur.shooterCount += Number(s.shooterCount || 0);
+            } else {
+              regionAgg.set(key, { name: rName, societyCount: 1, shooterCount: Number(s.shooterCount || 0) });
+            }
+          }
+          setFitavRegionsList(Array.from(regionAgg.values()).sort((a, b) => a.name.localeCompare(b.name, 'it')));
+        }
       }
     } catch {
       // ignore background list failure; user can still search by text
@@ -1538,6 +1602,74 @@ const UserManagement: React.FC<UserManagementProps> = ({
       setFitavSocietiesLoading(false);
     }
   };
+
+  const fitavSocietyDropdownOptions = useMemo(() => {
+    const normSelectedRegion = normalizeFitavRegionLocal(fitavDirectoryRegion);
+    const rawTerm = fitavDirectorySocietyInput.trim().toLowerCase();
+    // If input matches exact selected format "NAME (CODE)", show full region/list when opened
+    const parenMatch = fitavDirectorySocietyInput.trim().match(/^(.+?)\s*\(([A-Z0-9]{3,8})\)$/i);
+    const effectiveTerm = parenMatch ? '' : rawTerm;
+
+    const results: Array<{
+      key: string;
+      source: 'app' | 'fitav';
+      name: string;
+      code: string;
+      region: string;
+      city: string;
+      province: string;
+      shooterCount?: number;
+      value: string;
+    }> = [];
+    const seenCodes = new Set<string>();
+
+    const fitavByCode = new Map(fitavSocietiesList.map((s) => [s.code.toUpperCase(), s]));
+
+    for (const s of societies as any[]) {
+      const code = String(s.code || '').trim().toUpperCase();
+      const matchedFitav = code ? fitavByCode.get(code) : undefined;
+      const socRegion = String(s.region || matchedFitav?.region || '').trim();
+      if (normSelectedRegion && normalizeFitavRegionLocal(socRegion) !== normSelectedRegion) continue;
+      const haystack = `${s.name || ''} ${code} ${s.city || ''} ${socRegion}`.toLowerCase();
+      if (effectiveTerm && !haystack.includes(effectiveTerm)) continue;
+      if (code) seenCodes.add(code);
+      results.push({
+        key: `app-${s.id || s.name}`,
+        source: 'app',
+        name: String(s.name || '').trim(),
+        code,
+        region: socRegion,
+        city: String(s.city || matchedFitav?.city || '').trim(),
+        province: String(matchedFitav?.province || '').trim(),
+        shooterCount: matchedFitav?.shooterCount,
+        value: code ? `${s.name} (${code})` : s.name,
+      });
+    }
+
+    for (const s of fitavSocietiesList) {
+      const code = s.code.toUpperCase();
+      if (seenCodes.has(code)) continue;
+      if (normSelectedRegion && normalizeFitavRegionLocal(s.region) !== normSelectedRegion) continue;
+      const haystack = `${s.name} ${s.code} ${s.city} ${s.province} ${s.region}`.toLowerCase();
+      if (effectiveTerm && !haystack.includes(effectiveTerm)) continue;
+      results.push({
+        key: `fitav-${s.code}`,
+        source: 'fitav',
+        name: s.name,
+        code: s.code,
+        region: s.region,
+        city: s.city,
+        province: s.province,
+        shooterCount: s.shooterCount,
+        value: `${s.name} (${s.code})`,
+      });
+    }
+
+    return {
+      items: results.slice(0, 80),
+      totalCount: results.length,
+    };
+  }, [societies, fitavSocietiesList, fitavDirectoryRegion, fitavDirectorySocietyInput]);
 
   const parseFitavSocietyFilter = (rawInput: string): { societyCode: string; societyName: string } => {
     const clean = String(rawInput || '').trim();
@@ -1555,20 +1687,24 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
   const runFitavDirectorySearch = async (opts?: {
     query?: string;
+    region?: string;
     societyInput?: string;
     onlyMissing?: boolean;
     forceRefresh?: boolean;
   }) => {
     const nextQuery = opts?.query !== undefined ? opts.query : fitavDirectoryQuery;
+    const nextRegion = opts?.region !== undefined ? opts.region : fitavDirectoryRegion;
     const nextSocInput = opts?.societyInput !== undefined ? opts.societyInput : fitavDirectorySocietyInput;
     const nextOnlyMissing = opts?.onlyMissing !== undefined ? opts.onlyMissing : fitavDirectoryOnlyMissing;
     const { societyCode, societyName } = parseFitavSocietyFilter(nextSocInput);
 
-    if (!nextQuery.trim() && !societyCode && !societyName) {
-      setFitavDirectoryError('Inserisci un nome, cognome, codice tiratore oppure scegli una società.');
+    if (!nextQuery.trim() && !nextRegion.trim() && !societyCode && !societyName) {
+      setFitavDirectoryError('Inserisci un nome, cognome, codice tiratore oppure scegli una regione o una società.');
       return;
     }
 
+    setShowFitavRegionDropdown(false);
+    setShowFitavSocietyDropdown(false);
     setFitavDirectoryLoading(true);
     setFitavDirectoryError(null);
     try {
@@ -1580,6 +1716,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
         },
         body: JSON.stringify({
           query: nextQuery.trim(),
+          region: nextRegion.trim(),
           societyCode,
           societyName,
           onlyMissing: nextOnlyMissing,
@@ -1609,24 +1746,30 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
   const openFitavImportModal = (prefill?: {
     query?: string;
+    region?: string;
     societyInput?: string;
     onlyMissing?: boolean;
     autoSearch?: boolean;
   }) => {
     const nextQuery = prefill?.query ?? '';
+    const nextRegion = prefill?.region ?? '';
     const nextSociety = prefill?.societyInput ?? '';
     const nextOnlyMissing = prefill?.onlyMissing ?? true;
     setFitavDirectoryQuery(nextQuery);
+    setFitavDirectoryRegion(nextRegion);
     setFitavDirectorySocietyInput(nextSociety);
     setFitavDirectoryOnlyMissing(nextOnlyMissing);
     setFitavDirectoryError(null);
     setFitavDirectoryItems([]);
     setFitavDirectoryMeta(null);
+    setShowFitavRegionDropdown(false);
+    setShowFitavSocietyDropdown(false);
     setShowFitavImportModal(true);
     loadFitavSocieties(false);
-    if (prefill?.autoSearch && (nextQuery.trim() || nextSociety.trim())) {
+    if (prefill?.autoSearch && (nextQuery.trim() || nextRegion.trim() || nextSociety.trim())) {
       runFitavDirectorySearch({
         query: nextQuery,
+        region: nextRegion,
         societyInput: nextSociety,
         onlyMissing: nextOnlyMissing,
       });
@@ -3044,20 +3187,6 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
         return (
           <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[9985] flex items-center justify-center p-2 sm:p-4">
-            <datalist id="fitav-import-societies-datalist">
-              {societies.map((s: any) => (
-                <option
-                  key={`app-${s.id || s.name}`}
-                  value={s.code ? `${s.name} (${s.code})` : s.name}
-                />
-              ))}
-              {fitavSocietiesList.map((s) => (
-                <option
-                  key={`fitav-${s.code}`}
-                  value={`${s.name} (${s.code}) — ${s.shooterCount} tesserati`}
-                />
-              ))}
-            </datalist>
             <datalist id="fitav-import-app-societies-datalist">
               {societies.map((s: any) => (
                 <option key={`assign-${s.id || s.name}`} value={s.name} />
@@ -3073,7 +3202,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     Carica Tiratori da Banca Dati FITAV
                   </h3>
                   <p className="text-xs text-slate-400 mt-1">
-                    Cerca per nome, cognome, codice tiratore o seleziona una società per importare i tiratori mancanti con i dati ufficiali FITAV.
+                    Cerca per nome, cognome, codice tiratore, regione o società per importare i tiratori mancanti con i dati ufficiali FITAV.
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
@@ -3082,7 +3211,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     disabled={fitavDirectoryLoading}
                     onClick={() => {
                       loadFitavSocieties(true);
-                      if (fitavDirectoryQuery.trim() || fitavDirectorySocietyInput.trim()) {
+                      if (fitavDirectoryQuery.trim() || fitavDirectoryRegion.trim() || fitavDirectorySocietyInput.trim()) {
                         runFitavDirectorySearch({ forceRefresh: true });
                       }
                     }}
@@ -3103,9 +3232,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
               </div>
 
               {/* Search Controls */}
-              <div className="bg-slate-900/70 border-b border-slate-800 p-4 space-y-3 shrink-0">
+              <div className="relative z-20 bg-slate-900/70 border-b border-slate-800 p-4 space-y-3 shrink-0">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                  <div className="md:col-span-5">
+                  <div className="md:col-span-4">
                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1">
                       Nome, Cognome o Codice Tiratore
                     </label>
@@ -3136,36 +3265,233 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     </div>
                   </div>
 
-                  <div className="md:col-span-5">
+                  {/* Regione custom in-app dropdown */}
+                  <div className="md:col-span-3 relative" ref={fitavRegionDropdownRef}>
                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1">
-                      Filtra per Società (App o FITAV) {fitavSocietiesLoading && <i className="fas fa-circle-notch fa-spin text-cyan-400 ml-1"></i>}
+                      Regione (FITAV) {fitavSocietiesLoading && <i className="fas fa-circle-notch fa-spin text-cyan-400 ml-1"></i>}
+                    </label>
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowFitavRegionDropdown((prev) => !prev);
+                          setShowFitavSocietyDropdown(false);
+                        }}
+                        className={`w-full bg-slate-950 border rounded-xl pl-8 pr-12 py-2 text-left text-xs font-bold uppercase transition-colors cursor-pointer flex items-center justify-between ${
+                          showFitavRegionDropdown
+                            ? 'border-cyan-500 text-white'
+                            : 'border-slate-800 text-white hover:border-slate-700'
+                        }`}
+                      >
+                        <i className="fas fa-map-marker-alt absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                        <span className={`truncate ${fitavDirectoryRegion ? 'text-white' : 'text-slate-400 font-semibold normal-case'}`}>
+                          {fitavDirectoryRegion || 'Tutte le regioni'}
+                        </span>
+                      </button>
+                      <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                        {fitavDirectoryRegion && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setFitavDirectoryRegion('');
+                            }}
+                            className="text-slate-400 hover:text-white cursor-pointer"
+                            title="Rimuovi filtro regione"
+                          >
+                            <i className="fas fa-times-circle text-xs"></i>
+                          </button>
+                        )}
+                        <i className={`fas fa-chevron-down text-[10px] text-slate-400 pointer-events-none transition-transform duration-150 ${showFitavRegionDropdown ? 'rotate-180 text-cyan-400' : ''}`}></i>
+                      </div>
+                    </div>
+
+                    {showFitavRegionDropdown && (
+                      <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-slate-950 border border-slate-700 rounded-xl shadow-2xl max-h-60 overflow-y-auto custom-scrollbar">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFitavDirectoryRegion('');
+                            setShowFitavRegionDropdown(false);
+                          }}
+                          className={`w-full text-left px-3.5 py-2.5 text-xs font-bold border-b border-slate-800 transition-colors cursor-pointer flex items-center justify-between ${
+                            !fitavDirectoryRegion
+                              ? 'bg-cyan-500/15 text-cyan-400'
+                              : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                          }`}
+                        >
+                          <span>Tutte le regioni</span>
+                          {!fitavDirectoryRegion && <i className="fas fa-check text-[10px]"></i>}
+                        </button>
+                        {fitavRegionsList.length > 0 ? (
+                          fitavRegionsList.map((r) => {
+                            const isSelected = normalizeFitavRegionLocal(fitavDirectoryRegion) === normalizeFitavRegionLocal(r.name);
+                            return (
+                              <button
+                                key={r.name}
+                                type="button"
+                                onClick={() => {
+                                  setFitavDirectoryRegion(r.name);
+                                  setShowFitavRegionDropdown(false);
+                                  // Clear currently selected society if it belongs to a different region
+                                  if (fitavDirectorySocietyInput.trim()) {
+                                    const parsed = parseFitavSocietyFilter(fitavDirectorySocietyInput);
+                                    if (parsed.societyCode) {
+                                      const socObj = fitavSocietiesList.find((s) => s.code.toUpperCase() === parsed.societyCode);
+                                      if (socObj && normalizeFitavRegionLocal(socObj.region) !== normalizeFitavRegionLocal(r.name)) {
+                                        setFitavDirectorySocietyInput('');
+                                      }
+                                    }
+                                  }
+                                }}
+                                className={`w-full text-left px-3.5 py-2 text-xs font-bold border-b border-slate-800/70 last:border-0 transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                                  isSelected
+                                    ? 'bg-cyan-500/15 text-cyan-400'
+                                    : 'text-white hover:bg-slate-800'
+                                }`}
+                              >
+                                <span className="uppercase truncate">{r.name}</span>
+                                <span className="text-[10px] font-semibold text-slate-400 shrink-0">
+                                  {r.societyCount} soc. • {r.shooterCount}
+                                </span>
+                              </button>
+                            );
+                          })
+                        ) : (
+                          <div className="px-3.5 py-3 text-xs text-slate-400 italic">
+                            {fitavSocietiesLoading ? 'Caricamento regioni FITAV...' : 'Nessuna regione disponibile'}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Società custom in-app searchable dropdown */}
+                  <div className="md:col-span-3 relative" ref={fitavSocietyDropdownRef}>
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1">
+                      Filtra per Società (App o FITAV)
                     </label>
                     <div className="relative">
                       <i className="fas fa-building absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
                       <input
                         type="text"
-                        list="fitav-import-societies-datalist"
                         value={fitavDirectorySocietyInput}
-                        onChange={(e) => setFitavDirectorySocietyInput(e.target.value)}
+                        onFocus={() => {
+                          setShowFitavSocietyDropdown(true);
+                          setShowFitavRegionDropdown(false);
+                        }}
+                        onChange={(e) => {
+                          setFitavDirectorySocietyInput(e.target.value);
+                          setShowFitavSocietyDropdown(true);
+                          setShowFitavRegionDropdown(false);
+                        }}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault();
+                            setShowFitavSocietyDropdown(false);
                             runFitavDirectorySearch();
                           }
                         }}
-                        placeholder="Cerca società (es. CARISIO o codice TO01)..."
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-8 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
+                        placeholder={fitavDirectoryRegion ? `Società in ${fitavDirectoryRegion}...` : 'Cerca società o codice...'}
+                        className={`w-full bg-slate-950 border rounded-xl pl-8 pr-12 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none ${
+                          showFitavSocietyDropdown ? 'border-cyan-500' : 'border-slate-800'
+                        }`}
                       />
-                      {fitavDirectorySocietyInput && (
+                      <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                        {fitavDirectorySocietyInput && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFitavDirectorySocietyInput('');
+                              setShowFitavSocietyDropdown(true);
+                            }}
+                            className="text-slate-400 hover:text-white cursor-pointer"
+                            title="Rimuovi filtro società"
+                          >
+                            <i className="fas fa-times-circle text-xs"></i>
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => setFitavDirectorySocietyInput('')}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                          onClick={() => {
+                            setShowFitavSocietyDropdown((prev) => !prev);
+                            setShowFitavRegionDropdown(false);
+                          }}
+                          className="text-slate-400 hover:text-white cursor-pointer"
+                          tabIndex={-1}
                         >
-                          <i className="fas fa-times-circle text-xs"></i>
+                          <i className={`fas fa-chevron-down text-[10px] transition-transform duration-150 ${showFitavSocietyDropdown ? 'rotate-180 text-cyan-400' : ''}`}></i>
                         </button>
-                      )}
+                      </div>
                     </div>
+
+                    {showFitavSocietyDropdown && (
+                      <div className="absolute left-0 right-0 md:left-auto md:w-[340px] lg:w-[380px] top-full mt-1.5 z-50 bg-slate-950 border border-slate-700 rounded-xl shadow-2xl max-h-64 overflow-y-auto custom-scrollbar">
+                        {fitavSocietyDropdownOptions.items.length > 0 ? (
+                          <>
+                            {fitavSocietyDropdownOptions.items.map((opt) => {
+                              const isSelected = fitavDirectorySocietyInput.trim().toUpperCase() === opt.value.toUpperCase();
+                              return (
+                                <button
+                                  key={opt.key}
+                                  type="button"
+                                  onClick={() => {
+                                    setFitavDirectorySocietyInput(opt.value);
+                                    setShowFitavSocietyDropdown(false);
+                                  }}
+                                  className={`w-full text-left px-3.5 py-2.5 border-b border-slate-800/70 last:border-0 transition-colors cursor-pointer ${
+                                    isSelected
+                                      ? 'bg-cyan-500/15 text-cyan-400'
+                                      : 'text-white hover:bg-slate-800'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-bold uppercase truncate">
+                                      {opt.name}
+                                      {opt.code && (
+                                        <span className="text-orange-400 font-mono font-black ml-1">({opt.code})</span>
+                                      )}
+                                    </span>
+                                    <span
+                                      className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase shrink-0 ${
+                                        opt.source === 'app'
+                                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                          : 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30'
+                                      }`}
+                                    >
+                                      {opt.source === 'app' ? 'APP' : 'FITAV'}
+                                    </span>
+                                  </div>
+                                  {(opt.city || opt.region || opt.shooterCount != null) && (
+                                    <div className="flex items-center justify-between gap-2 mt-0.5 text-[10px] text-slate-400">
+                                      <span className="truncate uppercase">
+                                        {[opt.city, opt.province ? `(${opt.province})` : '', opt.region].filter(Boolean).join(' ')}
+                                      </span>
+                                      {opt.shooterCount != null && (
+                                        <span className="shrink-0 font-semibold">{opt.shooterCount} tess.</span>
+                                      )}
+                                    </div>
+                                  )}
+                                </button>
+                              );
+                            })}
+                            {fitavSocietyDropdownOptions.totalCount > fitavSocietyDropdownOptions.items.length && (
+                              <div className="px-3.5 py-2 text-[10px] text-slate-400 bg-slate-900 border-t border-slate-800 text-center">
+                                Mostrate le prime {fitavSocietyDropdownOptions.items.length} di {fitavSocietyDropdownOptions.totalCount} società. Scrivi per affinare la ricerca.
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <div className="px-3.5 py-3 text-xs text-slate-400 italic">
+                            {fitavSocietiesLoading
+                              ? 'Caricamento società FITAV...'
+                              : fitavDirectoryRegion
+                                ? `Nessuna società trovata in ${fitavDirectoryRegion}.`
+                                : 'Nessuna società trovata.'}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="md:col-span-2">
@@ -3189,7 +3515,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       onChange={(e) => {
                         const val = e.target.checked;
                         setFitavDirectoryOnlyMissing(val);
-                        if (fitavDirectoryQuery.trim() || fitavDirectorySocietyInput.trim()) {
+                        if (fitavDirectoryQuery.trim() || fitavDirectoryRegion.trim() || fitavDirectorySocietyInput.trim()) {
                           runFitavDirectorySearch({ onlyMissing: val });
                         }
                       }}
@@ -3257,12 +3583,12 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     <p className="text-sm font-bold text-slate-300">
                       {fitavDirectoryMeta
                         ? 'Nessun tiratore mancante trovato per i criteri selezionati.'
-                        : 'Cerca un tiratore o scegli una società per consultare la Banca Dati FITAV.'}
+                        : 'Cerca un tiratore o scegli una regione o una società per consultare la Banca Dati FITAV.'}
                     </p>
                     <p className="text-xs text-slate-400">
                       {fitavDirectoryMeta && fitavDirectoryOnlyMissing && fitavDirectoryMeta.totalMatches > 0
                         ? `Tutti i ${fitavDirectoryMeta.totalMatches} tiratori trovati risultano già registrati nell'app.`
-                        : 'Puoi cercare per nominativo (es. "MARIO ROSSI"), per codice tiratore FITAV (es. "BMM09TO01") o selezionare una società dall\'elenco.'}
+                        : 'Puoi cercare per nominativo (es. "MARIO ROSSI"), per codice tiratore FITAV (es. "BMM09TO01"), per regione o selezionare una società dall\'elenco.'}
                     </p>
                   </div>
                 ) : (
@@ -3285,6 +3611,11 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           <span className="text-sm font-black text-white uppercase truncate">
                             {item.fullName || `${item.surname} ${item.name}`}
                           </span>
+                          {item.region && (
+                            <span className="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold uppercase">
+                              {item.region}
+                            </span>
+                          )}
                           {item.alreadyExists ? (
                             <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-black uppercase">
                               Già in app

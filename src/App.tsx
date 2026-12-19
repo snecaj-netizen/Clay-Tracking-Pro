@@ -272,6 +272,38 @@ const App: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showTour, setShowTour] = useState(false);
+  const lastTrackedViewRef = React.useRef<{ view: string; at: number } | null>(null);
+
+  useEffect(() => {
+    const now = Date.now();
+    const prev = lastTrackedViewRef.current;
+    if (prev && prev.view === view && now - prev.at < 10000) return;
+    if (!token && view !== 'public-portal') return;
+    lastTrackedViewRef.current = { view, at: now };
+
+    const isMobile =
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ||
+      window.matchMedia('(max-width: 768px)').matches;
+    const isPwa =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      Boolean((navigator as any).standalone);
+
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    fetch('/api/analytics/track', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        section: view,
+        device: isMobile ? 'mobile' : 'desktop',
+        isPwa,
+      }),
+      keepalive: true,
+    }).catch(() => {
+      // ignore analytics errors silently
+    });
+  }, [view, token]);
   
   const fetchUserProfile = useCallback(async (signal?: AbortSignal) => {
     if (!token) return;

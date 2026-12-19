@@ -199,6 +199,8 @@ interface AdminContextType {
   setKpiFilter: React.Dispatch<React.SetStateAction<string>>;
   fetchedDashboardStats: any | null;
   dashboardStats: any;
+  dashboardStatsLoading: boolean;
+  fetchDashboardStats: (overrideFilter?: string) => Promise<void>;
   
   // Notification Settings
   personalNotificationSettings: { global_enabled: boolean, muted_entities: any[] };
@@ -421,8 +423,28 @@ export const AdminProvider: React.FC<{
 
   // Dashboard
   const [showDashboard, setShowDashboard] = useState(false);
-  const [kpiFilter, setKpiFilter] = useState('total');
-  const [fetchedDashboardStats] = useState<any | null>(null);
+  const [kpiFilter, setKpiFilter] = useState('month');
+  const [fetchedDashboardStats, setFetchedDashboardStats] = useState<any | null>(null);
+  const [dashboardStatsLoading, setDashboardStatsLoading] = useState(false);
+
+  const fetchDashboardStats = useCallback(async (overrideFilter?: string) => {
+    if (!token || currentUser?.role !== 'admin') return;
+    const activeFilter = overrideFilter || kpiFilter;
+    setDashboardStatsLoading(true);
+    try {
+      const res = await fetch(`/api/admin/dashboard-stats?filter=${encodeURIComponent(activeFilter)}`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setFetchedDashboardStats(data);
+      }
+    } catch {
+      // keep previous stats on transient failure
+    } finally {
+      setDashboardStatsLoading(false);
+    }
+  }, [token, currentUser?.role, kpiFilter]);
 
   const fetchUsersAbortRef = useRef<AbortController | null>(null);
 
@@ -819,6 +841,12 @@ export const AdminProvider: React.FC<{
     }
   }, [debouncedFilterShooter, filterSociety, filterDiscipline, filterLocation, filterYear, filterDate, filterMonth, filterCategory, filterQualification, resultsPage, fetchAllResults, fetchTeamStats, token, currentUser?.role]);
 
+  useEffect(() => {
+    if (token && currentUser?.role === 'admin') {
+      fetchDashboardStats(kpiFilter);
+    }
+  }, [token, currentUser?.role, kpiFilter, fetchDashboardStats]);
+
   const value = {
     currentUser, token,
     users, setUsers, allUsers, setAllUsers, totalUsers, usersPage, setUsersPage, usersPerPage, setUsersPerPage, userSearchTerm, setUserSearchTerm, filterRole, setFilterRole, userFilterSociety, setUserFilterSociety, filterIncomplete, setFilterIncomplete, fetchUsers, fetchAllUsers,
@@ -835,7 +863,7 @@ export const AdminProvider: React.FC<{
     socName, setSocName, socCode, setSocCode, socEmail, setSocEmail, socAddress, setSocAddress, socCity, setSocCity, socRegion, setSocRegion, socZip, setSocZip, socPhone, setSocPhone, socMobile, setSocMobile, socWebsite, setSocWebsite, socContactName, setSocContactName, socLogo, setSocLogo, socOpeningHours, setSocOpeningHours, socGoogleMapsLink, setSocGoogleMapsLink, socLat, setSocLat, socLng, setSocLng, socDisciplines, setSocDisciplines,
     newTeamName, setNewTeamName, newTeamSize, setNewTeamSize, newTeamEventId, setNewTeamEventId, newTeamCompetitionName, setNewTeamCompetitionName, newTeamDiscipline, setNewTeamDiscipline, newTeamSociety, setNewTeamSociety, newTeamLocation, setNewTeamLocation, newTeamDate, setNewTeamDate, newTeamTargets, setNewTeamTargets, newTeamType, setNewTeamType, selectedShooterIds, setSelectedShooterIds,
     filterOptions, setFilterOptions, fetchFilterOptions,
-    showDashboard, setShowDashboard, kpiFilter, setKpiFilter, fetchedDashboardStats, dashboardStats
+    showDashboard, setShowDashboard, kpiFilter, setKpiFilter, fetchedDashboardStats, dashboardStats, dashboardStatsLoading, fetchDashboardStats
   };
 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
