@@ -26,6 +26,9 @@ interface AdminContextType {
   setUserFilterSociety: React.Dispatch<React.SetStateAction<string>>;
   filterIncomplete: boolean;
   setFilterIncomplete: React.Dispatch<React.SetStateAction<boolean>>;
+  userFilterStatus: string;
+  setUserFilterStatus: React.Dispatch<React.SetStateAction<string>>;
+  userStatusCounts: { total: number; pending_requests: number; active: number; preloaded: number; suspended: number } | null;
   fetchUsers: (signal?: AbortSignal, isBackground?: boolean) => Promise<void>;
   fetchAllUsers: (signal?: AbortSignal) => Promise<void>;
 
@@ -233,6 +236,8 @@ export const AdminProvider: React.FC<{
   const [filterRole, setFilterRole] = useState('');
   const [userFilterSociety, setUserFilterSociety] = useState('');
   const [filterIncomplete, setFilterIncomplete] = useState(false);
+  const [userFilterStatus, setUserFilterStatus] = useState('');
+  const [userStatusCounts, setUserStatusCounts] = useState<{ total: number; pending_requests: number; active: number; preloaded: number; suspended: number } | null>(null);
 
   const usersPageRef = useRef(usersPage);
   const usersPerPageRef = useRef(usersPerPage);
@@ -240,6 +245,7 @@ export const AdminProvider: React.FC<{
   const filterRoleRef = useRef(filterRole);
   const userFilterSocietyRef = useRef(userFilterSociety);
   const filterIncompleteRef = useRef(filterIncomplete);
+  const userFilterStatusRef = useRef(userFilterStatus);
 
   useEffect(() => { usersPageRef.current = usersPage; }, [usersPage]);
   useEffect(() => { usersPerPageRef.current = usersPerPage; }, [usersPerPage]);
@@ -247,6 +253,7 @@ export const AdminProvider: React.FC<{
   useEffect(() => { filterRoleRef.current = filterRole; }, [filterRole]);
   useEffect(() => { userFilterSocietyRef.current = userFilterSociety; }, [userFilterSociety]);
   useEffect(() => { filterIncompleteRef.current = filterIncomplete; }, [filterIncomplete]);
+  useEffect(() => { userFilterStatusRef.current = userFilterStatus; }, [userFilterStatus]);
 
   // Teams State
   const [teams, setTeams] = useState<any[]>([]);
@@ -465,7 +472,8 @@ export const AdminProvider: React.FC<{
         search: userSearchTermRef.current,
         role: filterRoleRef.current,
         society: userFilterSocietyRef.current,
-        incomplete: filterIncompleteRef.current ? 'true' : ''
+        incomplete: filterIncompleteRef.current ? 'true' : '',
+        status: userFilterStatusRef.current
       });
       
       if (filterRoleRef.current !== 'society') {
@@ -487,6 +495,7 @@ export const AdminProvider: React.FC<{
       if (data.users) {
         setUsers(data.users);
         setTotalUsers(data.total);
+        if (data.statusCounts) setUserStatusCounts(data.statusCounts);
       } else {
         setUsers(data);
         setTotalUsers(data.length);
@@ -831,7 +840,7 @@ export const AdminProvider: React.FC<{
       fetchUsers(controller.signal);
       return () => controller.abort();
     }
-  }, [debouncedUserSearchTerm, usersPage, usersPerPage, filterRole, userFilterSociety, filterIncomplete, fetchUsers, token, currentUser?.role]);
+  }, [debouncedUserSearchTerm, usersPage, usersPerPage, filterRole, userFilterSociety, filterIncomplete, userFilterStatus, fetchUsers, token, currentUser?.role]);
 
   // Trigger fetchAllResults when debounced shooter search or other filters change
   useEffect(() => {
@@ -849,7 +858,7 @@ export const AdminProvider: React.FC<{
 
   const value = {
     currentUser, token,
-    users, setUsers, allUsers, setAllUsers, totalUsers, usersPage, setUsersPage, usersPerPage, setUsersPerPage, userSearchTerm, setUserSearchTerm, filterRole, setFilterRole, userFilterSociety, setUserFilterSociety, filterIncomplete, setFilterIncomplete, fetchUsers, fetchAllUsers,
+    users, setUsers, allUsers, setAllUsers, totalUsers, usersPage, setUsersPage, usersPerPage, setUsersPerPage, userSearchTerm, setUserSearchTerm, filterRole, setFilterRole, userFilterSociety, setUserFilterSociety, filterIncomplete, setFilterIncomplete, userFilterStatus, setUserFilterStatus, userStatusCounts, fetchUsers, fetchAllUsers,
     teams, setTeams, teamStats, setTeamStats, fetchTeams, fetchTeamStats,
     societies, setSocieties, selectedSociety, setSelectedSociety, societySearch, setSocietySearch, societyRegionSearch, setSocietyRegionSearch, societyViewMode, setSocietyViewMode, fetchSocieties,
     events, setEvents, fetchEvents,

@@ -13,7 +13,8 @@ export type SectionKey =
   | 'society_gare'
   | 'society_shooters'
   | 'society_teams'
-  | 'society_halloffame';
+  | 'society_halloffame'
+  | 'society_approve_activations';
 
 export interface RoleReleaseRule {
   enabled: boolean;
@@ -241,6 +242,19 @@ export const APP_SECTIONS: AppSectionDefinition[] = [
       globalEnabled: true,
       tiratori: makeRule(false, 'all'),
       societa: makeRule(true, 'all'),
+    },
+  },
+  {
+    key: 'society_approve_activations',
+    label: 'Approvazione Attivazioni Tiratori',
+    description: 'Consente alle società abilitate di approvare o rifiutare le richieste di attivazione profilo (codice FITAV + data di nascita + email personale) dei propri tiratori. Disattivato di default (solo Admin).',
+    group: 'societa',
+    supportsTiratori: false,
+    supportsSocieta: true,
+    defaultConfig: {
+      globalEnabled: false,
+      tiratori: makeRule(false, 'all'),
+      societa: makeRule(false, 'all'),
     },
   },
 ];

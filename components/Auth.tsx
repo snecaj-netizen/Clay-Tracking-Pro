@@ -59,9 +59,10 @@ interface AuthProps {
 
 const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) => {
   const { language, t } = useLanguage();
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'activate'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [needsActivationHint, setNeedsActivationHint] = useState(false);
   
   // Registration fields
   const [regData, setRegData] = useState({
@@ -87,6 +88,14 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showRegConfirmPassword, setShowRegConfirmPassword] = useState(false);
   const [birthDateDisplay, setBirthDateDisplay] = useState('');
+  const [activateData, setActivateData] = useState({
+    shooter_code: '',
+    birth_date: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+  });
+  const [activateBirthDateDisplay, setActivateBirthDateDisplay] = useState('');
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
@@ -95,7 +104,28 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
     setError('');
     setSuccessMsg('');
     setBirthDateDisplay('');
+    setNeedsActivationHint(false);
   }, [authMode]);
+
+  const handleActivateBirthDateChange = (val: string) => {
+    const clean = val.replace(/\D/g, '').slice(0, 8);
+    let formatted = clean;
+    if (clean.length > 2) {
+      formatted = clean.slice(0, 2) + '/' + clean.slice(2);
+    }
+    if (clean.length > 4) {
+      formatted = clean.slice(0, 2) + '/' + clean.slice(2, 4) + '/' + clean.slice(4);
+    }
+    setActivateBirthDateDisplay(formatted);
+    if (clean.length === 8) {
+      const day = clean.slice(0, 2);
+      const month = clean.slice(2, 4);
+      const year = clean.slice(4, 8);
+      setActivateData((prev) => ({ ...prev, birth_date: `${year}-${month}-${day}` }));
+    } else {
+      setActivateData((prev) => ({ ...prev, birth_date: '' }));
+    }
+  };
 
   const handleBirthDateChange = (val: string) => {
     const clean = val.replace(/\D/g, '').slice(0, 8);
@@ -145,6 +175,11 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
         }
 
         if (!res.ok) {
+          if (data?.code === 'ACCOUNT_PRELOADED' || data?.code === 'ACCOUNT_REQUIRES_ACTIVATION') {
+            setNeedsActivationHint(true);
+            setError(data.message || 'Attivazione profilo richiesta.');
+            return;
+          }
           if ((res.status === 403 || res.status === 401) && (data as any).message) {
             setError((data as any).message);
             // Allow resending verification
@@ -154,6 +189,52 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
         }
 
         onLogin(data.token || 'session', data.user);
+      } else if (authMode === 'activate') {
+        const cleanCode = activateData.shooter_code.trim().toUpperCase();
+        if (!cleanCode) {
+          throw new Error(displayLang === 'it' ? 'Inserisci il codice tiratore FITAV.' : 'Please enter your FITAV shooter code.');
+        }
+        if (!activateData.birth_date) {
+          throw new Error(displayLang === 'it' ? 'Inserisci una data di nascita valida nel formato GG/MM/AAAA.' : 'Please enter a valid birth date in DD/MM/YYYY format.');
+        }
+        if (!activateData.email || !activateData.email.includes('@')) {
+          throw new Error(displayLang === 'it' ? 'Inserisci un indirizzo email personale valido.' : 'Please enter a valid personal email.');
+        }
+        if (!activateData.password || activateData.password.length < 8) {
+          throw new Error(displayLang === 'it' ? 'La nuova password deve contenere almeno 8 caratteri.' : 'Password must be at least 8 characters long.');
+        }
+        if (activateData.password !== activateData.confirmPassword) {
+          throw new Error(displayLang === 'it' ? 'Le password non coincidono.' : 'Passwords do not match.');
+        }
+        if (activateData.password.trim().toUpperCase() === cleanCode) {
+          throw new Error(displayLang === 'it' ? 'La password non può essere uguale al codice tiratore.' : 'Password cannot match your shooter code.');
+        }
+
+        const res = await fetch('/api/auth/request-activation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            shooter_code: cleanCode,
+            birth_date: activateData.birth_date,
+            email: activateData.email.trim().toLowerCase(),
+            password: activateData.password,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || (displayLang === 'it' ? 'Errore durante la richiesta di attivazione.' : 'Error requesting activation.'));
+        }
+        setAuthMode('login');
+        setEmail(activateData.email.trim().toLowerCase());
+        setPassword('');
+        setActivateData({ shooter_code: '', birth_date: '', email: '', password: '', confirmPassword: '' });
+        setActivateBirthDateDisplay('');
+        setSuccessMsg(
+          data.message ||
+            (displayLang === 'it'
+              ? 'Richiesta di attivazione inviata! Un amministratore verificherà i tuoi dati e attiverà il tuo account.'
+              : 'Activation request sent! An administrator will verify your details and activate your account.')
+        );
       } else {
         // Registration
         if (!regData.password || regData.password.length < 8) {
@@ -273,17 +354,38 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
           Clay <span className="text-orange-600">Performance</span>
         </h1>
         <p className="text-slate-500 [.light-theme_&]:text-slate-400 text-sm mt-2">
-          {authMode === 'login' 
+          {authMode === 'login'
             ? (displayLang === 'it' ? 'Accedi al tuo account' : 'Sign in to your account')
-            : (displayLang === 'it' ? 'Crea il tuo profilo' : 'Create your profile')}
+            : authMode === 'activate'
+              ? (displayLang === 'it' ? 'Attiva il tuo profilo FITAV' : 'Activate your FITAV profile')
+              : (displayLang === 'it' ? 'Crea il tuo profilo' : 'Create your profile')}
         </p>
       </div>
 
       {error && (
-        <div className="bg-red-950/50 border border-red-900/50 text-red-500 p-4 rounded-xl text-sm mb-6 text-center animate-in slide-in-from-top-2">
-          {error}
+        <div className="bg-red-950/50 border border-red-900/50 text-red-400 p-4 rounded-xl text-sm mb-6 text-center animate-in slide-in-from-top-2 space-y-2">
+          <div>{error}</div>
+          {needsActivationHint && (
+            <button
+              type="button"
+              onClick={() => {
+                const candidate = email.trim();
+                const prefillCode = candidate && !candidate.includes('@') ? candidate.toUpperCase() : '';
+                setActivateData((prev) => ({
+                  ...prev,
+                  shooter_code: prefillCode || prev.shooter_code,
+                }));
+                setAuthMode('activate');
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-black uppercase tracking-wider cursor-pointer"
+            >
+              <i className="fas fa-user-check"></i>
+              {displayLang === 'it' ? 'Attiva profilo FITAV' : 'Activate FITAV profile'}
+            </button>
+          )}
           {(error.toLowerCase().includes('verificata') || error.toLowerCase().includes('verificare')) && (
             <button 
+              type="button"
               onClick={handleResendVerification}
               className="block mx-auto mt-2 text-orange-500 font-bold hover:underline"
             >
@@ -302,8 +404,10 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
         {authMode === 'login' ? (
           <>
             <div>
-              <label className="text-[10px] font-black text-slate-500 [.light-theme_&]:text-slate-400 uppercase tracking-widest ml-1">Email</label>
-              <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder={displayLang === 'it' ? 'La tua email' : 'Your email'} className="w-full bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 rounded-xl px-4 py-3 text-white [.light-theme_&]:text-slate-900 text-sm focus:border-orange-600 outline-none transition-all" />
+              <label className="text-[10px] font-black text-slate-500 [.light-theme_&]:text-slate-400 uppercase tracking-widest ml-1">
+                {displayLang === 'it' ? 'Email o Codice Tiratore' : 'Email or Shooter Code'}
+              </label>
+              <input type="text" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder={displayLang === 'it' ? 'La tua email o codice FITAV' : 'Your email or FITAV code'} className="w-full bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 rounded-xl px-4 py-3 text-white [.light-theme_&]:text-slate-900 text-sm focus:border-orange-600 outline-none transition-all" />
             </div>
             
             <div>
@@ -331,6 +435,113 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
               {displayLang === 'it' ? 'ACCEDI' : 'SIGN IN'}
             </button>
           </>
+        ) : authMode === 'activate' ? (
+          <div className="space-y-4">
+            <div className="bg-cyan-950/30 border border-cyan-500/30 rounded-2xl p-3.5 text-xs text-cyan-200 leading-relaxed">
+              {displayLang === 'it'
+                ? 'Se il tuo profilo è già presente nell\'elenco FITAV (oppure accedevi col codice tiratore), inserisci qui i tuoi dati per richiedere l\'attivazione con la tua email personale.'
+                : 'If your profile is already in the FITAV roster, enter your details below to request activation with your personal email.'}
+            </div>
+            <div>
+              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+                {displayLang === 'it' ? 'Codice Tiratore FITAV *' : 'FITAV Shooter Code *'}
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="AAA12BB34"
+                value={activateData.shooter_code}
+                onChange={(e) =>
+                  setActivateData((prev) => ({
+                    ...prev,
+                    shooter_code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''),
+                  }))
+                }
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm font-mono uppercase focus:border-orange-600 outline-none transition-all placeholder-slate-700"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+                {displayLang === 'it' ? 'Data di Nascita *' : 'Birth Date *'}
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                required
+                placeholder="GG/MM/AAAA"
+                value={activateBirthDateDisplay}
+                onChange={(e) => handleActivateBirthDateChange(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all placeholder-slate-700"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+                {displayLang === 'it' ? 'Email Personale *' : 'Personal Email *'}
+              </label>
+              <input
+                type="email"
+                required
+                placeholder="nome.cognome@dominio.it"
+                value={activateData.email}
+                onChange={(e) => setActivateData((prev) => ({ ...prev, email: e.target.value }))}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all placeholder-slate-700"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+                  {displayLang === 'it' ? 'Nuova Password *' : 'New Password *'}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showRegPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    value={activateData.password}
+                    onChange={(e) => setActivateData((prev) => ({ ...prev, password: e.target.value }))}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 pr-12 text-white text-sm focus:border-orange-600 outline-none transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRegPassword(!showRegPassword)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+                  >
+                    <i className={`fas ${showRegPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+                  {displayLang === 'it' ? 'Conferma Password *' : 'Confirm Password *'}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showRegConfirmPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    value={activateData.confirmPassword}
+                    onChange={(e) => setActivateData((prev) => ({ ...prev, confirmPassword: e.target.value }))}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 pr-12 text-white text-sm focus:border-orange-600 outline-none transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRegConfirmPassword(!showRegConfirmPassword)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+                  >
+                    <i className={`fas ${showRegConfirmPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-orange-600 hover:bg-orange-500 text-white font-black py-4 rounded-xl transition-all active:scale-95 disabled:opacity-50 mt-2 flex items-center justify-center gap-2 uppercase text-xs tracking-wider"
+            >
+              {loading ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-paper-plane"></i>}
+              {displayLang === 'it' ? 'INVIA RICHIESTA DI ATTIVAZIONE' : 'REQUEST ACTIVATION'}
+            </button>
+          </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2 space-y-4">
@@ -563,9 +774,14 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
       <div className="mt-6 text-center space-y-4">
         {authMode === 'login' ? (
           <>
-            <button type="button" onClick={() => setAuthMode('register')} className="text-orange-500 hover:text-orange-400 text-xs font-bold transition-colors">
-              {displayLang === 'it' ? 'Non hai un account? Registrati ora' : 'Don\'t have an account? Register now'}
-            </button>
+            <div className="flex flex-col gap-2">
+              <button type="button" onClick={() => setAuthMode('activate')} className="text-cyan-400 hover:text-cyan-300 text-xs font-bold transition-colors cursor-pointer">
+                {displayLang === 'it' ? 'Sei già in archivio FITAV? Attiva il tuo profilo' : 'Already in the FITAV roster? Activate your profile'}
+              </button>
+              <button type="button" onClick={() => setAuthMode('register')} className="text-orange-500 hover:text-orange-400 text-xs font-bold transition-colors cursor-pointer">
+                {displayLang === 'it' ? 'Non hai un account? Registrati ora' : 'Don\'t have an account? Register now'}
+              </button>
+            </div>
             <div>
               <button type="button" onClick={handleForgotPassword} className="text-slate-400 hover:text-white text-xs transition-colors">
                 {displayLang === 'it' ? 'Hai dimenticato la password?' : 'Forgot your password?'}

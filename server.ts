@@ -461,7 +461,50 @@ const getMailFrom = () => {
   return fromEnv;
 };
 
+const FITAV_PLACEHOLDER_DOMAIN = '@noemail.fitav.local';
+
+const isPlaceholderEmail = (email?: string | null): boolean => {
+  const clean = String(email || '').trim().toLowerCase();
+  return !clean || clean.endsWith(FITAV_PLACEHOLDER_DOMAIN);
+};
+
+const makeFitavPlaceholderEmail = (shooterCode: string): string => {
+  const cleanCode = String(shooterCode || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'tiratore';
+  return `${cleanCode}${FITAV_PLACEHOLDER_DOMAIN}`;
+};
+
+const isSafeUserEmailForSend = (email?: string | null): boolean => {
+  const clean = String(email || '').trim().toLowerCase();
+  if (!clean || !clean.includes('@') || isPlaceholderEmail(clean)) return false;
+  return true;
+};
+
+const canSocietyApproveActivationsBackend = async (user: any): Promise<boolean> => {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  if (user.role !== 'society') return false;
+  try {
+    const { rows } = await pool.query("SELECT value FROM settings WHERE key = 'section_releases' LIMIT 1");
+    if (rows.length === 0 || !rows[0]?.value) return false;
+    const releases = typeof rows[0].value === 'string' ? JSON.parse(rows[0].value) : rows[0].value;
+    const cfg = releases?.society_approve_activations;
+    if (!cfg || cfg.globalEnabled !== true) return false;
+    const rule = cfg.societa;
+    if (!rule || !rule.enabled) return false;
+    if (rule.mode === 'all') return true;
+    const socNorm = String(user.society || '').trim().toLowerCase();
+    return Boolean(
+      socNorm &&
+      Array.isArray(rule.allowedSocieties) &&
+      rule.allowedSocieties.some((s: string) => String(s || '').trim().toLowerCase() === socNorm)
+    );
+  } catch {
+    return false;
+  }
+};
+
 const sendVerificationEmail = async (email: string, name: string, token: string, host?: string, lang: string = 'it') => {
+  if (!isSafeUserEmailForSend(email)) return;
   if (!process.env.SMTP_HOST) {
     console.warn('⚠️ SMTP configuration missing. Verification email not sent.');
     return;
@@ -634,6 +677,7 @@ const sendFitavWeeklyAlertEmail = async (
 };
 
 const sendRegistrationEmail = async (email: string, name: string, eventName: string, eventDate: string, societyName: string, phone: string, day: string, session: string, lang: string = 'it', isSocietyAction: boolean = false) => {
+  if (!isSafeUserEmailForSend(email)) return;
   if (!process.env.SMTP_HOST) {
     console.warn('⚠️ SMTP configuration missing. Registration email not sent.');
     return;
@@ -730,6 +774,7 @@ const sendRegistrationEmail = async (email: string, name: string, eventName: str
 };
 
 const sendRegistrationModifiedEmail = async (email: string, name: string, eventName: string, eventDate: string, societyName: string, phone: string, day: string, session: string, lang: string = 'it', isSocietyAction: boolean = false) => {
+  if (!isSafeUserEmailForSend(email)) return;
   if (!process.env.SMTP_HOST) {
     console.warn('⚠️ SMTP configuration missing. Modification email not sent.');
     return;
@@ -826,6 +871,7 @@ const sendRegistrationModifiedEmail = async (email: string, name: string, eventN
 };
 
 const sendUnregistrationEmail = async (email: string, name: string, eventName: string, societyName: string, lang: string = 'it', isSocietyAction: boolean = false) => {
+  if (!isSafeUserEmailForSend(email)) return;
   if (!process.env.SMTP_HOST) {
     console.warn('⚠️ SMTP configuration missing. Unregistration email not sent.');
     return;
@@ -1137,6 +1183,7 @@ const sendAdminNotificationEmail = async (shooter: any) => {
 };
 
 const sendUserApprovedEmail = async (email: string, name: string, lang: string = 'it') => {
+  if (!isSafeUserEmailForSend(email)) return;
   if (!process.env.SMTP_HOST) return;
 
   const isEn = lang === 'en';
@@ -1235,6 +1282,11 @@ const initDB = async () => {
       await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS verification_token TEXT");
       await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS language TEXT DEFAULT 'it'");
       await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS discipline_categories TEXT");
+      await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS claim_status TEXT");
+      await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS pending_claim_email TEXT");
+      await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS pending_claim_password TEXT");
+      await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS pending_claim_requested_at TIMESTAMP");
+      await pool.query("CREATE INDEX IF NOT EXISTS idx_users_shooter_code_lower ON users (LOWER(TRIM(shooter_code)))");
     } catch (_) {
       console.log("Columns already exist or error adding them");
     }
@@ -2853,10 +2905,16 @@ app.get('/verify-email', async (req, res) => {
 app.post('/api/auth/resend-verification', authResendLimiter, async (req, res) => {
   const { email } = req.body;
   try {
-    const { rows } = await pool.query("SELECT id, name, email_verified FROM users WHERE LOWER(email) = LOWER($1)", [email]);
+    if (!isSafeUserEmailForSend(email)) {
+      return res.status(400).json({ error: 'Questo profilo non ha ancora una email personale confermata.' });
+    }
+    const { rows } = await pool.query("SELECT id, name, email_verified, status FROM users WHERE LOWER(email) = LOWER($1)", [email]);
     if (rows.length === 0) {
       // Return generic success to avoid email enumeration
       return res.json({ success: true });
+    }
+    if (rows[0].status === 'preloaded') {
+      return res.status(400).json({ error: 'Profilo non ancora attivato. Usa la sezione Attiva profilo FITAV.' });
     }
     if (rows[0].email_verified) {
       return res.status(400).json({ error: 'Email già verificata' });
@@ -2872,18 +2930,146 @@ app.post('/api/auth/resend-verification', authResendLimiter, async (req, res) =>
   }
 });
 
+app.post('/api/auth/request-activation', authRegisterLimiter, async (req, res) => {
+  try {
+    const shooterCodeRaw = String(req.body?.shooter_code || '').trim().toUpperCase();
+    const birthDateRaw = String(req.body?.birth_date || '').trim();
+    const personalEmail = String(req.body?.email || '').trim().toLowerCase();
+    const newPassword = String(req.body?.password || '');
+
+    if (!shooterCodeRaw) {
+      return res.status(400).json({ error: 'Inserisci il codice tiratore FITAV.' });
+    }
+    const normBirthDate = normalizeBirthDateFitavBackend(birthDateRaw);
+    if (!normBirthDate) {
+      return res.status(400).json({ error: 'Inserisci una data di nascita valida (GG/MM/AAAA).' });
+    }
+    if (!personalEmail || !personalEmail.includes('@') || isPlaceholderEmail(personalEmail)) {
+      return res.status(400).json({ error: 'Inserisci un indirizzo email personale valido.' });
+    }
+    if (newPassword.length < 8) {
+      return res.status(400).json({ error: 'La nuova password deve contenere almeno 8 caratteri.' });
+    }
+    if (newPassword.trim().toUpperCase() === shooterCodeRaw) {
+      return res.status(400).json({ error: 'Per sicurezza la nuova password non può essere uguale al codice tiratore.' });
+    }
+
+    const { rows } = await pool.query(
+      `SELECT id, name, surname, email, password, role, society, shooter_code, birth_date, status, claim_status, category, qualification
+       FROM users
+       WHERE LOWER(TRIM(shooter_code)) = LOWER($1)
+       LIMIT 1`,
+      [shooterCodeRaw]
+    );
+    if (rows.length === 0 || rows[0].role !== 'user') {
+      return res.status(404).json({ error: 'Codice tiratore non trovato in archivio. Verifica il codice o contatta l\'amministratore.' });
+    }
+    const target = rows[0];
+
+    const dbBirthDate = normalizeBirthDateFitavBackend(target.birth_date || '');
+    if (!dbBirthDate) {
+      return res.status(400).json({ error: 'La data di nascita non è presente in archivio per questo profilo. Contatta l\'amministratore.' });
+    }
+    if (dbBirthDate !== normBirthDate) {
+      return res.status(400).json({ error: 'I dati inseriti non corrispondono al codice tiratore indicato.' });
+    }
+
+    const isPreloaded = target.status === 'preloaded';
+    const hasPlaceholderMail = isPlaceholderEmail(target.email);
+    const hasBcryptHash = typeof target.password === 'string' && target.password.startsWith('$2');
+    const usesShooterCodePassword = hasBcryptHash && target.shooter_code
+      ? await bcrypt.compare(String(target.shooter_code).trim().toUpperCase(), target.password) ||
+        await bcrypt.compare(String(target.shooter_code).trim().toLowerCase(), target.password) ||
+        await bcrypt.compare(String(target.shooter_code).trim(), target.password)
+      : false;
+
+    if (!isPreloaded && !hasPlaceholderMail && !usesShooterCodePassword) {
+      return res.status(409).json({ error: 'Questo profilo è già stato attivato con credenziali personali. Usa il normale accesso.' });
+    }
+
+    const { rows: dupRows } = await pool.query(
+      'SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND id != $2 LIMIT 1',
+      [personalEmail, target.id]
+    );
+    if (dupRows.length > 0) {
+      return res.status(400).json({ error: 'Questa email è già associata a un altro profilo.' });
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await pool.query(
+      `UPDATE users
+       SET claim_status = 'pending',
+           pending_claim_email = $1,
+           pending_claim_password = $2,
+           pending_claim_requested_at = CURRENT_TIMESTAMP
+       WHERE id = $3`,
+      [personalEmail, hashedPassword, target.id]
+    );
+
+    // Notify admins (and society only when Rilascio Sezioni enables it)
+    try {
+      const { rows: adminUsers } = await pool.query("SELECT id FROM users WHERE role = 'admin'");
+      const notifyIds: number[] = adminUsers.map((a: any) => Number(a.id));
+      if (target.society) {
+        const societyCanApprove = await canSocietyApproveActivationsBackend({ role: 'society', society: target.society });
+        if (societyCanApprove) {
+          const { rows: socUsers } = await pool.query(
+            "SELECT id FROM users WHERE role = 'society' AND LOWER(TRIM(society)) = LOWER(TRIM($1))",
+            [target.society]
+          );
+          for (const su of socUsers) {
+            const sid = Number(su.id);
+            if (!notifyIds.includes(sid)) notifyIds.push(sid);
+          }
+        }
+      }
+      if (notifyIds.length > 0) {
+        await sendPushNotification(
+          notifyIds,
+          'Richiesta attivazione profilo',
+          `${target.surname || ''} ${target.name || ''} (${shooterCodeRaw}) richiede l'attivazione con email ${personalEmail}.`,
+          '/admin?tab=users'
+        );
+      }
+      await sendAdminNotificationEmail({
+        name: target.name,
+        surname: target.surname,
+        email: `${personalEmail} (RICHIESTA ATTIVAZIONE)`,
+        shooter_code: shooterCodeRaw,
+        birth_date: dbBirthDate,
+        category: target.category,
+        qualification: target.qualification,
+        society: target.society,
+        is_cacciatore: false,
+        is_international: false,
+      });
+    } catch (notifyErr) {
+      console.error('Error notifying activation request:', notifyErr);
+    }
+
+    res.json({
+      success: true,
+      message: 'Richiesta di attivazione inviata! Un amministratore verificherà i tuoi dati e attiverà il tuo account.',
+    });
+  } catch (err: any) {
+    console.error('Request activation error:', err);
+    res.status(500).json({ error: 'Errore durante la richiesta di attivazione.' });
+  }
+});
+
 app.post('/api/auth/login', authLoginLimiter, async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) {
     return res.status(400).json({ error: 'Inserisci email/codice e password.' });
   }
   try {
+    const loginIdentifier = String(email).trim();
     const { rows } = await pool.query(
       `SELECT u.*, s.region as society_region 
        FROM users u 
        LEFT JOIN societies s ON LOWER(TRIM(u.society)) = LOWER(TRIM(s.name)) OR LOWER(TRIM(u.society)) = LOWER(TRIM(s.code))
        WHERE LOWER(u.email) = LOWER($1) OR LOWER(u.shooter_code) = LOWER($1)`, 
-      [String(email).trim()]
+      [loginIdentifier]
     );
 
     let user = null;
@@ -2891,7 +3077,7 @@ app.post('/api/auth/login', authLoginLimiter, async (req, res) => {
       user = rows[0];
     } else if (rows.length > 1) {
       for (const r of rows) {
-        if (bcrypt.compareSync(String(password), r.password)) {
+        if (typeof r.password === 'string' && r.password.startsWith('$2') && bcrypt.compareSync(String(password), r.password)) {
           user = r;
           break;
         }
@@ -2901,9 +3087,47 @@ app.post('/api/auth/login', authLoginLimiter, async (req, res) => {
       }
     }
 
-    const validPassword = user ? bcrypt.compareSync(String(password), user.password) : false;
-    if (!user || !validPassword) {
+    if (!user) {
       return res.status(401).json({ error: 'Credenziali non valide' });
+    }
+
+    if (user.status === 'preloaded') {
+      if (user.claim_status === 'pending') {
+        return res.status(403).json({
+          code: 'ACTIVATION_PENDING',
+          error: 'Richiesta in attesa',
+          message: 'La tua richiesta di attivazione è già stata inviata ed è in attesa di approvazione da parte dell\'amministratore.',
+        });
+      }
+      return res.status(403).json({
+        code: 'ACCOUNT_PRELOADED',
+        error: 'Profilo non ancora attivato',
+        message: 'Il tuo profilo è presente in archivio ma non ancora attivato. Usa "Attiva profilo FITAV" con codice tiratore, data di nascita, email personale e nuova password.',
+      });
+    }
+
+    const validPassword =
+      typeof user.password === 'string' &&
+      user.password.startsWith('$2') &&
+      bcrypt.compareSync(String(password), user.password);
+
+    if (!validPassword) {
+      return res.status(401).json({ error: 'Credenziali non valide' });
+    }
+
+    if (user.role === 'user' && user.shooter_code && String(password).trim().toUpperCase() === String(user.shooter_code).trim().toUpperCase()) {
+      if (user.claim_status === 'pending') {
+        return res.status(403).json({
+          code: 'ACTIVATION_PENDING',
+          error: 'Richiesta in attesa',
+          message: 'La tua richiesta di attivazione è già stata inviata ed è in attesa di approvazione da parte dell\'amministratore.',
+        });
+      }
+      return res.status(403).json({
+        code: 'ACCOUNT_REQUIRES_ACTIVATION',
+        error: 'Attivazione profilo richiesta',
+        message: 'Per motivi di sicurezza non è più possibile accedere utilizzando il codice tiratore come password. Usa "Attiva profilo FITAV" inserendo codice tiratore, data di nascita, email personale e una nuova password.',
+      });
     }
 
     if (user.status === 'suspended') {
@@ -3998,8 +4222,9 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
     const excludeRole = req.query.excludeRole as string;
     const societyFilter = req.query.society as string;
     const incomplete = req.query.incomplete as string;
+    const statusFilter = String(req.query.status || '').trim().toLowerCase();
     
-    let query = "SELECT id, name, surname, email, role, category, qualification, society, shooter_code, avatar, birth_date, phone, status, login_count, last_login, created_at, email_verified, is_international, is_cacciatore, nationality, international_id, original_club, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories FROM users";
+    let query = "SELECT id, name, surname, email, role, category, qualification, society, shooter_code, avatar, birth_date, phone, status, claim_status, pending_claim_email, pending_claim_requested_at, login_count, last_login, created_at, email_verified, is_international, is_cacciatore, nationality, international_id, original_club, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories FROM users";
     let countQuery = "SELECT COUNT(*) FROM users";
     let params: any[] = [];
     let whereClauses: string[] = [];
@@ -4062,15 +4287,42 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
       params.push(searchParam);
     }
     
+    // Base WHERE (used for statusCounts so each tab badge always shows its accurate total)
+    const baseWherePart = whereClauses.length > 0 ? " WHERE " + whereClauses.join(" AND ") : "";
+    const baseParams = [...params];
+
+    if (statusFilter === 'pending_requests') {
+      whereClauses.push("(status = 'pending' OR claim_status = 'pending')");
+    } else if (statusFilter === 'active') {
+      whereClauses.push("(status = 'active' AND COALESCE(claim_status, '') != 'pending')");
+    } else if (statusFilter === 'preloaded') {
+      whereClauses.push("(status = 'preloaded' AND COALESCE(claim_status, '') != 'pending')");
+    } else if (statusFilter === 'suspended') {
+      whereClauses.push("status = 'suspended'");
+    }
+
     if (whereClauses.length > 0) {
       const wherePart = " WHERE " + whereClauses.join(" AND ");
       query += wherePart;
       countQuery += wherePart;
     }
     
-    // Get total count
-    const countRes = await pool.query(countQuery, params);
+    // Get total count and live status counts in parallel
+    const statusCountsQuery = `
+      SELECT
+        COUNT(*)::int AS total,
+        COUNT(*) FILTER (WHERE status = 'pending' OR claim_status = 'pending')::int AS pending_requests,
+        COUNT(*) FILTER (WHERE status = 'active' AND COALESCE(claim_status, '') != 'pending')::int AS active,
+        COUNT(*) FILTER (WHERE status = 'preloaded' AND COALESCE(claim_status, '') != 'pending')::int AS preloaded,
+        COUNT(*) FILTER (WHERE status = 'suspended')::int AS suspended
+      FROM users${baseWherePart}
+    `;
+    const [countRes, statusCountsRes] = await Promise.all([
+      pool.query(countQuery, params),
+      limit ? pool.query(statusCountsQuery, baseParams) : Promise.resolve({ rows: [] as any[] }),
+    ]);
     const total = parseInt(countRes.rows[0].count);
+    const statusCounts = statusCountsRes.rows[0] || null;
     
     const now = Date.now();
     const activeUserIds = Array.from(activeUsers.entries())
@@ -4078,10 +4330,10 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
       .map(([id, _]) => id);
 
     if (activeUserIds.length > 0) {
-      query += ` ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, CASE WHEN id = ANY($${params.length + 1}) THEN 0 ELSE 1 END, created_at DESC`;
+      query += ` ORDER BY CASE WHEN status = 'pending' OR claim_status = 'pending' THEN 0 WHEN status = 'active' THEN 1 WHEN status = 'preloaded' THEN 2 ELSE 3 END, CASE WHEN id = ANY($${params.length + 1}) THEN 0 ELSE 1 END, created_at DESC`;
       params.push(activeUserIds);
     } else {
-      query += " ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, created_at DESC";
+      query += " ORDER BY CASE WHEN status = 'pending' OR claim_status = 'pending' THEN 0 WHEN status = 'active' THEN 1 WHEN status = 'preloaded' THEN 2 ELSE 3 END, created_at DESC";
     }
     
     if (limit) {
@@ -4118,7 +4370,7 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
     }));
     
     if (limit) {
-      res.json({ users: usersWithStatus, total });
+      res.json({ users: usersWithStatus, total, statusCounts });
     } else {
       res.json(usersWithStatus);
     }
@@ -6445,14 +6697,7 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
 
       let suggestedEmail = '';
       if (!existingByCode) {
-        const cleanN = (name || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '') || 'tiratore';
-        const cleanS = (surname || entry.shooterCode || 'fitav').toLowerCase().replace(/[^a-z0-9]/g, '') || 'fitav';
-        const baseEmail = `${cleanN}.${cleanS}@gmail.com`;
-        suggestedEmail = baseEmail;
-        let suffix = 1;
-        while (usedEmails.has(suggestedEmail)) {
-          suggestedEmail = `${cleanN}.${cleanS}${suffix++}@gmail.com`;
-        }
+        suggestedEmail = makeFitavPlaceholderEmail(entry.shooterCode);
         usedEmails.add(suggestedEmail);
       }
 
@@ -6557,6 +6802,49 @@ app.post('/api/admin/users/fitav-create', authenticateToken, requireAdminOrSocie
     let protectedCategories = 0;
     let errors = 0;
 
+    // Preload existing users and pending scheduled updates in bulk (single round-trip per batch)
+    const batchCodes = shooters
+      .map((s: any) => String(s?.shooter_code || '').trim().toUpperCase())
+      .filter(Boolean);
+    const uniqueBatchCodes = Array.from(new Set(batchCodes));
+    const existingByCodeMap = new Map<string, any>();
+    const pendingSchedSet = new Set<number>();
+    const takenEmailsSet = new Set<string>();
+
+    if (uniqueBatchCodes.length > 0) {
+      const { rows: existingBatchRows } = await client.query(
+        `SELECT id, name, surname, society, birth_date, qualification, category, discipline_categories, is_cacciatore, shooter_code
+         FROM users
+         WHERE UPPER(TRIM(shooter_code)) = ANY($1)`,
+        [uniqueBatchCodes]
+      );
+      const existingIds: number[] = [];
+      for (const r of existingBatchRows) {
+        existingByCodeMap.set(String(r.shooter_code || '').trim().toUpperCase(), r);
+        existingIds.push(Number(r.id));
+      }
+      if (existingIds.length > 0) {
+        const { rows: schedBatchRows } = await client.query(
+          `SELECT DISTINCT user_id FROM scheduled_category_updates WHERE status = 'pending' AND user_id = ANY($1)`,
+          [existingIds]
+        );
+        for (const sr of schedBatchRows) {
+          pendingSchedSet.add(Number(sr.user_id));
+        }
+      }
+      const candidatePlaceholders = uniqueBatchCodes.map((c) => makeFitavPlaceholderEmail(c));
+      const { rows: emailCheckRows } = await client.query(
+        `SELECT LOWER(email) AS email FROM users WHERE LOWER(email) = ANY($1)`,
+        [candidatePlaceholders]
+      );
+      for (const er of emailCheckRows) {
+        if (er.email) takenEmailsSet.add(String(er.email).toLowerCase());
+      }
+    }
+
+    const newRowsToInsert: any[][] = [];
+    const seenNewCodesInBatch = new Set<string>();
+
     for (const s of shooters) {
       const shooterCode = String(s.shooter_code || '').trim().toUpperCase();
       if (!shooterCode) {
@@ -6572,27 +6860,16 @@ app.post('/api/admin/users/fitav-create', authenticateToken, requireAdminOrSocie
         }
       }
 
-      const { rows: existingRows } = await client.query(
-        `SELECT id, name, surname, society, birth_date, qualification, category, discipline_categories, is_cacciatore
-         FROM users
-         WHERE LOWER(TRIM(shooter_code)) = LOWER($1)
-         LIMIT 1`,
-        [shooterCode]
-      );
+      const existing = existingByCodeMap.get(shooterCode);
 
       // EXISTING USER -> SAFE DIFF UPDATE ONLY (never touch email/password/phone/avatar/equipment)
-      if (existingRows.length > 0) {
-        const existing = existingRows[0];
+      if (existing) {
         if (!fitavEntry || existing.is_cacciatore) {
           skipped++;
           continue;
         }
 
-        const { rows: schedRows } = await client.query(
-          `SELECT id FROM scheduled_category_updates WHERE user_id = $1 AND status = 'pending' LIMIT 1`,
-          [existing.id]
-        );
-        const hasPendingSchedule = schedRows.length > 0;
+        const hasPendingSchedule = pendingSchedSet.has(Number(existing.id));
 
         const { surname: fitavSurname, name: fitavName } = splitFitavFullNameBackend(fitavEntry.fullName, fitavEntry.shooterCode);
         const asdEntry = fitavEntry.societyCode ? fitavDir.asdByCode.get(fitavEntry.societyCode) : undefined;
@@ -6673,7 +6950,13 @@ app.post('/api/admin/users/fitav-create', authenticateToken, requireAdminOrSocie
         continue;
       }
 
-      // NEW USER -> CREATE
+      // NEW USER -> QUEUE FOR FAST MULTI-ROW INSERT AS PRELOADED (NO BCRYPT, NO REAL EMAIL)
+      if (seenNewCodesInBatch.has(shooterCode)) {
+        skipped++;
+        continue;
+      }
+      seenNewCodesInBatch.add(shooterCode);
+
       const upperName = String(s.name || (fitavEntry ? splitFitavFullNameBackend(fitavEntry.fullName, shooterCode).name : '')).trim().toUpperCase();
       const upperSurname = String(s.surname || (fitavEntry ? splitFitavFullNameBackend(fitavEntry.fullName, shooterCode).surname : '')).trim().toUpperCase();
 
@@ -6700,44 +6983,46 @@ app.post('/api/admin/users/fitav-create', authenticateToken, requireAdminOrSocie
       const derivedCat = discMap.get('FO') || discMap.get('PC') || Array.from(discMap.values())[0] || explicitCat || '2*';
       const finalQual = String(s.qualification || '').trim().toUpperCase() || getAutoQualification(cleanBirthDate, null, upperName) || null;
 
-      const cleanN = (upperName || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '') || 'tiratore';
-      const cleanS = (upperSurname || shooterCode).toLowerCase().replace(/[^a-z0-9]/g, '') || 'fitav';
-      let email = String(s.email || '').trim().toLowerCase();
-      if (!email || !email.includes('@')) {
-        email = `${cleanN}.${cleanS}@gmail.com`;
-      }
-      const [localPart, domainPart] = email.split('@');
-      let emailAttempt = email;
+      let emailAttempt = makeFitavPlaceholderEmail(shooterCode);
+      const [localPart, domainPart] = emailAttempt.split('@');
       let suffix = 1;
-      while (true) {
-        const { rows: dupEmail } = await client.query(
-          'SELECT id FROM users WHERE LOWER(email) = LOWER($1)',
-          [emailAttempt]
-        );
-        if (dupEmail.length === 0) break;
-        emailAttempt = `${localPart}${suffix++}@${domainPart || 'gmail.com'}`;
+      while (takenEmailsSet.has(emailAttempt)) {
+        emailAttempt = `${localPart}_${suffix++}@${domainPart}`;
       }
+      takenEmailsSet.add(emailAttempt);
 
-      const salt = bcrypt.genSaltSync(10);
-      const hash = bcrypt.hashSync(shooterCode, salt);
+      const unusablePassword = `!PRELOADED:${crypto.randomBytes(12).toString('hex')}`;
 
+      newRowsToInsert.push([
+        upperName || 'TIRATORE',
+        upperSurname || shooterCode,
+        emailAttempt,
+        unusablePassword,
+        derivedCat,
+        finalQual,
+        finalSociety,
+        shooterCode,
+        cleanBirthDate,
+        rawDiscCats || null,
+      ]);
+    }
+
+    if (newRowsToInsert.length > 0) {
+      const valuePlaceholders: string[] = [];
+      const flatParams: any[] = [];
+      for (const row of newRowsToInsert) {
+        const base = flatParams.length;
+        valuePlaceholders.push(
+          `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, 'user', $${base + 5}, $${base + 6}, $${base + 7}, $${base + 8}, $${base + 9}, 'preloaded', false, $${base + 10})`
+        );
+        flatParams.push(...row);
+      }
       await client.query(
-        `INSERT INTO users (name, surname, email, password, role, category, qualification, society, shooter_code, birth_date, status, discipline_categories)
-         VALUES ($1, $2, $3, $4, 'user', $5, $6, $7, $8, $9, 'active', $10)`,
-        [
-          upperName || 'TIRATORE',
-          upperSurname || shooterCode,
-          emailAttempt,
-          hash,
-          derivedCat,
-          finalQual,
-          finalSociety,
-          shooterCode,
-          cleanBirthDate,
-          rawDiscCats || null,
-        ]
+        `INSERT INTO users (name, surname, email, password, role, category, qualification, society, shooter_code, birth_date, status, email_verified, discipline_categories)
+         VALUES ${valuePlaceholders.join(', ')}`,
+        flatParams
       );
-      created++;
+      created += newRowsToInsert.length;
     }
 
     await client.query('COMMIT');
@@ -6748,6 +7033,110 @@ app.post('/api/admin/users/fitav-create', authenticateToken, requireAdminOrSocie
     res.status(500).json({ error: err?.message || 'Errore durante la sincronizzazione con la Banca Dati FITAV' });
   } finally {
     client.release();
+  }
+});
+
+// Approve / reject shooter profile activation requests (Admin always; Society only when Rilascio Sezioni allows it)
+app.post('/api/admin/users/:id/approve-activation', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
+  try {
+    const canApprove = await canSocietyApproveActivationsBackend(req.user);
+    if (!canApprove) {
+      return res.status(403).json({ error: 'Non hai i permessi per approvare le richieste di attivazione.' });
+    }
+    const userId = parseInt(req.params.id, 10);
+    if (!userId) return res.status(400).json({ error: 'ID utente non valido.' });
+
+    const { rows } = await pool.query(
+      `SELECT id, name, surname, society, email, role, language, claim_status, pending_claim_email, pending_claim_password
+       FROM users
+       WHERE id = $1
+       LIMIT 1`,
+      [userId]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'Utente non trovato.' });
+    const target = rows[0];
+
+    if (req.user.role === 'society' && String(target.society || '').trim().toLowerCase() !== String(req.user.society || '').trim().toLowerCase()) {
+      return res.status(403).json({ error: 'Puoi gestire solo i tiratori della tua società.' });
+    }
+    if (target.claim_status !== 'pending' || !target.pending_claim_email || !target.pending_claim_password) {
+      return res.status(400).json({ error: 'Nessuna richiesta di attivazione in attesa per questo profilo.' });
+    }
+    if (isPlaceholderEmail(target.pending_claim_email)) {
+      return res.status(400).json({ error: 'L\'email richiesta non è valida.' });
+    }
+
+    const { rows: dupRows } = await pool.query(
+      'SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND id != $2 LIMIT 1',
+      [target.pending_claim_email, userId]
+    );
+    if (dupRows.length > 0) {
+      return res.status(400).json({ error: 'L\'email richiesta è già associata ad un altro profilo.' });
+    }
+
+    const verificationToken = crypto.randomBytes(32).toString('hex');
+    await pool.query(
+      `UPDATE users
+       SET email = $1,
+           password = $2,
+           status = 'active',
+           email_verified = false,
+           verification_token = $3,
+           claim_status = NULL,
+           pending_claim_email = NULL,
+           pending_claim_password = NULL,
+           pending_claim_requested_at = NULL
+       WHERE id = $4`,
+      [target.pending_claim_email, target.pending_claim_password, verificationToken, userId]
+    );
+
+    const approvedEmail = target.pending_claim_email;
+    const lang = target.language || 'it';
+    try {
+      await sendUserApprovedEmail(approvedEmail, target.name || 'Tiratore', lang);
+      await sendVerificationEmail(approvedEmail, target.name || 'Tiratore', verificationToken, req.get('host'), lang);
+    } catch (mailErr) {
+      console.error('Error sending activation approved emails:', mailErr);
+    }
+
+    res.json({ success: true, email: approvedEmail });
+  } catch (err: any) {
+    console.error('Approve activation error:', err);
+    res.status(500).json({ error: 'Errore durante l\'approvazione dell\'attivazione.' });
+  }
+});
+
+app.post('/api/admin/users/:id/reject-activation', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
+  try {
+    const canApprove = await canSocietyApproveActivationsBackend(req.user);
+    if (!canApprove) {
+      return res.status(403).json({ error: 'Non hai i permessi per rifiutare le richieste di attivazione.' });
+    }
+    const userId = parseInt(req.params.id, 10);
+    if (!userId) return res.status(400).json({ error: 'ID utente non valido.' });
+
+    const { rows } = await pool.query('SELECT id, society, claim_status FROM users WHERE id = $1 LIMIT 1', [userId]);
+    if (rows.length === 0) return res.status(404).json({ error: 'Utente non trovato.' });
+    const target = rows[0];
+
+    if (req.user.role === 'society' && String(target.society || '').trim().toLowerCase() !== String(req.user.society || '').trim().toLowerCase()) {
+      return res.status(403).json({ error: 'Puoi gestire solo i tiratori della tua società.' });
+    }
+
+    await pool.query(
+      `UPDATE users
+       SET claim_status = NULL,
+           pending_claim_email = NULL,
+           pending_claim_password = NULL,
+           pending_claim_requested_at = NULL
+       WHERE id = $1`,
+      [userId]
+    );
+
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('Reject activation error:', err);
+    res.status(500).json({ error: 'Errore durante il rifiuto della richiesta.' });
   }
 });
 
@@ -7146,13 +7535,7 @@ const runWeeklyFitavSyncCheck = async (opts?: {
           .filter((u: any) => !String(u.shooter_code || '').trim());
         if (homCandidates.length > 0) possibleHomonym = homCandidates[0];
 
-        const cleanN = (name || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '') || 'tiratore';
-        const cleanS = (surname || entry.shooterCode || 'fitav').toLowerCase().replace(/[^a-z0-9]/g, '') || 'fitav';
-        let suggestedEmail = `${cleanN}.${cleanS}@gmail.com`;
-        let suffix = 1;
-        while (usedEmails.has(suggestedEmail)) {
-          suggestedEmail = `${cleanN}.${cleanS}${suffix++}@gmail.com`;
-        }
+        const suggestedEmail = makeFitavPlaceholderEmail(entry.shooterCode);
         usedEmails.add(suggestedEmail);
 
         totalNew++;

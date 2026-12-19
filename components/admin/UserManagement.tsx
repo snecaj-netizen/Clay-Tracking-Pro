@@ -6,6 +6,7 @@ import { useAdmin } from '../../contexts/AdminContext';
 import { useUI } from '../../contexts/UIContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { compressImage } from '../../lib/imageCompressor';
+import { hasSectionAccess } from '../../lib/sectionAccess';
 
 interface UserManagementProps {
   currentUser: any;
@@ -66,7 +67,10 @@ const UserRow = React.memo(({
   onEdit, 
   onDelete,
   isSelected,
-  onToggleSelect
+  onToggleSelect,
+  canApproveActivations,
+  onApproveActivation,
+  onRejectActivation
 }: { 
   user: any, 
   currentUser: any, 
@@ -76,9 +80,13 @@ const UserRow = React.memo(({
   onEdit: (u: any) => void, 
   onDelete: (id: number) => void,
   isSelected: boolean,
-  onToggleSelect: (id: number) => void
+  onToggleSelect: (id: number) => void,
+  canApproveActivations?: boolean,
+  onApproveActivation?: (u: any) => void,
+  onRejectActivation?: (u: any) => void
 }) => {
   const { t } = useLanguage();
+  const isPlaceholderMail = String(u.email || '').trim().toLowerCase().endsWith('@noemail.fitav.local');
   
   return (
     <tr key={u.id} className="border-b border-slate-800/50 hover:bg-slate-800/20 transition-colors">
@@ -114,9 +122,19 @@ const UserRow = React.memo(({
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center gap-1.5">
             <span className="text-xs uppercase font-semibold">{u.name} {u.surname}</span>
-            {u.status === 'pending' && (
+            {u.claim_status === 'pending' && (
+              <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 px-1.5 py-0.5 rounded-md leading-none tracking-wider animate-pulse">
+                Richiesta Attivazione
+              </span>
+            )}
+            {u.status === 'pending' && u.claim_status !== 'pending' && (
               <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase bg-orange-500/20 text-orange-400 border border-orange-500/30 px-1.5 py-0.5 rounded-md leading-none tracking-wider animate-pulse">
                 Pending
+              </span>
+            )}
+            {u.status === 'preloaded' && u.claim_status !== 'pending' && (
+              <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase bg-slate-700/60 text-slate-300 border border-slate-600/60 px-1.5 py-0.5 rounded-md leading-none tracking-wider">
+                Pre-caricato
               </span>
             )}
             {u.status === 'suspended' && (
@@ -157,12 +175,33 @@ const UserRow = React.memo(({
         )}
       </td>
       <td className="py-3 px-4 text-sm text-slate-400">
-        <div className="flex items-center gap-2">
-          <div 
-            className={`w-2 h-2 rounded-full shrink-0 ${u.email_verified ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]' : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.4)]'}`} 
-            title={u.email_verified ? t('email_verified_label') : t('email_not_verified_label')}
-          />
-          <span className="truncate">{u.email}</span>
+        <div className="flex flex-col gap-0.5">
+          <div className="flex items-center gap-2">
+            <div 
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                u.email_verified && !isPlaceholderMail
+                  ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]'
+                  : isPlaceholderMail
+                    ? 'bg-slate-600'
+                    : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.4)]'
+              }`} 
+              title={
+                isPlaceholderMail
+                  ? 'Nessuna email personale ancora attivata'
+                  : u.email_verified
+                    ? t('email_verified_label')
+                    : t('email_not_verified_label')
+              }
+            />
+            <span className={`truncate ${isPlaceholderMail ? 'italic text-slate-500 text-xs' : ''}`}>
+              {isPlaceholderMail ? 'Email da attivare' : u.email}
+            </span>
+          </div>
+          {u.claim_status === 'pending' && u.pending_claim_email && (
+            <span className="text-[10px] font-bold text-cyan-300 truncate pl-4" title={u.pending_claim_email}>
+              Richiesta: {u.pending_claim_email}
+            </span>
+          )}
         </div>
       </td>
       {currentUser?.role !== 'society' && (
@@ -172,9 +211,29 @@ const UserRow = React.memo(({
           </span>
         </td>
       )}
-      <td className="py-3 px-4 flex justify-end gap-3">
+      <td className="py-3 px-4 flex justify-end gap-2">
+        {u.claim_status === 'pending' && canApproveActivations && (
+          <>
+            <button
+              type="button"
+              onClick={() => onApproveActivation?.(u)}
+              className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-cyan-600 text-white flex items-center justify-center hover:bg-cyan-500 transition-all shadow-lg shadow-cyan-600/20 cursor-pointer"
+              title={`Approva attivazione (${u.pending_claim_email || ''})`}
+            >
+              <i className="fas fa-user-check text-sm sm:text-xs"></i>
+            </button>
+            <button
+              type="button"
+              onClick={() => onRejectActivation?.(u)}
+              className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-red-600/15 text-red-400 border border-red-500/30 flex items-center justify-center hover:bg-red-600 hover:text-white transition-all cursor-pointer"
+              title="Rifiuta richiesta attivazione"
+            >
+              <i className="fas fa-times text-sm sm:text-xs"></i>
+            </button>
+          </>
+        )}
         {currentUser?.role === 'admin' && (
-          u.status === 'pending' ? (
+          u.status === 'pending' && u.claim_status !== 'pending' ? (
             <button 
               onClick={() => onToggleStatus(u.id, 'pending')} 
               className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center hover:bg-emerald-500 transition-all shadow-lg shadow-emerald-600/20"
@@ -227,6 +286,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
     users, totalUsers, loading, backgroundLoading, error, setError, fetchUsers, fetchSocieties, societies,
     userSearchTerm, setUserSearchTerm, usersPage, setUsersPage, usersPerPage, setUsersPerPage, filterRole, setFilterRole,
     userFilterSociety, setUserFilterSociety, filterIncomplete, setFilterIncomplete,
+    userFilterStatus, setUserFilterStatus, userStatusCounts,
     showUserForm, setShowUserForm, editingUser, setEditingUser,
     name, setName, surname, setSurname, email, setEmail, password, setPassword,
     role, setRole, category, setCategory, qualification, setQualification,
@@ -298,6 +358,73 @@ const UserManagement: React.FC<UserManagementProps> = ({
   const [fitavSyncTab, setFitavSyncTab] = useState<'all' | 'update' | 'new'>('all');
   const [fitavSyncError, setFitavSyncError] = useState<string | null>(null);
   const [fitavSyncSearch, setFitavSyncSearch] = useState('');
+  const [fitavSyncVisibleLimit, setFitavSyncVisibleLimit] = useState(80);
+  const [canApproveActivations, setCanApproveActivations] = useState<boolean>(currentUser?.role === 'admin');
+
+  useEffect(() => {
+    if (currentUser?.role === 'admin') {
+      setCanApproveActivations(true);
+      return;
+    }
+    if (currentUser?.role !== 'society') {
+      setCanApproveActivations(false);
+      return;
+    }
+    let cancelled = false;
+    fetch('/api/settings')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data) {
+          setCanApproveActivations(hasSectionAccess(data, 'society_approve_activations', currentUser));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setCanApproveActivations(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.role, currentUser?.society, currentUser?.id]);
+
+  useEffect(() => {
+    setFitavSyncVisibleLimit(80);
+  }, [fitavSyncTab, fitavSyncSearch, showFitavSyncModal]);
+
+  const handleApproveActivation = async (u: any) => {
+    if (!token) return;
+    try {
+      const res = await fetch(`/api/admin/users/${u.id}/approve-activation`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Errore durante l\'approvazione');
+      if (triggerToast) {
+        triggerToast(`Attivazione approvata per ${u.surname || ''} ${u.name || ''} (${data.email || u.pending_claim_email}).`, 'success');
+      }
+      await fetchUsers();
+    } catch (err: any) {
+      if (triggerToast) triggerToast(err?.message || 'Errore durante l\'approvazione', 'error');
+    }
+  };
+
+  const handleRejectActivation = async (u: any) => {
+    if (!token) return;
+    try {
+      const res = await fetch(`/api/admin/users/${u.id}/reject-activation`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Errore durante il rifiuto');
+      if (triggerToast) {
+        triggerToast(`Richiesta di attivazione rifiutata per ${u.surname || ''} ${u.name || ''}.`, 'info');
+      }
+      await fetchUsers();
+    } catch (err: any) {
+      if (triggerToast) triggerToast(err?.message || 'Errore durante il rifiuto', 'error');
+    }
+  };
 
   const fetchFitavSyncReport = useCallback(async () => {
     if (!token || currentUser?.role !== 'admin') return;
@@ -362,7 +489,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
     }
   };
 
-  const FITAV_BATCH_SIZE = 40;
+  const FITAV_BATCH_SIZE = 100;
 
   const sendFitavShootersInBatches = async (
     toSync: any[],
@@ -613,7 +740,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
     return `${displayDisc}:${cat}`;
   };
 
-  const hasActiveFilters = filterRole !== '' || userSearchTerm !== '' || userFilterSociety !== '' || filterIncomplete;
+  const hasActiveFilters = filterRole !== '' || userSearchTerm !== '' || userFilterSociety !== '' || filterIncomplete || userFilterStatus !== '';
 
   const [birthDateDisplay, setBirthDateDisplay] = useState('');
 
@@ -986,8 +1113,15 @@ const UserManagement: React.FC<UserManagementProps> = ({
     let sortableUsers = filterIncomplete ? users.filter(isUserIncomplete) : [...users];
     
     sortableUsers.sort((a, b) => {
-      if (a.status === 'pending' && b.status !== 'pending') return -1;
-      if (a.status !== 'pending' && b.status === 'pending') return 1;
+      const getPriority = (u: any) => {
+        if (u.status === 'pending' || u.claim_status === 'pending') return 0;
+        if (u.status === 'active') return 1;
+        if (u.status === 'preloaded') return 2;
+        return 3;
+      };
+      const pa = getPriority(a);
+      const pb = getPriority(b);
+      if (pa !== pb) return pa - pb;
 
       if (a.is_logged_in && !b.is_logged_in) return -1;
       if (!a.is_logged_in && b.is_logged_in) return 1;
@@ -2395,6 +2529,100 @@ const UserManagement: React.FC<UserManagementProps> = ({
         )}
       </div>
 
+      {/* Always-visible Status Filter Tabs & Pending Requests Indicator */}
+      {!showUserForm && (
+        <div className="mb-4 space-y-2.5">
+          {Number(userStatusCounts?.pending_requests || 0) > 0 && userFilterStatus !== 'pending_requests' && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 rounded-2xl bg-cyan-950/35 border border-cyan-500/40 text-xs">
+              <div className="flex items-center gap-2.5 text-cyan-200 font-bold">
+                <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0"></span>
+                <span>
+                  Ci sono <strong className="text-white">{userStatusCounts?.pending_requests}</strong>{' '}
+                  {userStatusCounts?.pending_requests === 1 ? 'richiesta in attesa' : 'richieste in attesa'} (nuove registrazioni o attivazioni profilo FITAV).
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setUserFilterStatus('pending_requests');
+                  setUsersPage(1);
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-[10px] font-black uppercase tracking-wider shrink-0 cursor-pointer self-start sm:self-center"
+              >
+                Mostra richieste
+              </button>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            {[
+              {
+                key: '',
+                label: 'Tutti',
+                count: userStatusCounts?.total,
+                activeCls: 'bg-slate-800 text-white border-slate-600',
+                idleCls: 'bg-slate-900/70 text-slate-400 border-slate-800 hover:text-white',
+                badgeCls: 'bg-slate-700 text-slate-200',
+              },
+              {
+                key: 'pending_requests',
+                label: 'Richieste in attesa',
+                count: userStatusCounts?.pending_requests,
+                activeCls: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50',
+                idleCls: 'bg-slate-900/70 text-slate-400 border-slate-800 hover:text-cyan-300',
+                badgeCls: Number(userStatusCounts?.pending_requests || 0) > 0 ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-slate-400',
+              },
+              {
+                key: 'active',
+                label: 'Attivi',
+                count: userStatusCounts?.active,
+                activeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50',
+                idleCls: 'bg-slate-900/70 text-slate-400 border-slate-800 hover:text-emerald-300',
+                badgeCls: 'bg-emerald-500/25 text-emerald-200',
+              },
+              {
+                key: 'preloaded',
+                label: 'Pre-caricati',
+                count: userStatusCounts?.preloaded,
+                activeCls: 'bg-slate-700/70 text-slate-100 border-slate-500',
+                idleCls: 'bg-slate-900/70 text-slate-400 border-slate-800 hover:text-slate-200',
+                badgeCls: 'bg-slate-700 text-slate-200',
+              },
+              {
+                key: 'suspended',
+                label: 'Sospesi',
+                count: userStatusCounts?.suspended,
+                activeCls: 'bg-red-500/20 text-red-300 border-red-500/50',
+                idleCls: 'bg-slate-900/70 text-slate-400 border-slate-800 hover:text-red-300',
+                badgeCls: 'bg-red-500/25 text-red-200',
+              },
+            ].map((tab) => {
+              const isActive = userFilterStatus === tab.key;
+              return (
+                <button
+                  key={tab.key || 'all'}
+                  type="button"
+                  onClick={() => {
+                    setUserFilterStatus(tab.key);
+                    setUsersPage(1);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl border text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+                    isActive ? tab.activeCls : tab.idleCls
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {typeof tab.count === 'number' && (
+                    <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-black leading-none tabular-nums ${tab.badgeCls}`}>
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {(showFilters || currentUser?.role === 'society') && !showUserForm && (
         <div className="mt-4 p-3 sm:p-5 bg-slate-950/50 rounded-xl sm:rounded-2xl border border-slate-800/80 shadow-2xl backdrop-blur-xl animate-in slide-in-from-top-4 duration-300 mb-4 sm:mb-6">
           <div className={`grid grid-cols-1 ${currentUser?.role === 'admin' ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-6`}>
@@ -2495,6 +2723,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     setFilterRole('');
                     setUserFilterSociety('');
                     setFilterIncomplete(false);
+                    setUserFilterStatus('');
                     setUsersPage(1);
                   }}
                   className="text-[10px] font-black text-orange-500 uppercase tracking-widest hover:text-orange-400 transition-colors flex items-center gap-2 cursor-pointer"
@@ -4616,7 +4845,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     </p>
                   </div>
                 ) : (
-                  visibleList.map(({ item, idx }) => {
+                  visibleList.slice(0, fitavSyncVisibleLimit).map(({ item, idx }) => {
                     const isUpdate = item.status === 'update';
                     return (
                       <div
@@ -4727,6 +4956,20 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       </div>
                     );
                   })
+                )}
+                {visibleList.length > fitavSyncVisibleLimit && (
+                  <div className="pt-2 pb-1 flex flex-col items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setFitavSyncVisibleLimit((prev) => prev + 80)}
+                      className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 text-xs font-black uppercase tracking-wider cursor-pointer transition-all"
+                    >
+                      Mostra altri ({visibleList.length - fitavSyncVisibleLimit} rimanenti)
+                    </button>
+                    <span className="text-[10px] text-slate-500">
+                      Visualizzati {fitavSyncVisibleLimit} di {visibleList.length} (le selezioni valgono su tutti i {visibleList.length} filtrati)
+                    </span>
+                  </div>
                 )}
               </div>
 
@@ -5446,6 +5689,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 onDelete={handleDelete}
                 isSelected={selectedUserIds.includes(u.id)}
                 onToggleSelect={handleToggleSelectUser}
+                canApproveActivations={canApproveActivations}
+                onApproveActivation={handleApproveActivation}
+                onRejectActivation={handleRejectActivation}
               />
             ))}
             {sortedUsers.length === 0 && (
