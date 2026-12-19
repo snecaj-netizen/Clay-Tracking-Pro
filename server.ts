@@ -6177,6 +6177,7 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
     region = '',
     showUnchanged = false,
     limit = 150,
+    offset = 0,
     forceRefresh = false,
   } = req.body || {};
 
@@ -6185,7 +6186,8 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
     let cleanSocCode = String(societyCode || '').trim().toUpperCase();
     let cleanSocName = String(societyName || '').trim();
     let cleanRegion = String(region || '').trim();
-    const maxItems = Math.min(Math.max(parseInt(limit, 10) || 150, 1), 250);
+    const maxItems = Math.min(Math.max(parseInt(limit, 10) || 150, 1), 500);
+    const cleanOffset = Math.max(parseInt(offset, 10) || 0, 0);
 
     const [{ rows: dbUsers }, { rows: societiesList }, { rows: pendingSchedRows }, fitavDir] = await Promise.all([
       pool.query(
@@ -6416,11 +6418,17 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
       return true;
     });
 
-    // Prioritize: new first, then update, then unchanged
+    // Prioritize: new first, then update, then unchanged (with stable secondary sort for pagination)
     const statusOrder: Record<string, number> = { new: 0, update: 1, unchanged: 2 };
-    filtered.sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);
+    filtered.sort((a, b) => {
+      const diff = statusOrder[a.status] - statusOrder[b.status];
+      if (diff !== 0) return diff;
+      const nameDiff = String(a.entry.fullName || '').localeCompare(String(b.entry.fullName || ''), 'it');
+      if (nameDiff !== 0) return nameDiff;
+      return String(a.entry.shooterCode || '').localeCompare(String(b.entry.shooterCode || ''));
+    });
 
-    const sliced = filtered.slice(0, maxItems);
+    const sliced = filtered.slice(cleanOffset, cleanOffset + maxItems);
     const items = sliced.map((ev, idx) => {
       const { entry, surname, name, existingByCode, asdEntry, matchedSocietyName, society, societyRaw, birthDate, rawDiscCats, mainCategory, qualification, hasPendingSchedule, status, changes } = ev;
 
@@ -6497,14 +6505,19 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
       };
     });
 
+    const hasMore = cleanOffset + items.length < filtered.length;
     res.json({
       items,
       totalMatches,
+      totalFiltered: filtered.length,
       totalMissing: totalNew,
       totalNew,
       totalUpdates,
       totalUnchanged,
-      truncated: filtered.length > maxItems,
+      offset: cleanOffset,
+      returnedCount: items.length,
+      hasMore,
+      truncated: hasMore,
       totalFitavRecords: fitavDir.totalShooters,
       lockedSociety,
     });

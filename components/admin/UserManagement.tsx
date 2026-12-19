@@ -273,9 +273,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
   const [fitavLockedSociety, setFitavLockedSociety] = useState<{ code: string; name: string } | null>(null);
   const [isSyncingSingleFitavCats, setIsSyncingSingleFitavCats] = useState(false);
   const [fitavDirectoryLoading, setFitavDirectoryLoading] = useState(false);
+  const [fitavDirectoryLoadingMore, setFitavDirectoryLoadingMore] = useState(false);
   const [fitavDirectoryCreating, setFitavDirectoryCreating] = useState(false);
   const [fitavDirectoryItems, setFitavDirectoryItems] = useState<any[]>([]);
-  const [fitavDirectoryMeta, setFitavDirectoryMeta] = useState<{ totalMatches: number; totalMissing: number; totalNew: number; totalUpdates: number; totalUnchanged: number; truncated: boolean; totalFitavRecords: number } | null>(null);
+  const [fitavDirectoryMeta, setFitavDirectoryMeta] = useState<{ totalMatches: number; totalFiltered: number; totalMissing: number; totalNew: number; totalUpdates: number; totalUnchanged: number; hasMore: boolean; truncated: boolean; totalFitavRecords: number } | null>(null);
   const [fitavDirectoryError, setFitavDirectoryError] = useState<string | null>(null);
   const [fitavSocietiesList, setFitavSocietiesList] = useState<Array<{ code: string; name: string; region: string; province: string; city: string; shooterCount: number; matchedAppSociety: string | null }>>([]);
   const [fitavRegionsList, setFitavRegionsList] = useState<Array<{ name: string; societyCount: number; shooterCount: number }>>([]);
@@ -1891,8 +1892,12 @@ const UserManagement: React.FC<UserManagementProps> = ({
     societyInput?: string;
     showUnchanged?: boolean;
     forceRefresh?: boolean;
+    append?: boolean;
+    offset?: number;
   }) => {
     const isSocietyUser = currentUser?.role === 'society';
+    const isAppend = Boolean(opts?.append);
+    const nextOffset = isAppend ? (opts?.offset ?? fitavDirectoryItems.length) : 0;
     const nextQuery = opts?.query !== undefined ? opts.query : fitavDirectoryQuery;
     const nextRegion = isSocietyUser ? '' : (opts?.region !== undefined ? opts.region : fitavDirectoryRegion);
     const nextSocInput = isSocietyUser ? '' : (opts?.societyInput !== undefined ? opts.societyInput : fitavDirectorySocietyInput);
@@ -1906,9 +1911,13 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
     setShowFitavRegionDropdown(false);
     setShowFitavSocietyDropdown(false);
-    setFitavDirectoryLoading(true);
+    if (isAppend) {
+      setFitavDirectoryLoadingMore(true);
+    } else {
+      setFitavDirectoryLoading(true);
+      setFitavDirectoryResultTab('all');
+    }
     setFitavDirectoryError(null);
-    setFitavDirectoryResultTab('all');
     try {
       const res = await fetch('/api/admin/users/fitav-search-directory', {
         method: 'POST',
@@ -1923,6 +1932,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
           societyName,
           showUnchanged: nextShowUnchanged,
           limit: 150,
+          offset: nextOffset,
           forceRefresh: Boolean(opts?.forceRefresh),
         }),
       });
@@ -1934,25 +1944,50 @@ const UserManagement: React.FC<UserManagementProps> = ({
         setFitavLockedSociety(payload.lockedSociety);
         setFitavDirectorySocietyInput(`${payload.lockedSociety.name} (${payload.lockedSociety.code})`);
       }
-      setFitavDirectoryItems(Array.isArray(payload.items) ? payload.items : []);
+      const incoming = Array.isArray(payload.items) ? payload.items : [];
+      if (isAppend) {
+        setFitavDirectoryItems((prev) => {
+          const seen = new Set(prev.map((it) => String(it.shooter_code || '').toUpperCase()).filter(Boolean));
+          const merged = [...prev];
+          for (const it of incoming) {
+            const code = String(it.shooter_code || '').toUpperCase();
+            if (code && seen.has(code)) continue;
+            if (code) seen.add(code);
+            merged.push(it);
+          }
+          return merged;
+        });
+      } else {
+        setFitavDirectoryItems(incoming);
+      }
       const totalNew = Number(payload.totalNew ?? payload.totalMissing ?? 0);
       const totalUpdates = Number(payload.totalUpdates ?? 0);
       const totalUnchanged = Number(payload.totalUnchanged ?? 0);
+      const totalFiltered = Number(payload.totalFiltered ?? (totalNew + totalUpdates + (nextShowUnchanged ? totalUnchanged : 0)));
+      const hasMore = Boolean(payload.hasMore ?? payload.truncated);
       setFitavDirectoryMeta({
         totalMatches: Number(payload.totalMatches || 0),
+        totalFiltered,
         totalMissing: totalNew,
         totalNew,
         totalUpdates,
         totalUnchanged,
-        truncated: Boolean(payload.truncated),
+        hasMore,
+        truncated: hasMore,
         totalFitavRecords: Number(payload.totalFitavRecords || 0),
       });
     } catch (err: any) {
       setFitavDirectoryError(err?.message || 'Errore durante la ricerca nella Banca Dati FITAV');
-      setFitavDirectoryItems([]);
-      setFitavDirectoryMeta(null);
+      if (!isAppend) {
+        setFitavDirectoryItems([]);
+        setFitavDirectoryMeta(null);
+      }
     } finally {
-      setFitavDirectoryLoading(false);
+      if (isAppend) {
+        setFitavDirectoryLoadingMore(false);
+      } else {
+        setFitavDirectoryLoading(false);
+      }
     }
   };
 
@@ -3850,7 +3885,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       {' '}<strong className="text-cyan-400">{fitavDirectoryMeta.totalNew}</strong> nuovi,
                       {' '}<strong className="text-amber-300">{fitavDirectoryMeta.totalUpdates}</strong> da aggiornare,
                       {' '}<strong className="text-emerald-400">{fitavDirectoryMeta.totalUnchanged}</strong> allineati
-                      {fitavDirectoryMeta.truncated ? ' (mostrati primi 150)' : ''}
+                      {fitavDirectoryMeta.totalFiltered > fitavDirectoryItems.length
+                        ? ` (caricati ${fitavDirectoryItems.length} di ${fitavDirectoryMeta.totalFiltered})`
+                        : ''}
                     </span>
                   )}
                 </div>
@@ -4203,6 +4240,27 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       </div>
                     );
                   })
+                )}
+
+                {!fitavDirectoryLoading && fitavDirectoryMeta?.hasMore && (
+                  <div className="pt-2 pb-1 flex flex-col items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={fitavDirectoryLoadingMore || fitavDirectoryCreating}
+                      onClick={() => runFitavDirectorySearch({ append: true, offset: fitavDirectoryItems.length })}
+                      className="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 text-cyan-400 text-xs font-black uppercase tracking-wider flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-all shadow-lg"
+                    >
+                      <i className={`fas ${fitavDirectoryLoadingMore ? 'fa-circle-notch fa-spin' : 'fa-plus-circle'}`}></i>
+                      <span>
+                        {fitavDirectoryLoadingMore
+                          ? 'Caricamento altri tiratori...'
+                          : `Carica altri (${Math.max(fitavDirectoryMeta.totalFiltered - fitavDirectoryItems.length, 0)} rimanenti)`}
+                      </span>
+                    </button>
+                    <span className="text-[10px] text-slate-400">
+                      Caricati {fitavDirectoryItems.length} di {fitavDirectoryMeta.totalFiltered} tiratori. Le selezioni e modifiche già fatte restano salvate.
+                    </span>
+                  </div>
                 )}
               </div>
 
