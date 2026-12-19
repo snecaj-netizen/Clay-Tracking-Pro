@@ -419,6 +419,9 @@ const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
   port: parseInt(process.env.SMTP_PORT || '587'),
   secure: process.env.SMTP_PORT === '465',
+  connectionTimeout: 10000,
+  greetingTimeout: 10000,
+  socketTimeout: 15000,
   auth: {
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS,
@@ -2732,7 +2735,7 @@ const sendPushNotification = async (
             try {
               const payload = JSON.stringify({ title: resolvedTitle, body: resolvedBody, url });
               if (typeof webpush !== 'undefined') {
-                await webpush.sendNotification(sub.subscription, payload);
+                await webpush.sendNotification(sub.subscription, payload, { timeout: 5000 });
               }
             } catch (err: any) {
               if (err.statusCode === 404 || err.statusCode === 410) {
@@ -2975,6 +2978,7 @@ app.post('/api/auth/request-activation', authRegisterLimiter, async (req, res) =
       `SELECT id, name, surname, email, password, role, society, shooter_code, birth_date, status, claim_status, category, qualification
        FROM users
        WHERE LOWER(TRIM(shooter_code)) = LOWER($1)
+       ORDER BY (role = 'user') DESC, id ASC
        LIMIT 1`,
       [shooterCodeRaw]
     );
@@ -3023,51 +3027,53 @@ app.post('/api/auth/request-activation', authRegisterLimiter, async (req, res) =
       [personalEmail, hashedPassword, target.id]
     );
 
-    // Notify admins (and society only when Rilascio Sezioni enables it)
-    try {
-      const { rows: adminUsers } = await pool.query("SELECT id FROM users WHERE role = 'admin'");
-      const notifyIds: number[] = adminUsers.map((a: any) => Number(a.id));
-      if (target.society) {
-        const societyCanApprove = await canSocietyApproveActivationsBackend({ role: 'society', society: target.society });
-        if (societyCanApprove) {
-          const { rows: socUsers } = await pool.query(
-            "SELECT id FROM users WHERE role = 'society' AND LOWER(TRIM(society)) = LOWER(TRIM($1))",
-            [target.society]
-          );
-          for (const su of socUsers) {
-            const sid = Number(su.id);
-            if (!notifyIds.includes(sid)) notifyIds.push(sid);
-          }
-        }
-      }
-      if (notifyIds.length > 0) {
-        await sendPushNotification(
-          notifyIds,
-          'Richiesta attivazione profilo',
-          `${target.surname || ''} ${target.name || ''} (${shooterCodeRaw}) richiede l'attivazione con email ${personalEmail}.`,
-          '/admin?tab=users'
-        );
-      }
-      await sendAdminNotificationEmail({
-        name: target.name,
-        surname: target.surname,
-        email: `${personalEmail} (RICHIESTA ATTIVAZIONE)`,
-        shooter_code: shooterCodeRaw,
-        birth_date: dbBirthDate,
-        category: target.category,
-        qualification: target.qualification,
-        society: target.society,
-        is_cacciatore: false,
-        is_international: false,
-      });
-    } catch (notifyErr) {
-      console.error('Error notifying activation request:', notifyErr);
-    }
-
     res.json({
       success: true,
       message: 'Richiesta di attivazione inviata! Un amministratore verificherà i tuoi dati e attiverà il tuo account.',
     });
+
+    // Notify admins (and society only when Rilascio Sezioni enables it) asynchronously so external push/SMTP cannot block the response
+    void (async () => {
+      try {
+        const { rows: adminUsers } = await pool.query("SELECT id FROM users WHERE role = 'admin'");
+        const notifyIds: number[] = adminUsers.map((a: any) => Number(a.id));
+        if (target.society) {
+          const societyCanApprove = await canSocietyApproveActivationsBackend({ role: 'society', society: target.society });
+          if (societyCanApprove) {
+            const { rows: socUsers } = await pool.query(
+              "SELECT id FROM users WHERE role = 'society' AND LOWER(TRIM(society)) = LOWER(TRIM($1))",
+              [target.society]
+            );
+            for (const su of socUsers) {
+              const sid = Number(su.id);
+              if (!notifyIds.includes(sid)) notifyIds.push(sid);
+            }
+          }
+        }
+        if (notifyIds.length > 0) {
+          await sendPushNotification(
+            notifyIds,
+            'Richiesta attivazione profilo',
+            `${target.surname || ''} ${target.name || ''} (${shooterCodeRaw}) richiede l'attivazione con email ${personalEmail}.`,
+            '/admin?tab=users'
+          );
+        }
+        await sendAdminNotificationEmail({
+          name: target.name,
+          surname: target.surname,
+          email: `${personalEmail} (RICHIESTA ATTIVAZIONE)`,
+          shooter_code: shooterCodeRaw,
+          birth_date: dbBirthDate,
+          category: target.category,
+          qualification: target.qualification,
+          society: target.society,
+          is_cacciatore: false,
+          is_international: false,
+        });
+      } catch (notifyErr) {
+        console.error('Error notifying activation request:', notifyErr);
+      }
+    })();
   } catch (err: any) {
     console.error('Request activation error:', err);
     res.status(500).json({ error: 'Errore durante la richiesta di attivazione.' });
@@ -5563,10 +5569,14 @@ const matchSocietyNameBackend = (
   return { matchedName: null, rawName: cleanRaw };
 };
 
-const normalizeBirthDateFitavBackend = (raw: string | null | undefined): string => {
+const normalizeBirthDateFitavBackend = (raw: string | Date | null | undefined): string => {
   if (!raw) return '';
+  if (raw instanceof Date && !isNaN(raw.getTime())) {
+    return raw.toISOString().slice(0, 10);
+  }
   const s = String(raw).trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const isoPrefix = s.match(/^(\d{4}-\d{2}-\d{2})(?:[T\s].*)?$/);
+  if (isoPrefix) return isoPrefix[1];
   const itMatch = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
   if (itMatch) {
     const dd = itMatch[1].padStart(2, '0');
@@ -7109,14 +7119,17 @@ app.post('/api/admin/users/:id/approve-activation', authenticateToken, requireAd
 
     const approvedEmail = target.pending_claim_email;
     const lang = target.language || 'it';
-    try {
-      await sendUserApprovedEmail(approvedEmail, target.name || 'Tiratore', lang);
-      await sendVerificationEmail(approvedEmail, target.name || 'Tiratore', verificationToken, req.get('host'), lang);
-    } catch (mailErr) {
-      console.error('Error sending activation approved emails:', mailErr);
-    }
-
+    const requestHost = req.get('host');
     res.json({ success: true, email: approvedEmail });
+
+    void (async () => {
+      try {
+        await sendUserApprovedEmail(approvedEmail, target.name || 'Tiratore', lang);
+        await sendVerificationEmail(approvedEmail, target.name || 'Tiratore', verificationToken, requestHost, lang);
+      } catch (mailErr) {
+        console.error('Error sending activation approved emails:', mailErr);
+      }
+    })();
   } catch (err: any) {
     console.error('Approve activation error:', err);
     res.status(500).json({ error: 'Errore durante l\'approvazione dell\'attivazione.' });

@@ -210,16 +210,33 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
           throw new Error(displayLang === 'it' ? 'La password non può essere uguale al codice tiratore.' : 'Password cannot match your shooter code.');
         }
 
-        const res = await fetch('/api/auth/request-activation', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            shooter_code: cleanCode,
-            birth_date: activateData.birth_date,
-            email: activateData.email.trim().toLowerCase(),
-            password: activateData.password,
-          }),
-        });
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 20000);
+        let res: Response;
+        try {
+          res = await fetch('/api/auth/request-activation', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              shooter_code: cleanCode,
+              birth_date: activateData.birth_date,
+              email: activateData.email.trim().toLowerCase(),
+              password: activateData.password,
+            }),
+          });
+        } catch (fetchErr: any) {
+          if (fetchErr?.name === 'AbortError') {
+            throw new Error(
+              displayLang === 'it'
+                ? 'Tempo scaduto durante l\'invio della richiesta. Riprova tra qualche secondo.'
+                : 'Request timed out. Please try again in a few seconds.'
+            );
+          }
+          throw fetchErr;
+        } finally {
+          clearTimeout(timeoutId);
+        }
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           throw new Error(data.error || (displayLang === 'it' ? 'Errore durante la richiesta di attivazione.' : 'Error requesting activation.'));
@@ -437,13 +454,13 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
           </>
         ) : authMode === 'activate' ? (
           <div className="space-y-4">
-            <div className="bg-cyan-950/30 border border-cyan-500/30 rounded-2xl p-3.5 text-xs text-cyan-200 leading-relaxed">
+            <div className="bg-cyan-950/40 [.light-theme_&]:bg-cyan-50 border border-cyan-500/30 [.light-theme_&]:border-cyan-200 rounded-2xl p-3.5 text-xs text-cyan-100 [.light-theme_&]:text-slate-800 leading-relaxed font-medium">
               {displayLang === 'it'
                 ? 'Se il tuo profilo è già presente nell\'elenco FITAV (oppure accedevi col codice tiratore), inserisci qui i tuoi dati per richiedere l\'attivazione con la tua email personale.'
                 : 'If your profile is already in the FITAV roster, enter your details below to request activation with your personal email.'}
             </div>
             <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+              <label className="text-[10px] font-black text-slate-500 [.light-theme_&]:text-slate-600 uppercase tracking-widest ml-1">
                 {displayLang === 'it' ? 'Codice Tiratore FITAV *' : 'FITAV Shooter Code *'}
               </label>
               <input
@@ -457,11 +474,11 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
                     shooter_code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''),
                   }))
                 }
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm font-mono uppercase focus:border-orange-600 outline-none transition-all placeholder-slate-700"
+                className="w-full bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 rounded-xl px-4 py-3 text-white [.light-theme_&]:text-slate-900 text-sm font-mono uppercase focus:border-orange-600 outline-none transition-all placeholder-slate-700 [.light-theme_&]:placeholder-slate-400"
               />
             </div>
             <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+              <label className="text-[10px] font-black text-slate-500 [.light-theme_&]:text-slate-600 uppercase tracking-widest ml-1">
                 {displayLang === 'it' ? 'Data di Nascita *' : 'Birth Date *'}
               </label>
               <input
@@ -471,11 +488,16 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
                 placeholder="GG/MM/AAAA"
                 value={activateBirthDateDisplay}
                 onChange={(e) => handleActivateBirthDateChange(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all placeholder-slate-700"
+                className="w-full bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 rounded-xl px-4 py-3 text-white [.light-theme_&]:text-slate-900 text-sm focus:border-orange-600 outline-none transition-all placeholder-slate-700 [.light-theme_&]:placeholder-slate-400"
               />
+              <p className="text-[11px] text-amber-300/90 [.light-theme_&]:text-amber-700 mt-1.5 ml-1 leading-snug font-medium">
+                {displayLang === 'it'
+                  ? 'Nota: deve essere la data precisa e registrata sul sito FITAV.'
+                  : 'Note: must match the exact birth date registered on the FITAV website.'}
+              </p>
             </div>
             <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+              <label className="text-[10px] font-black text-slate-500 [.light-theme_&]:text-slate-600 uppercase tracking-widest ml-1">
                 {displayLang === 'it' ? 'Email Personale *' : 'Personal Email *'}
               </label>
               <input
@@ -484,7 +506,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
                 placeholder="nome.cognome@dominio.it"
                 value={activateData.email}
                 onChange={(e) => setActivateData((prev) => ({ ...prev, email: e.target.value }))}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all placeholder-slate-700"
+                className="w-full bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 rounded-xl px-4 py-3 text-white [.light-theme_&]:text-slate-900 text-sm focus:border-orange-600 outline-none transition-all placeholder-slate-700 [.light-theme_&]:placeholder-slate-400"
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -775,7 +797,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
         {authMode === 'login' ? (
           <>
             <div className="flex flex-col gap-2">
-              <button type="button" onClick={() => setAuthMode('activate')} className="text-cyan-400 hover:text-cyan-300 text-xs font-bold transition-colors cursor-pointer">
+              <button type="button" onClick={() => setAuthMode('activate')} className="text-cyan-400 hover:text-cyan-300 [.light-theme_&]:text-cyan-700 [.light-theme_&]:hover:text-cyan-800 text-xs font-bold transition-colors cursor-pointer">
                 {displayLang === 'it' ? 'Sei già in archivio FITAV? Attiva il tuo profilo' : 'Already in the FITAV roster? Activate your profile'}
               </button>
               <button type="button" onClick={() => setAuthMode('register')} className="text-orange-500 hover:text-orange-400 text-xs font-bold transition-colors cursor-pointer">
