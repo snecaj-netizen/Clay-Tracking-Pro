@@ -479,12 +479,28 @@ const isSafeUserEmailForSend = (email?: string | null): boolean => {
   return true;
 };
 
+const isBlockedForUserEmail = async (email?: string | null): Promise<boolean> => {
+  if (!isSafeUserEmailForSend(email)) return true;
+  try {
+    const { rows } = await pool.query(
+      "SELECT status FROM users WHERE LOWER(email) = LOWER($1)",
+      [String(email).trim()]
+    );
+    if (rows.length > 0 && rows.every((r: any) => r.status === 'preloaded')) {
+      return true;
+    }
+  } catch {
+    // Domain safety check already passed
+  }
+  return false;
+};
+
 const canSocietyApproveActivationsBackend = async (user: any): Promise<boolean> => {
   if (!user) return false;
   if (user.role === 'admin') return true;
   if (user.role !== 'society') return false;
   try {
-    const { rows } = await pool.query("SELECT value FROM settings WHERE key = 'section_releases' LIMIT 1");
+    const { rows } = await pool.query("SELECT value FROM app_settings WHERE key = 'section_releases' LIMIT 1");
     if (rows.length === 0 || !rows[0]?.value) return false;
     const releases = typeof rows[0].value === 'string' ? JSON.parse(rows[0].value) : rows[0].value;
     const cfg = releases?.society_approve_activations;
@@ -504,7 +520,7 @@ const canSocietyApproveActivationsBackend = async (user: any): Promise<boolean> 
 };
 
 const sendVerificationEmail = async (email: string, name: string, token: string, host?: string, lang: string = 'it') => {
-  if (!isSafeUserEmailForSend(email)) return;
+  if (await isBlockedForUserEmail(email)) return;
   if (!process.env.SMTP_HOST) {
     console.warn('⚠️ SMTP configuration missing. Verification email not sent.');
     return;
@@ -677,7 +693,7 @@ const sendFitavWeeklyAlertEmail = async (
 };
 
 const sendRegistrationEmail = async (email: string, name: string, eventName: string, eventDate: string, societyName: string, phone: string, day: string, session: string, lang: string = 'it', isSocietyAction: boolean = false) => {
-  if (!isSafeUserEmailForSend(email)) return;
+  if (await isBlockedForUserEmail(email)) return;
   if (!process.env.SMTP_HOST) {
     console.warn('⚠️ SMTP configuration missing. Registration email not sent.');
     return;
@@ -774,7 +790,7 @@ const sendRegistrationEmail = async (email: string, name: string, eventName: str
 };
 
 const sendRegistrationModifiedEmail = async (email: string, name: string, eventName: string, eventDate: string, societyName: string, phone: string, day: string, session: string, lang: string = 'it', isSocietyAction: boolean = false) => {
-  if (!isSafeUserEmailForSend(email)) return;
+  if (await isBlockedForUserEmail(email)) return;
   if (!process.env.SMTP_HOST) {
     console.warn('⚠️ SMTP configuration missing. Modification email not sent.');
     return;
@@ -871,7 +887,7 @@ const sendRegistrationModifiedEmail = async (email: string, name: string, eventN
 };
 
 const sendUnregistrationEmail = async (email: string, name: string, eventName: string, societyName: string, lang: string = 'it', isSocietyAction: boolean = false) => {
-  if (!isSafeUserEmailForSend(email)) return;
+  if (await isBlockedForUserEmail(email)) return;
   if (!process.env.SMTP_HOST) {
     console.warn('⚠️ SMTP configuration missing. Unregistration email not sent.');
     return;
@@ -1183,7 +1199,7 @@ const sendAdminNotificationEmail = async (shooter: any) => {
 };
 
 const sendUserApprovedEmail = async (email: string, name: string, lang: string = 'it') => {
-  if (!isSafeUserEmailForSend(email)) return;
+  if (await isBlockedForUserEmail(email)) return;
   if (!process.env.SMTP_HOST) return;
 
   const isEn = lang === 'en';
@@ -14588,6 +14604,74 @@ async function startApp() {
     // Initialize DB asynchronously in background so startup is non-blocking
     initDB().then(() => {
       console.log('✅ Database schema verified & ready');
+
+      // One-time migration: move legacy active shooter accounts still using their shooter_code as password to 'preloaded'
+      setTimeout(async () => {
+        const markerKey = 'legacy_shooter_code_preloaded_v1';
+        try {
+          const { rows: markerRows } = await pool.query(
+            "SELECT value FROM app_settings WHERE key = $1 LIMIT 1",
+            [markerKey]
+          );
+          if (markerRows.length > 0 && markerRows[0]?.value) {
+            return;
+          }
+
+          const { rows: candidates } = await pool.query(`
+            SELECT id, shooter_code, password
+            FROM users
+            WHERE role = 'user'
+              AND status = 'active'
+              AND shooter_code IS NOT NULL
+              AND TRIM(shooter_code) != ''
+              AND password LIKE '$2%'
+          `);
+
+          const idsToPreload: number[] = [];
+          for (const u of candidates) {
+            const rawCode = String(u.shooter_code || '').trim();
+            if (!rawCode) continue;
+            const upperCode = rawCode.toUpperCase();
+            const lowerCode = rawCode.toLowerCase();
+            let matches = await bcrypt.compare(upperCode, u.password);
+            if (!matches && lowerCode !== upperCode) {
+              matches = await bcrypt.compare(lowerCode, u.password);
+            }
+            if (!matches && rawCode !== upperCode && rawCode !== lowerCode) {
+              matches = await bcrypt.compare(rawCode, u.password);
+            }
+            if (matches) {
+              idsToPreload.push(Number(u.id));
+            }
+          }
+
+          if (idsToPreload.length > 0) {
+            await pool.query(
+              `UPDATE users SET status = 'preloaded' WHERE id = ANY($1) AND role = 'user' AND status = 'active'`,
+              [idsToPreload]
+            );
+          }
+
+          await pool.query(
+            `INSERT INTO app_settings (key, value, updated_at)
+             VALUES ($1, $2, CURRENT_TIMESTAMP)
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP`,
+            [
+              markerKey,
+              JSON.stringify({
+                done: true,
+                scanned: candidates.length,
+                migrated: idsToPreload.length,
+                at: new Date().toISOString(),
+              }),
+            ]
+          );
+          console.log(`✅ Legacy shooter-code password migration completed: ${idsToPreload.length}/${candidates.length} moved to preloaded.`);
+        } catch (migErr: any) {
+          console.error('Legacy shooter-code migration warning:', migErr?.message || migErr);
+        }
+      }, 1500);
+
       // Catch-up check: if a previous weekly report exists and is older than 7 days (e.g. restart skipped Monday 08:00), run it once
       setTimeout(async () => {
         try {
