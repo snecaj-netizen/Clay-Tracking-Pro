@@ -275,6 +275,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
   const [fitavDirectoryLoading, setFitavDirectoryLoading] = useState(false);
   const [fitavDirectoryLoadingMore, setFitavDirectoryLoadingMore] = useState(false);
   const [fitavDirectoryCreating, setFitavDirectoryCreating] = useState(false);
+  const [fitavDirectoryProgress, setFitavDirectoryProgress] = useState<{ done: number; total: number } | null>(null);
   const [fitavDirectoryItems, setFitavDirectoryItems] = useState<any[]>([]);
   const [fitavDirectoryMeta, setFitavDirectoryMeta] = useState<{ totalMatches: number; totalFiltered: number; totalMissing: number; totalNew: number; totalUpdates: number; totalUnchanged: number; hasMore: boolean; truncated: boolean; totalFitavRecords: number } | null>(null);
   const [fitavDirectoryError, setFitavDirectoryError] = useState<string | null>(null);
@@ -293,6 +294,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
   const [fitavSyncLoading, setFitavSyncLoading] = useState(false);
   const [fitavSyncRunning, setFitavSyncRunning] = useState(false);
   const [fitavSyncApplying, setFitavSyncApplying] = useState(false);
+  const [fitavSyncProgress, setFitavSyncProgress] = useState<{ done: number; total: number } | null>(null);
   const [fitavSyncTab, setFitavSyncTab] = useState<'all' | 'update' | 'new'>('all');
   const [fitavSyncError, setFitavSyncError] = useState<string | null>(null);
   const [fitavSyncSearch, setFitavSyncSearch] = useState('');
@@ -360,6 +362,85 @@ const UserManagement: React.FC<UserManagementProps> = ({
     }
   };
 
+  const FITAV_BATCH_SIZE = 40;
+
+  const sendFitavShootersInBatches = async (
+    toSync: any[],
+    onProgress: (progress: { done: number; total: number }) => void
+  ) => {
+    const total = toSync.length;
+    let processed = 0;
+    let created = 0;
+    let updated = 0;
+    let skipped = 0;
+    let protectedCategories = 0;
+    const errors: string[] = [];
+
+    onProgress({ done: 0, total });
+
+    for (let i = 0; i < total; i += FITAV_BATCH_SIZE) {
+      const chunk = toSync.slice(i, i + FITAV_BATCH_SIZE);
+      try {
+        const res = await fetch('/api/admin/users/fitav-create', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            shooters: chunk.map((item) => ({
+              shooter_code: item.shooter_code,
+              surname: item.surname,
+              name: item.name,
+              society: item.society,
+              birth_date: item.birth_date,
+              discipline_categories: item.discipline_categories,
+              category: item.category,
+              qualification: item.qualification,
+              email: item.email,
+            })),
+          }),
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(payload.error || 'Errore durante la sincronizzazione con la Banca Dati FITAV');
+        }
+        created += Number(payload.created) || 0;
+        updated += Number(payload.updated) || 0;
+        skipped += Number(payload.skipped) || 0;
+        protectedCategories += Number(payload.protectedCategories) || 0;
+        if (Array.isArray(payload.errors) && payload.errors.length > 0) {
+          errors.push(...payload.errors);
+        }
+        processed += chunk.length;
+        onProgress({ done: processed, total });
+      } catch (err: any) {
+        return {
+          ok: false as const,
+          processed,
+          total,
+          created,
+          updated,
+          skipped,
+          protectedCategories,
+          errors,
+          errorMessage: err?.message || 'Errore durante la sincronizzazione con FITAV',
+        };
+      }
+    }
+
+    return {
+      ok: true as const,
+      processed,
+      total,
+      created,
+      updated,
+      skipped,
+      protectedCategories,
+      errors,
+    };
+  };
+
   const handleApplyFitavSyncItems = async () => {
     const toSync = fitavSyncItems.filter(
       (item) => item.selected && (item.status === 'new' || item.status === 'update')
@@ -371,41 +452,35 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
     setFitavSyncApplying(true);
     setFitavSyncError(null);
+    setFitavSyncProgress({ done: 0, total: toSync.length });
     try {
-      const res = await fetch('/api/admin/users/fitav-create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          shooters: toSync.map((item) => ({
-            shooter_code: item.shooter_code,
-            surname: item.surname,
-            name: item.name,
-            society: item.society,
-            birth_date: item.birth_date,
-            discipline_categories: item.discipline_categories,
-            category: item.category,
-            qualification: item.qualification,
-            email: item.email,
-          })),
-        }),
-      });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(payload.error || 'Errore durante l\'applicazione degli aggiornamenti FITAV');
+      const result = await sendFitavShootersInBatches(toSync, setFitavSyncProgress);
+
+      if (result.processed > 0 || result.ok) {
+        await Promise.all([fetchUsers(), fetchFitavSyncReport()]);
       }
-      await Promise.all([fetchUsers(), fetchFitavSyncReport()]);
+
+      if (!result.ok) {
+        const savedParts: string[] = [];
+        if (result.updated > 0) savedParts.push(`${result.updated} aggiornati`);
+        if (result.created > 0) savedParts.push(`${result.created} nuovi aggiunti`);
+        const msg = result.processed > 0
+          ? `Operazione interrotta dopo ${result.processed} di ${result.total} tiratori${savedParts.length > 0 ? ` (${savedParts.join(', ')} salvati)` : ''}: ${result.errorMessage}`
+          : result.errorMessage;
+        setFitavSyncError(msg);
+        if (triggerToast) triggerToast(msg, 'error');
+        return;
+      }
+
       if (triggerToast) {
         const parts: string[] = [];
-        if (payload.updated > 0) parts.push(`${payload.updated} aggiornati`);
-        if (payload.created > 0) parts.push(`${payload.created} nuovi aggiunti`);
-        if (payload.protectedCategories > 0) parts.push(`${payload.protectedCategories} protetti da cambio programmato`);
-        if (payload.skipped > 0) parts.push(`${payload.skipped} ignorati`);
+        if (result.updated > 0) parts.push(`${result.updated} aggiornati`);
+        if (result.created > 0) parts.push(`${result.created} nuovi aggiunti`);
+        if (result.protectedCategories > 0) parts.push(`${result.protectedCategories} protetti da cambio programmato`);
+        if (result.skipped > 0) parts.push(`${result.skipped} ignorati`);
         triggerToast(
           parts.length > 0 ? `Allineamento FITAV applicato: ${parts.join(', ')}.` : 'Nessuna modifica applicata.',
-          payload.updated > 0 || payload.created > 0 ? 'success' : 'info'
+          result.updated > 0 || result.created > 0 ? 'success' : 'info'
         );
       }
     } catch (err: any) {
@@ -414,6 +489,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
       if (triggerToast) triggerToast(msg, 'error');
     } finally {
       setFitavSyncApplying(false);
+      setFitavSyncProgress(null);
     }
   };
 
@@ -2038,44 +2114,39 @@ const UserManagement: React.FC<UserManagementProps> = ({
     }
 
     setFitavDirectoryCreating(true);
+    setFitavDirectoryError(null);
+    setFitavDirectoryProgress({ done: 0, total: toSync.length });
     try {
-      const res = await fetch('/api/admin/users/fitav-create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          shooters: toSync.map((item) => ({
-            shooter_code: item.shooter_code,
-            surname: item.surname,
-            name: item.name,
-            society: item.society,
-            birth_date: item.birth_date,
-            discipline_categories: item.discipline_categories,
-            category: item.category,
-            qualification: item.qualification,
-            email: item.email,
-          })),
-        }),
-      });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(payload.error || 'Errore durante la sincronizzazione con la Banca Dati FITAV');
+      const result = await sendFitavShootersInBatches(toSync, setFitavDirectoryProgress);
+
+      if (result.processed > 0 || result.ok) {
+        await fetchUsers();
+        if (currentUser?.role === 'admin') fetchFitavSyncReport();
       }
-      await fetchUsers();
-      if (currentUser?.role === 'admin') fetchFitavSyncReport();
+
+      if (!result.ok) {
+        const savedParts: string[] = [];
+        if (result.created > 0) savedParts.push(`${result.created} nuovi aggiunti`);
+        if (result.updated > 0) savedParts.push(`${result.updated} aggiornati`);
+        const msg = result.processed > 0
+          ? `Sincronizzazione interrotta dopo ${result.processed} di ${result.total} tiratori${savedParts.length > 0 ? ` (${savedParts.join(', ')} salvati)` : ''}: ${result.errorMessage}`
+          : result.errorMessage;
+        setFitavDirectoryError(msg);
+        if (triggerToast) triggerToast(msg, 'error');
+        return;
+      }
+
       setShowFitavImportModal(false);
       if (triggerToast) {
         const parts: string[] = [];
-        if (payload.created > 0) parts.push(`${payload.created} nuovi aggiunti`);
-        if (payload.updated > 0) parts.push(`${payload.updated} aggiornati`);
-        if (payload.protectedCategories > 0) parts.push(`${payload.protectedCategories} con cambio programmato protetto`);
-        if (payload.skipped > 0) parts.push(`${payload.skipped} ignorati`);
+        if (result.created > 0) parts.push(`${result.created} nuovi aggiunti`);
+        if (result.updated > 0) parts.push(`${result.updated} aggiornati`);
+        if (result.protectedCategories > 0) parts.push(`${result.protectedCategories} con cambio programmato protetto`);
+        if (result.skipped > 0) parts.push(`${result.skipped} ignorati`);
         const msg = parts.length > 0
           ? `Sincronizzazione FITAV completata: ${parts.join(', ')}.`
           : 'Nessuna modifica applicata.';
-        triggerToast(msg, (payload.created > 0 || payload.updated > 0) ? 'success' : 'info');
+        triggerToast(msg, (result.created > 0 || result.updated > 0) ? 'success' : 'info');
       }
     } catch (err: any) {
       const msg = err?.message || 'Errore durante la sincronizzazione con FITAV';
@@ -2083,6 +2154,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
       if (triggerToast) triggerToast(msg, 'error');
     } finally {
       setFitavDirectoryCreating(false);
+      setFitavDirectoryProgress(null);
     }
   };
 
@@ -4265,37 +4337,63 @@ const UserManagement: React.FC<UserManagementProps> = ({
               </div>
 
               {/* Footer */}
-              <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-                <span className="text-xs text-slate-400">
-                  Selezionati:{' '}
-                  <strong className="text-cyan-400">{selectedNewCount} nuovi</strong>
-                  {' · '}
-                  <strong className="text-amber-300">{selectedUpdateCount} da aggiornare</strong>
-                </span>
-                <div className="flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowFitavImportModal(false)}
-                    className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black uppercase tracking-wider cursor-pointer"
-                  >
-                    Chiudi
-                  </button>
-                  <button
-                    type="button"
-                    disabled={fitavDirectoryCreating || selectedCount === 0}
-                    onClick={handleCreateFromFitavDirectory}
-                    className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-wider shadow-lg flex items-center gap-2 cursor-pointer"
-                  >
-                    {fitavDirectoryCreating ? (
-                      <>
-                        <i className="fas fa-circle-notch fa-spin"></i> Applicazione...
-                      </>
-                    ) : (
-                      <>
-                        <i className="fas fa-check-circle"></i> Applica Selezionati ({selectedCount})
-                      </>
-                    )}
-                  </button>
+              <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800 flex flex-col gap-3 shrink-0">
+                {fitavDirectoryCreating && fitavDirectoryProgress && (
+                  <div className="w-full space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] font-bold">
+                      <span className="text-cyan-400">
+                        Invio a blocchi di {FITAV_BATCH_SIZE} — {fitavDirectoryProgress.done} di {fitavDirectoryProgress.total} elaborati
+                      </span>
+                      <span className="text-slate-400">
+                        {fitavDirectoryProgress.total > 0 ? Math.round((fitavDirectoryProgress.done / fitavDirectoryProgress.total) * 100) : 0}%
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                      <div
+                        className="h-full bg-cyan-500 transition-all duration-300"
+                        style={{
+                          width: `${fitavDirectoryProgress.total > 0 ? Math.min(100, Math.round((fitavDirectoryProgress.done / fitavDirectoryProgress.total) * 100)) : 0}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <span className="text-xs text-slate-400">
+                    Selezionati:{' '}
+                    <strong className="text-cyan-400">{selectedNewCount} nuovi</strong>
+                    {' · '}
+                    <strong className="text-amber-300">{selectedUpdateCount} da aggiornare</strong>
+                  </span>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={fitavDirectoryCreating}
+                      onClick={() => setShowFitavImportModal(false)}
+                      className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-wider cursor-pointer"
+                    >
+                      Chiudi
+                    </button>
+                    <button
+                      type="button"
+                      disabled={fitavDirectoryCreating || selectedCount === 0}
+                      onClick={handleCreateFromFitavDirectory}
+                      className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-wider shadow-lg flex items-center gap-2 cursor-pointer"
+                    >
+                      {fitavDirectoryCreating ? (
+                        <>
+                          <i className="fas fa-circle-notch fa-spin"></i>{' '}
+                          {fitavDirectoryProgress
+                            ? `${fitavDirectoryProgress.done}/${fitavDirectoryProgress.total}...`
+                            : 'Applicazione...'}
+                        </>
+                      ) : (
+                        <>
+                          <i className="fas fa-check-circle"></i> Applica Selezionati ({selectedCount})
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -4633,36 +4731,62 @@ const UserManagement: React.FC<UserManagementProps> = ({
               </div>
 
               {/* Footer */}
-              <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-                <span className="text-xs text-slate-400">
-                  Pronti: <strong className="text-amber-300">{selectedUpdateCount} da aggiornare</strong>
-                  {' · '}
-                  <strong className="text-cyan-400">{selectedNewCount} nuovi</strong>
-                </span>
-                <div className="flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowFitavSyncModal(false)}
-                    className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black uppercase tracking-wider cursor-pointer"
-                  >
-                    Chiudi
-                  </button>
-                  <button
-                    type="button"
-                    disabled={fitavSyncApplying || fitavSyncRunning || selectedTotal === 0}
-                    onClick={handleApplyFitavSyncItems}
-                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-wider shadow-lg flex items-center gap-2 cursor-pointer"
-                  >
-                    {fitavSyncApplying ? (
-                      <>
-                        <i className="fas fa-circle-notch fa-spin"></i> Applicazione...
-                      </>
-                    ) : (
-                      <>
-                        <i className="fas fa-check-double"></i> Applica Tutti i Selezionati ({selectedTotal})
-                      </>
-                    )}
-                  </button>
+              <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800 flex flex-col gap-3 shrink-0">
+                {fitavSyncApplying && fitavSyncProgress && (
+                  <div className="w-full space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] font-bold">
+                      <span className="text-emerald-400">
+                        Invio a blocchi di {FITAV_BATCH_SIZE} — {fitavSyncProgress.done} di {fitavSyncProgress.total} elaborati
+                      </span>
+                      <span className="text-slate-400">
+                        {fitavSyncProgress.total > 0 ? Math.round((fitavSyncProgress.done / fitavSyncProgress.total) * 100) : 0}%
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                      <div
+                        className="h-full bg-emerald-500 transition-all duration-300"
+                        style={{
+                          width: `${fitavSyncProgress.total > 0 ? Math.min(100, Math.round((fitavSyncProgress.done / fitavSyncProgress.total) * 100)) : 0}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <span className="text-xs text-slate-400">
+                    Pronti: <strong className="text-amber-300">{selectedUpdateCount} da aggiornare</strong>
+                    {' · '}
+                    <strong className="text-cyan-400">{selectedNewCount} nuovi</strong>
+                  </span>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={fitavSyncApplying}
+                      onClick={() => setShowFitavSyncModal(false)}
+                      className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-wider cursor-pointer"
+                    >
+                      Chiudi
+                    </button>
+                    <button
+                      type="button"
+                      disabled={fitavSyncApplying || fitavSyncRunning || selectedTotal === 0}
+                      onClick={handleApplyFitavSyncItems}
+                      className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-wider shadow-lg flex items-center gap-2 cursor-pointer"
+                    >
+                      {fitavSyncApplying ? (
+                        <>
+                          <i className="fas fa-circle-notch fa-spin"></i>{' '}
+                          {fitavSyncProgress
+                            ? `${fitavSyncProgress.done}/${fitavSyncProgress.total}...`
+                            : 'Applicazione...'}
+                        </>
+                      ) : (
+                        <>
+                          <i className="fas fa-check-double"></i> Applica Tutti i Selezionati ({selectedTotal})
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
