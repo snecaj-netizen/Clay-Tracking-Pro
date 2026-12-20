@@ -839,13 +839,25 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                       isSubPage={true}
                       onRefresh={onRefresh}
                     />
-                  ) : (
+                  ) : hasSectionAccess(appSettings, 'society_results_rte', currentUser) ? (
                     <ResultsManagement
                       currentUser={currentUser}
                       token={token}
                       onEditCompetition={onEditCompetition}
                       onDeleteCompetition={onDeleteCompetition}
                     />
+                  ) : (
+                    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 text-center space-y-3">
+                      <div className="w-12 h-12 rounded-xl bg-orange-600/15 border border-orange-500/30 text-orange-400 flex items-center justify-center mx-auto">
+                        <i className="fas fa-lock text-lg"></i>
+                      </div>
+                      <h3 className="text-base font-bold text-white">
+                        Funzionalità riservata al Piano Pro
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
+                        Il piano Base gratuito include la scheda campo, il calendario e l&apos;elenco dei tiratori con dati di tesseramento. Contatta l&apos;amministratore per abilitare i risultati dei tiratori, l&apos;indice RTE e la dashboard analitica.
+                      </p>
+                    </div>
                   )}
                 </Suspense>
               </div>

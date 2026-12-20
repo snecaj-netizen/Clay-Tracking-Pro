@@ -55,11 +55,24 @@ interface AuthProps {
   isModal?: boolean;
   onClose?: () => void;
   onGoToPortal?: () => void;
+  initialMode?: 'login' | 'register' | 'activate';
+  initialRole?: 'shooter' | 'society';
+  onRequestSocietyAccess?: () => void;
 }
 
-const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) => {
+const Auth: React.FC<AuthProps> = ({
+  onLogin,
+  isModal,
+  onClose,
+  onGoToPortal,
+  initialMode = 'login',
+  initialRole = 'shooter',
+  onRequestSocietyAccess,
+}) => {
   const { language, t } = useLanguage();
-  const [authMode, setAuthMode] = useState<'login' | 'register' | 'activate'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'activate'>(
+    initialRole === 'society' ? 'login' : initialMode
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [needsActivationHint, setNeedsActivationHint] = useState(false);
@@ -99,6 +112,10 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setAuthMode(initialRole === 'society' ? 'login' : initialMode);
+  }, [initialMode, initialRole]);
 
   useEffect(() => {
     setError('');
@@ -371,11 +388,13 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
           Clay <span className="text-orange-600">Performance</span>
         </h1>
         <p className="text-slate-500 [.light-theme_&]:text-slate-400 text-sm mt-2">
-          {authMode === 'login'
-            ? (displayLang === 'it' ? 'Accedi al tuo account' : 'Sign in to your account')
-            : authMode === 'activate'
-              ? (displayLang === 'it' ? 'Attiva il tuo profilo' : 'Activate your profile')
-              : (displayLang === 'it' ? 'Crea il tuo profilo' : 'Create your profile')}
+          {initialRole === 'society'
+            ? (displayLang === 'it' ? 'Accesso riservato Area Società' : 'Club Area Sign In')
+            : authMode === 'login'
+              ? (displayLang === 'it' ? 'Accedi al tuo account' : 'Sign in to your account')
+              : authMode === 'activate'
+                ? (displayLang === 'it' ? 'Attiva il tuo profilo' : 'Activate your profile')
+                : (displayLang === 'it' ? 'Crea il tuo profilo' : 'Create your profile')}
         </p>
       </div>
 
@@ -422,9 +441,23 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
           <>
             <div>
               <label className="text-[10px] font-black text-slate-500 [.light-theme_&]:text-slate-400 uppercase tracking-widest ml-1">
-                {displayLang === 'it' ? 'Email o Codice Tiratore' : 'Email or Shooter Code'}
+                {initialRole === 'society'
+                  ? (displayLang === 'it' ? 'Email Società' : 'Club Email')
+                  : (displayLang === 'it' ? 'Email o Codice Tiratore' : 'Email or Shooter Code')}
               </label>
-              <input type="text" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder={displayLang === 'it' ? 'La tua email o codice tiratore' : 'Your email or shooter code'} className="w-full bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 rounded-xl px-4 py-3 text-white [.light-theme_&]:text-slate-900 text-sm focus:border-orange-600 outline-none transition-all" />
+              <input
+                type={initialRole === 'society' ? 'email' : 'text'}
+                autoComplete="username"
+                required
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder={
+                  initialRole === 'society'
+                    ? (displayLang === 'it' ? 'segreteria@tuasocieta.it' : 'club@example.com')
+                    : (displayLang === 'it' ? 'La tua email o codice tiratore' : 'Your email or shooter code')
+                }
+                className="w-full bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 rounded-xl px-4 py-3 text-white [.light-theme_&]:text-slate-900 text-sm focus:border-orange-600 outline-none transition-all"
+              />
             </div>
             
             <div>
@@ -796,34 +829,58 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
       <div className="mt-6 text-center space-y-4">
         {authMode === 'login' ? (
           <>
-            <div className="flex flex-col gap-2.5">
-              <button
-                type="button"
-                onClick={() => setAuthMode('activate')}
-                className="w-full py-3 px-4 rounded-xl bg-cyan-950/40 hover:bg-cyan-900/50 [.light-theme_&]:bg-cyan-50 [.light-theme_&]:hover:bg-cyan-100 border border-cyan-500/40 [.light-theme_&]:border-cyan-300 text-cyan-200 [.light-theme_&]:text-cyan-900 text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
-              >
-                <i className="fas fa-user-check text-cyan-400 [.light-theme_&]:text-cyan-700"></i>
-                <span>
-                  {displayLang === 'it' ? 'Sei già in archivio? ' : 'Already in the archive? '}
-                  <span className="underline decoration-2 underline-offset-2 font-black text-cyan-300 [.light-theme_&]:text-cyan-700">
-                    {displayLang === 'it' ? 'Attiva il tuo profilo' : 'Activate your profile'}
+            {initialRole === 'society' ? (
+              <div className="space-y-3">
+                <p className="text-xs text-slate-400 [.light-theme_&]:text-slate-600 leading-relaxed">
+                  {displayLang === 'it'
+                    ? 'Gli account società vengono verificati e abilitati manualmente dall’amministratore.'
+                    : 'Club accounts are manually verified and enabled by the administrator.'}
+                </p>
+                {onRequestSocietyAccess && (
+                  <button
+                    type="button"
+                    onClick={onRequestSocietyAccess}
+                    className="w-full py-3 px-4 rounded-xl bg-orange-950/40 hover:bg-orange-900/50 [.light-theme_&]:bg-orange-50 [.light-theme_&]:hover:bg-orange-100 border border-orange-500/40 [.light-theme_&]:border-orange-300 text-orange-200 [.light-theme_&]:text-orange-900 text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                  >
+                    <i className="fas fa-shield-halved text-orange-400 [.light-theme_&]:text-orange-600"></i>
+                    <span>
+                      {displayLang === 'it'
+                        ? 'Non sei ancora abilitato? Rivendica la tua scheda'
+                        : 'Not enabled yet? Claim your club sheet'}
+                    </span>
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setAuthMode('activate')}
+                  className="w-full py-3 px-4 rounded-xl bg-cyan-950/40 hover:bg-cyan-900/50 [.light-theme_&]:bg-cyan-50 [.light-theme_&]:hover:bg-cyan-100 border border-cyan-500/40 [.light-theme_&]:border-cyan-300 text-cyan-200 [.light-theme_&]:text-cyan-900 text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                >
+                  <i className="fas fa-user-check text-cyan-400 [.light-theme_&]:text-cyan-700"></i>
+                  <span>
+                    {displayLang === 'it' ? 'Sei già in archivio? ' : 'Already in the archive? '}
+                    <span className="underline decoration-2 underline-offset-2 font-black text-cyan-300 [.light-theme_&]:text-cyan-700">
+                      {displayLang === 'it' ? 'Attiva il tuo profilo' : 'Activate your profile'}
+                    </span>
                   </span>
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setAuthMode('register')}
-                className="w-full py-3 px-4 rounded-xl bg-orange-950/40 hover:bg-orange-900/50 [.light-theme_&]:bg-orange-50 [.light-theme_&]:hover:bg-orange-100 border border-orange-500/40 [.light-theme_&]:border-orange-300 text-orange-200 [.light-theme_&]:text-orange-900 text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
-              >
-                <i className="fas fa-user-plus text-orange-400 [.light-theme_&]:text-orange-600"></i>
-                <span>
-                  {displayLang === 'it' ? 'Non hai un account? ' : 'Don\'t have an account? '}
-                  <span className="underline decoration-2 underline-offset-2 font-black text-orange-400 [.light-theme_&]:text-orange-600">
-                    {displayLang === 'it' ? 'Registrati ora' : 'Register now'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAuthMode('register')}
+                  className="w-full py-3 px-4 rounded-xl bg-orange-950/40 hover:bg-orange-900/50 [.light-theme_&]:bg-orange-50 [.light-theme_&]:hover:bg-orange-100 border border-orange-500/40 [.light-theme_&]:border-orange-300 text-orange-200 [.light-theme_&]:text-orange-900 text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                >
+                  <i className="fas fa-user-plus text-orange-400 [.light-theme_&]:text-orange-600"></i>
+                  <span>
+                    {displayLang === 'it' ? 'Non hai un account? ' : 'Don\'t have an account? '}
+                    <span className="underline decoration-2 underline-offset-2 font-black text-orange-400 [.light-theme_&]:text-orange-600">
+                      {displayLang === 'it' ? 'Registrati ora' : 'Register now'}
+                    </span>
                   </span>
-                </span>
-              </button>
-            </div>
+                </button>
+              </div>
+            )}
             <div>
               <button type="button" onClick={handleForgotPassword} className="text-slate-400 [.light-theme_&]:text-slate-500 hover:text-white [.light-theme_&]:hover:text-slate-900 text-xs transition-colors">
                 {displayLang === 'it' ? 'Hai dimenticato la password?' : 'Forgot your password?'}

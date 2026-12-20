@@ -1728,6 +1728,24 @@ const initDB = async () => {
     `);
 
     await pool.query(`
+      CREATE TABLE IF NOT EXISTS society_access_requests (
+        id SERIAL PRIMARY KEY,
+        society_name TEXT NOT NULL,
+        society_code TEXT,
+        contact_name TEXT NOT NULL,
+        contact_email TEXT NOT NULL,
+        contact_phone TEXT,
+        requested_plan TEXT NOT NULL DEFAULT 'base',
+        notes TEXT,
+        status TEXT NOT NULL DEFAULT 'pending',
+        admin_notes TEXT,
+        reviewed_at TIMESTAMPTZ,
+        reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS team_members (
         team_id INTEGER REFERENCES teams(id) ON DELETE CASCADE,
         user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
@@ -13037,6 +13055,201 @@ app.get('/api/public/events/:id/teams', async (req, res) => {
     res.json(teams);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// Public non-PII societies directory for the public showcase
+app.get('/api/public/societies', async (_req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT
+         id,
+         name,
+         code,
+         city,
+         region,
+         address,
+         zip_code AS zip,
+         disciplines,
+         opening_hours,
+         website,
+         google_maps_link,
+         logo
+       FROM societies
+       WHERE TRIM(COALESCE(name, '')) <> ''
+         AND UPPER(TRIM(name)) NOT IN ('INTERNATIONAL SHOOTERS', 'CACCIATORI', 'CACCIATORE', 'NESSUNA', 'ALTRO')
+       ORDER BY LOWER(TRIM(name)) ASC`
+    );
+    res.json(rows);
+  } catch (err: any) {
+    console.error('PUBLIC SOCIETIES ERROR:', err.message);
+    res.status(500).json({ error: 'Errore nel caricamento delle società.' });
+  }
+});
+
+// Public non-PII calendar feed for the public showcase
+app.get('/api/public/calendar', async (_req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT
+         e.id,
+         e.name,
+         e.type,
+         e.visibility,
+         e.discipline,
+         e.location,
+         e.region,
+         e.start_date,
+         e.end_date,
+         e.targets,
+         e.cost,
+         e.status,
+         COALESCE(e.is_public, FALSE) AS is_public,
+         COALESCE(e.is_odt_public, FALSE) AS is_odt_public,
+         COALESCE(e.has_society_ranking, FALSE) AS has_society_ranking,
+         COALESCE(e.has_team_ranking, FALSE) AS has_team_ranking,
+         COALESCE(NULLIF(TRIM(e.society_code), ''), s.code) AS society_code,
+         COALESCE(rc.cnt, 0) AS result_count
+       FROM events e
+       LEFT JOIN societies s ON LOWER(TRIM(e.location)) = LOWER(TRIM(s.name))
+       LEFT JOIN (
+         SELECT event_id, COUNT(*)::INTEGER AS cnt
+         FROM competitions
+         WHERE event_id IS NOT NULL
+         GROUP BY event_id
+       ) rc ON rc.event_id = e.id
+       WHERE COALESCE(e.is_public, FALSE) = TRUE
+          OR LOWER(COALESCE(e.visibility, '')) = 'public'
+       ORDER BY e.start_date DESC`
+    );
+    res.json(rows);
+  } catch (err: any) {
+    console.error('PUBLIC CALENDAR ERROR:', err.message);
+    res.status(500).json({ error: 'Errore nel caricamento del calendario gare.' });
+  }
+});
+
+// Public rate-limited society claim / activation request (never grants login automatically)
+app.post('/api/public/society-requests', authRegisterLimiter, async (req, res) => {
+  try {
+    const societyName = String(req.body?.society_name || '').trim().slice(0, 160);
+    const societyCode = String(req.body?.society_code || '').trim().toUpperCase().slice(0, 32) || null;
+    const contactName = String(req.body?.contact_name || '').trim().slice(0, 120);
+    const contactEmail = String(req.body?.contact_email || '').trim().toLowerCase().slice(0, 160);
+    const contactPhone = String(req.body?.contact_phone || '').trim().slice(0, 40) || null;
+    const rawPlan = String(req.body?.requested_plan || 'base').trim().toLowerCase();
+    const requestedPlan = rawPlan === 'pro' ? 'pro' : 'base';
+    const notes = String(req.body?.notes || '').trim().slice(0, 1000) || null;
+
+    if (!societyName || !contactName || !contactEmail) {
+      return res.status(400).json({ error: 'Compila nome società, referente ed email.' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+      return res.status(400).json({ error: 'Inserisci un indirizzo email valido.' });
+    }
+
+    const { rows } = await pool.query(
+      `INSERT INTO society_access_requests
+         (society_name, society_code, contact_name, contact_email, contact_phone, requested_plan, notes, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')
+       RETURNING id, society_name, requested_plan, status, created_at`,
+      [societyName, societyCode, contactName, contactEmail, contactPhone, requestedPlan, notes]
+    );
+
+    // Non-blocking admin push notification
+    void (async () => {
+      try {
+        const admins = await pool.query("SELECT id FROM users WHERE role = 'admin'");
+        const adminIds = admins.rows.map((r: any) => r.id);
+        if (adminIds.length > 0) {
+          await sendPushNotification(
+            adminIds,
+            { it: 'Richiesta Accesso Società', en: 'Club Access Request' },
+            {
+              it: `${societyName} (${requestedPlan.toUpperCase()}) · ${contactName}`,
+              en: `${societyName} (${requestedPlan.toUpperCase()}) · ${contactName}`,
+            },
+            '/admin'
+          );
+        }
+      } catch (notifyErr) {
+        console.warn('Society request push notification failed:', notifyErr);
+      }
+    })();
+
+    res.status(201).json({ success: true, request: rows[0] });
+  } catch (err: any) {
+    console.error('SOCIETY REQUEST ERROR:', err.message);
+    res.status(500).json({ error: 'Impossibile inviare la richiesta. Riprova più tardi.' });
+  }
+});
+
+// Admin endpoints to review society access/claim requests
+app.get('/api/admin/society-requests', authenticateToken, requireAdmin, async (_req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT
+         r.id,
+         r.society_name,
+         r.society_code,
+         r.contact_name,
+         r.contact_email,
+         r.contact_phone,
+         r.requested_plan,
+         r.notes,
+         r.status,
+         r.admin_notes,
+         r.reviewed_at,
+         r.reviewed_by,
+         r.created_at,
+         u.name AS reviewer_name,
+         u.surname AS reviewer_surname
+       FROM society_access_requests r
+       LEFT JOIN users u ON r.reviewed_by = u.id
+       ORDER BY
+         CASE WHEN r.status = 'pending' THEN 0 ELSE 1 END ASC,
+         r.created_at DESC`
+    );
+    res.json(rows);
+  } catch (err: any) {
+    console.error('ADMIN SOCIETY REQUESTS GET ERROR:', err.message);
+    res.status(500).json({ error: 'Errore nel caricamento delle richieste società.' });
+  }
+});
+
+app.post('/api/admin/society-requests/:id/status', authenticateToken, requireAdmin, async (req: any, res) => {
+  const id = Number(req.params.id);
+  const nextStatus = String(req.body?.status || '').trim().toLowerCase();
+  const adminNotes =
+    req.body?.admin_notes !== undefined
+      ? String(req.body.admin_notes || '').trim().slice(0, 1000) || null
+      : null;
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'ID richiesta non valido.' });
+  }
+  if (!['pending', 'approved', 'rejected'].includes(nextStatus)) {
+    return res.status(400).json({ error: 'Stato non valido.' });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      `UPDATE society_access_requests
+       SET status = $1,
+           admin_notes = COALESCE($2, admin_notes),
+           reviewed_at = CASE WHEN $1 = 'pending' THEN NULL ELSE CURRENT_TIMESTAMP END,
+           reviewed_by = CASE WHEN $1 = 'pending' THEN NULL ELSE $3 END
+       WHERE id = $4
+       RETURNING *`,
+      [nextStatus, adminNotes, req.user.id, id]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Richiesta non trovata.' });
+    }
+    res.json({ success: true, request: rows[0] });
+  } catch (err: any) {
+    console.error('ADMIN SOCIETY REQUEST STATUS ERROR:', err.message);
+    res.status(500).json({ error: 'Errore durante l\'aggiornamento della richiesta.' });
   }
 });
 

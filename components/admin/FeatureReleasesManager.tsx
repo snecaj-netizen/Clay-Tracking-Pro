@@ -122,6 +122,12 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
 
     for (const sec of APP_SECTIONS) {
       const cfg = draftMap[sec.key];
+      const isGlobalOnly = !sec.supportsTiratori && !sec.supportsSocieta;
+      if (isGlobalOnly) {
+        if (cfg?.globalEnabled) allPublic++;
+        else adminOnly++;
+        continue;
+      }
       if (!cfg || !cfg.globalEnabled || (!cfg.tiratori.enabled && !cfg.societa.enabled)) {
         adminOnly++;
         continue;
@@ -152,6 +158,12 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
   }, [groupFilter, searchTerm]);
 
   const describeStatus = (sec: AppSectionDefinition, cfg: SectionReleaseConfig) => {
+    const isGlobalOnly = !sec.supportsTiratori && !sec.supportsSocieta;
+    if (isGlobalOnly) {
+      return cfg.globalEnabled
+        ? { label: 'Attiva per tutti i visitatori', tone: 'text-emerald-400', icon: 'fa-globe' }
+        : { label: 'Spenta (Home classica attiva)', tone: 'text-red-400', icon: 'fa-lock' };
+    }
     if (!cfg.globalEnabled || (!cfg.tiratori.enabled && !cfg.societa.enabled)) {
       return {
         label: 'Solo Admin (Nascosta)',
@@ -408,10 +420,13 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
                       <i className="fas fa-lightbulb"></i> Guida Rilascio Sezione: {sec.label}
                     </div>
                     <p className="text-slate-400 leading-relaxed">
-                      {sec.description} Quando attivi o disattivi questa sezione per Tiratori o Società, la visibilità nei menù, nei pulsanti della Home e nella navigazione mobile viene aggiornata istantaneamente per tutti gli utenti del gruppo selezionato. Assicurati di cliccare &quot;Salva Configurazione&quot; in alto per applicare le modifiche.
+                      {!sec.supportsTiratori && !sec.supportsSocieta
+                        ? `${sec.description} Usa il pulsante a destra per attivarla o spegnerla per tutti i visitatori non autenticati, poi clicca "Salva Configurazione" in alto.`
+                        : `${sec.description} Quando attivi o disattivi questa sezione per Tiratori o Società, la visibilità nei menù, nei pulsanti della Home e nella navigazione mobile viene aggiornata istantaneamente per tutti gli utenti del gruppo selezionato. Assicurati di cliccare "Salva Configurazione" in alto per applicare le modifiche.`}
                     </p>
                   </div>
 
+                  {!sec.supportsTiratori && !sec.supportsSocieta ? null : (
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-6">
                     {/* Canale Tiratori */}
                     {sec.supportsTiratori && (
@@ -518,7 +533,7 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
                                           [sec.key]: e.target.value,
                                         }))
                                       }
-                                      placeholder="Cerca tiratore per nome, tessera FITAV o email..."
+                                      placeholder="Cerca tiratore per nome, codice tiratore o email..."
                                       className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-orange-600 outline-none"
                                     />
                                   </div>
@@ -836,6 +851,7 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
                       </div>
                     )}
                   </div>
+                  )}
                 </div>
               )}
             </div>

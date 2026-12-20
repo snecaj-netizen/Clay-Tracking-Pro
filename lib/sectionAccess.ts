@@ -10,8 +10,10 @@ export type SectionKey =
   | 'gare_regionali'
   | 'societies'
   | 'public_portal'
+  | 'public_showcase'
   | 'society_gare'
   | 'society_shooters'
+  | 'society_results_rte'
   | 'society_teams'
   | 'society_halloffame'
   | 'society_approve_activations';
@@ -169,7 +171,7 @@ export const APP_SECTIONS: AppSectionDefinition[] = [
   {
     key: 'societies',
     label: 'Società & Campi TAV',
-    description: 'Elenco società affiliate, mappa interattiva e contatti.',
+    description: 'Elenco società e campi di tiro, mappa interattiva e contatti.',
     group: 'gare',
     supportsTiratori: true,
     supportsSocieta: true,
@@ -193,6 +195,19 @@ export const APP_SECTIONS: AppSectionDefinition[] = [
     },
   },
   {
+    key: 'public_showcase',
+    label: 'Vetrina Pubblica (Home senza login)',
+    description: 'Attiva la nuova vetrina pubblica per i visitatori non autenticati con accesso separato Tiratori e Società. Spenta di default: finché è su "Solo Admin" i visitatori vedono la schermata di login classica e puoi testarla da "Anteprima Vetrina".',
+    group: 'gare',
+    supportsTiratori: false,
+    supportsSocieta: false,
+    defaultConfig: {
+      globalEnabled: false,
+      tiratori: makeRule(false, 'all'),
+      societa: makeRule(false, 'all'),
+    },
+  },
+  {
     key: 'society_gare',
     label: 'Gestione Gare Società',
     description: 'Creazione eventi, batterie, ordini di tiro e classifiche società.',
@@ -207,8 +222,21 @@ export const APP_SECTIONS: AppSectionDefinition[] = [
   },
   {
     key: 'society_shooters',
-    label: 'Gestione Tiratori Società',
-    description: 'Anagrafica, inserimento e importazione tiratori della società.',
+    label: 'Gestione Tiratori Società (Base Free)',
+    description: 'Elenco anagrafico dei tiratori della società con dati di tesseramento.',
+    group: 'societa',
+    supportsTiratori: false,
+    supportsSocieta: true,
+    defaultConfig: {
+      globalEnabled: true,
+      tiratori: makeRule(false, 'all'),
+      societa: makeRule(true, 'all'),
+    },
+  },
+  {
+    key: 'society_results_rte',
+    label: 'Risultati Tiratori, RTE & Dashboard (Pro)',
+    description: 'Risultati completi dei tiratori della società, indice RTE, classifiche e dashboard analitica. Attivo per tutte di default; imposta "Singole Società" per riservare ai piani Pro.',
     group: 'societa',
     supportsTiratori: false,
     supportsSocieta: true,

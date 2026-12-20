@@ -6,6 +6,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { Competition, Cartridge, CartridgeType, AppData } from '../../types';
 import { generatePortalFlyer } from '../../lib/pdfUtils';
 import { compressImage } from '../../lib/imageCompressor';
+import { getSectionConfig } from '../../lib/sectionAccess';
 
 import KPIDashboard from './KPIDashboard';
 import FeatureReleasesManager from './FeatureReleasesManager';
@@ -25,6 +26,7 @@ const RegionalChampionships = lazy(() =>
   import('./RegionalChampionships').then((m) => ({ default: m.RegionalChampionships }))
 );
 const PublicShowcasePreview = lazy(() => import('./PublicShowcasePreview'));
+const SocietyRequestsPanel = lazy(() => import('./SocietyRequestsPanel'));
 
 export type AdminConsoleTab =
   | 'overview'
@@ -1004,6 +1006,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
 
           {currentTab === 'societies' && (
             <Suspense fallback={<SectionLoader />}>
+              <SocietyRequestsPanel token={token} />
               <SocietyManagement currentUser={currentUser} token={token} />
             </Suspense>
           )}
@@ -1042,7 +1045,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                   <div>
                     <h3 className="text-base font-bold text-white">Anteprima Vetrina</h3>
                     <p className="text-xs text-slate-400 mt-1">
-                      Esplora la bozza della futura vetrina pubblica senza modificare l&apos;app attiva.
+                      Esplora e testa la nuova vetrina pubblica completa prima di attivarla in Rilascio Sezioni.
                     </p>
                   </div>
                   <button
@@ -1115,6 +1118,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 events={events}
                 societies={societies}
                 totalResultsCount={totalResults || allResults.length}
+                isReleaseEnabled={Boolean(getSectionConfig(appSettings, 'public_showcase').globalEnabled)}
                 onExit={() => handleSelectTab('portal')}
                 onOpenRealPortal={() => onNavigate?.('public-portal')}
               />

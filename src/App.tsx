@@ -48,7 +48,8 @@ const SocietyDetailModal = lazy(() => import('../components/SocietyDetailModal')
 const NotificationsPage = lazy(() => import('../components/NotificationsPage'));
 const EventRegistrationModal = lazy(() => import('../components/EventRegistrationModal').then(m => ({ default: m.EventRegistrationModal })));
 const PublicPortal = lazy(() => import('../components/PublicPortal'));
-import { hasSectionAccess } from '../lib/sectionAccess';
+const PublicShowcase = lazy(() => import('../components/PublicShowcase'));
+import { hasSectionAccess, getSectionConfig } from '../lib/sectionAccess';
 
 const LoadingFallback = () => (
   <div className="flex items-center justify-center p-20">
@@ -1515,9 +1516,23 @@ const App: React.FC = () => {
     setInitialSocietyName(null);
   };
 
-  // Allow seeing the public portal without a token
-  // Only show the full login screen if we're not on the public portal and the user isn't logged in
+  // Allow seeing the public portal (and PublicShowcase when Admin enables it) without a token
+  const isPublicShowcaseEnabled = Boolean(
+    getSectionConfig(appSettings, 'public_showcase').globalEnabled
+  );
   if (!token && view !== 'public-portal') {
+    if (isPublicShowcaseEnabled) {
+      return (
+        <Suspense fallback={<LoadingFallback />}>
+          <PublicShowcase
+            isPreview={false}
+            isReleaseEnabled={true}
+            onLogin={handleLogin}
+            onOpenPortal={() => setView('public-portal')}
+          />
+        </Suspense>
+      );
+    }
     return <Auth onLogin={handleLogin} onGoToPortal={() => setView('public-portal')} />;
   }
 
