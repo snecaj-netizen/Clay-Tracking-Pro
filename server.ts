@@ -10578,11 +10578,11 @@ app.put('/api/events/:id/teams/:teamId', authenticateToken, async (req: any, res
     if (memberIds) {
       const oldMembersRes = await client.query('SELECT user_id FROM team_members WHERE team_id = $1', [teamId]);
       const oldMemberIds = oldMembersRes.rows.map(r => Number(r.user_id));
-      const numericMemberIds = memberIds.map((id: any) => Number(id));
+      const numericMemberIds: number[] = memberIds.map((id: any) => Number(id));
 
       const removedMemberIds = oldMemberIds.filter(id => !numericMemberIds.includes(id));
-      const addedMemberIds = numericMemberIds.filter(id => !oldMemberIds.includes(id));
-      const keptMemberIds = numericMemberIds.filter(id => oldMemberIds.includes(id));
+      const addedMemberIds = numericMemberIds.filter((id: number) => !oldMemberIds.includes(id));
+      const keptMemberIds = numericMemberIds.filter((id: number) => oldMemberIds.includes(id));
 
       // Remove all members from this team
       await client.query(`DELETE FROM team_members WHERE team_id = $1`, [teamId]);

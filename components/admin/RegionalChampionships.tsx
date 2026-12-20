@@ -1451,7 +1451,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-800 bg-slate-950/30">
-                            {shootersInGroup.map((s) => {
+                            {shootersInGroup.map((s: any) => {
                               return (
                                 <tr key={s.shooterId} className="hover:bg-slate-900/30 transition text-slate-300">
                                   <td className="py-2.5 px-4 font-mono font-black text-center text-slate-400">
@@ -1570,7 +1570,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800 bg-slate-950/30 text-slate-300">
-                      {societies.map((soc) => {
+                      {societies.map((soc: any) => {
                         return (
                           <tr key={soc.societyName} className="hover:bg-slate-900/30 transition">
                             <td className="py-2.5 px-4 font-mono font-black text-center text-slate-400">

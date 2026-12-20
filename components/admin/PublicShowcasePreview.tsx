@@ -4,9 +4,10 @@ import heroClayRange from '../../src/assets/images/hero_clay_range_1797793548420
 import bentoShootersField from '../../src/assets/images/bento_shooters_field_1797793549919.jpg';
 import bentoClayScoreboard from '../../src/assets/images/bento_clay_scoreboard_1797793546871.jpg';
 
-type ShowcaseSection = 'home' | 'results' | 'events' | 'societies';
+type ShowcaseSection = 'home' | 'results' | 'events' | 'societies' | 'clubs';
 type ViewportMode = 'desktop' | 'mobile';
-type AuthModalTab = 'login' | 'activate' | 'register';
+type AuthRole = 'shooter' | 'society';
+type AuthModalTab = 'login' | 'activate' | 'register' | 'claim';
 
 interface PublicSocietyRecord {
   id?: number | string;
@@ -148,11 +149,13 @@ export const PublicShowcasePreview: React.FC<PublicShowcasePreviewProps> = ({
   // Filters: Società TAV
   const [socSearch, setSocSearch] = useState('');
   const [socRegion, setSocRegion] = useState('');
+  const [previewClubKey, setPreviewClubKey] = useState('');
 
   // Drawers / Mock Modals
   const [selectedEvent, setSelectedEvent] = useState<SocietyEvent | null>(null);
   const [selectedSociety, setSelectedSociety] = useState<PublicSocietyRecord | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authRole, setAuthRole] = useState<AuthRole>('shooter');
   const [authModalTab, setAuthModalTab] = useState<AuthModalTab>('login');
   const [authModalContext, setAuthModalContext] = useState<string>('');
   const [authMockSubmitted, setAuthMockSubmitted] = useState(false);
@@ -300,12 +303,42 @@ export const PublicShowcasePreview: React.FC<PublicShowcasePreviewProps> = ({
     return events.reduce((acc, ev) => acc + Number(ev.result_count || 0), 0);
   }, [totalResultsCount, events]);
 
-  const openAuthMock = (tab: AuthModalTab = 'login', context = '') => {
+  const openAuthMock = (
+    tab: AuthModalTab = 'login',
+    context = '',
+    role: AuthRole = 'shooter'
+  ) => {
+    setAuthRole(role);
     setAuthModalTab(tab);
     setAuthModalContext(context);
     setAuthMockSubmitted(false);
     setAuthModalOpen(true);
   };
+
+  const featuredClub = useMemo(() => {
+    if (publicSocieties.length === 0) return null;
+    if (previewClubKey) {
+      const found = publicSocieties.find((s) => `${s.id || s.name}-${s.code}` === previewClubKey);
+      if (found) return found;
+    }
+    return (
+      publicSocieties.find((s) => s.opening_hours || s.disciplines.length > 0 || s.google_maps_link) ||
+      publicSocieties[0]
+    );
+  }, [publicSocieties, previewClubKey]);
+
+  const featuredClubEvents = useMemo(() => {
+    if (!featuredClub) return [];
+    const nameLower = featuredClub.name.toLowerCase();
+    const codeLower = featuredClub.code.toLowerCase();
+    return sortedEvents
+      .filter((ev) => {
+        const evLoc = String(ev.location || '').trim().toLowerCase();
+        const evCode = String(ev.society_code || '').trim().toLowerCase();
+        return (codeLower && evCode === codeLower) || (nameLower && evLoc.includes(nameLower));
+      })
+      .slice(0, 4);
+  }, [featuredClub, sortedEvents]);
 
   const navigateSection = (next: ShowcaseSection) => {
     setSection(next);
@@ -337,6 +370,7 @@ export const PublicShowcasePreview: React.FC<PublicShowcasePreviewProps> = ({
     { id: 'results', label: 'Risultati Live' },
     { id: 'events', label: 'Gare' },
     { id: 'societies', label: 'Società' },
+    { id: 'clubs', label: 'Per le Società' },
   ];
 
   const isMobileFrame = viewport === 'mobile';
@@ -462,14 +496,31 @@ export const PublicShowcasePreview: React.FC<PublicShowcasePreviewProps> = ({
                 </nav>
               )}
 
-              {/* Zone 3: Primary CTA */}
-              <button
-                type="button"
-                onClick={() => openAuthMock('login', 'Accesso all’Area Personale del Tiratore')}
-                className="px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-xs font-bold transition-colors whitespace-nowrap shrink-0"
-              >
-                Area Tiratore
-              </button>
+              {/* Zone 3: Split Access Actions (Società vs Tiratore) */}
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    openAuthMock(
+                      'login',
+                      'Accesso riservato ai gestori delle Società TAV',
+                      'society'
+                    )
+                  }
+                  className={`px-3 py-2 rounded-lg border ${theme.borderStrong} ${theme.surface} ${theme.textPrimary} hover:border-orange-500 text-xs font-semibold transition-colors whitespace-nowrap shrink-0`}
+                >
+                  {isMobileFrame ? 'Società' : 'Area Società'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openAuthMock('login', 'Accesso all’Area Personale del Tiratore', 'shooter')
+                  }
+                  className="px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-xs font-bold transition-colors whitespace-nowrap shrink-0"
+                >
+                  {isMobileFrame ? 'Tiratore' : 'Area Tiratore'}
+                </button>
+              </div>
             </div>
 
             {/* Compact horizontal switcher on mobile or mobile frame */}
@@ -1296,6 +1347,426 @@ export const PublicShowcasePreview: React.FC<PublicShowcasePreviewProps> = ({
             </section>
           )}
 
+          {/* ======================== SECTION: PER LE SOCIETÀ (FREE vs PRO) ======================== */}
+          {section === 'clubs' && (
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-14">
+              {/* Editorial Header */}
+              <div className={`pb-8 border-b ${theme.border} flex flex-col lg:flex-row lg:items-end justify-between gap-6`}>
+                <div className="max-w-2xl">
+                  <p className={`text-[11px] font-bold uppercase tracking-[0.18em] ${theme.accentText}`}>
+                    Modello Ibrido · Per Società e Campi TAV
+                  </p>
+                  <h1 className={`text-2xl sm:text-4xl font-extrabold tracking-tight mt-2 leading-tight ${theme.textPrimary}`}>
+                    La vetrina del tuo campo è gratuita. Gli strumenti gestionali li attivi solo se ti servono.
+                  </h1>
+                  <p className={`text-sm sm:text-base mt-3 leading-relaxed ${theme.textMuted}`}>
+                    Ogni società ha già una presenza pubblica base per farsi trovare dai tiratori.
+                    Chi vuole gestire iscrizioni online, batterie, pettorali e risultati live può
+                    attivare il piano annuale facoltativo.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAuthMock(
+                        'claim',
+                        'Richiedi l’abilitazione o rivendica la scheda gratuita della tua società',
+                        'society'
+                      )
+                    }
+                    className="px-5 py-3 rounded-lg bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0"
+                  >
+                    Rivendica scheda gratuita
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAuthMock('login', 'Accesso Area Riservata Società TAV', 'society')
+                    }
+                    className={`px-4 py-3 rounded-lg border ${theme.borderStrong} ${theme.surface} ${theme.textPrimary} hover:border-orange-500 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0`}
+                  >
+                    Accedi come Società
+                  </button>
+                </div>
+              </div>
+
+              {/* Free vs Pro Comparison */}
+              <div className={`grid gap-6 ${isMobileFrame ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2'}`}>
+                {/* Piano Base Gratuito */}
+                <div className={`rounded-2xl border ${theme.borderStrong} ${theme.surface} p-6 sm:p-8 flex flex-col justify-between gap-6`}>
+                  <div>
+                    <div className={`flex items-baseline justify-between gap-4 pb-5 border-b ${theme.border}`}>
+                      <div>
+                        <p className={`text-[11px] font-bold uppercase tracking-[0.16em] ${theme.accentText}`}>
+                          Piano Base · Vetrina
+                        </p>
+                        <h2 className={`text-xl font-extrabold mt-1 ${theme.textPrimary}`}>
+                          Attività gratuite incluse
+                        </h2>
+                      </div>
+                      <span className={`text-lg font-extrabold tabular-nums ${theme.textPrimary}`}>
+                        Gratuito
+                      </span>
+                    </div>
+
+                    <ul className={`mt-6 space-y-3.5 text-sm ${theme.textSecondary}`}>
+                      <li className="flex items-start gap-3">
+                        <i className="fas fa-check text-[#059669] mt-1 text-xs shrink-0"></i>
+                        <span>
+                          <strong className={theme.textPrimary}>Elenco dei propri tiratori</strong>{' '}
+                          con dati di tesseramento (codice tiratore, categoria, qualifica e stato).
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <i className="fas fa-check text-[#059669] mt-1 text-xs shrink-0"></i>
+                        <span>
+                          <strong className={theme.textPrimary}>Scheda pubblica del campo</strong> con
+                          nome, codice società, località, indirizzo, discipline e orari.
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <i className="fas fa-check text-[#059669] mt-1 text-xs shrink-0"></i>
+                        <span>
+                          <strong className={theme.textPrimary}>Presenza nell&apos;elenco nazionale</strong>{' '}
+                          con link diretti Google Maps e sito web per farsi trovare dai tiratori.
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <i className="fas fa-check text-[#059669] mt-1 text-xs shrink-0"></i>
+                        <span>
+                          <strong className={theme.textPrimary}>Pubblicazione gare in calendario</strong>{' '}
+                          con locandina informativa, date, tipologia e numero piattelli.
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <i className="fas fa-check text-[#059669] mt-1 text-xs shrink-0"></i>
+                        <span>
+                          <strong className={theme.textPrimary}>Aggiornamento dati base</strong> (dopo
+                          rapida verifica dell&apos;amministratore sul referente del club).
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAuthMock(
+                        'claim',
+                        'Richiedi la gestione gratuita della scheda della tua società',
+                        'society'
+                      )
+                    }
+                    className={`w-full py-3 rounded-lg border ${theme.borderStrong} hover:border-orange-500 text-xs font-bold ${theme.textPrimary} transition-colors`}
+                  >
+                    Attiva scheda gratuita (Demo)
+                  </button>
+                </div>
+
+                {/* Piano Pro Annuale */}
+                <div className="rounded-2xl bg-neutral-950 text-[#ffffff] p-6 sm:p-8 flex flex-col justify-between gap-6">
+                  <div>
+                    <div className="flex items-baseline justify-between gap-4 pb-5 border-b border-neutral-800">
+                      <div>
+                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#fdba74]">
+                          Piano Pro · Facoltativo
+                        </p>
+                        <h2 className="text-xl font-extrabold mt-1 text-[#ffffff]">
+                          Gestione completa gare e club
+                        </h2>
+                      </div>
+                      <span className="text-xs font-semibold text-neutral-300 whitespace-nowrap">
+                        Canone annuale
+                      </span>
+                    </div>
+
+                    <ul className="mt-6 space-y-3.5 text-sm text-neutral-200">
+                      <li className="flex items-start gap-3">
+                        <i className="fas fa-plus text-[#fb923c] mt-1 text-xs shrink-0"></i>
+                        <span>
+                          <strong className="text-[#ffffff]">Risultati tiratori, RTE &amp; Dashboard</strong>{' '}
+                          con andamento stagionale, medie e report scaricabili.
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <i className="fas fa-plus text-[#fb923c] mt-1 text-xs shrink-0"></i>
+                        <span>
+                          <strong className="text-[#ffffff]">Selezione squadre guidata dall&apos;RTE</strong>{' '}
+                          per individuare subito i migliori convocabili per categoria e qualifica.
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <i className="fas fa-plus text-[#fb923c] mt-1 text-xs shrink-0"></i>
+                        <span>
+                          <strong className="text-[#ffffff]">Report PDF &ldquo;Stagione Societaria&rdquo;</strong>{' '}
+                          pronto per assemblee, cene sociali e sponsor del campo.
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <i className="fas fa-plus text-[#fb923c] mt-1 text-xs shrink-0"></i>
+                        <span>
+                          <strong className="text-[#ffffff]">Spazio Sponsor su Live &amp; locandine QR</strong>{' '}
+                          per valorizzare i partner locali del TAV.
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <i className="fas fa-plus text-[#fb923c] mt-1 text-xs shrink-0"></i>
+                        <span>
+                          <strong className="text-[#ffffff]">Gare, iscrizioni online, batterie &amp; pettorali</strong>{' '}
+                          con statini stampabili, bacheca avvisi ai soci e Hall of Fame.
+                        </span>
+                      </li>
+                    </ul>
+                    <p className="mt-5 pt-4 border-t border-neutral-800 text-[11px] leading-relaxed text-neutral-400">
+                      Tutela privacy: anche nel Piano Pro la società vede solo i risultati sportivi
+                      e l&apos;indice RTE, mai le note private, i costi o il magazzino cartucce
+                      personale dei tiratori.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAuthMock(
+                        'claim',
+                        'Richiedi informazioni e attivazione del Piano Pro per la tua società',
+                        'society'
+                      )
+                    }
+                    className="w-full py-3 rounded-lg bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-xs font-bold transition-colors"
+                  >
+                    Richiedi attivazione Pro (Demo)
+                  </button>
+                </div>
+              </div>
+
+              {/* Interactive Live Example: Free Club Public Page */}
+              {featuredClub && (
+                <div className={`pt-8 border-t ${theme.border} space-y-6`}>
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div>
+                      <p className={`text-[11px] font-bold uppercase tracking-[0.18em] ${theme.accentText}`}>
+                        Esempio dal vivo · Dati reali del tuo archivio
+                      </p>
+                      <h2 className={`text-xl sm:text-2xl font-extrabold tracking-tight mt-1 ${theme.textPrimary}`}>
+                        Come appare la pagina gratuita di una Società
+                      </h2>
+                    </div>
+
+                    <div className="w-full sm:w-72">
+                      <label className={`block text-[11px] font-semibold mb-1 ${theme.textMuted}`}>
+                        Prova con un&apos;altra società
+                      </label>
+                      <select
+                        value={`${featuredClub.id || featuredClub.name}-${featuredClub.code}`}
+                        onChange={(e) => setPreviewClubKey(e.target.value)}
+                        className={`w-full px-3 py-2 rounded-lg border text-xs outline-none focus:border-orange-500 ${theme.inputBg}`}
+                      >
+                        {publicSocieties.slice(0, 60).map((s) => (
+                          <option
+                            key={`${s.id || s.name}-${s.code}`}
+                            value={`${s.id || s.name}-${s.code}`}
+                          >
+                            {s.name} {s.city ? `(${s.city})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Mocked Public Club Page Card */}
+                  <div className={`rounded-2xl border ${theme.borderStrong} ${theme.surface} overflow-hidden`}>
+                    {/* Top Free Club Header */}
+                    <div className="bg-neutral-900 px-6 sm:px-8 py-8 text-[#ffffff] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                      <div>
+                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#fdba74]">
+                          Scheda Società · Piano Base Gratuito
+                          {featuredClub.code ? ` · Cod. ${featuredClub.code}` : ''}
+                        </p>
+                        <h3 className="text-2xl sm:text-3xl font-extrabold mt-1.5 text-[#ffffff]">
+                          {featuredClub.name}
+                        </h3>
+                        <p className="text-sm text-neutral-300 mt-1">
+                          {[featuredClub.city, featuredClub.region].filter(Boolean).join(' · ') ||
+                            'Località in aggiornamento'}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2.5 shrink-0">
+                        {featuredClub.google_maps_link && (
+                          <a
+                            href={featuredClub.google_maps_link}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-xs font-bold transition-colors whitespace-nowrap flex items-center gap-2"
+                          >
+                            <i className="fas fa-map-marker-alt text-[11px]"></i>
+                            <span>Come arrivare</span>
+                          </a>
+                        )}
+                        {featuredClub.website && (
+                          <a
+                            href={featuredClub.website}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-4 py-2 rounded-lg border border-neutral-600 hover:border-neutral-400 text-[#ffffff] text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-2"
+                          >
+                            <i className="fas fa-globe text-[11px]"></i>
+                            <span>Sito web</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Club Body: Free Public Content + Subtle Pro Modules Preview */}
+                    <div className={`p-6 sm:p-8 grid gap-8 ${isMobileFrame ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-12'}`}>
+                      {/* Left: Free info */}
+                      <div className={`${isMobileFrame ? '' : 'lg:col-span-7'} space-y-6`}>
+                        <dl className={`grid gap-4 sm:grid-cols-2 pb-6 border-b ${theme.border} text-sm`}>
+                          <div>
+                            <dt className={`text-[11px] font-bold uppercase tracking-[0.12em] ${theme.textMuted}`}>
+                              Indirizzo
+                            </dt>
+                            <dd className={`mt-1 font-medium ${theme.textPrimary}`}>
+                              {[featuredClub.address, featuredClub.zip, featuredClub.city]
+                                .filter(Boolean)
+                                .join(', ') || 'Da completare dal gestore'}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className={`text-[11px] font-bold uppercase tracking-[0.12em] ${theme.textMuted}`}>
+                              Discipline praticate
+                            </dt>
+                            <dd className={`mt-1 font-medium ${theme.textPrimary}`}>
+                              {featuredClub.disciplines.length > 0
+                                ? featuredClub.disciplines.join(' · ')
+                                : 'Da indicare nella scheda'}
+                            </dd>
+                          </div>
+                          {featuredClub.opening_hours && (
+                            <div className="sm:col-span-2">
+                              <dt className={`text-[11px] font-bold uppercase tracking-[0.12em] ${theme.textMuted}`}>
+                                Orari di apertura
+                              </dt>
+                              <dd className={`mt-1 text-xs leading-relaxed whitespace-pre-line font-medium ${theme.textPrimary}`}>
+                                {featuredClub.opening_hours}
+                              </dd>
+                            </div>
+                          )}
+                        </dl>
+
+                        <div>
+                          <h4 className={`text-sm font-bold ${theme.textPrimary} mb-3`}>
+                            Gare in calendario presso questo campo
+                          </h4>
+                          {featuredClubEvents.length > 0 ? (
+                            <div className={`divide-y ${theme.border} border-t border-b ${theme.border}`}>
+                              {featuredClubEvents.map((ev) => (
+                                <div key={ev.id} className="py-3 flex items-center justify-between gap-4">
+                                  <div className="min-w-0">
+                                    <div className={`text-sm font-semibold truncate ${theme.textPrimary}`}>
+                                      {ev.name}
+                                    </div>
+                                    <div className={`text-xs mt-0.5 tabular-nums ${theme.textMuted}`}>
+                                      {formatDateLong(ev.start_date)}
+                                      {ev.discipline ? ` · ${getDisciplineAcronym(ev.discipline)}` : ''}
+                                      {ev.targets ? ` · ${ev.targets} piattelli` : ''}
+                                    </div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedEvent(ev)}
+                                    className={`text-xs font-bold ${theme.accentText} hover:underline whitespace-nowrap shrink-0`}
+                                  >
+                                    Dettagli
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className={`text-xs leading-relaxed ${theme.textMuted}`}>
+                              Nessuna gara pubblica collegata al momento: una volta attivata la
+                              scheda gratuita il gestore può segnalare gli eventi in calendario.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Right: Locked Pro Upgrade Preview */}
+                      <div className={`${isMobileFrame ? '' : 'lg:col-span-5'} rounded-xl border ${theme.border} ${theme.surfaceAlt} p-5 flex flex-col justify-between gap-5`}>
+                        <div>
+                          <div className={`text-[11px] font-bold uppercase tracking-[0.14em] ${theme.textMuted}`}>
+                            Moduli extra opzionali · Piano Pro
+                          </div>
+                          <h4 className={`text-base font-bold mt-1 ${theme.textPrimary}`}>
+                            Sblocca gli strumenti operativi del club
+                          </h4>
+                          <p className={`text-xs mt-1 leading-relaxed ${theme.textMuted}`}>
+                            Questi servizi restano spenti finché la società non decide di attivarli:
+                          </p>
+
+                          <div className="mt-4 space-y-2.5 text-xs">
+                            {[
+                              { icon: 'fa-chart-line', label: 'Risultati tiratori, indice RTE e Dashboard' },
+                              { icon: 'fa-file-pdf', label: 'Report PDF "Stagione Societaria" & convocabili' },
+                              { icon: 'fa-qrcode', label: 'Portale Live & locandina QR con logo sponsor' },
+                              { icon: 'fa-clipboard-list', label: 'Iscrizioni online, batterie e pettorali' },
+                              { icon: 'fa-bell', label: 'Bacheca e avvisi diretti ai soci' },
+                            ].map((mod) => (
+                              <div
+                                key={mod.label}
+                                className={`flex items-center justify-between gap-3 py-2 border-b ${theme.border} last:border-b-0`}
+                              >
+                                <span className={`flex items-center gap-2.5 ${theme.textSecondary}`}>
+                                  <i className={`fas ${mod.icon} w-4 text-center ${theme.accentText}`}></i>
+                                  <span>{mod.label}</span>
+                                </span>
+                                <i className={`fas fa-lock text-[10px] shrink-0 ${theme.textMuted}`}></i>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openAuthMock(
+                              'claim',
+                              `Gestisci "${featuredClub.name}": richiedi scheda gratuita o attiva Piano Pro`,
+                              'society'
+                            )
+                          }
+                          className="w-full py-2.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-xs font-bold transition-colors"
+                        >
+                          Sei il gestore? Richiedi accesso
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Note on Verification */}
+              <div className={`rounded-xl border ${theme.border} ${theme.surface} p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>
+                <div className="max-w-2xl">
+                  <h3 className={`text-sm font-bold ${theme.textPrimary}`}>
+                    Verifica prima dell&apos;attivazione Società
+                  </h3>
+                  <p className={`text-xs sm:text-sm mt-1 leading-relaxed ${theme.textMuted}`}>
+                    A differenza dei tiratori, l&apos;accesso di una Società TAV viene sempre
+                    verificato manualmente dall&apos;amministratore prima del primo login, così
+                    nessuno può modificare la scheda di un campo che non gestisce.
+                  </p>
+                </div>
+                <span className={`text-xs font-bold ${theme.accentText} whitespace-nowrap shrink-0`}>
+                  Attivazione sicura
+                </span>
+              </div>
+            </section>
+          )}
+
           {/* Quiet Footer */}
           <footer className={`border-t ${theme.border} ${theme.surface}`}>
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
@@ -1323,7 +1794,18 @@ export const PublicShowcasePreview: React.FC<PublicShowcasePreviewProps> = ({
                 ))}
                 <button
                   type="button"
-                  onClick={() => openAuthMock('login', 'Accesso Area Personale Tiratore')}
+                  onClick={() =>
+                    openAuthMock('login', 'Accesso Area Riservata Società TAV', 'society')
+                  }
+                  className={`${theme.textSecondary} ${theme.textHover} transition-colors whitespace-nowrap shrink-0`}
+                >
+                  Area Società
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openAuthMock('login', 'Accesso Area Personale Tiratore', 'shooter')
+                  }
                   className={`${theme.accentText} hover:underline underline-offset-4 whitespace-nowrap shrink-0`}
                 >
                   Area Tiratore
@@ -1555,6 +2037,22 @@ export const PublicShowcasePreview: React.FC<PublicShowcasePreviewProps> = ({
                 </div>
               )}
 
+              <button
+                type="button"
+                onClick={() => {
+                  const clubName = selectedSociety.name;
+                  setSelectedSociety(null);
+                  openAuthMock(
+                    'claim',
+                    `Gestisci la scheda gratuita di "${clubName}"`,
+                    'society'
+                  );
+                }}
+                className={`w-full py-2.5 rounded-lg border ${theme.borderStrong} hover:border-orange-500 text-xs font-bold ${theme.textPrimary} transition-colors`}
+              >
+                Sei il gestore di questo campo? Rivendica scheda
+              </button>
+
               <p className={`text-[11px] leading-relaxed ${theme.textMuted}`}>
                 Nota privacy: in questa vetrina pubblica non vengono mostrati contatti personali o
                 dati riservati dei responsabili societari.
@@ -1564,7 +2062,7 @@ export const PublicShowcasePreview: React.FC<PublicShowcasePreviewProps> = ({
         </div>
       )}
 
-      {/* ======================== MOCK AUTH / ACTIVATION MODAL ======================== */}
+      {/* ======================== MOCK AUTH / ACTIVATION MODAL (SPLIT ROLE) ======================== */}
       {authModalOpen && (
         <div
           className="fixed inset-0 z-[1550] flex items-center justify-center p-4 bg-black/70 backdrop-blur-[2px]"
@@ -1577,10 +2075,12 @@ export const PublicShowcasePreview: React.FC<PublicShowcasePreviewProps> = ({
             <div className={`px-6 py-4 border-b ${theme.border} flex items-center justify-between gap-3`}>
               <div>
                 <div className={`text-[11px] font-bold uppercase tracking-[0.16em] ${theme.accentText}`}>
-                  Simulazione Accesso Tiratore
+                  {authRole === 'society'
+                    ? 'Simulazione Accesso Società TAV'
+                    : 'Simulazione Accesso Tiratore'}
                 </div>
                 <h3 className={`text-base font-extrabold mt-0.5 ${theme.textPrimary}`}>
-                  Prossimo passaggio di sviluppo
+                  {authRole === 'society' ? 'Area Riservata Società' : 'Area Personale Tiratore'}
                 </h3>
               </div>
               <button
@@ -1594,38 +2094,105 @@ export const PublicShowcasePreview: React.FC<PublicShowcasePreviewProps> = ({
             </div>
 
             <div className="p-6 space-y-5">
+              {/* Role Switcher: Tiratore vs Società */}
+              <div className={`grid grid-cols-2 border ${theme.borderStrong} rounded-lg p-0.5 ${theme.surfaceAlt}`}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthRole('shooter');
+                    setAuthModalTab('login');
+                    setAuthMockSubmitted(false);
+                  }}
+                  className={`py-2 rounded-md text-xs font-bold transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 ${
+                    authRole === 'shooter'
+                      ? isDark
+                        ? 'bg-neutral-700 text-[#ffffff]'
+                        : 'bg-neutral-900 text-[#ffffff]'
+                      : theme.textMuted
+                  }`}
+                >
+                  <i className="fas fa-user text-[10px]"></i>
+                  <span>Tiratore</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthRole('society');
+                    setAuthModalTab('login');
+                    setAuthMockSubmitted(false);
+                  }}
+                  className={`py-2 rounded-md text-xs font-bold transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 ${
+                    authRole === 'society'
+                      ? isDark
+                        ? 'bg-neutral-700 text-[#ffffff]'
+                        : 'bg-neutral-900 text-[#ffffff]'
+                      : theme.textMuted
+                  }`}
+                >
+                  <i className="fas fa-shield-alt text-[10px]"></i>
+                  <span>Società TAV</span>
+                </button>
+              </div>
+
               {authModalContext && (
                 <p className={`text-xs leading-relaxed ${theme.textSecondary} ${theme.surfaceAlt} px-3.5 py-2.5 rounded-lg`}>
                   {authModalContext}
                 </p>
               )}
 
-              {/* 3 Access Tabs */}
-              <div className={`grid grid-cols-3 border ${theme.borderStrong} rounded-lg p-0.5`}>
-                {(
-                  [
-                    { id: 'login', label: 'Accedi' },
-                    { id: 'activate', label: 'Attiva profilo' },
-                    { id: 'register', label: 'Registrati' },
-                  ] as const
-                ).map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => {
-                      setAuthModalTab(t.id);
-                      setAuthMockSubmitted(false);
-                    }}
-                    className={`py-2 rounded-md text-[11px] font-bold transition-colors whitespace-nowrap ${
-                      authModalTab === t.id
-                        ? 'bg-orange-600 text-[#ffffff]'
-                        : theme.textMuted
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
+              {/* Sub-tabs based on Role */}
+              {authRole === 'shooter' ? (
+                <div className={`grid grid-cols-3 border ${theme.borderStrong} rounded-lg p-0.5`}>
+                  {(
+                    [
+                      { id: 'login', label: 'Accedi' },
+                      { id: 'activate', label: 'Attiva profilo' },
+                      { id: 'register', label: 'Registrati' },
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        setAuthModalTab(t.id);
+                        setAuthMockSubmitted(false);
+                      }}
+                      className={`py-2 rounded-md text-[11px] font-bold transition-colors whitespace-nowrap ${
+                        authModalTab === t.id
+                          ? 'bg-orange-600 text-[#ffffff]'
+                          : theme.textMuted
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className={`grid grid-cols-2 border ${theme.borderStrong} rounded-lg p-0.5`}>
+                  {(
+                    [
+                      { id: 'login', label: 'Accedi' },
+                      { id: 'claim', label: 'Rivendica / Richiedi' },
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        setAuthModalTab(t.id);
+                        setAuthMockSubmitted(false);
+                      }}
+                      className={`py-2 rounded-md text-[11px] font-bold transition-colors whitespace-nowrap ${
+                        authModalTab === t.id
+                          ? 'bg-orange-600 text-[#ffffff]'
+                          : theme.textMuted
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {authMockSubmitted ? (
                 <div className={`py-5 text-center space-y-2 border ${theme.border} rounded-xl px-4`}>
@@ -1634,8 +2201,9 @@ export const PublicShowcasePreview: React.FC<PublicShowcasePreviewProps> = ({
                     Flusso simulato correttamente
                   </div>
                   <p className={`text-xs leading-relaxed ${theme.textMuted}`}>
-                    Nessun dato è stato inviato: nel prossimo passo collegheremo questa finestra
-                    alla reale richiesta di login, attivazione profilo e registrazione gratuita.
+                    {authRole === 'society'
+                      ? 'Nessun dato inviato: nella versione reale ogni richiesta società passa sempre da verifica manuale dell’amministratore prima di abilitare il login.'
+                      : 'Nessun dato inviato: nel prossimo passo collegheremo questa finestra alla reale richiesta di login, attivazione profilo e registrazione gratuita.'}
                   </p>
                 </div>
               ) : (
@@ -1646,12 +2214,12 @@ export const PublicShowcasePreview: React.FC<PublicShowcasePreviewProps> = ({
                   }}
                   className="space-y-3"
                 >
-                  {authModalTab === 'login' && (
+                  {authRole === 'shooter' && authModalTab === 'login' && (
                     <>
                       <input
                         type="email"
                         required
-                        placeholder="Email del tuo account"
+                        placeholder="Email del tuo account tiratore"
                         className={`w-full px-3.5 py-2.5 rounded-lg border text-sm outline-none focus:border-orange-500 ${theme.inputBg}`}
                       />
                       <input
@@ -1669,7 +2237,7 @@ export const PublicShowcasePreview: React.FC<PublicShowcasePreviewProps> = ({
                     </>
                   )}
 
-                  {authModalTab === 'activate' && (
+                  {authRole === 'shooter' && authModalTab === 'activate' && (
                     <>
                       <p className={`text-xs ${theme.textMuted}`}>
                         Se sei già stato caricato tramite risultati o società, collega il tuo
@@ -1696,7 +2264,7 @@ export const PublicShowcasePreview: React.FC<PublicShowcasePreviewProps> = ({
                     </>
                   )}
 
-                  {authModalTab === 'register' && (
+                  {authRole === 'shooter' && authModalTab === 'register' && (
                     <>
                       <p className={`text-xs ${theme.textMuted}`}>
                         Account personale gratuito per salvare gare, statistiche, cartucce e
@@ -1730,11 +2298,77 @@ export const PublicShowcasePreview: React.FC<PublicShowcasePreviewProps> = ({
                       </button>
                     </>
                   )}
+
+                  {authRole === 'society' && authModalTab === 'login' && (
+                    <>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Email società o account gestore"
+                        className={`w-full px-3.5 py-2.5 rounded-lg border text-sm outline-none focus:border-orange-500 ${theme.inputBg}`}
+                      />
+                      <input
+                        type="password"
+                        required
+                        placeholder="Password"
+                        className={`w-full px-3.5 py-2.5 rounded-lg border text-sm outline-none focus:border-orange-500 ${theme.inputBg}`}
+                      />
+                      <button
+                        type="submit"
+                        className="w-full py-2.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-xs font-bold transition-colors"
+                      >
+                        Accedi alla Console Società (Demo)
+                      </button>
+                    </>
+                  )}
+
+                  {authRole === 'society' && authModalTab === 'claim' && (
+                    <>
+                      <p className={`text-xs leading-relaxed ${theme.textMuted}`}>
+                        Indica la società e il tuo recapito referente. L&apos;amministratore
+                        verificherà l&apos;identità prima di abilitare la scheda gratuita (o
+                        l&apos;eventuale Piano Pro).
+                      </p>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Nome Società o Codice Società"
+                        className={`w-full px-3.5 py-2.5 rounded-lg border text-sm outline-none focus:border-orange-500 ${theme.inputBg}`}
+                      />
+                      <input
+                        type="text"
+                        required
+                        placeholder="Nome e cognome referente"
+                        className={`w-full px-3.5 py-2.5 rounded-lg border text-sm outline-none focus:border-orange-500 ${theme.inputBg}`}
+                      />
+                      <input
+                        type="email"
+                        required
+                        placeholder="Email referente società"
+                        className={`w-full px-3.5 py-2.5 rounded-lg border text-sm outline-none focus:border-orange-500 ${theme.inputBg}`}
+                      />
+                      <select
+                        defaultValue="base"
+                        className={`w-full px-3.5 py-2.5 rounded-lg border text-sm outline-none focus:border-orange-500 ${theme.inputBg}`}
+                      >
+                        <option value="base">Piano Base gratuito (scheda &amp; calendario)</option>
+                        <option value="pro">Interessato al Piano Pro annuale</option>
+                      </select>
+                      <button
+                        type="submit"
+                        className="w-full py-2.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-xs font-bold transition-colors"
+                      >
+                        Invia richiesta di verifica (Demo)
+                      </button>
+                    </>
+                  )}
                 </form>
               )}
 
               <p className={`text-[11px] text-center ${theme.textMuted}`}>
-                Per i tiratori l&apos;app è e resterà sempre gratuita.
+                {authRole === 'society'
+                  ? 'Le richieste società richiedono sempre approvazione manuale prima del primo login.'
+                  : "Per i tiratori l'app è e resterà sempre gratuita."}
               </p>
             </div>
           </div>

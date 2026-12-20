@@ -296,7 +296,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
     if (initialData && shooters.length > 0) {
       const fullShooter = shooters.find(s => s.id === initialData.user_id);
       if (fullShooter) {
-        setSelectedShooter(prev => ({
+        setSelectedShooter((prev: any) => ({
           ...prev,
           name: fullShooter.name || prev.name,
           surname: fullShooter.surname || prev.surname,

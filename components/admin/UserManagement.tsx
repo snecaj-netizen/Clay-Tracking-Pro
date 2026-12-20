@@ -2583,7 +2583,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 count: userStatusCounts?.total,
                 activeCls: 'bg-slate-800 text-white border-slate-600 [.light-theme_&]:bg-slate-900 [.light-theme_&]:text-white [.light-theme_&]:border-slate-900',
                 idleCls: 'bg-slate-900/70 text-slate-300 border-slate-800 hover:text-white [.light-theme_&]:bg-white [.light-theme_&]:text-slate-700 [.light-theme_&]:border-slate-300 [.light-theme_&]:hover:text-slate-950',
-                badgeCls: isActive => isActive
+                badgeCls: (isActive: boolean) => isActive
                   ? 'bg-slate-700 text-white [.light-theme_&]:bg-slate-700 [.light-theme_&]:text-white'
                   : 'bg-slate-800 text-slate-200 [.light-theme_&]:bg-slate-200 [.light-theme_&]:text-slate-800',
               },
@@ -2593,7 +2593,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 count: userStatusCounts?.pending_requests,
                 activeCls: 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50 [.light-theme_&]:bg-cyan-100 [.light-theme_&]:text-cyan-900 [.light-theme_&]:border-cyan-500',
                 idleCls: 'bg-slate-900/70 text-slate-300 border-slate-800 hover:text-cyan-300 [.light-theme_&]:bg-white [.light-theme_&]:text-slate-700 [.light-theme_&]:border-slate-300 [.light-theme_&]:hover:text-cyan-800',
-                badgeCls: (isActive, count) => Number(count || 0) > 0
+                badgeCls: (isActive: boolean, count?: number) => Number(count || 0) > 0
                   ? 'bg-cyan-500 text-slate-950 [.light-theme_&]:bg-cyan-600 [.light-theme_&]:text-white'
                   : isActive
                     ? 'bg-cyan-700/60 text-white [.light-theme_&]:bg-cyan-700 [.light-theme_&]:text-white'
@@ -2605,7 +2605,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 count: userStatusCounts?.active,
                 activeCls: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50 [.light-theme_&]:bg-emerald-100 [.light-theme_&]:text-emerald-900 [.light-theme_&]:border-emerald-500',
                 idleCls: 'bg-slate-900/70 text-slate-300 border-slate-800 hover:text-emerald-300 [.light-theme_&]:bg-white [.light-theme_&]:text-slate-700 [.light-theme_&]:border-slate-300 [.light-theme_&]:hover:text-emerald-800',
-                badgeCls: isActive => isActive
+                badgeCls: (isActive: boolean) => isActive
                   ? 'bg-emerald-600 text-white [.light-theme_&]:bg-emerald-700 [.light-theme_&]:text-white'
                   : 'bg-emerald-900/60 text-emerald-200 [.light-theme_&]:bg-emerald-100 [.light-theme_&]:text-emerald-900',
               },
@@ -2615,7 +2615,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 count: userStatusCounts?.preloaded,
                 activeCls: 'bg-slate-700/80 text-white border-slate-500 [.light-theme_&]:bg-slate-700 [.light-theme_&]:text-white [.light-theme_&]:border-slate-700',
                 idleCls: 'bg-slate-900/70 text-slate-300 border-slate-800 hover:text-white [.light-theme_&]:bg-white [.light-theme_&]:text-slate-700 [.light-theme_&]:border-slate-300 [.light-theme_&]:hover:text-slate-950',
-                badgeCls: isActive => isActive
+                badgeCls: (isActive: boolean) => isActive
                   ? 'bg-slate-900 text-white [.light-theme_&]:bg-slate-900 [.light-theme_&]:text-white'
                   : 'bg-slate-800 text-slate-200 [.light-theme_&]:bg-slate-200 [.light-theme_&]:text-slate-800',
               },
@@ -2625,7 +2625,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 count: userStatusCounts?.suspended,
                 activeCls: 'bg-red-500/20 text-red-200 border-red-500/50 [.light-theme_&]:bg-red-100 [.light-theme_&]:text-red-900 [.light-theme_&]:border-red-500',
                 idleCls: 'bg-slate-900/70 text-slate-300 border-slate-800 hover:text-red-300 [.light-theme_&]:bg-white [.light-theme_&]:text-slate-700 [.light-theme_&]:border-slate-300 [.light-theme_&]:hover:text-red-800',
-                badgeCls: isActive => isActive
+                badgeCls: (isActive: boolean) => isActive
                   ? 'bg-red-600 text-white [.light-theme_&]:bg-red-700 [.light-theme_&]:text-white'
                   : 'bg-red-900/50 text-red-200 [.light-theme_&]:bg-red-100 [.light-theme_&]:text-red-900',
               },

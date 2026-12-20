@@ -175,7 +175,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
         if (userFound && userId) {
           const existingResult = results.find(r => r.user_id === userId && !r.is_registered_only);
           if (existingResult) {
-            const existingScores: number[] = Array.isArray(existingResult.scores) ? existingResult.scores.map(s => Number(s) || 0) : [];
+            const existingScores: number[] = Array.isArray(existingResult.scores) ? existingResult.scores.map((s: any) => Number(s) || 0) : [];
             const importedScores: number[] = (row.scores || []).map((s: any) => Number(s) || 0);
             
             const scoresMatch = existingScores.length === importedScores.length && 
@@ -1272,7 +1272,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           if (userFound && userId) {
             const existingResult = results.find(r => r.user_id === userId && !r.is_registered_only);
             if (existingResult) {
-              const existingScores: number[] = Array.isArray(existingResult.scores) ? existingResult.scores.map(s => Number(s) || 0) : [];
+              const existingScores: number[] = Array.isArray(existingResult.scores) ? existingResult.scores.map((s: any) => Number(s) || 0) : [];
               const importedScores: number[] = scores.map(s => Number(s) || 0);
               
               const scoresMatch = existingScores.length === importedScores.length && 
@@ -2742,7 +2742,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
         const bodyData = list.map((team, index) => {
           const typeStr = team.type ? ` (${team.type})` : '';
           const nameStr = `${team.name}\n${team.society}${typeStr}`;
-          const membersToRender = title.includes('Cacciatori') ? team.members.filter(m => m.qualification === 'CA') : team.members;
+          const membersToRender = title.includes('Cacciatori') ? team.members.filter((m: any) => m.qualification === 'CA') : team.members;
           const shootersStr = membersToRender.map((s: any) => {
             const sShootOffStr = s.shoot_off ? ` (+${s.shoot_off} Sp.)` : '';
             const shooterSoc = s.society && s.society.toLowerCase().trim() !== (team.name || '').toLowerCase().trim() ? ` - ${s.society}` : '';

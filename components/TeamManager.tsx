@@ -602,16 +602,16 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
                       scores: result?.scores || [],
                       shoot_off: result?.shoot_off || ''
                     };
-                  }).sort((a, b) => b.totalscore - a.totalscore);
+                  }).sort((a: any, b: any) => b.totalscore - a.totalscore);
 
-                  const teamShootOffTotal = teamMembers.reduce((sum, m) => {
+                  const teamShootOffTotal = teamMembers.reduce((sum: number, m: any) => {
                     const val = m.shoot_off !== undefined && m.shoot_off !== null ? parseInt(String(m.shoot_off), 10) : 0;
                     return sum + (isNaN(val) ? 0 : val);
                   }, 0);
 
                   return (
                     <React.Fragment key={team.id}>
-                      {teamMembers.map((m, mIdx) => (
+                      {teamMembers.map((m: any, mIdx: number) => (
                         <tr key={`${team.id}-m-${m.id}`} className="group hover:bg-slate-800/30 transition-colors">
                           <td className="py-2 px-3 border-r border-slate-800/30">
                             {mIdx === 0 && (
@@ -678,7 +678,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
                         <td className="py-2 px-3 border-r border-emerald-500/20"></td>
                         <td colSpan={4} className="py-2 px-3 text-[9px] font-black text-emerald-500 uppercase tracking-[0.2em]">{team.name} - TOTAL</td>
                         {[0, 1, 2, 3].map(sIdx => {
-                          const seriesSum = teamMembers.reduce((sum, m) => sum + (m.scores[sIdx] || 0), 0);
+                          const seriesSum = teamMembers.reduce((sum: number, m: any) => sum + (m.scores[sIdx] || 0), 0);
                           return (
                             <td key={sIdx} className="py-2 px-3 text-center font-black text-emerald-400 tabular-nums text-xs">
                               {seriesSum || '--'}
@@ -687,7 +687,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
                         })}
                         {hasFinalSeries && (
                           <td className="py-2 px-3 text-center font-black text-emerald-400 tabular-nums text-xs">
-                            {teamMembers.reduce((sum, m) => sum + (m.scores[4] || 0), 0) || '0'}
+                            {teamMembers.reduce((sum: number, m: any) => sum + (m.scores[4] || 0), 0) || '0'}
                           </td>
                         )}
                         <td className="py-2 px-3 text-right font-black text-white bg-emerald-600/40">
@@ -726,7 +726,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
                                       name: team.name,
                                       society: team.society,
                                       type: team.type || '',
-                                      memberIds: teamMembers.map(m => m.user_id)
+                                      memberIds: teamMembers.map((m: any) => m.user_id)
                                     });
                                     setEditingTeamId(team.id);
                                     setIsCreating(true);

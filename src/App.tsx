@@ -1773,7 +1773,7 @@ const App: React.FC = () => {
                 cartridges={cartridges}
                 cartridgeTypes={cartridgeTypes}
                 societies={societies}
-                onEditCompetition={(comp) => {
+                onEditCompetition={(comp: any) => {
                   setPreviousView('la-mia-societa');
                   setEditingCompetition(comp || null);
                   setView('new');
@@ -1831,7 +1831,7 @@ const App: React.FC = () => {
                 cartridges={cartridges}
                 cartridgeTypes={cartridgeTypes}
                 societies={societies}
-                onEditCompetition={(comp) => {
+                onEditCompetition={(comp: any) => {
                   setPreviousView('admin-events');
                   setEditingCompetition(comp || null);
                   setView('new');
@@ -1863,7 +1863,7 @@ const App: React.FC = () => {
                 cartridges={cartridges}
                 cartridgeTypes={cartridgeTypes}
                 societies={societies}
-                onEditCompetition={(comp) => {
+                onEditCompetition={(comp: any) => {
                   setPreviousView('admin-control');
                   setEditingCompetition(comp || null);
                   setView('new');
@@ -1941,7 +1941,7 @@ const App: React.FC = () => {
                 cartridges={cartridges}
                 cartridgeTypes={cartridgeTypes}
                 societies={societies}
-                onEditCompetition={(comp) => {
+                onEditCompetition={(comp: any) => {
                   setPreviousView('profile');
                   setEditingCompetition(comp || null);
                   setView('new');
@@ -1971,7 +1971,7 @@ const App: React.FC = () => {
                 cartridges={cartridges}
                 cartridgeTypes={cartridgeTypes}
                 societies={societies}
-                onEditCompetition={(comp) => {
+                onEditCompetition={(comp: any) => {
                   setPreviousView('settings');
                   setEditingCompetition(comp || null);
                   setView('new');
