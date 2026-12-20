@@ -151,7 +151,7 @@ const FitavScoreSheet: React.FC<FitavScoreSheetProps> = ({ teams, event, onClose
                     <div className="flex items-center gap-4">
                       <div className="h-[1px] w-12 bg-slate-200"></div>
                       <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">
-                        Società Affiliata FITAV
+                        Società Sportiva
                       </p>
                       <div className="h-[1px] w-12 bg-slate-200"></div>
                     </div>
@@ -159,10 +159,10 @@ const FitavScoreSheet: React.FC<FitavScoreSheetProps> = ({ teams, event, onClose
                 ) : (
                   <div className="flex flex-col items-center">
                     <h1 className="text-2xl font-black uppercase tracking-[0.1em] leading-none text-slate-900">
-                      FEDERAZIONE ITALIANA TIRO A VOLO
+                      CLAY PERFORMANCE
                     </h1>
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mt-2">
-                      Statino di Gara Ufficiale
+                      Statino di Gara
                     </p>
                   </div>
                 )}

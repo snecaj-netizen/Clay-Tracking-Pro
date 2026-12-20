@@ -961,7 +961,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                 <div className="bg-slate-950/40 border border-slate-800 p-4 rounded-xl text-xs text-slate-400 space-y-4 animate-fade-in">
                   <div>
                     <p className="font-bold text-slate-300 mb-1 flex items-center gap-1.5">
-                      <i className="fas fa-user text-orange-400" /> Classifica Individuale FITAV:
+                      <i className="fas fa-user text-orange-400" /> Classifica Individuale:
                     </p>
                     <ul className="list-disc pl-5 space-y-1 text-slate-400">
                       <li>Sono previste {[rc.trial1_event_id, rc.trial2_event_id, rc.trial3_event_id, rc.trial4_event_id].filter(Boolean).length} prove regionali. Per entrare in classifica finale è necessario disputare <b>almeno {rc.min_trials || ([rc.trial1_event_id, rc.trial2_event_id, rc.trial3_event_id, rc.trial4_event_id].filter(Boolean).length === 1 ? 1 : (rc.season === 'Invernale' ? 2 : 3))} prove</b>.</li>
@@ -972,7 +972,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                   </div>
                   <div className="border-t border-slate-800/60 pt-3">
                     <p className="font-bold text-slate-300 mb-1 flex items-center gap-1.5">
-                      <i className="fas fa-users text-blue-400" /> Classifica Società TAV FITAV:
+                      <i className="fas fa-users text-blue-400" /> Classifica Società TAV:
                     </p>
                     <ul className="list-disc pl-5 space-y-1 text-slate-400">
                       <li>Il punteggio di squadra in ogni prova è determinato dalla somma dei migliori punteggi individuali (hits totali) dei tiratori iscritti alla medesima società.</li>

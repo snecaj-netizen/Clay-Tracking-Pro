@@ -172,7 +172,7 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
             <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2">
               <div className="flex flex-col">
                 <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Tiratore Cacciatore (CA)</span>
-                <span className="text-[9px] text-slate-500 font-medium leading-none">Crea come Cacciatore (nessun codice FITAV obbligatorio)</span>
+                <span className="text-[9px] text-slate-500 font-medium leading-none">Crea come Cacciatore (nessun codice tiratore obbligatorio)</span>
               </div>
               <button
                 type="button"

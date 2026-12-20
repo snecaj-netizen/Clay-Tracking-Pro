@@ -171,7 +171,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
       );
     } else {
       list.push(
-        { id: 'TAV_FITAV', name: 'Squadra FITAV', size: 3 }
+        { id: 'TAV_FITAV', name: 'Squadra Tesserati', size: 3 }
       );
     }
     list.push(

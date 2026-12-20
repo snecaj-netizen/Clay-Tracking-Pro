@@ -445,7 +445,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
         'Pettorale': m.bib_number || '',
         'Nome': m.first_name,
         'Cognome': m.last_name,
-        'Codice FITAV': m.shooter_code || '',
+        'Codice Tiratore': m.shooter_code || '',
         'Società': m.society || '',
         'Categoria': formatDisplayValue(m.category),
         'Qualifica': formatDisplayValue(m.qualification)
@@ -469,7 +469,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
       'Pettorale': r.bib_number || '',
       'Cognome': r.last_name,
       'Nome': r.first_name,
-      'Codice FITAV': r.shooter_code || '',
+      'Codice Tiratore': r.shooter_code || '',
       'Società': r.society || '',
       'Categoria': formatDisplayValue(r.category) || '',
       'Qualifica': formatDisplayValue(r.qualification) || '',

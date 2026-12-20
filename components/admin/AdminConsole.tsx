@@ -24,6 +24,7 @@ const TeamManagement = lazy(() => import('./TeamManagement'));
 const RegionalChampionships = lazy(() =>
   import('./RegionalChampionships').then((m) => ({ default: m.RegionalChampionships }))
 );
+const PublicShowcasePreview = lazy(() => import('./PublicShowcasePreview'));
 
 export type AdminConsoleTab =
   | 'overview'
@@ -37,6 +38,7 @@ export type AdminConsoleTab =
   | 'halloffame'
   | 'notifications'
   | 'portal'
+  | 'showcase-preview'
   | 'releases'
   | 'profile';
 
@@ -77,6 +79,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'notifications', label: 'Centro Notifiche', icon: 'fa-bell' },
       { id: 'portal', label: 'Portale Risultati Live', icon: 'fa-external-link-alt' },
+      { id: 'showcase-preview', label: 'Anteprima Vetrina', icon: 'fa-globe' },
     ],
   },
   {
@@ -110,6 +113,7 @@ export function normalizeAdminConsoleTab(rawTab?: string | null): AdminConsoleTa
     case 'halloffame':
     case 'notifications':
     case 'portal':
+    case 'showcase-preview':
     case 'releases':
     case 'profile':
       return rawTab;
@@ -192,6 +196,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
     societies,
     events,
     allResults,
+    totalResults,
     fetchAllResults,
     fetchUsers,
     showUserForm,
@@ -1032,7 +1037,24 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div className="bg-slate-900 border border-orange-500/40 rounded-xl sm:rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4">
+                  <div>
+                    <h3 className="text-base font-bold text-white">Anteprima Vetrina</h3>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Esplora la bozza della futura vetrina pubblica senza modificare l&apos;app attiva.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTab('showcase-preview')}
+                    className="w-full py-3 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2"
+                  >
+                    <i className="fas fa-globe"></i>
+                    <span>Apri Anteprima</span>
+                  </button>
+                </div>
+
                 <div className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4">
                   <div>
                     <h3 className="text-base font-bold text-white">Apri Portale Live</h3>
@@ -1043,9 +1065,9 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate?.('public-portal')}
-                    className="w-full py-3 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2"
+                    className="w-full py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-white text-xs font-bold transition-colors flex items-center justify-center gap-2"
                   >
-                    <i className="fas fa-external-link-alt"></i>
+                    <i className="fas fa-external-link-alt text-orange-500"></i>
                     <span>Apri Portale</span>
                   </button>
                 </div>
@@ -1085,6 +1107,18 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 </div>
               </div>
             </div>
+          )}
+
+          {currentTab === 'showcase-preview' && (
+            <Suspense fallback={<SectionLoader />}>
+              <PublicShowcasePreview
+                events={events}
+                societies={societies}
+                totalResultsCount={totalResults || allResults.length}
+                onExit={() => handleSelectTab('portal')}
+                onOpenRealPortal={() => onNavigate?.('public-portal')}
+              />
+            </Suspense>
           )}
 
           {currentTab === 'releases' && (

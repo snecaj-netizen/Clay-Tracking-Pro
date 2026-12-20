@@ -2903,7 +2903,7 @@ app.post('/api/auth/resend-verification', authResendLimiter, async (req, res) =>
       return res.json({ success: true });
     }
     if (rows[0].status === 'preloaded') {
-      return res.status(400).json({ error: 'Profilo non ancora attivato. Usa la sezione Attiva profilo FITAV.' });
+      return res.status(400).json({ error: 'Profilo non ancora attivato. Usa la sezione Attiva profilo.' });
     }
     if (rows[0].email_verified) {
       return res.status(400).json({ error: 'Email già verificata' });
@@ -2927,7 +2927,7 @@ app.post('/api/auth/request-activation', authRegisterLimiter, async (req, res) =
     const newPassword = String(req.body?.password || '');
 
     if (!shooterCodeRaw) {
-      return res.status(400).json({ error: 'Inserisci il codice tiratore FITAV.' });
+      return res.status(400).json({ error: 'Inserisci il codice tiratore.' });
     }
     const normBirthDate = normalizeBirthDateFitavBackend(birthDateRaw);
     if (!normBirthDate) {
@@ -3094,7 +3094,7 @@ app.post('/api/auth/login', authLoginLimiter, async (req, res) => {
       return res.status(403).json({
         code: 'ACCOUNT_PRELOADED',
         error: 'Profilo non ancora attivato',
-        message: 'Il tuo profilo è presente in archivio ma non ancora attivato. Usa "Attiva profilo FITAV" con codice tiratore, data di nascita, email personale e nuova password.',
+        message: 'Il tuo profilo è presente in archivio ma non ancora attivato. Usa "Attiva profilo" con codice tiratore, data di nascita, email personale e nuova password.',
       });
     }
 
@@ -3118,7 +3118,7 @@ app.post('/api/auth/login', authLoginLimiter, async (req, res) => {
       return res.status(403).json({
         code: 'ACCOUNT_REQUIRES_ACTIVATION',
         error: 'Attivazione profilo richiesta',
-        message: 'Per motivi di sicurezza non è più possibile accedere utilizzando il codice tiratore come password. Usa "Attiva profilo FITAV" inserendo codice tiratore, data di nascita, email personale e una nuova password.',
+        message: 'Per motivi di sicurezza non è più possibile accedere utilizzando il codice tiratore come password. Usa "Attiva profilo" inserendo codice tiratore, data di nascita, email personale e una nuova password.',
       });
     }
 

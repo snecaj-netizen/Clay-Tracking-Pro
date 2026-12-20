@@ -192,7 +192,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
       } else if (authMode === 'activate') {
         const cleanCode = activateData.shooter_code.trim().toUpperCase();
         if (!cleanCode) {
-          throw new Error(displayLang === 'it' ? 'Inserisci il codice tiratore FITAV.' : 'Please enter your FITAV shooter code.');
+          throw new Error(displayLang === 'it' ? 'Inserisci il codice tiratore.' : 'Please enter your shooter code.');
         }
         if (!activateData.birth_date) {
           throw new Error(displayLang === 'it' ? 'Inserisci una data di nascita valida nel formato GG/MM/AAAA.' : 'Please enter a valid birth date in DD/MM/YYYY format.');
@@ -281,14 +281,14 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
           }
         }
 
-        // Validate FITAV card format: 3 letters + 2 numbers + 2 letters + 2 numbers
+        // Validate shooter code format: 3 letters + 2 numbers + 2 letters + 2 numbers
         if (!regData.is_international && !regData.is_cacciatore && regData.shooter_code) {
           const shooterCodeRegex = /^[A-Z]{3}\d{2}[A-Z]{2}\d{2}$/;
           const cleanCode = regData.shooter_code.toUpperCase().trim();
           if (!shooterCodeRegex.test(cleanCode)) {
             throw new Error(displayLang === 'it' 
-              ? 'Formato Codice Tiratore non valido. Deve essere di 9 caratteri nel formato FITAV (es. ABC12DE34).'
-              : 'Invalid Shooter Code format. Must be a 9-character FITAV code (e.g. ABC12DE34).'
+              ? 'Formato Codice Tiratore non valido. Deve essere di 9 caratteri (es. ABC12DE34).'
+              : 'Invalid Shooter Code format. Must be 9 characters (e.g. ABC12DE34).'
             );
           }
         }
@@ -374,7 +374,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
           {authMode === 'login'
             ? (displayLang === 'it' ? 'Accedi al tuo account' : 'Sign in to your account')
             : authMode === 'activate'
-              ? (displayLang === 'it' ? 'Attiva il tuo profilo FITAV' : 'Activate your FITAV profile')
+              ? (displayLang === 'it' ? 'Attiva il tuo profilo' : 'Activate your profile')
               : (displayLang === 'it' ? 'Crea il tuo profilo' : 'Create your profile')}
         </p>
       </div>
@@ -397,7 +397,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-black uppercase tracking-wider cursor-pointer"
             >
               <i className="fas fa-user-check"></i>
-              {displayLang === 'it' ? 'Attiva profilo FITAV' : 'Activate FITAV profile'}
+              {displayLang === 'it' ? 'Attiva profilo' : 'Activate profile'}
             </button>
           )}
           {(error.toLowerCase().includes('verificata') || error.toLowerCase().includes('verificare')) && (
@@ -424,7 +424,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
               <label className="text-[10px] font-black text-slate-500 [.light-theme_&]:text-slate-400 uppercase tracking-widest ml-1">
                 {displayLang === 'it' ? 'Email o Codice Tiratore' : 'Email or Shooter Code'}
               </label>
-              <input type="text" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder={displayLang === 'it' ? 'La tua email o codice FITAV' : 'Your email or FITAV code'} className="w-full bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 rounded-xl px-4 py-3 text-white [.light-theme_&]:text-slate-900 text-sm focus:border-orange-600 outline-none transition-all" />
+              <input type="text" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder={displayLang === 'it' ? 'La tua email o codice tiratore' : 'Your email or shooter code'} className="w-full bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 rounded-xl px-4 py-3 text-white [.light-theme_&]:text-slate-900 text-sm focus:border-orange-600 outline-none transition-all" />
             </div>
             
             <div>
@@ -456,12 +456,12 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
           <div className="space-y-4">
             <div className="bg-cyan-950/40 [.light-theme_&]:bg-cyan-50 border border-cyan-500/30 [.light-theme_&]:border-cyan-200 rounded-2xl p-3.5 text-xs text-cyan-100 [.light-theme_&]:text-slate-800 leading-relaxed font-medium">
               {displayLang === 'it'
-                ? 'Se il tuo profilo è già presente nell\'elenco FITAV (oppure accedevi col codice tiratore), inserisci qui i tuoi dati per richiedere l\'attivazione con la tua email personale.'
-                : 'If your profile is already in the FITAV roster, enter your details below to request activation with your personal email.'}
+                ? 'Se il tuo profilo è già presente in archivio (oppure accedevi col codice tiratore), inserisci qui i tuoi dati per richiedere l\'attivazione con la tua email personale.'
+                : 'If your profile is already in the archive, enter your details below to request activation with your personal email.'}
             </div>
             <div>
               <label className="text-[10px] font-black text-slate-500 [.light-theme_&]:text-slate-600 uppercase tracking-widest ml-1">
-                {displayLang === 'it' ? 'Codice Tiratore FITAV *' : 'FITAV Shooter Code *'}
+                {displayLang === 'it' ? 'Codice Tiratore *' : 'Shooter Code *'}
               </label>
               <input
                 type="text"
@@ -492,8 +492,8 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
               />
               <p className="text-[11px] text-amber-300/90 [.light-theme_&]:text-amber-700 mt-1.5 ml-1 leading-snug font-medium">
                 {displayLang === 'it'
-                  ? 'Nota: deve essere la data precisa e registrata sul sito FITAV.'
-                  : 'Note: must match the exact birth date registered on the FITAV website.'}
+                  ? 'Nota: deve corrispondere alla data di nascita registrata sul tuo profilo.'
+                  : 'Note: must match the birth date registered on your shooter profile.'}
               </p>
             </div>
             <div>
@@ -589,7 +589,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
                 <div className="flex items-center gap-4 bg-slate-950/50 p-4 rounded-2xl border border-slate-800/50">
                   <div className="flex-1">
                     <h4 className="text-xs font-black text-white uppercase">{displayLang === 'it' ? 'Sei un Cacciatore?' : 'Are you a Hunter?'}</h4>
-                    <p className="text-[10px] text-slate-500">{displayLang === 'it' ? 'Senza codice FITAV, categoria CA' : 'Without FITAV card, category CA'}</p>
+                    <p className="text-[10px] text-slate-500">{displayLang === 'it' ? 'Senza codice tiratore, categoria CA' : 'Without shooter code, category CA'}</p>
                   </div>
                   <button 
                     type="button"
@@ -663,8 +663,8 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
                 </span>
                 <span className="text-[10px] text-slate-500 block">
                   {displayLang === 'it' 
-                    ? 'Nessun codice FITAV o club richiesto. Sarai inserito automaticamente sotto "Cacciatori" con categoria CA.' 
-                    : 'No FITAV card or club required. You will be automatically categorized under CA.'}
+                    ? 'Nessun codice tiratore o club richiesto. Sarai inserito automaticamente sotto "Cacciatori" con categoria CA.' 
+                    : 'No shooter code or club required. You will be automatically categorized under CA.'}
                 </span>
               </div>
             ) : (
@@ -674,7 +674,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
                   <input type="text" required value={regData.society} onChange={e => setRegData({...regData, society: e.target.value})} placeholder="Es: Tav Roma" className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{displayLang === 'it' ? 'Codice Tiratore (FITAV) *' : 'Shooter Code (FITAV) *'}</label>
+                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{displayLang === 'it' ? 'Codice Tiratore *' : 'Shooter Code *'}</label>
                   <input 
                     type="text" 
                     required 
@@ -804,7 +804,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, isModal, onClose, onGoToPortal }) 
               >
                 <i className="fas fa-user-check text-cyan-400 [.light-theme_&]:text-cyan-700"></i>
                 <span>
-                  {displayLang === 'it' ? 'Sei già in archivio FITAV? ' : 'Already in the FITAV roster? '}
+                  {displayLang === 'it' ? 'Sei già in archivio? ' : 'Already in the archive? '}
                   <span className="underline decoration-2 underline-offset-2 font-black text-cyan-300 [.light-theme_&]:text-cyan-700">
                     {displayLang === 'it' ? 'Attiva il tuo profilo' : 'Activate your profile'}
                   </span>

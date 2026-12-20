@@ -221,7 +221,7 @@ export const APP_SECTIONS: AppSectionDefinition[] = [
   {
     key: 'society_teams',
     label: 'Gestione Squadre',
-    description: 'Composizione squadre societarie e distinte FITAV.',
+    description: 'Composizione squadre societarie e distinte di gara.',
     group: 'societa',
     supportsTiratori: false,
     supportsSocieta: true,
@@ -247,7 +247,7 @@ export const APP_SECTIONS: AppSectionDefinition[] = [
   {
     key: 'society_approve_activations',
     label: 'Approvazione Attivazioni Tiratori',
-    description: 'Consente alle società abilitate di approvare o rifiutare le richieste di attivazione profilo (codice FITAV + data di nascita + email personale) dei propri tiratori. Disattivato di default (solo Admin).',
+    description: 'Consente alle società abilitate di approvare o rifiutare le richieste di attivazione profilo (codice tiratore + data di nascita + email personale) dei propri tiratori. Disattivato di default (solo Admin).',
     group: 'societa',
     supportsTiratori: false,
     supportsSocieta: true,
