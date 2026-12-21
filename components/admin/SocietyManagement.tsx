@@ -71,6 +71,7 @@ function GestureHandler() {
 interface SocietyManagementProps {
   currentUser: any;
   token: string;
+  readOnly?: boolean;
 }
 
 // Society Card Component
@@ -143,7 +144,7 @@ const SocietyCard = React.memo(({
 });
 
 const SocietyManagement: React.FC<SocietyManagementProps> = ({
-  currentUser, token
+  currentUser, token, readOnly = false
 }) => {
   const { triggerConfirm, triggerToast } = useUI();
   const { t } = useLanguage();
@@ -590,19 +591,26 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
       <div>
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
-                <i className="fas fa-shield-alt"></i>
-              </div>
-              <span className="truncate">{t('society_tav_title')}</span>
-              {(loading || backgroundLoading) && <i className="fas fa-circle-notch fa-spin text-orange-500 text-xs ml-1"></i>}
-            </h2>
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+                  <i className="fas fa-shield-alt"></i>
+                </div>
+                <span className="truncate">{t('society_tav_title')}</span>
+                {(loading || backgroundLoading) && <i className="fas fa-circle-notch fa-spin text-orange-500 text-xs ml-1"></i>}
+              </h2>
+              {readOnly && (
+                <p className="text-slate-500 text-sm font-medium mt-1">
+                  Consulta elenco e mappa delle società TAV in sola lettura.
+                </p>
+              )}
+            </div>
             <div className="flex items-center gap-2 flex-wrap">
               <div className="bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-800">
                 <p className="text-[8px] text-slate-500 font-black uppercase tracking-widest leading-none">{t('societies')}</p>
                 <p className="text-xs font-black text-white mt-1 leading-none">{societies.length} <span className="text-[8px] text-slate-500 uppercase">{t('societies_count_total')}</span></p>
               </div>
-              {currentUser?.role === 'admin' && !showSocietyForm && (
+              {!readOnly && currentUser?.role === 'admin' && !showSocietyForm && (
                 <div className="flex gap-1.5 sm:gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-hide scroll-shadows">
                   <button
                     onClick={() => loadFitavPreview(false)}
@@ -636,7 +644,7 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
             </div>
           </div>
 
-          {!showSocietyForm && (
+          {(readOnly || !showSocietyForm) && (
             <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
               <div className="relative flex-1">
                 <i className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-orange-500 text-xs"></i>
@@ -704,7 +712,7 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
       )}
 
       <div>
-        {showSocietyForm && createPortal(
+        {!readOnly && showSocietyForm && createPortal(
           <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4">
             <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] w-full max-w-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">
               <div className="p-6 sm:p-8 border-b border-slate-800 flex items-center justify-between bg-slate-900/50 shrink-0">
@@ -927,7 +935,7 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
           society={selectedSociety}
           onClose={() => setSelectedSociety(null)}
           currentUser={currentUser}
-          onCreateAccount={currentUser?.role === 'admin' && !selectedSociety.has_account ? (soc) => {
+          onCreateAccount={!readOnly && currentUser?.role === 'admin' && !selectedSociety.has_account ? (soc) => {
             setSelectedSociety(null);
             setActiveTab('users');
             setShowUserForm(true);
@@ -944,18 +952,18 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
             setUserAvatar(soc.logo || '');
             setBirthDate('');
           } : undefined}
-          onEdit={(currentUser?.role === 'admin' || (currentUser?.role === 'society' && currentUser?.society === selectedSociety.name)) ? (soc) => {
+          onEdit={!readOnly && (currentUser?.role === 'admin' || (currentUser?.role === 'society' && currentUser?.society === selectedSociety.name)) ? (soc) => {
             setSelectedSociety(null);
             handleEditSociety(soc);
           } : undefined}
-          onDelete={currentUser?.role === 'admin' ? (id) => {
+          onDelete={!readOnly && currentUser?.role === 'admin' ? (id) => {
             setSelectedSociety(null);
             handleDeleteSociety(id);
           } : undefined}
         />
       )}
 
-      {showFitavSyncModal && createPortal(
+      {!readOnly && showFitavSyncModal && createPortal(
         <div className="fixed inset-0 bg-black/80 [.light-theme_&]:bg-slate-900/50 backdrop-blur-sm z-[1300] flex items-center justify-center p-3 sm:p-4">
           <div className="bg-slate-900 [.light-theme_&]:bg-white border border-slate-800 [.light-theme_&]:border-slate-200 rounded-3xl w-full max-w-4xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
             <div className="p-4 sm:p-6 border-b border-slate-800 [.light-theme_&]:border-slate-200 flex items-center justify-between gap-3 bg-slate-950/60 [.light-theme_&]:bg-slate-50 shrink-0">

@@ -18,6 +18,7 @@ const EventsManager = lazy(() => import('../EventsManager'));
 const UserManagement = lazy(() => import('../admin/UserManagement'));
 const ResultsManagement = lazy(() => import('../admin/ResultsManagement'));
 const TeamManagement = lazy(() => import('../admin/TeamManagement'));
+const SocietyManagement = lazy(() => import('../admin/SocietyManagement'));
 const RegionalChampionships = lazy(() =>
   import('../admin/RegionalChampionships').then((m) => ({ default: m.RegionalChampionships }))
 );
@@ -29,6 +30,7 @@ export type SocietyConsoleTab =
   | 'results'
   | 'regional-championships'
   | 'users'
+  | 'societies'
   | 'team'
   | 'halloffame'
   | 'coach'
@@ -62,6 +64,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Anagrafiche & Gruppi',
     items: [
       { id: 'users', label: 'Tiratori Società', icon: 'fa-users', sectionKey: 'society_shooters' },
+      { id: 'societies', label: 'Società TAV', icon: 'fa-shield-alt' },
       { id: 'team', label: 'Squadre', icon: 'fa-users-cog', sectionKey: 'society_teams' },
       { id: 'halloffame', label: 'Hall of Fame', icon: 'fa-medal', sectionKey: 'society_halloffame' },
     ],
@@ -95,6 +98,7 @@ export function normalizeSocietyConsoleTab(rawTab?: string | null): SocietyConso
     case 'results':
     case 'regional-championships':
     case 'users':
+    case 'societies':
     case 'team':
     case 'halloffame':
     case 'coach':
@@ -126,6 +130,7 @@ interface SocietyConsoleProps {
   onRefresh?: () => void;
   prefillTeam?: any;
   onPrefillTeamUsed?: () => void;
+  onTabChange?: (tab: SocietyConsoleTab) => void;
 }
 
 const SectionLoader = () => (
@@ -170,6 +175,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
   onRefresh,
   prefillTeam,
   onPrefillTeamUsed,
+  onTabChange,
 }) => {
   const { triggerToast, isHeaderVisible, setIsHeaderVisible } = useUI();
   const { language, t, setLanguage } = useLanguage();
@@ -322,6 +328,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
   const handleSelectTab = useCallback(
     (tab: SocietyConsoleTab) => {
       setActiveTab(tab);
+      onTabChange?.(tab);
       setMobileMenuOpen(false);
       setIsHeaderVisible(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -330,7 +337,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
         window.history.replaceState({ ...(window.history.state || {}), view: 'la-mia-societa', tab }, '', nextUrl);
       } catch {}
     },
-    [setActiveTab, setIsHeaderVisible]
+    [setActiveTab, setIsHeaderVisible, onTabChange]
   );
 
   const toggleTheme = () => {
@@ -872,6 +879,16 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                 currentUser={currentUser}
                 token={token}
                 onUserUpdate={onUserUpdate}
+              />
+            </Suspense>
+          )}
+
+          {currentTab === 'societies' && (
+            <Suspense fallback={<SectionLoader />}>
+              <SocietyManagement
+                currentUser={currentUser}
+                token={token}
+                readOnly={true}
               />
             </Suspense>
           )}

@@ -1350,6 +1350,8 @@ const App: React.FC = () => {
         tab = 'profile';
       } else if (newView === 'gare') {
         tab = 'events';
+      } else if (newView === 'societies') {
+        tab = 'societies';
       } else if (newView === 'le-tue-gare' && tab === 'coach') {
         tab = 'coach';
       } else if (!tab) {
@@ -1660,6 +1662,7 @@ const App: React.FC = () => {
             appSettings={appSettings}
             onSettingsUpdate={fetchSettings}
             onRefresh={fetchData}
+            onTabChange={(tab) => setInitialAdminTab(tab)}
           />
         </Suspense>
       ) : isSocietyConsoleActive ? (
@@ -1669,6 +1672,7 @@ const App: React.FC = () => {
             token={token || ''}
             initialTab={initialAdminTab || 'overview'}
             initialEventViewMode={initialEventViewMode}
+            onTabChange={(tab) => setInitialAdminTab(tab)}
             competitions={competitions}
             cartridges={cartridges}
             cartridgeTypes={cartridgeTypes}
@@ -2114,6 +2118,7 @@ const App: React.FC = () => {
       {user && view !== 'home' && view !== 'public-portal' && (
         <BottomNavigation 
           currentView={view} 
+          currentTab={initialAdminTab}
           onNavigate={handleNavigate} 
           user={user}
           appSettings={appSettings}

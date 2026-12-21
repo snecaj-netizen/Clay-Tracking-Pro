@@ -147,6 +147,7 @@ interface AdminConsoleProps {
   appSettings?: any;
   onSettingsUpdate?: () => void;
   onRefresh?: () => void;
+  onTabChange?: (tab: AdminConsoleTab) => void;
 }
 
 const SectionLoader = () => (
@@ -191,6 +192,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
   appSettings,
   onSettingsUpdate,
   onRefresh,
+  onTabChange,
 }) => {
   const { triggerToast, isHeaderVisible, setIsHeaderVisible } = useUI();
   const { language, t, setLanguage } = useLanguage();
@@ -339,6 +341,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
   const handleSelectTab = useCallback(
     (tab: AdminConsoleTab) => {
       setActiveTab(tab);
+      onTabChange?.(tab);
       setMobileMenuOpen(false);
       setIsHeaderVisible(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -349,7 +352,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
         // Ignore history errors
       }
     },
-    [setActiveTab, setIsHeaderVisible]
+    [setActiveTab, setIsHeaderVisible, onTabChange]
   );
 
   const toggleTheme = () => {

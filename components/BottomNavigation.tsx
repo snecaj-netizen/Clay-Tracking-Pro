@@ -6,12 +6,13 @@ import { hasSectionAccess } from '../lib/sectionAccess';
 
 interface BottomNavigationProps {
   currentView: string;
+  currentTab?: string | null;
   onNavigate: (view: any, tab?: string) => void;
   user?: any;
   appSettings?: any;
 }
 
-const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, onNavigate, user, appSettings }) => {
+const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, currentTab, onNavigate, user, appSettings }) => {
   const { t } = useLanguage();
   const [isVisible, setIsVisible] = React.useState(true);
   const { scrollY } = useScroll();
@@ -53,13 +54,22 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, onNavi
         hasSectionAccess(appSettings, 'society_halloffame', user) ||
         hasSectionAccess(appSettings, 'ai_coach', user)));
 
-  const canSeePublicPortal = hasSectionAccess(appSettings, 'public_portal', user);
+  const canSeeManageEvents =
+    user?.role === 'admin' ||
+    (user?.role === 'society' &&
+      (hasSectionAccess(appSettings, 'society_gare', user) ||
+        hasSectionAccess(appSettings, 'gare_risultati', user)));
+
   const canSeeSocieties = hasSectionAccess(appSettings, 'societies', user);
 
   const navItems: { id: string; tab?: string; label: string; icon: string }[] = [];
 
   if (user?.role === 'admin') {
-    navItems.push({ id: 'admin', tab: 'overview', label: 'Admin', icon: 'fa-user-shield' });
+    navItems.push({ id: 'admin', tab: 'overview', label: 'ADMIN', icon: 'fa-user-shield' });
+  }
+
+  if (canSeeMySociety && user?.role === 'society') {
+    navItems.push({ id: 'la-mia-societa', tab: 'overview', label: 'CONSOLE', icon: 'fa-user-shield' });
   }
 
   if (user?.role !== 'society' && canSeeLeTueGare) {
@@ -74,17 +84,21 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, onNavi
     navItems.push({ id: 'gare', label: t('events'), icon: 'fa-calendar-alt' });
   }
 
-  if (canSeePublicPortal) {
-    navItems.push({ id: 'public-portal', label: t('results') || 'Risultati', icon: 'fa-trophy' });
-  }
-
-  if (canSeeMySociety && user?.role === 'society') {
-    navItems.push({ id: 'la-mia-societa', tab: 'overview', label: 'CONSOLE', icon: 'fa-user-shield' });
+  if (canSeeManageEvents) {
+    navItems.push({
+      id: user?.role === 'admin' ? 'admin' : 'la-mia-societa',
+      tab: 'results',
+      label: 'LE MIE GARE',
+      icon: 'fa-tasks',
+    });
   }
 
   if (canSeeSocieties) {
     navItems.push({ id: 'societies', label: t('societies'), icon: 'fa-building' });
   }
+
+  const resolvedTab = currentTab || 'overview';
+  const isResultsTab = resolvedTab === 'results' || resolvedTab === 'event-results';
 
   return (
     <motion.nav 
@@ -95,10 +109,12 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, onNavi
     >
       <div className="flex items-center justify-around h-16 px-1 overflow-x-auto no-scrollbar scroll-shadows">
         {navItems.map((item) => {
-          const isActive = currentView === item.id;
+          const isActive = item.tab
+            ? currentView === item.id && (item.tab === 'results' ? isResultsTab : !isResultsTab)
+            : currentView === item.id;
           return (
             <button
-              key={item.id}
+              key={`${item.id}-${item.tab || 'default'}`}
               onClick={() => {
                 onNavigate(item.id, item.tab);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -112,7 +128,7 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, onNavi
               }`}>
                 <i className={`fas ${item.icon} text-base`}></i>
               </div>
-              <span className={`text-[10px] font-bold tracking-tight truncate w-full text-center px-1 ${
+              <span className={`text-[10px] font-bold uppercase tracking-tight truncate w-full text-center px-1 ${
                 isActive ? 'text-orange-600' : 'text-neutral-500'
               }`}>
                 {item.label}
