@@ -5,6 +5,7 @@ import './index.css';
 import App from './App';
 import { UIProvider } from '../contexts/UIContext';
 import { LanguageProvider } from '../contexts/LanguageContext';
+import GlobalSelectMenu from '../components/GlobalSelectMenu';
 
 // Attach HttpOnly cookie credentials and CSRF defense header on same-origin /api requests
 if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
@@ -79,6 +80,7 @@ root.render(
     <UIProvider>
       <LanguageProvider>
         <App />
+        <GlobalSelectMenu />
       </LanguageProvider>
     </UIProvider>
   </React.StrictMode>
