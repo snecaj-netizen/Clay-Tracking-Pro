@@ -41,7 +41,7 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, curren
   const canSeeGare =
     hasSectionAccess(appSettings, 'gare_calendario', user) ||
     hasSectionAccess(appSettings, 'gare_iscrizione', user) ||
-    hasSectionAccess(appSettings, 'gare_risultati', user) ||
+    (user?.role === 'admin' && hasSectionAccess(appSettings, 'gare_risultati', user)) ||
     hasSectionAccess(appSettings, 'gare_regionali', user) ||
     (user?.role === 'society' && hasSectionAccess(appSettings, 'society_gare', user));
 
@@ -95,6 +95,12 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, curren
   if (canSeeSocieties) {
     navItems.push({ id: 'societies', label: t('societies'), icon: 'fa-building' });
   }
+
+  navItems.push({
+    id: 'public-portal',
+    label: t('results_portal') || 'RISULTATI ONLINE',
+    icon: 'fa-trophy',
+  });
 
   const resolvedTab = currentTab || 'overview';
   const isResultsTab = resolvedTab === 'results' || resolvedTab === 'event-results';

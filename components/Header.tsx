@@ -96,7 +96,7 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
   const canSeeGare =
     hasSectionAccess(appSettings, 'gare_calendario', user) ||
     hasSectionAccess(appSettings, 'gare_iscrizione', user) ||
-    hasSectionAccess(appSettings, 'gare_risultati', user) ||
+    (user?.role === 'admin' && hasSectionAccess(appSettings, 'gare_risultati', user)) ||
     hasSectionAccess(appSettings, 'gare_regionali', user) ||
     (user?.role === 'society' && hasSectionAccess(appSettings, 'society_gare', user));
 

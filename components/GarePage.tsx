@@ -69,7 +69,7 @@ const GarePage: React.FC<GarePageProps> = ({
     if (hasSectionAccess(appSettings, 'gare_calendario', user)) tabs.push('eventi');
     if (user?.role === 'society' && hasSectionAccess(appSettings, 'society_gare', user)) tabs.push('le-tue-gare');
     if (hasSectionAccess(appSettings, 'gare_iscrizione', user)) tabs.push('iscrizione');
-    if (hasSectionAccess(appSettings, 'gare_risultati', user)) tabs.push('risultati');
+    if (user?.role === 'admin') tabs.push('risultati');
     if ((user?.role === 'admin' || user?.role === 'society') && hasSectionAccess(appSettings, 'society_gare', user)) {
       tabs.push('gestione');
     }
@@ -525,7 +525,7 @@ const GarePage: React.FC<GarePageProps> = ({
               />
             )}
 
-            {activeTab === 'risultati' && (
+            {activeTab === 'risultati' && user?.role === 'admin' && (
               <EventsManager 
                 user={user} 
                 token={token} 

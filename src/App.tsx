@@ -1385,12 +1385,6 @@ const App: React.FC = () => {
         triggerToast('Sezione Società non abilitata per il tuo account', 'info');
         newView = 'home';
       } else if (
-        newView === 'public-portal' &&
-        !hasSectionAccess(appSettings, 'public_portal', user)
-      ) {
-        triggerToast('Portale Risultati Live non abilitato per il tuo account', 'info');
-        newView = 'home';
-      } else if (
         newView === 'le-tue-gare' &&
         !hasSectionAccess(appSettings, 'le_tue_gare', user) &&
         !hasSectionAccess(appSettings, 'report', user) &&
@@ -1403,7 +1397,6 @@ const App: React.FC = () => {
         newView === 'gare' &&
         !hasSectionAccess(appSettings, 'gare_calendario', user) &&
         !hasSectionAccess(appSettings, 'gare_iscrizione', user) &&
-        !hasSectionAccess(appSettings, 'gare_risultati', user) &&
         !hasSectionAccess(appSettings, 'gare_regionali', user) &&
         !(user.role === 'society' && hasSectionAccess(appSettings, 'society_gare', user))
       ) {
@@ -2115,7 +2108,7 @@ const App: React.FC = () => {
       )}
       
       {/* Bottom Navigation for Mobile */}
-      {user && view !== 'home' && view !== 'public-portal' && (
+      {user && view !== 'home' && (
         <BottomNavigation 
           currentView={view} 
           currentTab={initialAdminTab}
