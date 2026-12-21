@@ -855,7 +855,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                         Funzionalità riservata al Piano Pro
                       </h3>
                       <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
-                        Il piano Base gratuito include la scheda campo, il calendario e l&apos;elenco dei tiratori con dati di tesseramento. Contatta l&apos;amministratore per abilitare i risultati dei tiratori, l&apos;indice RTE e la dashboard analitica.
+                        Il piano Base gratuito include la scheda campo, l&apos;inserimento gare in calendario e l&apos;elenco dei tiratori con dati di tesseramento. Contatta l&apos;amministratore per abilitare i risultati dei tiratori, l&apos;indice RTE e la dashboard analitica.
                       </p>
                     </div>
                   )}

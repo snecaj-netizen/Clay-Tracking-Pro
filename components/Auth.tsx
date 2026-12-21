@@ -845,8 +845,8 @@ const Auth: React.FC<AuthProps> = ({
                     <i className="fas fa-shield-halved text-orange-400 [.light-theme_&]:text-orange-600"></i>
                     <span>
                       {displayLang === 'it'
-                        ? 'Non sei ancora abilitato? Rivendica la tua scheda'
-                        : 'Not enabled yet? Claim your club sheet'}
+                        ? 'Non sei ancora abilitato? Richiedi l’attivazione gratuita'
+                        : 'Not enabled yet? Request free activation'}
                     </span>
                   </button>
                 )}

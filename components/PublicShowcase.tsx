@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SocietyEvent, getDisciplineAcronym } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
 import Auth from './Auth';
@@ -136,12 +136,26 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   onOpenPortal,
   onExitPreview,
 }) => {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t: tApp } = useLanguage();
   const isIt = language !== 'en';
 
   const [section, setSection] = useState<ShowcaseSection>('home');
-  const [theme, setTheme] = useState<ShowcaseTheme>('dark');
+  const [theme, setTheme] = useState<ShowcaseTheme>('light');
   const [viewport, setViewport] = useState<ViewportMode>('desktop');
+  const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (navRef.current) {
+      const activeEl = navRef.current.querySelector(`[data-nav="${section}"]`);
+      if (activeEl) {
+        activeEl.scrollIntoView({
+          behavior: 'smooth',
+          block: 'nearest',
+          inline: 'center',
+        });
+      }
+    }
+  }, [section]);
 
   // Public data state (fetched only when not in Admin preview or when props omitted)
   const [fetchedEvents, setFetchedEvents] = useState<SocietyEvent[]>([]);
@@ -149,9 +163,15 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   const [loadingPublic, setLoadingPublic] = useState<boolean>(!isPreview);
   const [loadError, setLoadError] = useState<string>('');
 
-  // Filters
+  // Filters & Calendar View State
   const [resultsQuery, setResultsQuery] = useState('');
   const [resultsYear, setResultsYear] = useState('ALL');
+  const [eventsViewMode, setEventsViewMode] = useState<'calendar' | 'list'>('calendar');
+  const [calendarMonth, setCalendarMonth] = useState<Date>(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selectedDay, setSelectedDay] = useState<string | null>(() => new Date().toISOString().split('T')[0]);
   const [eventsQuery, setEventsQuery] = useState('');
   const [eventsPeriod, setEventsPeriod] = useState<'upcoming' | 'past' | 'all'>('upcoming');
   const [eventsDiscipline, setEventsDiscipline] = useState('ALL');
@@ -230,8 +250,9 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
             accentText: 'text-[#c2410c]',
             accentBg: 'bg-orange-600 hover:bg-orange-700 text-[#ffffff]',
             ghostBtn: 'border-neutral-300 text-neutral-800 hover:bg-neutral-100',
-            navActive: 'text-[#c2410c] border-orange-600',
-            navIdle: 'text-neutral-600 border-transparent hover:text-neutral-900',
+            navTrack: 'bg-neutral-100 border-neutral-200',
+            navActive: 'bg-orange-600 text-[#ffffff] shadow-sm',
+            navIdle: 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/70',
             footerBg: 'bg-neutral-100 border-neutral-200',
             modalBg: 'bg-[#ffffff] border-neutral-200 text-neutral-900',
           }
@@ -249,8 +270,9 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
             accentText: 'text-[#fb923c]',
             accentBg: 'bg-orange-600 hover:bg-orange-500 text-[#ffffff]',
             ghostBtn: 'border-neutral-700 text-neutral-200 hover:bg-neutral-800',
-            navActive: 'text-[#fb923c] border-orange-500',
-            navIdle: 'text-neutral-400 border-transparent hover:text-[#ffffff]',
+            navTrack: 'bg-neutral-900 border-neutral-800',
+            navActive: 'bg-orange-600 text-[#ffffff] shadow-sm',
+            navIdle: 'text-neutral-400 hover:text-[#ffffff] hover:bg-neutral-800/70',
             footerBg: 'bg-neutral-950 border-neutral-800',
             modalBg: 'bg-neutral-900 border-neutral-800 text-[#ffffff]',
           },
@@ -330,13 +352,13 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   }, [publicEvents]);
 
   const todayIso = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const currentYearStr = useMemo(() => String(new Date().getFullYear()), []);
+  const nextYearStr = useMemo(() => String(new Date().getFullYear() + 1), []);
 
-  const filteredCalendar = useMemo(() => {
+  // Events filtered by search query & discipline (used by Calendar monthly grid)
+  const calendarBaseEvents = useMemo(() => {
     const q = eventsQuery.trim().toLowerCase();
-    const list = publicEvents.filter((ev) => {
-      const endDate = String(ev.end_date || ev.start_date || '').split('T')[0];
-      if (eventsPeriod === 'upcoming' && endDate && endDate < todayIso) return false;
-      if (eventsPeriod === 'past' && endDate && endDate >= todayIso) return false;
+    return publicEvents.filter((ev) => {
       if (eventsDiscipline !== 'ALL' && ev.discipline !== eventsDiscipline) return false;
       if (!q) return true;
       return (
@@ -345,12 +367,94 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
         String(ev.region || '').toLowerCase().includes(q)
       );
     });
-    return list.sort((a, b) =>
+  }, [publicEvents, eventsQuery, eventsDiscipline]);
+
+  const hasCurrentYearUpcoming = useMemo(() => {
+    return publicEvents.some((ev) => {
+      const endDate = String(ev.end_date || ev.start_date || '').split('T')[0];
+      return getEventYear(ev) === currentYearStr && Boolean(endDate) && endDate >= todayIso;
+    });
+  }, [publicEvents, currentYearStr, todayIso]);
+
+  const listYearStr = useMemo(() => {
+    if (eventsPeriod === 'upcoming' && !hasCurrentYearUpcoming) {
+      return nextYearStr;
+    }
+    return currentYearStr;
+  }, [eventsPeriod, hasCurrentYearUpcoming, currentYearStr, nextYearStr]);
+
+  const nextUpcomingEventId = useMemo(() => {
+    const next = publicEvents
+      .filter((ev) => {
+        const endDate = String(ev.end_date || ev.start_date || '').split('T')[0];
+        return Boolean(endDate) && endDate >= todayIso;
+      })
+      .sort((a, b) => String(a.start_date || '').localeCompare(String(b.start_date || '')))[0];
+    return next ? next.id : null;
+  }, [publicEvents, todayIso]);
+
+  const calendarDays = useMemo(() => {
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+    const totalDays = new Date(year, month + 1, 0).getDate();
+    const rawFirst = new Date(year, month, 1).getDay();
+    const firstOffset = rawFirst === 0 ? 6 : rawFirst - 1;
+    const totalSlots = Math.ceil((totalDays + firstOffset) / 7) * 7;
+
+    const slots: { day: number | null; date: string | null; isCurrentMonth: boolean }[] = [];
+    for (let i = 0; i < totalSlots; i++) {
+      const dayNum = i - firstOffset + 1;
+      if (dayNum > 0 && dayNum <= totalDays) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+        slots.push({ day: dayNum, date: dateStr, isCurrentMonth: true });
+      } else {
+        slots.push({ day: null, date: null, isCurrentMonth: false });
+      }
+    }
+    return slots;
+  }, [calendarMonth]);
+
+  const eventsByDate = useMemo(() => {
+    const map: Record<string, SocietyEvent[]> = {};
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+    const totalDays = new Date(year, month + 1, 0).getDate();
+
+    for (let d = 1; d <= totalDays; d++) {
+      const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      calendarBaseEvents.forEach((ev) => {
+        const start = String(ev.start_date || '').split('T')[0];
+        const end = String(ev.end_date || ev.start_date || '').split('T')[0];
+        if (start && dateStr >= start && dateStr <= (end || start)) {
+          if (!map[dateStr]) map[dateStr] = [];
+          map[dateStr].push(ev);
+        }
+      });
+    }
+    return map;
+  }, [calendarBaseEvents, calendarMonth]);
+
+  const changeCalendarMonth = (offset: number) => {
+    setCalendarMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + offset, 1));
+    setSelectedDay(null);
+  };
+
+  // List view filtered events: scoped to current year (or next year if no upcoming in current year), max 20 for 'past'
+  const filteredCalendar = useMemo(() => {
+    const list = calendarBaseEvents.filter((ev) => {
+      if (getEventYear(ev) !== listYearStr) return false;
+      const endDate = String(ev.end_date || ev.start_date || '').split('T')[0];
+      if (eventsPeriod === 'upcoming' && endDate && endDate < todayIso) return false;
+      if (eventsPeriod === 'past' && endDate && endDate >= todayIso) return false;
+      return true;
+    });
+    const sorted = list.sort((a, b) =>
       eventsPeriod === 'past'
         ? String(b.start_date || '').localeCompare(String(a.start_date || ''))
         : String(a.start_date || '').localeCompare(String(b.start_date || ''))
     );
-  }, [publicEvents, eventsQuery, eventsPeriod, eventsDiscipline, todayIso]);
+    return eventsPeriod === 'past' ? sorted.slice(0, 20) : sorted;
+  }, [calendarBaseEvents, listYearStr, eventsPeriod, todayIso]);
 
   const filteredSocieties = useMemo(() => {
     const q = societiesQuery.trim().toLowerCase();
@@ -435,7 +539,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   const navItems: { id: ShowcaseSection; label: string; icon: string }[] = [
     { id: 'home', label: isIt ? 'Home' : 'Home', icon: 'fa-house' },
     { id: 'results', label: isIt ? 'Risultati' : 'Results', icon: 'fa-trophy' },
-    { id: 'events', label: isIt ? 'Calendario' : 'Calendar', icon: 'fa-calendar-days' },
+    { id: 'events', label: isIt ? 'Calendario Gare' : 'Event Calendar', icon: 'fa-calendar-days' },
     { id: 'societies', label: isIt ? 'Campi' : 'Clubs', icon: 'fa-location-dot' },
     { id: 'clubs', label: isIt ? 'Per le Società' : 'For Clubs', icon: 'fa-shield-halved' },
   ];
@@ -447,11 +551,13 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
     }
   };
 
-  const containerPadding = isMobilePreview ? 'px-3.5' : 'px-4 sm:px-6 lg:px-8';
-  const maxWrap = isMobilePreview ? 'max-w-[390px] mx-auto border-x shadow-2xl min-h-[760px]' : 'w-full';
+  const containerPadding = isMobilePreview ? 'px-3.5' : 'px-3.5 sm:px-6 lg:px-8';
+  const maxWrap = isMobilePreview
+    ? 'max-w-[390px] w-full mx-auto border-x shadow-2xl min-h-[760px] overflow-x-clip'
+    : 'w-full overflow-x-clip';
 
   return (
-    <div className={`${t.canvas} min-h-screen flex flex-col`}>
+    <div className={`${t.canvas} min-h-screen flex flex-col overflow-x-clip`}>
       {/* Admin Preview Toolbar (only rendered inside Admin Console) */}
       {isPreview && (
         <div className="sticky top-0 z-50 bg-neutral-900 border-b border-neutral-800 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[#ffffff]">
@@ -516,20 +622,41 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
         {/* Compact Sticky Public Header */}
         <header className={`${t.header} ${t.divider} border-b sticky ${isPreview ? 'top-[52px]' : 'top-0'} z-40 backdrop-blur-md`}>
           <div className={`max-w-7xl mx-auto ${containerPadding}`}>
-            {/* Top row: Brand + compact controls */}
-            <div className="h-14 sm:h-16 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => handleNavigateSection('home')}
-                className="flex items-center gap-2 shrink-0 text-left"
-              >
-                <img src="/icon.svg" alt="Clay Performance" className="w-8 h-8 rounded-lg shrink-0" />
-                <span className={`font-black text-sm sm:text-base tracking-tight uppercase whitespace-nowrap ${t.textPrimary}`}>
-                  Clay <span className={t.accentText}>Performance</span>
-                </span>
-              </button>
+            {/* Top row: Brand on top (and left on desktop), Language & Auth below logo on mobile */}
+            <div
+              className={`py-2.5 flex flex-col gap-2.5 ${
+                isMobilePreview ? '' : 'sm:py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => handleNavigateSection('home')}
+                  className="flex items-center gap-2 min-w-0 text-left"
+                >
+                  <img src="/icon.svg" alt="Clay Performance" className="w-8 h-8 rounded-lg shrink-0" />
+                  <span className={`font-black text-sm sm:text-base tracking-tight uppercase truncate ${t.textPrimary}`}>
+                    Clay <span className={t.accentText}>Performance</span>
+                  </span>
+                </button>
 
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                {!isPreview && (
+                  <button
+                    type="button"
+                    onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+                    className={`w-8 h-8 rounded-lg border ${t.divider} ${t.textMuted} ${t.textHover} flex items-center justify-center shrink-0 sm:hidden`}
+                    aria-label={isIt ? 'Cambia tema' : 'Toggle theme'}
+                  >
+                    <i className={`fas ${isLight ? 'fa-moon' : 'fa-sun'} text-xs`}></i>
+                  </button>
+                )}
+              </div>
+
+              <div
+                className={`flex items-center gap-1.5 w-full min-w-0 ${
+                  isMobilePreview ? '' : 'sm:w-auto sm:gap-2'
+                }`}
+              >
                 {/* Language Switcher IT | EN */}
                 <div
                   className={`inline-flex rounded-lg border ${t.divider} overflow-hidden shrink-0`}
@@ -539,7 +666,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                   <button
                     type="button"
                     onClick={() => setLanguage('it')}
-                    className={`px-2 py-1.5 text-[11px] font-bold transition-colors whitespace-nowrap ${
+                    className={`px-2.5 py-2 text-[11px] font-bold transition-colors whitespace-nowrap ${
                       language === 'it'
                         ? 'bg-orange-600 text-[#ffffff]'
                         : `${t.textMuted} ${t.textHover}`
@@ -550,7 +677,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                   <button
                     type="button"
                     onClick={() => setLanguage('en')}
-                    className={`px-2 py-1.5 text-[11px] font-bold transition-colors whitespace-nowrap ${
+                    className={`px-2.5 py-2 text-[11px] font-bold transition-colors whitespace-nowrap ${
                       language === 'en'
                         ? 'bg-orange-600 text-[#ffffff]'
                         : `${t.textMuted} ${t.textHover}`
@@ -564,7 +691,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                   <button
                     type="button"
                     onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg border ${t.divider} ${t.textMuted} ${t.textHover} flex items-center justify-center shrink-0`}
+                    className={`w-9 h-9 rounded-lg border ${t.divider} ${t.textMuted} ${t.textHover} hidden sm:flex items-center justify-center shrink-0`}
                     aria-label={isIt ? 'Cambia tema' : 'Toggle theme'}
                   >
                     <i className={`fas ${isLight ? 'fa-moon' : 'fa-sun'} text-xs`}></i>
@@ -574,45 +701,53 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                 <button
                   type="button"
                   onClick={() => setAuthModal({ open: true, role: 'shooter', mode: 'login' })}
-                  className={`px-2.5 sm:px-3.5 py-2 rounded-lg text-xs font-bold ${t.accentBg} whitespace-nowrap shrink-0 flex items-center gap-1.5`}
+                  className={`${
+                    isMobilePreview ? 'flex-1' : 'flex-1 sm:flex-initial'
+                  } min-w-0 px-3 py-2 rounded-lg text-xs font-bold ${t.accentBg} whitespace-nowrap flex items-center justify-center gap-1.5`}
                 >
-                  <i className="fas fa-user text-[11px]"></i>
-                  <span>{isIt ? 'Tiratore' : 'Shooter'}</span>
+                  <i className="fas fa-user text-[11px] shrink-0"></i>
+                  <span className="truncate">{isIt ? 'Tiratore' : 'Shooter'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setAuthModal({ open: true, role: 'society', mode: 'login' })}
-                  className={`px-2.5 sm:px-3.5 py-2 rounded-lg border text-xs font-bold ${t.ghostBtn} whitespace-nowrap shrink-0 flex items-center gap-1.5`}
+                  className={`${
+                    isMobilePreview ? 'flex-1' : 'flex-1 sm:flex-initial'
+                  } min-w-0 px-3 py-2 rounded-lg border text-xs font-bold ${t.ghostBtn} whitespace-nowrap flex items-center justify-center gap-1.5`}
                 >
-                  <i className="fas fa-shield-halved text-[11px]"></i>
-                  <span>{isIt ? 'Società' : 'Club'}</span>
+                  <i className="fas fa-shield-halved text-[11px] shrink-0"></i>
+                  <span className="truncate">{isIt ? 'Società' : 'Club'}</span>
                 </button>
               </div>
             </div>
 
-            {/* Second row: Horizontal thumb-friendly navigation */}
-            <nav
-              className="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar -mx-1 px-1"
-              aria-label={isIt ? 'Navigazione principale' : 'Main navigation'}
-            >
-              {navItems.map((item) => {
-                const active = section === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleNavigateSection(item.id)}
-                    className={`py-2.5 border-b-2 text-xs font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
-                      active ? t.navActive : t.navIdle
-                    }`}
-                  >
-                    <i className={`fas ${item.icon} text-[11px]`}></i>
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
+            {/* Second row: GarePage-style segmented focus nav with automatic horizontal centering */}
+            <div className="pb-2.5">
+              <nav
+                ref={navRef}
+                className={`flex items-center p-1 rounded-xl border gap-1 overflow-x-auto no-scrollbar scroll-shadows ${t.navTrack}`}
+                aria-label={isIt ? 'Navigazione principale' : 'Main navigation'}
+              >
+                {navItems.map((item) => {
+                  const active = section === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      data-nav={item.id}
+                      type="button"
+                      onClick={() => handleNavigateSection(item.id)}
+                      className={`px-3 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 ${
+                        isMobilePreview ? 'min-w-[88px]' : 'min-w-[92px] sm:flex-1'
+                      } ${active ? t.navActive : t.navIdle}`}
+                    >
+                      <i className={`fas ${item.icon} text-[11px]`}></i>
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
           </div>
         </header>
 
@@ -797,7 +932,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                       <ul className={`space-y-2 text-xs sm:text-sm ${t.textSecondary}`}>
                         <li className="flex items-start gap-2.5">
                           <i className={`fas fa-check mt-0.5 ${t.accentText}`}></i>
-                          <span>{isIt ? 'Base: scheda campo ed elenco propri tiratori.' : 'Base: public club sheet and member roster.'}</span>
+                          <span>{isIt ? 'Base: scheda campo, gare ed elenco propri tiratori.' : 'Base: club sheet, events, and member roster.'}</span>
                         </li>
                         <li className="flex items-start gap-2.5">
                           <i className={`fas fa-check mt-0.5 ${t.accentText}`}></i>
@@ -805,7 +940,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                         </li>
                         <li className="flex items-start gap-2.5">
                           <i className={`fas fa-check mt-0.5 ${t.accentText}`}></i>
-                          <span>{isIt ? 'Pro: gare, batterie, pettorali e sponsor QR.' : 'Pro: events, squads, bibs, and QR sponsors.'}</span>
+                          <span>{isIt ? 'Pro: iscrizioni, batterie, pettorali e sponsor QR.' : 'Pro: entries, squads, bibs, and QR sponsors.'}</span>
                         </li>
                       </ul>
 
@@ -887,7 +1022,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
           {/* RESULTS */}
           {section === 'results' && (
             <section className={`max-w-7xl mx-auto ${containerPadding} py-6 sm:py-10 space-y-5`}>
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div className={`flex ${isMobilePreview ? 'flex-col items-stretch' : 'flex-col sm:flex-row sm:items-end'} justify-between gap-3`}>
                 <div>
                   <h1 className={`text-2xl sm:text-3xl font-black tracking-tight ${t.textPrimary}`}>
                     {isIt ? 'Risultati & Classifiche' : 'Results & Standings'}
@@ -909,7 +1044,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
               </div>
 
               <div className={`flex flex-col ${isMobilePreview ? '' : 'sm:flex-row'} gap-2.5`}>
-                <div className="relative flex-1">
+                <div className="relative flex-1 min-w-0">
                   <i className={`fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-xs ${t.textMuted}`}></i>
                   <input
                     type="text"
@@ -922,7 +1057,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                 <select
                   value={resultsYear}
                   onChange={(e) => setResultsYear(e.target.value)}
-                  className={`min-h-[42px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
+                  className={`w-full ${isMobilePreview ? '' : 'sm:w-auto'} min-h-[42px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
                 >
                   <option value="ALL">{isIt ? 'Tutti gli anni' : 'All years'}</option>
                   {resultYears.map((y) => (
@@ -935,7 +1070,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                 {filteredResults.map((ev) => (
                   <div
                     key={ev.id}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className={`p-4 flex ${isMobilePreview ? 'flex-col items-stretch' : 'flex-col sm:flex-row sm:items-center'} justify-between gap-3`}
                   >
                     <div className="min-w-0">
                       <div className={`text-sm font-bold ${t.textPrimary}`}>{ev.name}</div>
@@ -972,43 +1107,94 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
             </section>
           )}
 
-          {/* CALENDAR */}
+          {/* CALENDAR & EVENT LIST */}
           {section === 'events' && (
             <section className={`max-w-7xl mx-auto ${containerPadding} py-6 sm:py-10 space-y-5`}>
-              <div>
-                <h1 className={`text-2xl sm:text-3xl font-black tracking-tight ${t.textPrimary}`}>
-                  {isIt ? 'Calendario Gare' : 'Event Calendar'}
-                </h1>
-                <p className={`text-xs sm:text-sm mt-1 ${t.textMuted}`}>
-                  {isIt ? 'Gare pubbliche programmate e archivio stagionale.' : 'Upcoming public events and season archive.'}
-                </p>
-              </div>
-
-              <div className={`flex flex-col ${isMobilePreview ? '' : 'md:flex-row'} gap-2.5`}>
-                <div className={`inline-flex rounded-xl border ${t.divider} p-1 shrink-0`}>
-                  {(
-                    [
-                      { id: 'upcoming', label: isIt ? 'Prossime' : 'Upcoming' },
-                      { id: 'past', label: isIt ? 'Concluse' : 'Past' },
-                      { id: 'all', label: isIt ? 'Tutte' : 'All' },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setEventsPeriod(opt.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${
-                        eventsPeriod === opt.id
-                          ? 'bg-orange-600 text-[#ffffff]'
-                          : `${t.textMuted} ${t.textHover}`
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+              <div className={`flex ${isMobilePreview ? 'flex-col items-stretch' : 'flex-col sm:flex-row sm:items-end'} justify-between gap-3`}>
+                <div>
+                  <h1 className={`text-2xl sm:text-3xl font-black tracking-tight ${t.textPrimary}`}>
+                    {isIt ? 'Calendario Gare' : 'Event Calendar'}
+                  </h1>
+                  <p className={`text-xs sm:text-sm mt-1 ${t.textMuted}`}>
+                    {eventsViewMode === 'calendar'
+                      ? isIt
+                        ? 'Seleziona un giorno per vedere le gare pubbliche in programma.'
+                        : 'Select a day to view scheduled public events.'
+                      : isIt
+                        ? `Stagione ${listYearStr} · ${
+                            eventsPeriod === 'past'
+                              ? 'Ultime 20 gare concluse'
+                              : eventsPeriod === 'upcoming'
+                                ? 'Prossime gare'
+                                : 'Tutte le gare dell’anno'
+                          }`
+                        : `Season ${listYearStr} · ${
+                            eventsPeriod === 'past'
+                              ? 'Latest 20 past events'
+                              : eventsPeriod === 'upcoming'
+                                ? 'Upcoming events'
+                                : 'All year events'
+                          }`}
+                  </p>
                 </div>
 
-                <div className="relative flex-1">
+                {/* View Mode Toggle: Calendario (default) | Elenco */}
+                <div className={`grid grid-cols-2 sm:inline-flex rounded-xl border ${t.divider} p-1 shrink-0`}>
+                  <button
+                    type="button"
+                    onClick={() => setEventsViewMode('calendar')}
+                    className={`px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors ${
+                      eventsViewMode === 'calendar'
+                        ? 'bg-orange-600 text-[#ffffff]'
+                        : `${t.textMuted} ${t.textHover}`
+                    }`}
+                  >
+                    <i className="fas fa-calendar-days text-[11px]"></i>
+                    <span>{isIt ? 'Calendario' : 'Calendar'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEventsViewMode('list')}
+                    className={`px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors ${
+                      eventsViewMode === 'list'
+                        ? 'bg-orange-600 text-[#ffffff]'
+                        : `${t.textMuted} ${t.textHover}`
+                    }`}
+                  >
+                    <i className="fas fa-list text-[11px]"></i>
+                    <span>{isIt ? 'Elenco' : 'List'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Filter Bar */}
+              <div className={`flex flex-col ${isMobilePreview ? '' : 'md:flex-row'} gap-2.5`}>
+                {eventsViewMode === 'list' && (
+                  <div className={`grid grid-cols-3 sm:inline-flex rounded-xl border ${t.divider} p-1 shrink-0`}>
+                    {(
+                      [
+                        { id: 'upcoming', label: isIt ? 'Prossime' : 'Upcoming' },
+                        { id: 'past', label: isIt ? 'Concluse' : 'Past' },
+                        { id: 'all', label: isIt ? 'Tutte' : 'All' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setEventsPeriod(opt.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${
+                          eventsPeriod === opt.id
+                            ? 'bg-orange-600 text-[#ffffff]'
+                            : `${t.textMuted} ${t.textHover}`
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="relative flex-1 min-w-0">
                   <i className={`fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-xs ${t.textMuted}`}></i>
                   <input
                     type="text"
@@ -1022,7 +1208,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                 <select
                   value={eventsDiscipline}
                   onChange={(e) => setEventsDiscipline(e.target.value)}
-                  className={`min-h-[42px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
+                  className={`w-full ${isMobilePreview ? '' : 'md:w-auto'} min-h-[42px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
                 >
                   <option value="ALL">{isIt ? 'Tutte le discipline' : 'All disciplines'}</option>
                   {disciplines.map((d) => (
@@ -1031,41 +1217,226 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                 </select>
               </div>
 
-              <div className={`grid ${isMobilePreview ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'} gap-3 sm:gap-4`}>
-                {filteredCalendar.map((ev) => {
-                  const dp = formatDateParts(ev.start_date, language);
-                  return (
-                    <div key={ev.id} className={`${t.surface} border rounded-2xl p-4 flex items-start gap-3.5`}>
-                      <div className={`w-12 h-14 rounded-xl ${t.surfaceAlt} border flex flex-col items-center justify-center shrink-0 tabular-nums`}>
-                        <span className={`text-base font-black leading-none ${t.textPrimary}`}>{dp.day}</span>
-                        <span className={`text-[10px] font-bold mt-1 ${t.accentText}`}>{dp.month}</span>
+              {eventsViewMode === 'calendar' ? (
+                <div className={`grid ${isMobilePreview ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-12'} gap-4 sm:gap-6 items-start`}>
+                  {/* Monthly Grid */}
+                  <div className={`${isMobilePreview ? '' : 'lg:col-span-7'} ${t.surface} border rounded-2xl p-4 sm:p-6`}>
+                    <div className="flex items-center justify-between gap-2 mb-5">
+                      <div>
+                        <h2 className={`text-lg sm:text-xl font-black uppercase tracking-tight capitalize ${t.textPrimary}`}>
+                          {calendarMonth.toLocaleDateString(isIt ? 'it-IT' : 'en-GB', { month: 'long' })}
+                        </h2>
+                        <div className={`text-xs font-bold tracking-widest ${t.textMuted} tabular-nums`}>
+                          {calendarMonth.getFullYear()}
+                        </div>
                       </div>
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className={`text-sm font-bold ${t.textPrimary}`}>{ev.name}</div>
-                        <div className={`text-xs ${t.textMuted}`}>
-                          {ev.location}{ev.region ? ` · ${normalizeRegionLabel(ev.region)}` : ''}
-                        </div>
-                        <div className={`text-[11px] font-semibold ${t.textSecondary} flex flex-wrap items-center gap-2 pt-1`}>
-                          <span>{getDisciplineAcronym(ev.discipline)}</span>
-                          <span className={t.textMuted}>·</span>
-                          <span className="tabular-nums">{ev.targets} {isIt ? 'piattelli' : 'targets'}</span>
-                          {ev.cost && (
-                            <>
-                              <span className={t.textMuted}>·</span>
-                              <span className="tabular-nums">{ev.cost}</span>
-                            </>
-                          )}
-                        </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const now = new Date();
+                            setCalendarMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+                            setSelectedDay(todayIso);
+                          }}
+                          className={`px-2.5 h-9 rounded-lg border text-[11px] font-bold ${t.ghostBtn} whitespace-nowrap`}
+                        >
+                          {isIt ? 'Oggi' : 'Today'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => changeCalendarMonth(-1)}
+                          className={`w-9 h-9 rounded-lg border ${t.ghostBtn} flex items-center justify-center`}
+                          aria-label={isIt ? 'Mese precedente' : 'Previous month'}
+                        >
+                          <i className="fas fa-chevron-left text-xs"></i>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => changeCalendarMonth(1)}
+                          className={`w-9 h-9 rounded-lg border ${t.ghostBtn} flex items-center justify-center`}
+                          aria-label={isIt ? 'Mese successivo' : 'Next month'}
+                        >
+                          <i className="fas fa-chevron-right text-xs"></i>
+                        </button>
                       </div>
                     </div>
-                  );
-                })}
-                {filteredCalendar.length === 0 && (
-                  <div className={`${t.surface} border rounded-2xl p-8 text-center text-sm ${t.textMuted} md:col-span-2`}>
-                    {isIt ? 'Nessuna gara trovata con questi filtri.' : 'No events match these filters.'}
+
+                    <div className="grid grid-cols-7 gap-1.5 mb-2">
+                      {(isIt
+                        ? ['L', 'M', 'M', 'G', 'V', 'S', 'D']
+                        : ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+                      ).map((wd, i) => (
+                        <div
+                          key={i}
+                          className={`text-center text-[11px] font-bold uppercase py-1 ${t.textMuted}`}
+                        >
+                          {wd}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-1.5">
+                      {calendarDays.map((slot, idx) => {
+                        if (!slot.isCurrentMonth || !slot.date) {
+                          return <div key={idx} className="aspect-square" aria-hidden="true" />;
+                        }
+                        const dayEvents = eventsByDate[slot.date] || [];
+                        const hasEvents = dayEvents.length > 0;
+                        const isToday = slot.date === todayIso;
+                        const isSelected = slot.date === selectedDay;
+                        const hasNextUpcoming = dayEvents.some((ev) => ev.id === nextUpcomingEventId);
+
+                        let cellStyle = isLight
+                          ? 'bg-neutral-50 border-neutral-200 text-neutral-800 hover:border-neutral-400'
+                          : 'bg-neutral-950/70 border-neutral-800 text-neutral-200 hover:border-neutral-600';
+
+                        if (hasEvents) {
+                          if (hasNextUpcoming) {
+                            cellStyle = isLight
+                              ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
+                              : 'bg-emerald-950/50 border-emerald-500/70 text-emerald-200';
+                          } else {
+                            cellStyle = isLight
+                              ? 'bg-orange-50 border-orange-300 text-orange-950'
+                              : 'bg-orange-950/40 border-orange-500/50 text-orange-200';
+                          }
+                        }
+
+                        if (isSelected) {
+                          cellStyle = 'bg-orange-600 border-orange-600 text-[#ffffff] shadow-sm';
+                        }
+
+                        return (
+                          <button
+                            key={slot.date}
+                            type="button"
+                            onClick={() => setSelectedDay(slot.date)}
+                            className={`aspect-square rounded-xl border flex flex-col items-center justify-center relative transition-colors tabular-nums ${cellStyle}`}
+                          >
+                            <span
+                              className={`text-xs sm:text-sm font-bold leading-none ${
+                                isToday && !isSelected
+                                  ? 'underline decoration-2 decoration-orange-600 underline-offset-4'
+                                  : ''
+                              }`}
+                            >
+                              {slot.day}
+                            </span>
+                            {hasEvents && (
+                              <span
+                                className={`text-[9px] font-black leading-none mt-1 ${
+                                  isSelected ? 'text-[#ffffff]/90' : t.accentText
+                                }`}
+                              >
+                                {dayEvents.length}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                )}
-              </div>
+
+                  {/* Selected Day Details */}
+                  <div className={`${isMobilePreview ? '' : 'lg:col-span-5'} ${t.surface} border rounded-2xl p-4 sm:p-6 min-w-0`}>
+                    <div className={`flex items-center justify-between gap-2 pb-3 mb-4 border-b ${t.divider}`}>
+                      <div className="min-w-0">
+                        <div className={`text-xs font-bold uppercase tracking-wider ${t.accentText}`}>
+                          {isIt ? 'Gare del giorno' : 'Day events'}
+                        </div>
+                        <div className={`text-sm font-bold mt-0.5 capitalize truncate ${t.textPrimary}`}>
+                          {selectedDay
+                            ? formatDateShort(selectedDay, language)
+                            : isIt
+                              ? 'Seleziona una data'
+                              : 'Select a date'}
+                        </div>
+                      </div>
+                      {selectedDay && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDay(null)}
+                          className={`w-8 h-8 rounded-lg border ${t.divider} ${t.textMuted} ${t.textHover} flex items-center justify-center shrink-0`}
+                          aria-label={isIt ? 'Deseleziona giorno' : 'Clear selected day'}
+                        >
+                          <i className="fas fa-times text-xs"></i>
+                        </button>
+                      )}
+                    </div>
+
+                    {!selectedDay ? (
+                      <div className={`py-10 text-center text-xs ${t.textMuted}`}>
+                        {isIt
+                          ? 'Tocca una data sul calendario per consultare le gare in programma.'
+                          : 'Tap a date on the calendar to inspect scheduled events.'}
+                      </div>
+                    ) : !eventsByDate[selectedDay] || eventsByDate[selectedDay].length === 0 ? (
+                      <div className={`py-10 text-center text-xs ${t.textMuted}`}>
+                        {isIt ? 'Nessuna gara pubblica in questa data.' : 'No public events on this date.'}
+                      </div>
+                    ) : (
+                      <div className="space-y-3 max-h-[420px] overflow-y-auto no-scrollbar">
+                        {eventsByDate[selectedDay].map((ev) => (
+                          <div key={ev.id} className={`${t.surfaceAlt} border rounded-xl p-3.5 space-y-1 min-w-0`}>
+                            <div className={`text-sm font-bold break-words ${t.textPrimary}`}>{ev.name}</div>
+                            <div className={`text-xs ${t.textMuted}`}>
+                              {ev.location}{ev.region ? ` · ${normalizeRegionLabel(ev.region)}` : ''}
+                            </div>
+                            <div className={`text-[11px] font-semibold ${t.textSecondary} flex flex-wrap items-center gap-2 pt-1`}>
+                              <span>{getDisciplineAcronym(ev.discipline)}</span>
+                              <span className={t.textMuted}>·</span>
+                              <span className="tabular-nums">{ev.targets} {isIt ? 'piattelli' : 'targets'}</span>
+                              {ev.cost && (
+                                <>
+                                  <span className={t.textMuted}>·</span>
+                                  <span className="tabular-nums">{ev.cost}</span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className={`grid ${isMobilePreview ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'} gap-3 sm:gap-4`}>
+                  {filteredCalendar.map((ev) => {
+                    const dp = formatDateParts(ev.start_date, language);
+                    return (
+                      <div key={ev.id} className={`${t.surface} border rounded-2xl p-4 flex items-start gap-3.5`}>
+                        <div className={`w-12 h-14 rounded-xl ${t.surfaceAlt} border flex flex-col items-center justify-center shrink-0 tabular-nums`}>
+                          <span className={`text-base font-black leading-none ${t.textPrimary}`}>{dp.day}</span>
+                          <span className={`text-[10px] font-bold mt-1 ${t.accentText}`}>{dp.month}</span>
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className={`text-sm font-bold break-words ${t.textPrimary}`}>{ev.name}</div>
+                          <div className={`text-xs ${t.textMuted}`}>
+                            {ev.location}{ev.region ? ` · ${normalizeRegionLabel(ev.region)}` : ''}
+                          </div>
+                          <div className={`text-[11px] font-semibold ${t.textSecondary} flex flex-wrap items-center gap-2 pt-1`}>
+                            <span>{getDisciplineAcronym(ev.discipline)}</span>
+                            <span className={t.textMuted}>·</span>
+                            <span className="tabular-nums">{ev.targets} {isIt ? 'piattelli' : 'targets'}</span>
+                            {ev.cost && (
+                              <>
+                                <span className={t.textMuted}>·</span>
+                                <span className="tabular-nums">{ev.cost}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {filteredCalendar.length === 0 && (
+                    <div className={`${t.surface} border rounded-2xl p-8 text-center text-sm ${t.textMuted} md:col-span-2`}>
+                      {isIt ? 'Nessuna gara trovata per questa selezione.' : 'No events match this selection.'}
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
           )}
 
@@ -1082,7 +1453,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
               </div>
 
               <div className={`flex flex-col ${isMobilePreview ? '' : 'sm:flex-row'} gap-2.5`}>
-                <div className="relative flex-1">
+                <div className="relative flex-1 min-w-0">
                   <i className={`fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-xs ${t.textMuted}`}></i>
                   <input
                     type="text"
@@ -1095,7 +1466,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                 <select
                   value={societiesRegion}
                   onChange={(e) => setSocietiesRegion(e.target.value)}
-                  className={`min-h-[42px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
+                  className={`w-full ${isMobilePreview ? '' : 'sm:w-auto'} min-h-[42px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
                 >
                   <option value="ALL">{isIt ? 'Tutte le regioni' : 'All regions'}</option>
                   {regions.map((r) => (
@@ -1106,15 +1477,15 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
 
               <div className={`grid ${isMobilePreview ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'} gap-3 sm:gap-4`}>
                 {filteredSocieties.map((soc) => (
-                  <div key={String(soc.id || soc.name)} className={`${t.surface} border rounded-2xl p-4 flex flex-col justify-between gap-4`}>
-                    <div className="space-y-1.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className={`text-sm font-bold leading-snug ${t.textPrimary}`}>{soc.name}</h3>
+                  <div key={String(soc.id || soc.name)} className={`${t.surface} border rounded-2xl p-4 flex flex-col justify-between gap-4 min-w-0`}>
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <h3 className={`text-sm font-bold leading-snug break-words min-w-0 ${t.textPrimary}`}>{soc.name}</h3>
                         {soc.code && (
                           <span className={`text-[11px] font-mono shrink-0 ${t.textMuted}`}>{soc.code}</span>
                         )}
                       </div>
-                      <div className={`text-xs ${t.textMuted}`}>
+                      <div className={`text-xs truncate ${t.textMuted}`}>
                         {[soc.city, soc.regionLabel].filter(Boolean).join(' · ') || (isIt ? 'Italia' : 'Italy')}
                       </div>
                       {soc.disciplineList.length > 0 && (
@@ -1124,7 +1495,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2 pt-2 border-t border-dashed border-neutral-700/40">
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-dashed border-neutral-300/60">
                       {soc.safeMaps && (
                         <a
                           href={soc.safeMaps}
@@ -1150,7 +1521,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                         onClick={() => openClaimModal({ name: soc.name, code: soc.code, plan: 'base' })}
                         className={`ml-auto text-xs font-bold ${t.accentText} hover:underline whitespace-nowrap`}
                       >
-                        {isIt ? 'È il tuo campo?' : 'Your club?'}
+                        {isIt ? 'Attiva il tuo campo' : 'Activate your club'}
                       </button>
                     </div>
                   </div>
@@ -1167,7 +1538,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
           {/* FOR CLUBS (HYBRID BASE FREE vs PRO ANNUAL) */}
           {section === 'clubs' && (
             <section className={`max-w-7xl mx-auto ${containerPadding} py-6 sm:py-10 space-y-8 sm:space-y-12`}>
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className={`flex ${isMobilePreview ? 'flex-col items-stretch' : 'flex-col sm:flex-row sm:items-end'} justify-between gap-4`}>
                 <div className="max-w-2xl space-y-2">
                   <div className={`text-xs font-bold uppercase tracking-[0.18em] ${t.accentText}`}>
                     {isIt ? 'Per le Società' : 'For Shooting Clubs'}
@@ -1186,7 +1557,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                 <button
                   type="button"
                   onClick={() => setAuthModal({ open: true, role: 'society', mode: 'login' })}
-                  className={`min-h-[44px] px-5 rounded-xl border text-xs font-bold ${t.ghostBtn} whitespace-nowrap shrink-0`}
+                  className={`min-h-[44px] px-5 rounded-xl border text-xs font-bold ${t.ghostBtn} whitespace-nowrap shrink-0 flex items-center justify-center`}
                 >
                   <i className="fas fa-right-to-bracket mr-2"></i>
                   {isIt ? 'Accedi Area Società' : 'Club Sign In'}
@@ -1213,7 +1584,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                       </li>
                       <li className="flex items-start gap-2.5">
                         <i className={`fas fa-check mt-0.5 ${t.accentText}`}></i>
-                        <span>{isIt ? 'Calendario gare pubbliche del campo.' : 'Public club event calendar.'}</span>
+                        <span>{isIt ? 'Inserimento e pubblicazione delle gare della società in calendario.' : 'Create and publish club events on the calendar.'}</span>
                       </li>
                       <li className="flex items-start gap-2.5">
                         <i className={`fas fa-check mt-0.5 ${t.accentText}`}></i>
@@ -1224,9 +1595,9 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                   <button
                     type="button"
                     onClick={() => openClaimModal({ name: previewClub?.name, code: previewClub?.code, plan: 'base' })}
-                    className={`w-full min-h-[46px] rounded-xl border text-sm font-bold ${t.ghostBtn}`}
+                    className={`w-full min-h-[46px] px-4 rounded-xl border text-sm font-bold ${t.ghostBtn}`}
                   >
-                    {isIt ? 'Rivendica scheda gratuita' : 'Claim free club sheet'}
+                    {isIt ? 'Richiedi attivazione gratuita' : 'Request free activation'}
                   </button>
                 </div>
 
@@ -1252,7 +1623,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                       </li>
                       <li className="flex items-start gap-2.5">
                         <i className={`fas fa-check mt-0.5 ${t.accentText}`}></i>
-                        <span>{isIt ? 'Gestione gare, iscrizioni, batterie, pettorali e bacheca.' : 'Events, registrations, squads, bibs, and club board.'}</span>
+                        <span>{isIt ? 'Gestione avanzata gare: iscrizioni, batterie, pettorali e bacheca.' : 'Advanced event tools: entries, squads, bibs, and board.'}</span>
                       </li>
                       <li className="flex items-start gap-2.5">
                         <i className={`fas fa-check mt-0.5 ${t.accentText}`}></i>
@@ -1272,7 +1643,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                   <button
                     type="button"
                     onClick={() => openClaimModal({ name: previewClub?.name, code: previewClub?.code, plan: 'pro' })}
-                    className={`w-full min-h-[46px] rounded-xl text-sm font-bold ${t.accentBg}`}
+                    className={`w-full min-h-[46px] px-4 rounded-xl text-sm font-bold ${t.accentBg}`}
                   >
                     {isIt ? 'Richiedi attivazione Pro' : 'Request Pro activation'}
                   </button>
@@ -1281,18 +1652,20 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
 
               {/* Interactive Free Sheet Preview */}
               {previewClub && (
-                <div className={`${t.surface} border rounded-2xl p-4 sm:p-6 space-y-5`}>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
+                <div className={`${t.surface} border rounded-2xl p-4 sm:p-6 space-y-5 min-w-0`}>
+                  <div className={`flex ${isMobilePreview ? 'flex-col items-stretch' : 'flex-col sm:flex-row sm:items-center'} justify-between gap-3 min-w-0`}>
+                    <div className="min-w-0">
                       <div className={`text-xs font-bold uppercase tracking-wider ${t.accentText}`}>
                         {isIt ? 'Esempio scheda Base gratuita' : 'Free Base sheet preview'}
                       </div>
-                      <h2 className={`text-lg font-black mt-0.5 ${t.textPrimary}`}>{previewClub.name}</h2>
+                      <h2 className={`text-lg font-black mt-0.5 break-words ${t.textPrimary}`}>{previewClub.name}</h2>
                     </div>
                     <select
                       value={selectedSocietyId || String(previewClub.id || previewClub.name)}
                       onChange={(e) => setSelectedSocietyId(e.target.value)}
-                      className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold outline-none focus:border-orange-500 ${t.input} max-w-full sm:w-64`}
+                      className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold outline-none focus:border-orange-500 ${t.input} w-full max-w-full min-w-0 ${
+                        isMobilePreview ? '' : 'sm:w-64'
+                      }`}
                     >
                       {cleanSocieties.slice(0, 60).map((s) => (
                         <option key={String(s.id || s.name)} value={String(s.id || s.name)}>
@@ -1303,15 +1676,15 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                   </div>
 
                   <div className={`grid ${isMobilePreview ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-3'} gap-3 text-xs`}>
-                    <div className={`${t.surfaceAlt} border rounded-xl p-3.5`}>
+                    <div className={`${t.surfaceAlt} border rounded-xl p-3.5 min-w-0`}>
                       <div className={t.textMuted}>{isIt ? 'Località' : 'Location'}</div>
-                      <div className={`font-bold mt-1 ${t.textPrimary}`}>
+                      <div className={`font-bold mt-1 break-words ${t.textPrimary}`}>
                         {[previewClub.city, previewClub.regionLabel].filter(Boolean).join(', ') || 'Italia'}
                       </div>
                     </div>
-                    <div className={`${t.surfaceAlt} border rounded-xl p-3.5`}>
+                    <div className={`${t.surfaceAlt} border rounded-xl p-3.5 min-w-0`}>
                       <div className={t.textMuted}>{isIt ? 'Discipline' : 'Disciplines'}</div>
-                      <div className={`font-bold mt-1 ${t.textPrimary}`}>
+                      <div className={`font-bold mt-1 break-words ${t.textPrimary}`}>
                         {previewClub.disciplineList.length > 0
                           ? previewClub.disciplineList.slice(0, 3).join(', ')
                           : isIt
@@ -1319,7 +1692,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                             : 'To be added'}
                       </div>
                     </div>
-                    <div className={`${t.surfaceAlt} border rounded-xl p-3.5`}>
+                    <div className={`${t.surfaceAlt} border rounded-xl p-3.5 min-w-0`}>
                       <div className={t.textMuted}>{isIt ? 'Gare pubbliche' : 'Public events'}</div>
                       <div className={`font-bold mt-1 tabular-nums ${t.textPrimary}`}>
                         {previewClubEvents.length}
@@ -1332,17 +1705,22 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
           )}
         </main>
 
-        {/* Clean Footer with Independence Disclaimer */}
+        {/* Clean Footer with Copyright & Independence Disclaimer */}
         <footer className={`${t.footerBg} ${t.divider} border-t mt-auto`}>
-          <div className={`max-w-7xl mx-auto ${containerPadding} py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${t.textMuted}`}>
-            <div>
-              <span className={`font-bold ${t.textPrimary}`}>Clay Performance</span>
-              <span className="mx-2">·</span>
-              <span>
-                {isIt
-                  ? 'Piattaforma indipendente, non affiliata né patrocinata da federazioni sportive.'
-                  : 'Independent platform, not affiliated with or endorsed by any sports federation.'}
-              </span>
+          <div className={`max-w-7xl mx-auto ${containerPadding} py-6 flex ${isMobilePreview ? 'flex-col items-start' : 'flex-col sm:flex-row sm:items-center'} justify-between gap-3 text-xs ${t.textMuted}`}>
+            <div className="min-w-0 space-y-1">
+              <div>
+                <span className={`font-bold ${t.textPrimary}`}>Clay Performance</span>
+                <span className="mx-2">·</span>
+                <span>
+                  {isIt
+                    ? 'Piattaforma indipendente, non affiliata né patrocinata da federazioni sportive.'
+                    : 'Independent platform, not affiliated with or endorsed by any sports federation.'}
+                </span>
+              </div>
+              <div className="text-[11px] font-semibold">
+                {tApp('copyright_notice').replace('{year}', String(new Date().getFullYear()))}
+              </div>
             </div>
             <div className="flex items-center gap-4 shrink-0">
               <button
@@ -1397,7 +1775,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
                 <h3 className={`text-lg font-black ${t.textPrimary}`}>
-                  {isIt ? 'Rivendica / Richiedi Accesso Società' : 'Claim / Request Club Access'}
+                  {isIt ? 'Richiedi Attivazione Società' : 'Request Club Activation'}
                 </h3>
                 <p className={`text-xs mt-1 ${t.textMuted}`}>
                   {isIt
