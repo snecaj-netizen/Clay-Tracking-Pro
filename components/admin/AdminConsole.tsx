@@ -28,6 +28,7 @@ const RegionalChampionships = lazy(() =>
 );
 const PublicShowcasePreview = lazy(() => import('./PublicShowcasePreview'));
 const SocietyRequestsPanel = lazy(() => import('./SocietyRequestsPanel'));
+const SocialReelStudio = lazy(() => import('./SocialReelStudio'));
 
 export type AdminConsoleTab =
   | 'overview'
@@ -42,6 +43,7 @@ export type AdminConsoleTab =
   | 'notifications'
   | 'portal'
   | 'showcase-preview'
+  | 'reel-studio'
   | 'releases'
   | 'profile';
 
@@ -83,6 +85,7 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'notifications', label: 'Centro Notifiche', icon: 'fa-bell' },
       { id: 'portal', label: 'Portale Risultati Live', icon: 'fa-external-link-alt' },
       { id: 'showcase-preview', label: 'Anteprima Vetrina', icon: 'fa-globe' },
+      { id: 'reel-studio', label: 'Kit Social & Reel', icon: 'fa-photo-video' },
     ],
   },
   {
@@ -117,6 +120,7 @@ export function normalizeAdminConsoleTab(rawTab?: string | null): AdminConsoleTa
     case 'notifications':
     case 'portal':
     case 'showcase-preview':
+    case 'reel-studio':
     case 'releases':
     case 'profile':
       return rawTab;
@@ -1124,6 +1128,19 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 isReleaseEnabled={Boolean(getSectionConfig(appSettings, 'public_showcase').globalEnabled)}
                 onExit={() => handleSelectTab('portal')}
                 onOpenRealPortal={() => onNavigate?.('public-portal')}
+              />
+            </Suspense>
+          )}
+
+          {currentTab === 'reel-studio' && (
+            <Suspense fallback={<SectionLoader />}>
+              <SocialReelStudio
+                eventsCount={events.length}
+                societiesCount={societies.length}
+                regionsCount={
+                  new Set(societies.map((s: any) => s?.region).filter(Boolean)).size
+                }
+                onNotify={(msg, type) => triggerToast(msg, type || 'info')}
               />
             </Suspense>
           )}
