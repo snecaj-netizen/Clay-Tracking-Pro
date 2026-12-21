@@ -2028,7 +2028,8 @@ const App: React.FC = () => {
           (view === 'le-tue-gare' && leTueGareTab === 'history') || 
           view === 'new' || 
           (view === 'gare' && gareActiveTab === 'eventi' && user?.role === 'admin') ||
-          (view === 'gare' && gareActiveTab === 'le-tue-gare' && user?.role === 'society')
+          (view === 'gare' && gareActiveTab === 'le-tue-gare' && user?.role === 'society') ||
+          (view === 'gare' && gareActiveTab === 'gestione' && (user?.role === 'admin' || user?.role === 'society'))
         )}
         label={view === 'new' ? t('close_label') : (view === 'gare' && (gareActiveTab === 'gestione' || gareActiveTab === 'eventi' || gareActiveTab === 'le-tue-gare') ? t('new_event') : t('new_competition'))}
         isClose={view === 'new'}

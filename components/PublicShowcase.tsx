@@ -131,7 +131,6 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   isReleaseEnabled = false,
   events: propEvents,
   societies: propSocieties,
-  totalResultsCount: propTotalResultsCount,
   onLogin,
   onOpenPortal,
   onExitPreview,
@@ -306,7 +305,10 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   }, [cleanSocieties]);
 
   const publicEvents = useMemo(() => {
-    return rawEvents.filter((ev) => ev.is_public || String(ev.visibility || '').toLowerCase() === 'public');
+    return rawEvents.filter((ev) => {
+      const vis = String(ev.visibility || '').trim().toLowerCase();
+      return Boolean(ev.is_public) || vis === 'pubblica' || vis === 'public';
+    });
   }, [rawEvents]);
 
   const resultsEvents = useMemo(() => {
@@ -314,11 +316,6 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
       .filter((ev) => Number((ev as any).result_count || 0) > 0 || Boolean(ev.is_public))
       .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')));
   }, [publicEvents]);
-
-  const totalResultsCount = useMemo(() => {
-    if (typeof propTotalResultsCount === 'number' && propTotalResultsCount > 0) return propTotalResultsCount;
-    return resultsEvents.reduce((sum, ev) => sum + Number((ev as any).result_count || 0), 0);
-  }, [propTotalResultsCount, resultsEvents]);
 
   const resultYears = useMemo(() => {
     const set = new Set<string>();
@@ -355,6 +352,13 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   const currentYearStr = useMemo(() => String(new Date().getFullYear()), []);
   const nextYearStr = useMemo(() => String(new Date().getFullYear() + 1), []);
 
+  const upcomingEventsCount = useMemo(() => {
+    return publicEvents.filter((ev) => {
+      const endDate = String(ev.end_date || ev.start_date || '').split('T')[0];
+      return Boolean(endDate) && endDate >= todayIso;
+    }).length;
+  }, [publicEvents, todayIso]);
+
   // Events filtered by search query & discipline (used by Calendar monthly grid)
   const calendarBaseEvents = useMemo(() => {
     const q = eventsQuery.trim().toLowerCase();
@@ -383,15 +387,18 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
     return currentYearStr;
   }, [eventsPeriod, hasCurrentYearUpcoming, currentYearStr, nextYearStr]);
 
-  const nextUpcomingEventId = useMemo(() => {
-    const next = publicEvents
-      .filter((ev) => {
-        const endDate = String(ev.end_date || ev.start_date || '').split('T')[0];
-        return Boolean(endDate) && endDate >= todayIso;
-      })
-      .sort((a, b) => String(a.start_date || '').localeCompare(String(b.start_date || '')))[0];
-    return next ? next.id : null;
+  const nextUpcomingEvent = useMemo(() => {
+    return (
+      publicEvents
+        .filter((ev) => {
+          const endDate = String(ev.end_date || ev.start_date || '').split('T')[0];
+          return Boolean(endDate) && endDate >= todayIso;
+        })
+        .sort((a, b) => String(a.start_date || '').localeCompare(String(b.start_date || '')))[0] || null
+    );
   }, [publicEvents, todayIso]);
+
+  const nextUpcomingEventId = nextUpcomingEvent ? nextUpcomingEvent.id : null;
 
   const calendarDays = useMemo(() => {
     const year = calendarMonth.getFullYear();
@@ -785,25 +792,25 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                     <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#fdba74]">
                       {isIt ? 'Tiro a Volo · Italia' : 'Clay Target Shooting · Italy'}
                     </div>
-                    <h1 className={`${isMobilePreview ? 'text-3xl' : 'text-3xl sm:text-5xl'} font-black tracking-tight leading-[1.08] text-[#ffffff]`}>
+                    <h1 className={`${isMobilePreview ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl lg:text-5xl'} font-black tracking-tight leading-[1.1] text-[#ffffff] text-balance`}>
                       {isIt
-                        ? 'Risultati live, calendario gare e analisi per tiratori e società.'
-                        : 'Live results, event calendar, and analytics for shooters and clubs.'}
+                        ? 'Il tuo diario di tiro gratuito, il calendario gare e la casa digitale delle società.'
+                        : 'Your free shooting logbook, competition calendar, and digital home for clubs.'}
                     </h1>
                     <p className="text-sm sm:text-base text-neutral-200 leading-relaxed max-w-xl">
                       {isIt
-                        ? 'Sempre gratuito per i tiratori. Strumenti dedicati e verificati per le società.'
-                        : 'Always free for shooters. Verified tools built for shooting clubs.'}
+                        ? 'Registra gare e allenamenti, monitora medie, cartucce e indice RTE, e scopri le prossime competizioni sui campi italiani.'
+                        : 'Track competitions and practice, monitor averages, cartridges and RTE index, and explore upcoming events across Italian clubs.'}
                     </p>
 
                     <div className={`flex flex-col ${isMobilePreview ? '' : 'sm:flex-row'} gap-2.5 sm:gap-3 pt-1`}>
                       <button
                         type="button"
-                        onClick={() => handleNavigateSection('results')}
+                        onClick={() => handleNavigateSection('events')}
                         className="min-h-[46px] px-5 rounded-xl bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-sm font-bold flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
                       >
-                        <i className="fas fa-trophy"></i>
-                        <span>{isIt ? 'Risultati Live' : 'Live Results'}</span>
+                        <i className="fas fa-calendar-days"></i>
+                        <span>{isIt ? 'Calendario Gare' : 'Event Calendar'}</span>
                       </button>
                       <button
                         type="button"
@@ -815,14 +822,14 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                       </button>
                     </div>
 
-                    {/* Crisp numeric strip */}
-                    <div className={`grid grid-cols-3 gap-4 pt-6 border-t border-[#ffffff]/15 max-w-md`}>
+                    {/* Crisp 4-KPI strip */}
+                    <div className={`grid ${isMobilePreview ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'} gap-4 sm:gap-6 pt-6 border-t border-[#ffffff]/15 max-w-2xl`}>
                       <div>
                         <div className="text-xl sm:text-2xl font-black text-[#ffffff] tabular-nums">
-                          {publicEvents.length}
+                          {upcomingEventsCount}
                         </div>
                         <div className="text-[11px] text-neutral-300 font-medium">
-                          {isIt ? 'Gare pubbliche' : 'Public events'}
+                          {isIt ? 'Prossime gare' : 'Upcoming events'}
                         </div>
                       </div>
                       <div>
@@ -835,10 +842,18 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                       </div>
                       <div>
                         <div className="text-xl sm:text-2xl font-black text-[#ffffff] tabular-nums">
-                          {totalResultsCount}
+                          {regions.length}
                         </div>
                         <div className="text-[11px] text-neutral-300 font-medium">
-                          {isIt ? 'Risultati' : 'Results'}
+                          {isIt ? 'Regioni coperte' : 'Regions covered'}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-xl sm:text-2xl font-black text-[#ffffff] tabular-nums">
+                          {disciplines.length}
+                        </div>
+                        <div className="text-[11px] text-neutral-300 font-medium">
+                          {isIt ? 'Discipline attive' : 'Active disciplines'}
                         </div>
                       </div>
                     </div>
@@ -1232,6 +1247,24 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
+                        {nextUpcomingEvent?.start_date && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const targetIso = String(nextUpcomingEvent.start_date).split('T')[0];
+                              const d = new Date(`${targetIso}T00:00:00`);
+                              if (!Number.isNaN(d.getTime())) {
+                                setCalendarMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+                                setSelectedDay(targetIso);
+                              }
+                            }}
+                            className={`px-2.5 h-9 rounded-lg border border-emerald-500/40 text-[11px] font-bold ${
+                              isLight ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100' : 'text-emerald-300 bg-emerald-950/40 hover:bg-emerald-900/50'
+                            } whitespace-nowrap`}
+                          >
+                            {isIt ? 'Prossima' : 'Next'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -1693,7 +1726,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                       </div>
                     </div>
                     <div className={`${t.surfaceAlt} border rounded-xl p-3.5 min-w-0`}>
-                      <div className={t.textMuted}>{isIt ? 'Gare pubbliche' : 'Public events'}</div>
+                      <div className={t.textMuted}>{isIt ? 'Gare in calendario' : 'Scheduled events'}</div>
                       <div className={`font-bold mt-1 tabular-nums ${t.textPrimary}`}>
                         {previewClubEvents.length}
                       </div>

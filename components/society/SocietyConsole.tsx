@@ -12,6 +12,7 @@ import HallOfFame from '../HallOfFame';
 import ShareCard from '../ShareCard';
 import FitavScoreSheet from '../FitavScoreSheet';
 import FAQSection from '../FAQSection';
+import ExpandingFAB from '../ExpandingFAB';
 
 const EventsManager = lazy(() => import('../EventsManager'));
 const UserManagement = lazy(() => import('../admin/UserManagement'));
@@ -206,6 +207,8 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
   } = useAdmin();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [eventsNewTrigger, setEventsNewTrigger] = useState(0);
+  const [hideEventsFab, setHideEventsFab] = useState(false);
   const [resultsMode, setResultsMode] = useState<'events' | 'individual'>('events');
   const [stats, setStats] = useState({ users: 0, teams: 0 });
   const [isLightMode, setIsLightMode] = useState(() => {
@@ -772,6 +775,8 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                 appSettings={appSettings}
                 restrictToSociety={true}
                 isSubPage={true}
+                newEventTrigger={eventsNewTrigger}
+                onToggleFAB={setHideEventsFab}
                 onRefresh={onRefresh}
                 onCreateTeam={(ev) => {
                   handleSelectTab('team');
@@ -1252,6 +1257,11 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
           />,
           document.body
         )}
+      <ExpandingFAB
+        show={currentTab === 'events' && hasSectionAccess(appSettings, 'society_gare', currentUser) && !hideEventsFab}
+        label={t('new_event') || 'Nuovo Evento'}
+        onClick={() => setEventsNewTrigger((prev) => prev + 1)}
+      />
     </div>
   );
 };

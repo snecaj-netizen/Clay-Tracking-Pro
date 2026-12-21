@@ -278,7 +278,7 @@ const EventCard = React.memo(({
 
 const EventsManager: React.FC<EventsManagerProps> = ({ 
   user, token, societies, userRegistrations = [], onParticipate, onCreateTeam, onEditRegistration,
-  restrictToSociety, initialEventId, onInitialEventHandled, initialViewMode = 'list', 
+  restrictToSociety, initialEventId, onInitialEventHandled, initialViewMode = 'calendar', 
   onInitialViewModeHandled, hideViewSwitcher = false, filterRegistrationOpen = false, 
   appSettings, onToggleFAB, isSubPage = false, fullWidthMobile = false, hideHeader = false,
   initialEvents,
@@ -301,6 +301,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   const [internalViewMode, setInternalViewMode] = useState<'list' | 'calendar' | 'results' | 'managed' | 'portal' | 'attivazione'>(initialViewMode as any);
   const viewMode = externalViewMode || internalViewMode;
   const setViewMode = onViewModeChange || setInternalViewMode;
+  const [listPeriod, setListPeriod] = useState<'upcoming' | 'past' | 'all'>('upcoming');
 
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
@@ -544,12 +545,12 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   
   useEffect(() => {
     if (onToggleFAB) {
-      onToggleFAB(!!managingEventDetail);
+      onToggleFAB(!!managingEventDetail || showForm);
     }
     return () => {
       if (onToggleFAB) onToggleFAB(false);
     };
-  }, [managingEventDetail, onToggleFAB]);
+  }, [managingEventDetail, showForm, onToggleFAB]);
 
   const hasSocietaAccess = user?.role === 'admin' || hasSectionAccess(appSettings, 'gare_risultati', user, 'society');
   const hasTiratoriAccess = user?.role === 'admin' || hasSectionAccess(appSettings, 'gare_risultati', user, 'user');
@@ -722,6 +723,61 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     );
   };
 
+  const todayIso = React.useMemo(() => new Date().toISOString().split('T')[0], []);
+  const nextYearStr = React.useMemo(() => String(new Date().getFullYear() + 1), []);
+
+  // Events filtered without year/month constraints so Calendar navigation works across all years (e.g. 2027)
+  const calendarFilteredEvents = React.useMemo(() => {
+    return events.filter(ev => {
+      if (restrictToSociety && user?.role === 'society') {
+        const userSociety = (user.society || '').toLowerCase().trim();
+        const eventLocation = (ev.location || '').toLowerCase().trim();
+        const isCreator = Number(ev.created_by) === Number(user.id);
+        if (eventLocation !== userSociety && !isCreator) return false;
+      }
+      if (filterSociety && ev.location?.toLowerCase().trim() !== filterSociety.toLowerCase().trim()) return false;
+      if (filterDiscipline && normalizeDisciplineCode(ev.discipline) !== normalizeDisciplineCode(filterDiscipline)) return false;
+      if (user?.role === 'admin' && filterActivation) {
+        const isActivated = !!ev.is_management_enabled;
+        if (filterActivation === 'activated' && !isActivated) return false;
+        if (filterActivation === 'to_activate' && isActivated) return false;
+      }
+      if (filterRegistrationOpen) {
+        if (!ev.is_management_enabled) return false;
+        const evEnd = cleanDateStr(ev.end_date || ev.start_date);
+        if (evEnd && evEnd < todayIso) return false;
+      }
+      return true;
+    });
+  }, [events, restrictToSociety, user, filterSociety, filterDiscipline, filterActivation, filterRegistrationOpen, todayIso]);
+
+  const nextJumpEvent = React.useMemo(() => {
+    return (
+      calendarFilteredEvents
+        .filter(ev => {
+          const evEnd = cleanDateStr(ev.end_date || ev.start_date);
+          return !!evEnd && evEnd >= todayIso;
+        })
+        .sort((a, b) => cleanDateStr(a.start_date).localeCompare(cleanDateStr(b.start_date)))[0] || null
+    );
+  }, [calendarFilteredEvents, todayIso]);
+
+  const hasCurrentYearUpcoming = React.useMemo(() => {
+    return calendarFilteredEvents.some(ev => {
+      const startYear = cleanDateStr(ev.start_date).slice(0, 4);
+      const evEnd = cleanDateStr(ev.end_date || ev.start_date);
+      return startYear === currentYearStr && !!evEnd && evEnd >= todayIso;
+    });
+  }, [calendarFilteredEvents, currentYearStr, todayIso]);
+
+  const effectiveListYear = React.useMemo(() => {
+    if (filterMonth) return '';
+    if (filterYear === currentYearStr && listPeriod === 'upcoming' && !hasCurrentYearUpcoming) {
+      return nextYearStr;
+    }
+    return filterYear;
+  }, [filterMonth, filterYear, currentYearStr, nextYearStr, listPeriod, hasCurrentYearUpcoming]);
+
   const filteredEvents = React.useMemo(() => {
     const filtered = events.filter(ev => {
       // For results view, only show events that have results or are validated
@@ -741,11 +797,21 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       
       if (filterSociety && ev.location?.toLowerCase().trim() !== filterSociety.toLowerCase().trim()) return false;
       if (filterDiscipline && normalizeDisciplineCode(ev.discipline) !== normalizeDisciplineCode(filterDiscipline)) return false;
-      if (filterYear && ev.start_date && ev.start_date.slice(0, 4) !== filterYear) return false;
-      if (filterMonth) {
-        // ev.start_date is YYYY-MM-DD, filterMonth is YYYY-MM
-        if (ev.start_date.slice(0, 7) !== filterMonth) return false;
+
+      if (viewMode === 'list' && !filterRegistrationOpen) {
+        if (effectiveListYear && cleanDateStr(ev.start_date).slice(0, 4) !== effectiveListYear) return false;
+        if (filterMonth && cleanDateStr(ev.start_date).slice(0, 7) !== filterMonth) return false;
+        const evEnd = cleanDateStr(ev.end_date || ev.start_date);
+        if (listPeriod === 'upcoming' && evEnd && evEnd < todayIso) return false;
+        if (listPeriod === 'past' && (!evEnd || evEnd >= todayIso)) return false;
+      } else {
+        if (filterYear && ev.start_date && ev.start_date.slice(0, 4) !== filterYear) return false;
+        if (filterMonth) {
+          // ev.start_date is YYYY-MM-DD, filterMonth is YYYY-MM
+          if (ev.start_date.slice(0, 7) !== filterMonth) return false;
+        }
       }
+
       if (user?.role === 'admin' && filterActivation) {
         const isActivated = !!ev.is_management_enabled;
         if (filterActivation === 'activated' && !isActivated) return false;
@@ -767,7 +833,11 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    return filtered.sort((a, b) => {
+    const sorted = filtered.sort((a, b) => {
+      if (viewMode === 'list' && !filterRegistrationOpen && listPeriod === 'past') {
+        return cleanDateStr(b.start_date).localeCompare(cleanDateStr(a.start_date));
+      }
+
       const startA = new Date(a.start_date);
       startA.setHours(0, 0, 0, 0);
       const endA = new Date(a.end_date);
@@ -803,7 +873,13 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       // If both are future, sort ascending (closest future event first)
       return startA.getTime() - startB.getTime();
     });
-  }, [events, filterSociety, filterDiscipline, filterYear, filterMonth, filterActivation, restrictToSociety, user, nextUpcomingEventId, viewMode, hasSocietaAccess, hasTiratoriAccess, filterRegistrationOpen]);
+
+    if (viewMode === 'list' && !filterRegistrationOpen && listPeriod === 'past') {
+      return sorted.slice(0, 20);
+    }
+
+    return sorted;
+  }, [events, filterSociety, filterDiscipline, filterYear, effectiveListYear, filterMonth, filterActivation, restrictToSociety, user, nextUpcomingEventId, viewMode, hasSocietaAccess, hasTiratoriAccess, filterRegistrationOpen, listPeriod, todayIso]);
 
   const managedEvents = React.useMemo(() => {
     console.log('EventsManager: Calculating managedEvents', { user, eventsCount: events.length });
@@ -1351,10 +1427,9 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   };
 
   const isDateInRange = (dateStr: string, ev: SocietyEvent) => {
-    const check = new Date(dateStr).getTime();
-    const start = new Date(ev.start_date).getTime();
-    const end = new Date(ev.end_date).getTime();
-    return check >= start && check <= end;
+    const start = cleanDateStr(ev.start_date);
+    const end = cleanDateStr(ev.end_date || ev.start_date);
+    return !!start && dateStr >= start && dateStr <= (end || start);
   };
 
   const eventsByDate = React.useMemo(() => {
@@ -1365,7 +1440,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     
     for (let d = 1; d <= days; d++) {
       const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      filteredEvents.forEach(ev => {
+      calendarFilteredEvents.forEach(ev => {
         if (isDateInRange(dateStr, ev)) {
           if (!map[dateStr]) map[dateStr] = [];
           map[dateStr].push(ev);
@@ -1373,7 +1448,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       });
     }
     return map;
-  }, [filteredEvents, currentMonth]);
+  }, [calendarFilteredEvents, currentMonth]);
 
   const isPastEvent = (ev: SocietyEvent) => {
     const today = new Date();
@@ -2137,12 +2212,39 @@ const EventsManager: React.FC<EventsManagerProps> = ({
         <div className="w-full lg:w-7/12 xl:w-1/2 bg-slate-900/40 rounded-[2rem] p-6 border border-slate-800/50 shadow-2xl overflow-hidden backdrop-blur-sm relative h-fit">
           <div className="absolute top-0 right-0 w-64 h-64 bg-orange-600/5 rounded-full blur-3xl -mr-32 -mt-32"></div>
           
-          <div className="flex items-center justify-between mb-8 relative z-10">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-6 sm:mb-8 relative z-10">
             <div>
               <h3 className="text-2xl font-black text-white uppercase tracking-tighter italic">{monthName.split(' ')[0]}</h3>
               <p className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.4em]">{monthName.split(' ')[1]}</p>
             </div>
-            <div className="flex gap-1.5 bg-slate-950/50 p-1.5 rounded-2xl border border-slate-800">
+            <div className="flex items-center gap-1.5 bg-slate-950/50 p-1.5 rounded-2xl border border-slate-800">
+              {nextJumpEvent?.start_date && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetIso = cleanDateStr(nextJumpEvent.start_date);
+                    const d = new Date(`${targetIso}T00:00:00`);
+                    if (!Number.isNaN(d.getTime())) {
+                      setCurrentMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+                      setSelectedDay(targetIso);
+                    }
+                  }}
+                  className="px-2.5 h-10 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-600 hover:text-white text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap"
+                >
+                  {language === 'it' ? 'Prossima' : 'Next'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const now = new Date();
+                  setCurrentMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+                  setSelectedDay(todayIso);
+                }}
+                className="px-2.5 h-10 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-600 text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap"
+              >
+                {language === 'it' ? 'Oggi' : 'Today'}
+              </button>
               <button onClick={() => changeMonth(-1)} className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-slate-400 hover:text-white hover:bg-orange-600 transition-all active:scale-90"><i className="fas fa-chevron-left text-xs"></i></button>
               <button onClick={() => changeMonth(1)} className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-slate-400 hover:text-white hover:bg-orange-600 transition-all active:scale-90"><i className="fas fa-chevron-right text-xs"></i></button>
             </div>
@@ -2349,20 +2451,20 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     {!hideViewSwitcher && (
                       <div className="flex bg-slate-900 p-0.5 sm:p-1 rounded-xl border border-slate-800 shrink-0">
                         <button 
-                          onClick={() => setViewMode('list')} 
-                          className={`flex items-center justify-center w-8 sm:w-auto sm:px-3 h-7 sm:h-9 rounded-lg text-[9px] sm:text-[10px] font-black uppercase transition-all ${viewMode === 'list' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
-                          title={t('list_view')}
-                        >
-                          <i className="fas fa-list"></i>
-                          <span className="hidden sm:inline ml-2">{t('list_view')}</span>
-                        </button>
-                        <button 
                           onClick={() => setViewMode('calendar')} 
                           className={`flex items-center justify-center w-8 sm:w-auto sm:px-3 h-7 sm:h-9 rounded-lg text-[9px] sm:text-[10px] font-black uppercase transition-all ${viewMode === 'calendar' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
                           title={t('calendar_label')}
                         >
                           <i className="fas fa-calendar-alt"></i>
                           <span className="hidden sm:inline ml-2">{t('calendar_label')}</span>
+                        </button>
+                        <button 
+                          onClick={() => setViewMode('list')} 
+                          className={`flex items-center justify-center w-8 sm:w-auto sm:px-3 h-7 sm:h-9 rounded-lg text-[9px] sm:text-[10px] font-black uppercase transition-all ${viewMode === 'list' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
+                          title={t('list_view')}
+                        >
+                          <i className="fas fa-list"></i>
+                          <span className="hidden sm:inline ml-2">{t('list_view')}</span>
                         </button>
                         {(user?.role === 'admin' || (user?.role === 'society' && hasSocietaAccess) || (user?.role === 'user' && hasTiratoriAccess)) && (
                           <button 
@@ -2908,6 +3010,41 @@ const EventsManager: React.FC<EventsManagerProps> = ({
         </div>
       ) : (
         <div className="space-y-4">
+          {viewMode === 'list' && !filterRegistrationOpen && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2">
+              <div className="text-[11px] font-bold text-slate-400">
+                {effectiveListYear
+                  ? (language === 'it'
+                      ? `Stagione ${effectiveListYear} · ${listPeriod === 'past' ? 'Ultime 20 gare concluse' : listPeriod === 'upcoming' ? 'Prossime gare' : 'Tutte le gare'}`
+                      : `Season ${effectiveListYear} · ${listPeriod === 'past' ? 'Latest 20 past competitions' : listPeriod === 'upcoming' ? 'Upcoming competitions' : 'All competitions'}`)
+                  : (language === 'it'
+                      ? `${listPeriod === 'past' ? 'Ultime 20 gare concluse' : listPeriod === 'upcoming' ? 'Prossime gare' : 'Tutte le gare'}`
+                      : `${listPeriod === 'past' ? 'Latest 20 past competitions' : listPeriod === 'upcoming' ? 'Upcoming competitions' : 'All competitions'}`)}
+              </div>
+              <div className="grid grid-cols-3 sm:inline-flex rounded-xl border border-slate-800 bg-slate-900 p-1 shrink-0">
+                {(
+                  [
+                    { id: 'upcoming', label: language === 'it' ? 'Prossime' : 'Upcoming' },
+                    { id: 'past', label: language === 'it' ? 'Concluse' : 'Past' },
+                    { id: 'all', label: language === 'it' ? 'Tutte' : 'All' },
+                  ] as const
+                ).map(opt => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setListPeriod(opt.id)}
+                    className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap ${
+                      listPeriod === opt.id
+                        ? 'bg-orange-600 text-white shadow-lg'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {user?.role === 'admin' && filteredEvents.length > 0 && (
             <div className="flex items-center justify-between bg-slate-900/50 p-3 rounded-2xl border border-slate-800">
               <label className="flex items-center gap-2 cursor-pointer group px-2">

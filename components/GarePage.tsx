@@ -37,7 +37,7 @@ const GarePage: React.FC<GarePageProps> = ({
 }) => {
   const { t, language } = useLanguage();
   const [activeTab, setActiveTab] = useState<TabType>('eventi');
-  const [viewMode, setViewMode] = useState<'list' | 'calendar' | 'results' | 'managed' | 'portal' | 'attivazione'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'calendar' | 'results' | 'managed' | 'portal' | 'attivazione'>('calendar');
   const [showFilters, setShowFilters] = useState(false);
   const [exportTrigger, setExportTrigger] = useState(0);
   const [importTrigger, setImportTrigger] = useState(0);
@@ -275,18 +275,18 @@ const GarePage: React.FC<GarePageProps> = ({
             {activeTab === 'eventi' && (
               <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
                 <button 
-                  onClick={() => setViewMode('list')} 
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${viewMode === 'list' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
-                >
-                  <i className="fas fa-list"></i>
-                  <span className="hidden sm:inline">{t('list_label_short')}</span>
-                </button>
-                <button 
                   onClick={() => setViewMode('calendar')} 
                   className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${viewMode === 'calendar' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
                 >
                   <i className="fas fa-calendar-alt"></i>
                   <span className="hidden sm:inline">{t('calendar_label_short')}</span>
+                </button>
+                <button 
+                  onClick={() => setViewMode('list')} 
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${viewMode === 'list' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
+                >
+                  <i className="fas fa-list"></i>
+                  <span className="hidden sm:inline">{t('list_label_short')}</span>
                 </button>
               </div>
             )}

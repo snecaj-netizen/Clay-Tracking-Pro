@@ -16,6 +16,7 @@ import NotificationsManager from '../NotificationsManager';
 import ShareCard from '../ShareCard';
 import FitavScoreSheet from '../FitavScoreSheet';
 import SocietySearch from '../SocietySearch';
+import ExpandingFAB from '../ExpandingFAB';
 
 const EventsManager = lazy(() => import('../EventsManager'));
 const UserManagement = lazy(() => import('./UserManagement'));
@@ -239,6 +240,8 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
   } = useAdmin();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [eventsNewTrigger, setEventsNewTrigger] = useState(0);
+  const [hideEventsFab, setHideEventsFab] = useState(false);
   const [resultsMode, setResultsMode] = useState<'events' | 'individual'>(
     initialEventViewMode === 'managed' || initialTab === 'event-results' ? 'events' : 'events'
   );
@@ -906,6 +909,8 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 restrictToSociety={false}
                 isSubPage={false}
                 fullWidthMobile={true}
+                newEventTrigger={eventsNewTrigger}
+                onToggleFAB={setHideEventsFab}
                 onRefresh={onRefresh}
                 onCreateTeam={(ev) => {
                   handleSelectTab('team');
@@ -1438,6 +1443,11 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
           />,
           document.body
         )}
+      <ExpandingFAB
+        show={currentTab === 'events' && !hideEventsFab}
+        label={t('new_event') || 'Nuovo Evento'}
+        onClick={() => setEventsNewTrigger((prev) => prev + 1)}
+      />
     </div>
   );
 };

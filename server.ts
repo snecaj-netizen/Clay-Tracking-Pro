@@ -13119,7 +13119,7 @@ app.get('/api/public/calendar', async (_req, res) => {
          GROUP BY event_id
        ) rc ON rc.event_id = e.id
        WHERE COALESCE(e.is_public, FALSE) = TRUE
-          OR LOWER(COALESCE(e.visibility, '')) = 'public'
+          OR LOWER(TRIM(COALESCE(e.visibility, ''))) IN ('pubblica', 'public')
        ORDER BY e.start_date DESC`
     );
     res.json(rows);

@@ -402,7 +402,7 @@ const translations: Translations = {
   'create_team': { it: 'Crea Squadra', en: 'Create Team' },
   'previous': { it: 'Indietro', en: 'Back' },
   'next': { it: 'Avanti', en: 'Forward' },
-  'tab_events': { it: 'Eventi', en: 'Competitions' },
+  'tab_events': { it: 'Gare', en: 'Competitions' },
   'tab_registration': { it: 'Iscrizioni', en: 'Registrations' },
   'tab_results': { it: 'Risultati', en: 'Results' },
   'tab_management': { it: 'Gestione', en: 'Management' },
