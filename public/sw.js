@@ -19,8 +19,8 @@ self.addEventListener('push', function(event) {
   const title = data.title || 'Clay Performance';
   const options = {
     body: data.body || 'Hai una nuova notifica',
-    icon: '/app-logo.svg',
-    badge: '/app-logo.svg',
+    icon: '/icon.svg',
+    badge: '/icon.svg',
     data: {
       url: data.url || '/'
     }

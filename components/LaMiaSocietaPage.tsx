@@ -148,19 +148,19 @@ const LaMiaSocietaPage: React.FC<LaMiaSocietaPageProps> = ({
   return (
     <div className="space-y-4">
       {/* Sticky Header Section */}
-      <div className="sticky top-[var(--header-top)] z-40 bg-slate-950/95 backdrop-blur-xl -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2 sm:py-3 space-y-2 sm:space-y-3 border-b border-slate-900/50 shadow-2xl transition-all duration-300">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-            <i className="fas fa-building text-orange-600"></i>
+      <div className="sticky top-[var(--header-top)] z-40 bg-[#ffffff]/95 dark:bg-neutral-950/95 backdrop-blur-md -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2 sm:py-2.5 space-y-2 border-b border-neutral-200 dark:border-neutral-800 transition-all duration-300">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg sm:text-xl font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">
+            <i className="fas fa-building text-[#c2410c] dark:text-[#fb923c]"></i>
             {t('my_society')}
           </h2>
           
           <div className="flex items-center gap-2">
             {/* Portal Buttons */}
-            <div className="flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
+            <div className="flex items-center gap-1 bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800">
                <button 
                   onClick={handlePortalPreview}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all bg-indigo-600/20 text-indigo-500 border border-indigo-500/30 hover:bg-indigo-600 hover:text-white"
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 hover:bg-indigo-600 hover:text-white"
                   title={t('results_portal_preview_label')}
                 >
                   <i className="fas fa-file-pdf"></i> 
@@ -173,7 +173,7 @@ const LaMiaSocietaPage: React.FC<LaMiaSocietaPageProps> = ({
                       triggerToast(t('portal_link_copied'), 'success');
                     });
                   }}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-all border border-transparent hover:border-slate-700"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200/70 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-[#ffffff] transition-all"
                   title={t('copy_portal_link')}
                 >
                   <i className="fas fa-copy text-xs"></i>
@@ -181,26 +181,26 @@ const LaMiaSocietaPage: React.FC<LaMiaSocietaPageProps> = ({
             </div>
 
             <div className="hidden md:flex gap-2">
-              <div className="bg-slate-900/60 px-2 py-1 rounded-lg border border-slate-800 border-l-2 border-l-orange-600">
-                <p className="text-[7px] text-slate-500 font-bold uppercase tracking-widest">{t('shooters_stats')}</p>
-                <p className="text-xs font-black text-white">{stats.users}</p>
+              <div className="bg-neutral-100 dark:bg-neutral-900 px-3 py-1 rounded-xl border border-neutral-200 dark:border-neutral-800 tabular-nums">
+                <p className="text-[8px] text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-wider">{t('shooters_stats')}</p>
+                <p className="text-xs font-extrabold text-neutral-900 dark:text-[#ffffff]">{stats.users}</p>
               </div>
-              <div className="bg-slate-900/60 px-2 py-1 rounded-lg border border-slate-800 border-l-2 border-l-blue-600">
-                <p className="text-[7px] text-slate-500 font-bold uppercase tracking-widest">{t('teams_stats')}</p>
-                <p className="text-xs font-black text-white">{stats.teams}</p>
+              <div className="bg-neutral-100 dark:bg-neutral-900 px-3 py-1 rounded-xl border border-neutral-200 dark:border-neutral-800 tabular-nums">
+                <p className="text-[8px] text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-wider">{t('teams_stats')}</p>
+                <p className="text-xs font-extrabold text-neutral-900 dark:text-[#ffffff]">{stats.teams}</p>
               </div>
             </div>
           </div>
         </div>
 
         <div className="relative flex items-center group/tabs">
-          <div ref={tabsRef} className="flex-1 flex bg-slate-900 p-1 rounded-xl gap-1 border border-slate-800 overflow-x-auto no-scrollbar scroll-shadows">
+          <div ref={tabsRef} className="flex-1 flex bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl gap-1 border border-neutral-200 dark:border-neutral-800 overflow-x-auto no-scrollbar scroll-shadows">
             {availableTabs.map((tab) => (
               <button
                 key={tab}
                 data-tab={tab}
                 onClick={() => handleTabChange(tab)}
-                className={`flex-1 min-w-[120px] py-2 rounded-lg text-[10px] font-black transition-all whitespace-nowrap uppercase tracking-widest ${activeTab === tab ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                className={`flex-1 min-w-[120px] py-2 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap uppercase tracking-wider ${activeTab === tab ? 'bg-orange-600 text-white shadow-sm' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60'}`}
               >
                 {tab === 'results' ? t('results_races_tab') : 
                  tab === 'users' ? t('shooters_tab') : 

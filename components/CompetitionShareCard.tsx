@@ -160,13 +160,7 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
             {/* Header / Brand */}
             <div className="mb-6 flex flex-col items-center">
               <div className="flex items-center justify-center gap-3 mb-2 h-11">
-                <div className="bg-gradient-to-br from-orange-500 to-rose-600 w-11 h-11 rounded-full relative shrink-0 shadow-lg shadow-orange-500/20 flex items-center justify-center">
-                  <svg viewBox="0 0 512 512" className="w-6 h-6 shrink-0" fill="none" stroke="white">
-                    <circle cx="256" cy="256" r="200" fill="none" stroke="white" strokeWidth="44"/>
-                    <circle cx="256" cy="256" r="120" fill="none" stroke="white" strokeWidth="44"/>
-                    <circle cx="256" cy="256" r="40" fill="white" stroke="white" strokeWidth="12"/>
-                  </svg>
-                </div>
+                <img src="/icon.svg" alt="Clay Performance" className="w-11 h-11 rounded-xl shrink-0 shadow-lg shadow-orange-500/20" />
                 <span className="text-xl font-black tracking-tight text-slate-900 leading-none flex items-center h-full">
                   Clay <span className="text-orange-600 ml-1.5">Performance</span>
                 </span>

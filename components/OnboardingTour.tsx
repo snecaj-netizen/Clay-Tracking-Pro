@@ -629,9 +629,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
             <div className="bg-slate-950 border border-slate-700/80 rounded-2xl p-5 shadow-2xl text-left relative overflow-hidden">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-400 font-black text-xl shadow-lg shadow-orange-600/10">
-                    <i className="fas fa-bullseye"></i>
-                  </div>
+                  <img src="/icon.svg" alt="Clay Performance" className="w-12 h-12 rounded-2xl shrink-0 shadow-lg shadow-orange-600/20" />
                   <div>
                     <h4 className="text-white font-black text-base tracking-tight">Clay Performance Pro</h4>
                     <p className="text-slate-300 font-medium text-xs">Piattaforma Tiratori TAV</p>

@@ -38,23 +38,23 @@ const AdminPageView: React.FC<AdminPageViewProps> = ({
     <div className="space-y-4">
       {/* Sticky Header Section */}
       {!hideHeader && (
-        <div className="sticky top-[var(--header-top)] z-40 bg-slate-950/95 backdrop-blur-xl -mx-4 px-4 py-2 sm:py-3 space-y-2 sm:space-y-3 border-b border-slate-900/50 shadow-2xl transition-all duration-300">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-              <i className={`fas ${icon} text-orange-600`}></i>
+        <div className="sticky top-[var(--header-top)] z-40 bg-[#ffffff]/95 dark:bg-neutral-950/95 backdrop-blur-md -mx-4 px-4 py-2 sm:py-2.5 space-y-2 border-b border-neutral-200 dark:border-neutral-800 transition-all duration-300">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg sm:text-xl font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">
+              <i className={`fas ${icon} text-[#c2410c] dark:text-[#fb923c]`}></i>
               {title}
             </h2>
             <div className="flex gap-2">
               {kpi1 && (
-                <div className={`bg-slate-900/60 px-2 py-1 rounded-lg border border-slate-800 border-l-2 ${kpi1.color}`}>
-                  <p className="text-[7px] text-slate-500 font-bold uppercase tracking-widest">{kpi1.label}</p>
-                  <p className="text-xs font-black text-white">{kpi1.value}</p>
+                <div className="bg-neutral-100 dark:bg-neutral-900 px-3 py-1 rounded-xl border border-neutral-200 dark:border-neutral-800 tabular-nums">
+                  <p className="text-[8px] text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-wider">{kpi1.label}</p>
+                  <p className="text-xs font-extrabold text-neutral-900 dark:text-[#ffffff]">{kpi1.value}</p>
                 </div>
               )}
               {kpi2 && (
-                <div className={`bg-slate-900/60 px-2 py-1 rounded-lg border border-slate-800 border-l-2 ${kpi2.color}`}>
-                  <p className="text-[7px] text-slate-500 font-bold uppercase tracking-widest">{kpi2.label}</p>
-                  <p className="text-xs font-black text-white">{kpi2.value}</p>
+                <div className="bg-neutral-100 dark:bg-neutral-900 px-3 py-1 rounded-xl border border-neutral-200 dark:border-neutral-800 tabular-nums">
+                  <p className="text-[8px] text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-wider">{kpi2.label}</p>
+                  <p className="text-xs font-extrabold text-neutral-900 dark:text-[#ffffff]">{kpi2.value}</p>
                 </div>
               )}
             </div>

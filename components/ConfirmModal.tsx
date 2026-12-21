@@ -30,29 +30,29 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
   const isDanger = variant === 'danger';
 
   return createPortal(
-    <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-300" onClick={onCancel}>
-      <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] p-8 w-full max-w-sm shadow-2xl animate-in zoom-in-95 duration-300" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center gap-4 mb-6">
-          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl ${isDanger ? 'bg-red-950/30 text-red-500' : 'bg-orange-950/30 text-orange-500'}`}>
+    <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200" onClick={onCancel}>
+      <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 sm:p-7 w-full max-w-sm shadow-xl animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center gap-3.5 mb-5">
+          <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-lg shrink-0 ${isDanger ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-orange-600/15 text-[#c2410c] dark:text-[#fb923c]'}`}>
             <i className={`fas ${isDanger ? 'fa-exclamation-triangle' : 'fa-info-circle'}`}></i>
           </div>
-          <h3 className="text-xl font-black text-white uppercase tracking-tight">{title}</h3>
+          <h3 className="text-lg font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight">{title}</h3>
         </div>
-        <p className="text-slate-400 text-sm mb-8 leading-relaxed font-medium">
+        <p className="text-neutral-600 dark:text-neutral-300 text-sm mb-6 leading-relaxed font-medium">
           {message}
         </p>
         <div className="flex gap-3">
           {showCancel && (
             <button 
               onClick={onCancel}
-              className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-black py-3 rounded-xl transition-all active:scale-95 text-[10px] uppercase tracking-widest"
+              className="flex-1 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 font-bold py-3 rounded-xl transition-all active:scale-95 text-xs uppercase tracking-wider"
             >
               {t('cancel_label')}
             </button>
           )}
           <button 
             onClick={() => { onConfirm(); onCancel(); }}
-            className={`flex-1 ${isDanger ? 'bg-red-600 hover:bg-red-500 shadow-red-600/20' : 'bg-orange-600 hover:bg-orange-500 shadow-orange-600/20'} text-white font-black py-3 rounded-xl transition-all active:scale-95 shadow-lg text-[10px] uppercase tracking-widest`}
+            className={`flex-1 ${isDanger ? 'bg-red-600 hover:bg-red-700 dark:hover:bg-red-500' : 'bg-orange-600 hover:bg-orange-700 dark:hover:bg-orange-500'} text-white font-bold py-3 rounded-xl transition-all active:scale-95 text-xs uppercase tracking-wider`}
           >
             {resolvedConfirmText}
           </button>

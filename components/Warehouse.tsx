@@ -358,32 +358,32 @@ const Warehouse: React.FC<WarehouseProps> = ({
   return (
     <div className="space-y-4">
       {/* Sticky Header Section for Warehouse */}
-      <div className="sticky top-[var(--header-top)] z-40 bg-slate-950/95 backdrop-blur-xl -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2 sm:py-3 space-y-2 sm:space-y-3 border-b border-slate-900/50 shadow-2xl transition-all duration-300">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-            <i className="fas fa-warehouse text-orange-600"></i>
+      <div className="sticky top-[var(--header-top)] z-40 bg-[#ffffff]/95 dark:bg-neutral-950/95 backdrop-blur-md -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2 sm:py-2.5 space-y-2 border-b border-neutral-200 dark:border-neutral-800 transition-all duration-300">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg sm:text-xl font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">
+            <i className="fas fa-warehouse text-[#c2410c] dark:text-[#fb923c]"></i>
             {t('warehouse')}
           </h2>
           <div className="flex gap-2">
-            <div className="bg-slate-900/60 px-2 py-1 rounded-lg border border-slate-800 border-l-2 border-l-orange-600">
-              <p className="text-[7px] text-slate-500 font-bold uppercase tracking-widest">{t('stock_label')}</p>
-              <p className="text-xs font-black text-white">{stats.totalQuantity} <span className="text-[8px] text-slate-500 uppercase">{t('pieces_short')}</span></p>
+            <div className="bg-neutral-100 dark:bg-neutral-900 px-3 py-1 rounded-xl border border-neutral-200 dark:border-neutral-800 tabular-nums">
+              <p className="text-[8px] text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-wider">{t('stock_label')}</p>
+              <p className="text-xs font-extrabold text-neutral-900 dark:text-[#ffffff]">{stats.totalQuantity} <span className="text-[9px] text-neutral-500 dark:text-neutral-400 uppercase">{t('pieces_short')}</span></p>
             </div>
-            <div className="bg-slate-900/60 px-2 py-1 rounded-lg border border-slate-800 border-l-2 border-l-blue-600">
-              <p className="text-[7px] text-slate-500 font-bold uppercase tracking-widest">{t('boxes_label')}</p>
-              <p className="text-xs font-black text-white">{(stats.totalQuantity / 25).toFixed(0)} <span className="text-[8px] text-slate-500 uppercase">{t('boxes_short')}</span></p>
+            <div className="bg-neutral-100 dark:bg-neutral-900 px-3 py-1 rounded-xl border border-neutral-200 dark:border-neutral-800 tabular-nums">
+              <p className="text-[8px] text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-wider">{t('boxes_label')}</p>
+              <p className="text-xs font-extrabold text-neutral-900 dark:text-[#ffffff]">{(stats.totalQuantity / 25).toFixed(0)} <span className="text-[9px] text-neutral-500 dark:text-neutral-400 uppercase">{t('boxes_short')}</span></p>
             </div>
           </div>
         </div>
 
         <div className="relative flex items-center group/tabs">
-          <div ref={tabsRef} className="flex-1 flex bg-slate-900 p-1 rounded-xl gap-1 border border-slate-800 overflow-x-auto no-scrollbar scroll-shadows">
+          <div ref={tabsRef} className="flex-1 flex bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl gap-1 border border-neutral-200 dark:border-neutral-800 overflow-x-auto no-scrollbar scroll-shadows">
             {availableTabs.map((tab) => (
               <button 
                 key={tab}
                 data-tab={tab}
                 onClick={() => handleTabChange(tab)} 
-                className={`flex-1 min-w-[100px] py-2 rounded-lg text-[10px] font-black transition-all whitespace-nowrap uppercase tracking-widest ${activeTab === tab ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                className={`flex-1 min-w-[100px] py-2 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap uppercase tracking-wider ${activeTab === tab ? 'bg-orange-600 text-white shadow-sm' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60'}`}
               >
                 {tab === 'types' ? t('cartridge_types_tab') : tab === 'inventory' ? t('current_stock_tab') : t('purchase_history_tab')}
               </button>
@@ -402,22 +402,22 @@ const Warehouse: React.FC<WarehouseProps> = ({
             transition={{ duration: 0.2, ease: "easeOut" }}
           >
             {showForm && activeTab === 'types' && createPortal(
-              <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4">
-                <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">
-                  <div className="p-6 sm:p-8 border-b border-slate-800 flex items-center justify-between bg-slate-900/50 shrink-0">
-                    <h3 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
-                      <i className="fas fa-tags text-orange-500"></i>
+              <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[1200] flex items-center justify-center p-4">
+                <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-3xl overflow-hidden shadow-xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+                  <div className="p-5 sm:p-6 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between bg-neutral-50 dark:bg-neutral-900 shrink-0">
+                    <h3 className="text-lg font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-3">
+                      <i className="fas fa-tags text-[#c2410c] dark:text-[#fb923c]"></i>
                       {editingType ? t('edit_cartridge_type') : t('new_cartridge_type')}
                     </h3>
                     <button 
                       onClick={resetTypeForm}
-                      className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 hover:bg-red-600 hover:text-white transition-all flex items-center justify-center shadow-lg"
+                      className="w-9 h-9 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-red-600 hover:text-white transition-all flex items-center justify-center"
                     >
                       <i className="fas fa-times"></i>
                     </button>
                   </div>
 
-                  <div className="p-6 sm:p-8 overflow-y-auto custom-scrollbar flex-1">
+                  <div className="p-5 sm:p-6 overflow-y-auto custom-scrollbar flex-1">
                     <form id="type-form" onSubmit={handleTypeSubmit} className="space-y-6">
                       <div className="flex flex-col sm:flex-row gap-8">
                         <div className="w-full sm:w-1/3 space-y-3 text-center">
@@ -474,9 +474,9 @@ const Warehouse: React.FC<WarehouseProps> = ({
                     </form>
                   </div>
 
-                  <div className="sticky bottom-0 bg-slate-900/95 backdrop-blur-sm p-6 sm:p-8 border-t border-slate-800 flex justify-end gap-3 shrink-0">
-                    <button type="button" onClick={resetTypeForm} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-slate-800 text-white hover:bg-slate-700">{t('cancel')}</button>
-                    <button type="submit" form="type-form" className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-orange-600 text-white hover:bg-orange-500 shadow-lg shadow-orange-600/20">
+                  <div className="sticky bottom-0 bg-[#ffffff]/95 dark:bg-neutral-900/95 backdrop-blur-sm p-5 sm:p-6 border-t border-neutral-200 dark:border-neutral-800 flex justify-end gap-3 shrink-0">
+                    <button type="button" onClick={resetTypeForm} className="px-5 py-2.5 rounded-xl text-xs font-bold uppercase transition-all bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700">{t('cancel')}</button>
+                    <button type="submit" form="type-form" className="px-5 py-2.5 rounded-xl text-xs font-bold uppercase transition-all bg-orange-600 text-white hover:bg-orange-700 dark:hover:bg-orange-500">
                       {editingType ? t('save') : t('create')}
                     </button>
                   </div>
@@ -486,22 +486,22 @@ const Warehouse: React.FC<WarehouseProps> = ({
             )}
 
             {showForm && activeTab === 'history' && createPortal(
-              <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4">
-                <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">
-                  <div className="p-6 sm:p-8 border-b border-slate-800 flex items-center justify-between bg-slate-900/50 shrink-0">
-                    <h3 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
-                      <i className="fas fa-truck-loading text-orange-500"></i>
+              <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[1200] flex items-center justify-center p-4">
+                <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-3xl overflow-hidden shadow-xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+                  <div className="p-5 sm:p-6 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between bg-neutral-50 dark:bg-neutral-900 shrink-0">
+                    <h3 className="text-lg font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-3">
+                      <i className="fas fa-truck-loading text-[#c2410c] dark:text-[#fb923c]"></i>
                       {editingCart ? t('edit_stock') : t('register_new_purchase')}
                     </h3>
                     <button 
                       onClick={resetForm}
-                      className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 hover:bg-red-600 hover:text-white transition-all flex items-center justify-center shadow-lg"
+                      className="w-9 h-9 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-red-600 hover:text-white transition-all flex items-center justify-center"
                     >
                       <i className="fas fa-times"></i>
                     </button>
                   </div>
 
-                  <div className="p-6 sm:p-8 overflow-y-auto custom-scrollbar flex-1">
+                  <div className="p-5 sm:p-6 overflow-y-auto custom-scrollbar flex-1">
                     <form id="stock-form" onSubmit={handleStockSubmit} className="space-y-6">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                         <div className="sm:col-span-2 space-y-2">
@@ -583,9 +583,9 @@ const Warehouse: React.FC<WarehouseProps> = ({
                     </form>
                   </div>
 
-                  <div className="sticky bottom-0 bg-slate-900/95 backdrop-blur-sm p-6 sm:p-8 border-t border-slate-800 flex justify-end gap-3 shrink-0">
-                    <button type="button" onClick={resetForm} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-slate-800 text-white hover:bg-slate-700">{t('cancel')}</button>
-                    <button type="submit" form="stock-form" className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-orange-600 text-white hover:bg-orange-500 shadow-lg shadow-orange-600/20">
+                  <div className="sticky bottom-0 bg-[#ffffff]/95 dark:bg-neutral-900/95 backdrop-blur-sm p-5 sm:p-6 border-t border-neutral-200 dark:border-neutral-800 flex justify-end gap-3 shrink-0">
+                    <button type="button" onClick={resetForm} className="px-5 py-2.5 rounded-xl text-xs font-bold uppercase transition-all bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700">{t('cancel')}</button>
+                    <button type="submit" form="stock-form" className="px-5 py-2.5 rounded-xl text-xs font-bold uppercase transition-all bg-orange-600 text-white hover:bg-orange-700 dark:hover:bg-orange-500">
                       {editingCart ? t('update') : t('confirm_btn')}
                     </button>
                   </div>
@@ -597,8 +597,8 @@ const Warehouse: React.FC<WarehouseProps> = ({
             {activeTab === 'types' && (
               <div className="space-y-6">
                 {cartridgeTypes.length === 0 ? (
-                  <div className="text-center py-20 text-slate-600 border-2 border-dashed border-slate-700 rounded-3xl">
-                    <i className="fas fa-tags text-4xl mb-3 opacity-20"></i>
+                  <div className="text-center py-20 text-neutral-500 dark:text-neutral-400 border border-dashed border-neutral-300 dark:border-neutral-800 rounded-2xl">
+                    <i className="fas fa-tags text-4xl mb-3 opacity-30"></i>
                     <p className="text-sm font-medium">{t('no_cartridge_types')}</p>
                   </div>
                 ) : (
@@ -684,8 +684,8 @@ const Warehouse: React.FC<WarehouseProps> = ({
             {activeTab === 'inventory' && (
               <div className="space-y-8">
                 {groupedStock.length === 0 ? (
-                  <div className="text-center py-20 text-slate-600 border-2 border-dashed border-slate-700 rounded-3xl">
-                    <i className="fas fa-box-open text-4xl mb-3 opacity-20"></i>
+                  <div className="text-center py-20 text-neutral-500 dark:text-neutral-400 border border-dashed border-neutral-300 dark:border-neutral-800 rounded-2xl">
+                    <i className="fas fa-box-open text-4xl mb-3 opacity-30"></i>
                     <p className="text-sm font-medium">{t('warehouse_empty')}</p>
                   </div>
                 ) : (
@@ -720,7 +720,7 @@ const Warehouse: React.FC<WarehouseProps> = ({
                             >
                               <div className="grid grid-cols-1 gap-4 pb-2">
                                 {items.map(type => (
-                                  <div key={type.typeId || `${type.producer}-${type.model}-${type.leadNumber}-${type.grams || 0}`} className="bg-slate-900 border border-slate-700 rounded-3xl overflow-hidden group hover:border-orange-500/30 transition-all flex flex-col sm:flex-row sm:h-40">
+                                  <div key={type.typeId || `${type.producer}-${type.model}-${type.leadNumber}-${type.grams || 0}`} className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl overflow-hidden group hover:border-orange-500/40 transition-all flex flex-col sm:flex-row sm:h-40">
                                     <div className="w-full sm:w-28 h-24 sm:h-full bg-slate-800 relative overflow-hidden flex-shrink-0">
                                       {type.imageUrl ? (
                                         <img src={type.imageUrl} alt={type.model} className="w-full h-full object-cover" />
@@ -811,23 +811,23 @@ const Warehouse: React.FC<WarehouseProps> = ({
 
             {activeTab === 'history' && (
               <div className="space-y-4">
-                <div className="bg-slate-950/50 p-5 rounded-2xl border border-slate-800/80 shadow-2xl backdrop-blur-xl animate-in slide-in-from-top-4 duration-300">
+                <div className="bg-[#ffffff] dark:bg-neutral-900 p-4 sm:p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 animate-in slide-in-from-top-4 duration-300">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
-                        <i className="fas fa-calendar-alt text-orange-500"></i>
+                      <label className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider flex items-center gap-2 ml-1">
+                        <i className="fas fa-calendar-alt text-[#c2410c] dark:text-[#fb923c]"></i>
                         {t('year_label')}
                       </label>
                       <div className="relative group">
                         <select 
                           value={filterYear} 
                           onChange={(e) => setFilterYear(e.target.value)} 
-                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-xs font-bold text-white outline-none focus:border-orange-500 transition-all appearance-none cursor-pointer"
+                          className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-xs font-bold text-neutral-900 dark:text-[#ffffff] outline-none focus:border-orange-600 transition-all appearance-none cursor-pointer"
                         >
                           <option value="ALL">{t('all_years')}</option>
                           {availableYears.map(year => <option key={year} value={year}>{year}</option>)}
                         </select>
-                        <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                        <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
                           <i className="fas fa-chevron-down text-[10px]"></i>
                         </div>
                       </div>
@@ -835,24 +835,24 @@ const Warehouse: React.FC<WarehouseProps> = ({
                   </div>
                 </div>
 
-                <div className="bg-emerald-950/20 border border-emerald-500/20 p-3 sm:p-4 rounded-2xl mb-4 flex items-center justify-between">
+                <div className="bg-emerald-500/10 border border-emerald-500/20 p-4 rounded-2xl mb-4 flex items-center justify-between">
                   <div className="flex gap-2 sm:gap-8 flex-1 min-w-0">
                     <div className="flex-1 min-w-0">
-                      <p className="text-[8px] sm:text-[10px] text-emerald-500 font-black uppercase tracking-widest leading-tight mb-1">{t('total_investment')} {filterYear === 'ALL' ? t('total') : filterYear}</p>
-                      <p className="text-sm sm:text-2xl font-black text-white break-words">€{stats.totalCost.toFixed(2)}</p>
+                      <p className="text-[9px] sm:text-[10px] text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider leading-tight mb-1">{t('total_investment')} {filterYear === 'ALL' ? t('total') : filterYear}</p>
+                      <p className="text-sm sm:text-2xl font-extrabold text-neutral-900 dark:text-[#ffffff] tabular-nums break-words">€{stats.totalCost.toFixed(2)}</p>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[8px] sm:text-[10px] text-blue-500 font-black uppercase tracking-widest leading-tight mb-1">{t('cartridges_purchased')} {filterYear === 'ALL' ? t('total') : filterYear}</p>
-                      <p className="text-sm sm:text-2xl font-black text-white break-words">{stats.totalPurchased} <span className="text-[10px] sm:text-xs text-slate-500">{t('pieces_short')}</span></p>
+                      <p className="text-[9px] sm:text-[10px] text-blue-700 dark:text-blue-400 font-bold uppercase tracking-wider leading-tight mb-1">{t('cartridges_purchased')} {filterYear === 'ALL' ? t('total') : filterYear}</p>
+                      <p className="text-sm sm:text-2xl font-extrabold text-neutral-900 dark:text-[#ffffff] tabular-nums break-words">{stats.totalPurchased} <span className="text-[10px] sm:text-xs text-neutral-500 dark:text-neutral-400">{t('pieces_short')}</span></p>
                     </div>
                   </div>
-                  <div className="w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 flex-shrink-0 ml-2">
+                  <div className="w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-600 dark:text-emerald-400 flex-shrink-0 ml-2">
                     <i className="fas fa-euro-sign text-base sm:text-xl"></i>
                   </div>
                 </div>
                 {historyByProducer.length === 0 ? (
-                  <div className="text-center py-20 text-slate-600 border-2 border-dashed border-slate-700 rounded-3xl">
-                    <i className="fas fa-box-open text-4xl mb-3 opacity-20"></i>
+                  <div className="text-center py-20 text-neutral-500 dark:text-neutral-400 border border-dashed border-neutral-300 dark:border-neutral-800 rounded-2xl">
+                    <i className="fas fa-box-open text-4xl mb-3 opacity-30"></i>
                     <p className="text-sm font-medium">{t('warehouse_empty')}</p>
                   </div>
                 ) : (
@@ -954,21 +954,21 @@ const Warehouse: React.FC<WarehouseProps> = ({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowAdjustModal(false)}
-              className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/75 backdrop-blur-sm"
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden p-6"
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              className="relative w-full max-w-sm bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl shadow-xl overflow-hidden p-6"
             >
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center text-orange-500">
+              <div className="flex items-center gap-3 mb-5">
+                <div className="w-10 h-10 rounded-xl bg-orange-600/10 flex items-center justify-center text-[#c2410c] dark:text-[#fb923c]">
                   <i className="fas fa-boxes-stacked"></i>
                 </div>
                 <div>
-                  <h3 className="text-lg font-black text-white uppercase tracking-tight leading-none">{t('adjust_stock')}</h3>
-                  <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-1">
+                  <h3 className="text-base font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight leading-none">{t('adjust_stock')}</h3>
+                  <p className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mt-1">
                     {adjustingGroup.producer} {adjustingGroup.model}
                   </p>
                 </div>
@@ -976,7 +976,7 @@ const Warehouse: React.FC<WarehouseProps> = ({
 
               <div className="space-y-4">
                 <div>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 block">
+                  <label className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mb-1.5 block">
                     {t('new_total_stock')}
                   </label>
                   <input 
@@ -984,20 +984,20 @@ const Warehouse: React.FC<WarehouseProps> = ({
                     value={adjustValue}
                     onChange={(e) => setAdjustValue(e.target.value)}
                     autoFocus
-                    className="w-full bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center text-2xl font-black text-white focus:border-orange-500 transition-all outline-none"
+                    className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl p-4 text-center text-2xl font-extrabold text-neutral-900 dark:text-[#ffffff] tabular-nums focus:border-orange-600 transition-all outline-none"
                   />
                 </div>
 
                 <div className="flex gap-3 pt-2">
                   <button 
                     onClick={() => setShowAdjustModal(false)}
-                    className="flex-1 py-3.5 rounded-2xl bg-slate-800 text-white font-black uppercase text-xs tracking-widest hover:bg-slate-700 transition-all"
+                    className="flex-1 py-3 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 font-bold uppercase text-xs tracking-wider hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-all"
                   >
                     {t('cancel')}
                   </button>
                   <button 
                     onClick={confirmSetExact}
-                    className="flex-1 py-3.5 rounded-2xl bg-orange-600 text-white font-black uppercase text-xs tracking-widest hover:bg-orange-500 transition-all shadow-lg shadow-orange-600/20"
+                    className="flex-1 py-3 rounded-xl bg-orange-600 text-white font-bold uppercase text-xs tracking-wider hover:bg-orange-700 dark:hover:bg-orange-500 transition-all"
                   >
                     {t('save')}
                   </button>

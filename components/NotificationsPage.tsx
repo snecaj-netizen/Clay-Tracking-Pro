@@ -12,10 +12,10 @@ const NotificationsPage: React.FC<NotificationsPageProps> = ({ token, userRole }
   return (
     <div className="space-y-4">
       {/* Sticky Header Section */}
-      <div className="sticky top-[var(--header-top)] z-40 bg-slate-950/95 backdrop-blur-xl -mx-4 px-4 py-2 sm:py-3 space-y-2 sm:space-y-3 border-b border-slate-900/50 shadow-2xl transition-all duration-300">
+      <div className="sticky top-[var(--header-top)] z-40 bg-[#ffffff]/95 dark:bg-neutral-950/95 backdrop-blur-md -mx-4 px-4 py-2 sm:py-2.5 space-y-2 border-b border-neutral-200 dark:border-neutral-800 transition-all duration-300">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-            <i className="fas fa-bell text-orange-600"></i>
+          <h2 className="text-lg sm:text-xl font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">
+            <i className="fas fa-bell text-[#c2410c] dark:text-[#fb923c]"></i>
             {t('notifications_label')}
           </h2>
         </div>

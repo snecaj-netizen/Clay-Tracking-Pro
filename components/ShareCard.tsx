@@ -114,9 +114,7 @@ const ShareCard: React.FC<ShareCardProps> = ({ competition, societies, user, onC
                   <div className="absolute inset-0 -m-4 border border-orange-600/5 rounded-[1.5rem]"></div>
                   <div className="absolute inset-0 -m-6 border border-orange-600/5 rounded-[2rem]"></div>
                   
-                  <div className="bg-orange-600 w-14 h-14 rounded-2xl flex items-center justify-center shadow-xl shadow-orange-600/30 relative z-10">
-                    <i className="fas fa-bullseye text-white text-3xl"></i>
-                  </div>
+                  <img src="/icon.svg" alt="Clay Performance" className="w-14 h-14 rounded-2xl shadow-xl shadow-orange-600/30 relative z-10 shrink-0" />
                 </div>
                 <span className="text-2xl font-black tracking-tighter text-slate-900 pb-1">
                   Clay <span className="text-orange-600">Performance</span>

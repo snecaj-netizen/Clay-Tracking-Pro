@@ -13074,6 +13074,8 @@ app.get('/api/public/societies', async (_req, res) => {
          opening_hours,
          website,
          google_maps_link,
+         lat,
+         lng,
          logo
        FROM societies
        WHERE TRIM(COALESCE(name, '')) <> ''

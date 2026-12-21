@@ -1,5 +1,4 @@
-
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { hasSectionAccess, SectionKey } from '../lib/sectionAccess';
 
@@ -10,16 +9,45 @@ interface HomePageProps {
 }
 
 const HomePage: React.FC<HomePageProps> = ({ user, onNavigate, appSettings }) => {
-  const { t } = useLanguage();
-
+  const { language, setLanguage, t } = useLanguage();
+  const isIt = language !== 'en';
   const isSociety = user?.role === 'society';
+
+  const [isLightMode, setIsLightMode] = useState<boolean>(() => {
+    if (typeof document === 'undefined') return true;
+    return !document.documentElement.classList.contains('dark');
+  });
+
+  useEffect(() => {
+    const syncTheme = () => {
+      setIsLightMode(!document.documentElement.classList.contains('dark'));
+    };
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
+  const toggleTheme = () => {
+    if (isLightMode) {
+      document.documentElement.classList.add('dark');
+      document.documentElement.classList.remove('light-theme');
+      localStorage.setItem('theme', 'dark');
+      setIsLightMode(false);
+    } else {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.classList.add('light-theme');
+      localStorage.setItem('theme', 'light');
+      setIsLightMode(true);
+    }
+  };
 
   const menuButtons: {
     id: string;
     tab?: string;
     label: string;
     icon: string;
-    color: string;
+    primary?: boolean;
     description: string;
     roles: string[];
     sectionKey?: SectionKey | SectionKey[];
@@ -29,99 +57,96 @@ const HomePage: React.FC<HomePageProps> = ({ user, onNavigate, appSettings }) =>
       tab: 'overview',
       label: 'Console Admin',
       icon: 'fa-user-shield',
-      color: 'bg-orange-600',
-      description: 'Dashboard, utenti, società, rilascio sezioni e sistema',
-      roles: ['admin']
-    },
-    {
-      id: 'gare',
-      label: t('events') || 'Elenco Gare',
-      icon: 'fa-calendar-alt',
-      color: 'bg-orange-600',
-      description: t('events_desc') || 'Calendario ufficiale competizioni',
-      roles: ['user', 'society', 'admin'],
-      sectionKey: 'gare_calendario'
-    },
-    {
-      id: 'gare',
-      tab: 'gestione',
-      label: t('competition_management') || 'Gestione gare',
-      icon: 'fa-tasks',
-      color: 'bg-indigo-600',
-      description: t('management_panel_desc') || 'Pannello di controllo gare',
-      roles: ['society', 'admin'],
-      sectionKey: 'society_gare'
+      primary: true,
+      description: isIt
+        ? 'Dashboard, utenti, società, rilascio sezioni e sistema'
+        : 'Dashboard, users, clubs, feature rollouts, and system',
+      roles: ['admin'],
     },
     {
       id: 'le-tue-gare',
       tab: 'history',
-      label: t('register_your_race') || 'Le tue gare e risultati',
+      label: t('register_your_race') || (isIt ? 'Le tue gare e risultati' : 'Your competitions & results'),
       icon: 'fa-plus-circle',
-      color: 'bg-slate-800',
-      description: t('dashboard_desc') || 'Inserisci i tuoi risultati e allenamenti',
+      primary: user?.role === 'user',
+      description: t('dashboard_desc') || (isIt ? 'Inserisci risultati, serie e allenamenti' : 'Log competitions, rounds, and practice'),
       roles: ['user', 'admin'],
-      sectionKey: 'le_tue_gare'
+      sectionKey: 'le_tue_gare',
+    },
+    {
+      id: 'gare',
+      label: t('events') || 'Gare',
+      icon: 'fa-calendar-alt',
+      primary: isSociety,
+      description: t('events_desc') || (isIt ? 'Calendario gare e iscrizioni aperte' : 'Competition calendar and open registrations'),
+      roles: ['user', 'society', 'admin'],
+      sectionKey: 'gare_calendario',
+    },
+    {
+      id: 'public-portal',
+      label: t('results_portal') || (isIt ? 'Risultati Online' : 'Live Results'),
+      icon: 'fa-trophy',
+      description: t('results_desc') || (isIt ? 'Classifiche pubbliche e ordini di tiro (ODT)' : 'Public standings and shooting orders'),
+      roles: ['user', 'society', 'admin'],
+      sectionKey: 'public_portal',
+    },
+    {
+      id: 'gare',
+      tab: 'gestione',
+      label: t('competition_management') || (isIt ? 'Gestione gare' : 'Event management'),
+      icon: 'fa-tasks',
+      description: t('management_panel_desc') || (isIt ? 'Pannello di controllo gare' : 'Competition control panel'),
+      roles: ['society', 'admin'],
+      sectionKey: 'society_gare',
     },
     {
       id: 'warehouse',
-      label: t('warehouse') || 'Magazzino',
+      label: t('warehouse') || (isIt ? 'Magazzino' : 'Cartridges'),
       icon: 'fa-box-open',
-      color: 'bg-amber-600',
-      description: t('warehouse_desc') || 'Gestione scorte cartucce e magazzino',
+      description: t('warehouse_desc') || (isIt ? 'Gestione scorte cartucce e lotti' : 'Cartridge stock and batch inventory'),
       roles: ['user', 'admin'],
-      sectionKey: 'warehouse'
+      sectionKey: 'warehouse',
     },
     {
       id: 'le-tue-gare',
       tab: 'challenges',
-      label: t('challenges_tab_label') || 'Sfide tra Amici',
+      label: t('challenges_tab_label') || (isIt ? 'Sfide tra Amici' : 'Friend Challenges'),
       icon: 'fa-users',
-      color: 'bg-slate-800',
-      description: 'Sfide in tempo reale sul campo con i tuoi amici',
+      description: isIt ? 'Sfide in tempo reale sul campo con gli amici' : 'Real-time range challenges with friends',
       roles: ['user', 'admin'],
-      sectionKey: 'challenges'
+      sectionKey: 'challenges',
     },
     {
       id: 'le-tue-gare',
       tab: 'coach',
       label: t('ai_coach_dashboard') || 'AI Coach',
       icon: 'fa-robot',
-      color: 'bg-slate-800',
-      description: t('ai_coach_analyzed') || 'Analisi intelligente delle tue prestazioni',
+      description: t('ai_coach_analyzed') || (isIt ? 'Analisi tecnica e medie delle prestazioni' : 'Technical performance and trend analysis'),
       roles: ['user', 'society', 'admin'],
-      sectionKey: 'ai_coach'
+      sectionKey: 'ai_coach',
     },
     {
       id: 'gare',
       tab: 'iscrizione',
-      label: t('tab_registration') || 'Iscrizione alle gare',
+      label: t('tab_registration') || (isIt ? 'Iscrizione alle gare' : 'Event registrations'),
       icon: 'fa-edit',
-      color: 'bg-slate-800',
-      description: t('open_registrations_desc') || 'Gare con iscrizioni aperte',
+      description: t('open_registrations_desc') || (isIt ? 'Gare con iscrizioni aperte' : 'Events with open registration'),
       roles: ['user', 'admin'],
-      sectionKey: 'gare_iscrizione'
-    },
-    {
-      id: 'public-portal',
-      label: t('results_portal') || 'Risultati Online',
-      icon: 'fa-trophy',
-      color: 'bg-slate-800',
-      description: t('results_desc') || 'Classifiche e punteggi in tempo reale',
-      roles: ['user', 'society', 'admin'],
-      sectionKey: 'public_portal'
+      sectionKey: 'gare_iscrizione',
     },
     {
       id: isSociety ? 'la-mia-societa' : 'profile',
       tab: isSociety ? 'overview' : undefined,
-      label: isSociety ? 'Console Società' : (t('your_profile') || 'Il mio Profilo'),
-      icon: isSociety ? 'fa-user-shield' : 'fa-user-circle',
-      color: 'bg-slate-800',
-      description: isSociety ? 'Dashboard, tiratori, squadre e gare del club' : (t('profile_data') || 'Gestisci i tuoi dati e le impostazioni'),
-      roles: ['user', 'society', 'admin']
-    }
+      label: isSociety ? (isIt ? 'Console Società' : 'Club Console') : (t('your_profile') || (isIt ? 'Il mio Profilo' : 'My Profile')),
+      icon: isSociety ? 'fa-shield-halved' : 'fa-user-circle',
+      description: isSociety
+        ? (isIt ? 'Dashboard, tiratori, squadre e gare del club' : 'Dashboard, shooters, teams, and club events')
+        : (t('profile_data') || (isIt ? 'Dati personali, porto d’armi e impostazioni' : 'Personal data, license, and settings')),
+      roles: ['user', 'society', 'admin'],
+    },
   ];
 
-  const filteredButtons = menuButtons.filter(btn => {
+  const filteredButtons = menuButtons.filter((btn) => {
     const userRole = user?.role || 'user';
     if (!btn.roles.includes(userRole)) return false;
     if (!btn.sectionKey) return true;
@@ -131,63 +156,160 @@ const HomePage: React.FC<HomePageProps> = ({ user, onNavigate, appSettings }) =>
     return hasSectionAccess(appSettings, btn.sectionKey, user);
   });
 
+  const displayName = [user?.name, user?.surname].filter(Boolean).join(' ').trim() || user?.email || '';
+  const portalSubtitle = isSociety
+    ? t('society_portal')
+    : user?.role === 'admin'
+      ? 'Console Amministratore'
+      : t('shooter_portal');
+
   return (
-    <div className="flex-1 pb-12 transition-colors bg-white dark:bg-slate-950">
-      <div className="max-w-md mx-auto px-2 sm:px-6 pt-8 flex flex-col min-h-full">
-        {/* Logo and Welcome Section */}
-        <div className="text-center space-y-4 mb-10">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-orange-600 rounded-2xl shadow-2xl shadow-orange-600/20 transform -rotate-6 animate-in zoom-in duration-700">
-            <i className="fas fa-bullseye text-2xl !text-white"></i>
+    <div className="min-h-screen flex flex-col bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
+      {/* Compact Header aligned with Vetrina */}
+      <div className="sticky top-0 z-30 bg-neutral-50/95 dark:bg-neutral-950/95 backdrop-blur-md">
+        <div className="max-w-5xl mx-auto border-b border-neutral-200 dark:border-neutral-800 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img src="/icon.svg" alt="Clay Performance" className="w-8 h-8 rounded-lg shrink-0" />
+            <div className="min-w-0">
+              <div className="font-black text-sm sm:text-base tracking-tight uppercase truncate text-neutral-900 dark:text-[#ffffff]">
+                Clay <span className="text-[#c2410c] dark:text-[#fb923c]">Performance</span>
+              </div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 truncate">
+                {portalSubtitle}
+              </div>
+            </div>
           </div>
-          <div className="space-y-1">
-            <h1 className="text-xl font-black tracking-tighter text-slate-900 dark:text-white uppercase italic">
-              CLAY <span className="text-orange-600">PERFORMANCE</span>
-            </h1>
-            <p className="text-slate-500 dark:text-slate-500 text-[9px] font-black uppercase tracking-[0.4em] ml-1">
-              {isSociety ? t('society_portal') : t('shooter_portal')}
-            </p>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="inline-flex rounded-lg border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setLanguage('it')}
+                className={`px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                  language === 'it'
+                    ? 'bg-orange-600 text-[#ffffff]'
+                    : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-[#ffffff]'
+                }`}
+              >
+                IT
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                  language === 'en'
+                    ? 'bg-orange-600 text-[#ffffff]'
+                    : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-[#ffffff]'
+                }`}
+              >
+                EN
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-neutral-200 dark:border-neutral-800 text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-[#ffffff] flex items-center justify-center transition-colors"
+              aria-label={isIt ? 'Cambia tema' : 'Toggle theme'}
+              title={isIt ? 'Cambia tema' : 'Toggle theme'}
+            >
+              <i className={`fas ${isLightMode ? 'fa-moon' : 'fa-sun'} text-xs`}></i>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('clay-tracker-logout'))}
+              className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg border border-neutral-200 dark:border-neutral-800 text-neutral-600 hover:text-red-600 hover:border-red-300 dark:text-neutral-300 dark:hover:text-red-400 dark:hover:border-red-900/50 text-xs font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              title={t('logout')}
+            >
+              <i className="fas fa-sign-out-alt text-[11px]"></i>
+              <span className="hidden sm:inline">{t('logout')}</span>
+            </button>
           </div>
         </div>
+      </div>
 
-        {/* Buttons Grid/Stack */}
-        <div className="grid gap-4 pb-8 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200">
+      {/* Main Content */}
+      <div className="max-w-5xl mx-auto w-full py-6 sm:py-10 space-y-6 flex-1">
+        {/* Welcome Banner */}
+        <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#c2410c] dark:text-[#fb923c]">
+              {portalSubtitle}
+            </div>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-neutral-900 dark:text-[#ffffff] truncate">
+              {displayName
+                ? `${isIt ? 'Ciao' : 'Welcome back'}, ${displayName}`
+                : isIt
+                  ? 'Area Personale'
+                  : 'Personal Area'}
+            </h1>
+            {(user?.society || user?.category) && (
+              <div className="text-xs text-neutral-500 dark:text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-0.5">
+                {user?.society && <span>{user.society}</span>}
+                {user?.society && user?.category && <span>·</span>}
+                {user?.category && <span>{user.category}</span>}
+              </div>
+            )}
+          </div>
+
+          {user?.role !== 'society' && hasSectionAccess(appSettings, 'le_tue_gare', user) && (
+            <button
+              type="button"
+              onClick={() => onNavigate('new')}
+              className="min-h-[42px] px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-[#ffffff] text-xs font-bold flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
+            >
+              <i className="fas fa-plus text-[11px]"></i>
+              <span>{isIt ? 'Nuova gara / allenamento' : 'New competition / practice'}</span>
+            </button>
+          )}
+        </div>
+
+        {/* Navigation Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
           {filteredButtons.map((btn, idx) => (
             <button
               key={`${btn.id}-${idx}`}
+              type="button"
               onClick={() => onNavigate(btn.id, btn.tab)}
-              className="group relative flex items-center gap-5 w-full p-4 bg-white dark:bg-slate-900 border-2 border-slate-300/80 dark:border-slate-700/80 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-orange-500/50 hover:shadow-xl transition-all duration-300 active:scale-[0.98]"
+              className="group bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/60 dark:hover:border-orange-500/60 rounded-2xl p-4 sm:p-5 flex items-center gap-4 text-left transition-all active:scale-[0.99]"
             >
-              <div className={`w-12 h-12 rounded-xl ${btn.color} flex items-center justify-center text-white text-lg shadow-md group-hover:scale-110 transition-transform`}>
+              <div
+                className={`w-11 h-11 rounded-xl flex items-center justify-center text-base shrink-0 transition-colors ${
+                  btn.primary
+                    ? 'bg-orange-600 text-[#ffffff]'
+                    : 'bg-orange-600/10 text-[#c2410c] dark:bg-orange-500/15 dark:text-[#fb923c] border border-orange-500/20'
+                }`}
+              >
                 <i className={`fas ${btn.icon}`}></i>
               </div>
-              <div className="text-left flex-1">
-                <div className="text-sm font-black uppercase tracking-widest text-slate-800 dark:text-slate-200 group-hover:text-black dark:group-hover:text-white transition-colors">
+              <div className="min-w-0 flex-1">
+                <div className="text-sm sm:text-base font-bold text-neutral-900 dark:text-[#ffffff] group-hover:text-[#c2410c] dark:group-hover:text-[#fb923c] transition-colors truncate">
                   {btn.label}
                 </div>
-                <div className="text-xs font-medium text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-400 transition-colors line-clamp-1 mt-0.5">
+                <div className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5 line-clamp-1">
                   {btn.description}
                 </div>
               </div>
-              <i className="fas fa-chevron-right text-[10px] text-slate-300 dark:text-slate-700 group-hover:text-orange-500 group-hover:translate-x-1 transition-all"></i>
+              <i className="fas fa-chevron-right text-xs text-neutral-300 dark:text-neutral-600 group-hover:text-[#c2410c] dark:group-hover:text-[#fb923c] group-hover:translate-x-0.5 transition-all shrink-0"></i>
             </button>
           ))}
         </div>
+      </div>
 
-        {/* Logout Button */}
-        <div className="mt-auto pt-20 pb-8 flex flex-col items-center gap-4">
+      {/* Subtle Footer */}
+      <footer className="mt-auto w-full">
+        <div className="max-w-5xl mx-auto border-t border-neutral-200 dark:border-neutral-800 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+          <span>{t('copyright_notice').replace('{year}', String(new Date().getFullYear()))}</span>
           <button
-            onClick={() => {
-              window.dispatchEvent(new CustomEvent('clay-tracker-logout'));
-            }}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 rounded-xl hover:bg-red-600 hover:text-white hover:border-red-600 transition-all duration-300 active:scale-95"
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('clay-tracker-logout'))}
+            className="font-semibold text-neutral-600 dark:text-neutral-300 hover:text-red-600 dark:hover:text-red-400 text-left sm:text-right"
           >
-            <i className="fas fa-sign-out-alt text-[10px]"></i>
-            <span className="text-[10px] font-black uppercase tracking-widest leading-none pt-0.5">
-              {t('logout')}
-            </span>
+            {t('logout')}
           </button>
         </div>
-      </div>
+      </footer>
     </div>
   );
 };

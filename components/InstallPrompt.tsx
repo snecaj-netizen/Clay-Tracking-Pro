@@ -94,8 +94,8 @@ const InstallPrompt: React.FC = () => {
           <div className="bg-slate-900/95 [.light-theme_&]:bg-white backdrop-blur-xl border border-slate-800 [.light-theme_&]:border-slate-300 rounded-3xl p-5 shadow-2xl shadow-orange-600/10 flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-lg shadow-orange-600/20 flex-shrink-0">
               <img 
-                src="/app-logo.svg" 
-                alt="App Logo" 
+                src="/icon.svg" 
+                alt="Clay Performance" 
                 className="w-full h-full object-cover"
               />
             </div>

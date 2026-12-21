@@ -31,58 +31,46 @@ const LeTueGareSkeleton = () => {
   return (
     <div className="space-y-4 animate-pulse pt-2">
       {/* Sticky Header Skeleton Section */}
-      <div className="bg-slate-950/95 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 space-y-3 border-b border-slate-900/50 shadow-2xl">
+      <div className="bg-[#ffffff]/95 dark:bg-neutral-950/95 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 space-y-3 border-b border-neutral-200 dark:border-neutral-800">
         <div className="flex items-center justify-between">
-          <div className="h-6 w-40 bg-slate-800/60 rounded-lg"></div>
+          <div className="h-6 w-40 bg-neutral-200 dark:bg-neutral-800 rounded-lg"></div>
           <div className="flex gap-2">
-            <div className="h-9 w-14 bg-slate-800/40 rounded-lg"></div>
-            <div className="h-9 w-14 bg-slate-800/40 rounded-lg"></div>
+            <div className="h-9 w-14 bg-neutral-200 dark:bg-neutral-800 rounded-xl"></div>
+            <div className="h-9 w-14 bg-neutral-200 dark:bg-neutral-800 rounded-xl"></div>
           </div>
         </div>
         
         {/* Tab switcher skeleton */}
-        <div className="h-10 bg-slate-900 rounded-xl border border-slate-800/60"></div>
+        <div className="h-10 bg-neutral-100 dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800"></div>
         
         {/* Action row skeleton */}
         <div className="flex items-center justify-between gap-2 pt-1">
-          <div className="h-8 w-24 bg-slate-800/40 rounded-xl"></div>
-          <div className="h-8 w-24 bg-slate-800/40 rounded-xl"></div>
+          <div className="h-8 w-24 bg-neutral-200 dark:bg-neutral-800 rounded-xl"></div>
+          <div className="h-8 w-24 bg-neutral-200 dark:bg-neutral-800 rounded-xl"></div>
         </div>
       </div>
 
       {/* List of competition card skeletons */}
       <div className="space-y-4 pt-4">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="bg-slate-900/30 border border-slate-900 rounded-2xl p-5 flex flex-col sm:flex-row justify-between gap-4 relative overflow-hidden">
+          <div key={i} className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 flex flex-col sm:flex-row justify-between gap-4 relative overflow-hidden">
             <div className="flex-1 min-w-0 space-y-3">
-              {/* Badges/Tags */}
               <div className="flex gap-2">
-                <div className="h-4 w-12 bg-slate-800/50 rounded"></div>
-                <div className="h-4 w-16 bg-slate-800/40 rounded"></div>
-                <div className="h-4 w-10 bg-slate-800/30 rounded"></div>
+                <div className="h-4 w-12 bg-neutral-200 dark:bg-neutral-800 rounded"></div>
+                <div className="h-4 w-16 bg-neutral-200 dark:bg-neutral-800 rounded"></div>
+                <div className="h-4 w-10 bg-neutral-200 dark:bg-neutral-800 rounded"></div>
               </div>
-              
-              {/* Competition Title */}
-              <div className="h-5 w-2/3 bg-slate-800/50 rounded-lg"></div>
-              
-              {/* Location marker and name */}
-              <div className="h-3 w-1/3 bg-slate-800/30 rounded"></div>
-              
-              {/* Mini Cartridge details tag */}
+              <div className="h-5 w-2/3 bg-neutral-200 dark:bg-neutral-800 rounded-lg"></div>
+              <div className="h-3 w-1/3 bg-neutral-200 dark:bg-neutral-800 rounded"></div>
               <div className="flex gap-1.5 pt-1">
-                <div className="h-6 w-32 bg-slate-800/20 rounded-lg border border-slate-900"></div>
+                <div className="h-6 w-32 bg-neutral-100 dark:bg-neutral-800 rounded-lg border border-neutral-200 dark:border-neutral-800"></div>
               </div>
             </div>
-            
-            {/* Right scores/details block */}
             <div className="flex flex-col items-start sm:items-end justify-between shrink-0 gap-2">
-              {/* Date */}
-              <div className="h-3.5 w-24 bg-slate-800/40 rounded"></div>
-              
-              {/* Score indicator */}
+              <div className="h-3.5 w-24 bg-neutral-200 dark:bg-neutral-800 rounded"></div>
               <div className="flex items-baseline gap-1.5 mt-auto">
-                <div className="h-7 w-12 bg-slate-800/60 rounded-lg"></div>
-                <div className="h-4 w-10 bg-slate-800/30 rounded"></div>
+                <div className="h-7 w-12 bg-neutral-200 dark:bg-neutral-800 rounded-lg"></div>
+                <div className="h-4 w-10 bg-neutral-200 dark:bg-neutral-800 rounded"></div>
               </div>
             </div>
           </div>
@@ -182,8 +170,8 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
 
   if (availableTabs.length === 0) {
     return (
-      <div className="py-20 text-center text-slate-400">
-        <i className="fas fa-lock text-2xl text-slate-600 mb-3 block"></i>
+      <div className="py-20 text-center text-neutral-500 dark:text-neutral-400">
+        <i className="fas fa-lock text-2xl text-neutral-400 dark:text-neutral-600 mb-3 block"></i>
         <p className="text-sm font-semibold">Nessuna sotto-sezione abilitata per il tuo account.</p>
       </div>
     );
@@ -192,33 +180,33 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
   return (
     <div className="space-y-4">
       {/* Sticky Header Section */}
-      <div className="sticky top-[var(--header-top)] z-40 bg-slate-950/95 backdrop-blur-xl -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-1.5 sm:py-2 space-y-1.5 sm:space-y-2 border-b border-slate-900/50 shadow-2xl transition-all duration-300">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-            <i className="fas fa-list-ul text-orange-600"></i>
+      <div className="sticky top-[var(--header-top)] z-40 bg-[#ffffff]/95 dark:bg-neutral-950/95 backdrop-blur-md -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2 sm:py-2.5 space-y-2 border-b border-neutral-200 dark:border-neutral-800 transition-all duration-300">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg sm:text-xl font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">
+            <i className="fas fa-list-ul text-[#c2410c] dark:text-[#fb923c]"></i>
             {t('your_competitions_title')}
           </h2>
           <div className="flex items-center gap-2">
             <div className="flex gap-2">
-              <div className="bg-slate-900/60 px-2 py-1 rounded-lg border border-slate-800 border-l-2 border-l-orange-600">
-                <p className="text-[7px] text-slate-500 font-bold uppercase tracking-widest">{t('competitions_label')}</p>
-                <p className="text-xs font-black text-white">{stats.totalGare}</p>
+              <div className="bg-neutral-100 dark:bg-neutral-900 px-3 py-1 rounded-xl border border-neutral-200 dark:border-neutral-800 tabular-nums">
+                <p className="text-[8px] text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-wider">{t('competitions_label')}</p>
+                <p className="text-xs font-extrabold text-neutral-900 dark:text-[#ffffff]">{stats.totalGare}</p>
               </div>
-              <div className="bg-slate-900/60 px-2 py-1 rounded-lg border border-slate-800 border-l-2 border-l-blue-600">
-                <p className="text-[7px] text-slate-500 font-bold uppercase tracking-widest">{t('average_label')}</p>
-                <p className="text-xs font-black text-white">{stats.media}%</p>
+              <div className="bg-neutral-100 dark:bg-neutral-900 px-3 py-1 rounded-xl border border-neutral-200 dark:border-neutral-800 tabular-nums">
+                <p className="text-[8px] text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-wider">{t('average_label')}</p>
+                <p className="text-xs font-extrabold text-neutral-900 dark:text-[#ffffff]">{stats.media}%</p>
               </div>
             </div>
           </div>
         </div>
 
-        <div ref={tabsRef} className="flex bg-slate-900 p-1 rounded-xl gap-1 border border-slate-800 overflow-x-auto no-scrollbar scroll-shadows">
+        <div ref={tabsRef} className="flex bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl gap-1 border border-neutral-200 dark:border-neutral-800 overflow-x-auto no-scrollbar scroll-shadows">
           {availableTabs.map((tab) => (
             <button 
               key={tab}
               data-tab={tab}
               onClick={() => handleTabChange(tab)} 
-              className={`flex-1 min-w-[100px] py-2 rounded-lg text-[10px] font-black transition-all whitespace-nowrap uppercase tracking-widest ${activeTab === tab ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+              className={`flex-1 min-w-[100px] py-2 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap uppercase tracking-wider ${activeTab === tab ? 'bg-orange-600 text-white shadow-sm' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60'}`}
             >
               {tab === 'history' ? t('competitions_trainings_tab') : tab === 'report' ? t('report_tab') : tab === 'challenges' ? 'Sfide tra Amici' : t('coach_ai_tab')}
             </button>
@@ -227,26 +215,26 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
 
         {/* Action Buttons Row - Align with GarePage */}
         {activeTab === 'history' && (
-          <div className="flex items-center justify-between gap-2 pt-1">
+          <div className="flex items-center justify-between gap-2 pt-0.5">
             <button 
               onClick={() => setShowFilters(!showFilters)}
-              className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${showFilters ? 'bg-orange-600/10 border-orange-500/50 text-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.1)]' : 'bg-slate-900 border-slate-800 text-slate-500 hover:text-orange-500'}`}
+              className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all border ${showFilters ? 'bg-orange-600/10 border-orange-500/40 text-[#c2410c] dark:text-[#fb923c]' : 'bg-neutral-100 dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-orange-600'}`}
             >
-              <i className={`fas fa-sliders-h ${showFilters ? 'rotate-180 text-orange-500' : ''} transition-transform`}></i>
+              <i className={`fas fa-sliders-h ${showFilters ? 'rotate-180 text-orange-600 dark:text-orange-400' : ''} transition-transform`}></i>
               {t('filters_label')}
             </button>
 
-            <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <div className="flex bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800">
               <button 
                 onClick={() => setViewMode('list')} 
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${viewMode === 'list' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${viewMode === 'list' ? 'bg-orange-600 text-white shadow-sm' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
               >
                 <i className="fas fa-list"></i>
                 <span className="hidden sm:inline">{t('list_label_short')}</span>
               </button>
               <button 
                 onClick={() => setViewMode('calendar')} 
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${viewMode === 'calendar' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${viewMode === 'calendar' ? 'bg-orange-600 text-white shadow-sm' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
               >
                 <i className="fas fa-calendar-alt"></i>
                 <span className="hidden sm:inline">{t('calendar_label_short')}</span>

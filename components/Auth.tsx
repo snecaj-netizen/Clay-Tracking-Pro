@@ -372,22 +372,22 @@ const Auth: React.FC<AuthProps> = ({
   const displayLang = (authMode === 'register' && regData.is_international) ? 'en' : language;
 
   const content = (
-    <div className={`${isModal ? 'bg-slate-900 [.light-theme_&]:bg-white border border-slate-800 [.light-theme_&]:border-slate-200 rounded-3xl p-8 w-full max-w-lg shadow-2xl relative animate-in zoom-in-95 duration-300 transition-colors' : 'bg-slate-900 [.light-theme_&]:bg-white border border-slate-800 [.light-theme_&]:border-slate-200 rounded-3xl p-8 w-full max-w-lg shadow-2xl transition-colors'} overflow-y-auto max-h-[90vh] no-scrollbar`} onClick={e => e.stopPropagation()}>
+    <div className="bg-neutral-900 [.light-theme_&]:bg-[#ffffff] border border-neutral-800 [.light-theme_&]:border-neutral-200 rounded-2xl p-6 sm:p-8 w-full max-w-lg shadow-xl relative animate-in zoom-in-95 duration-300 transition-colors overflow-y-auto max-h-[90vh] no-scrollbar" onClick={e => e.stopPropagation()}>
       {isModal && onClose && (
         <button 
           onClick={onClose}
-          className="absolute top-6 right-6 w-10 h-10 rounded-xl bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 flex items-center justify-center text-slate-500 hover:text-white [.light-theme_&]:hover:text-slate-900 hover:border-slate-700 transition-all active:scale-95 z-10"
+          className="absolute top-5 right-5 w-9 h-9 rounded-xl bg-neutral-950 [.light-theme_&]:bg-neutral-100 border border-neutral-800 [.light-theme_&]:border-neutral-200 flex items-center justify-center text-neutral-500 hover:text-white [.light-theme_&]:hover:text-neutral-900 transition-all active:scale-95 z-10"
         >
           <i className="fas fa-times"></i>
         </button>
       )}
       
-      <div className="text-center mb-8">
-        <img src="/icon.svg" alt="Clay Performance" className="w-16 h-16 mx-auto mb-4 rounded-2xl shadow-lg shadow-orange-600/20" />
-        <h1 className="text-2xl font-black text-white [.light-theme_&]:text-slate-900 uppercase tracking-tight">
-          Clay <span className="text-orange-600">Performance</span>
+      <div className="text-center mb-7">
+        <img src="/icon.svg" alt="Clay Performance" className="w-16 h-16 mx-auto mb-4 rounded-2xl shadow-sm" />
+        <h1 className="text-2xl font-black text-white [.light-theme_&]:text-neutral-900 tracking-tight">
+          Clay <span className="text-[#c2410c] dark:text-[#fb923c]">Performance</span>
         </h1>
-        <p className="text-slate-500 [.light-theme_&]:text-slate-400 text-sm mt-2">
+        <p className="text-neutral-400 [.light-theme_&]:text-neutral-500 text-sm mt-1.5">
           {initialRole === 'society'
             ? (displayLang === 'it' ? 'Accesso riservato Area Società' : 'Club Area Sign In')
             : authMode === 'login'
@@ -917,7 +917,7 @@ const Auth: React.FC<AuthProps> = ({
   if (isModal) {
     return (
       <div 
-        className="fixed inset-0 z-[3000] flex items-center justify-center p-4 bg-slate-950/80 [.light-theme_&]:bg-white/80 backdrop-blur-sm animate-in fade-in duration-300 transition-colors" 
+        className="fixed inset-0 z-[3000] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-300 transition-colors" 
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose?.();
         }}
@@ -928,7 +928,7 @@ const Auth: React.FC<AuthProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 [.light-theme_&]:bg-slate-100 flex items-center justify-center p-4 transition-colors">
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 flex items-center justify-center p-4 transition-colors">
       {content}
     </div>
   );

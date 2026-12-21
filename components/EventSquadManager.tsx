@@ -141,7 +141,7 @@ export const EventSquadManager: React.FC<EventSquadManagerProps> = ({
 
   return createPortal(
     <div className="fixed inset-0 z-[1200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] shadow-2xl w-full max-w-6xl h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl w-full max-w-6xl h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
         <div className="p-6 sm:p-8 border-b border-slate-800 flex justify-between items-center bg-slate-900/50 shrink-0">
           <div>
             <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">

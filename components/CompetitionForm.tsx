@@ -474,7 +474,7 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
 
   return createPortal(
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4 overflow-hidden">
-      <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] w-full max-w-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-3xl overflow-hidden shadow-xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">
         <div className="p-6 sm:p-8 border-b border-slate-800 flex items-center justify-between bg-slate-900/50 shrink-0">
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg ${isTraining ? 'bg-blue-600/20 text-blue-500' : 'bg-orange-600/20 text-orange-500'}`}>
@@ -545,7 +545,7 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
             onClick={() => setShowEventSelector(false)}
           >
             <div 
-              className="bg-slate-900 border border-slate-800 rounded-[2rem] w-full max-w-2xl max-h-[80vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 cursor-default"
+              className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl max-h-[80vh] flex flex-col shadow-xl overflow-hidden animate-in zoom-in-95 duration-200 cursor-default"
               onClick={e => e.stopPropagation()}
             >
               <div className="p-6 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">

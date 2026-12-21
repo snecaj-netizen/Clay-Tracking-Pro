@@ -66,6 +66,18 @@ const App: React.FC = () => {
   } = useUI();
   const { t, language, setLanguage } = useLanguage();
 
+  // Initialize theme immediately on mount (even on HomePage before Header mounts)
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+      document.documentElement.classList.remove('light-theme');
+    } else {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.classList.add('light-theme');
+    }
+  }, []);
+
   // Scroll logic for header visibility on mobile
   useEffect(() => {
     let lastScrollY = window.scrollY;
@@ -1540,7 +1552,7 @@ const App: React.FC = () => {
 
   if (loading && view !== 'public-portal' && view !== 'home') {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center gap-4">
+      <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 flex flex-col items-center justify-center gap-4">
         {error ? (
           <>
             <div className="text-red-500 text-sm font-bold">{error}</div>
@@ -1560,11 +1572,10 @@ const App: React.FC = () => {
 
   const isAdminConsoleActive = view === 'admin' && user?.role === 'admin';
   const isSocietyConsoleActive = view === 'la-mia-societa' && user?.role === 'society';
-  const isShowcasePortalActive = view === 'public-portal' && isPublicShowcaseEnabled;
-  const isConsoleActive = isAdminConsoleActive || isSocietyConsoleActive || isShowcasePortalActive;
+  const isConsoleActive = isAdminConsoleActive || isSocietyConsoleActive;
 
   return (
-    <div className={`min-h-screen bg-slate-50 text-slate-950 dark:bg-slate-950 dark:text-slate-50 flex flex-col overflow-x-hidden ${view === 'ai-coach' || view === 'home' || isConsoleActive ? 'pb-0' : 'pb-24 sm:pb-8'}`}>
+    <div className={`min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 flex flex-col overflow-x-hidden ${view === 'ai-coach' || view === 'home' || isConsoleActive ? 'pb-0' : 'pb-24 sm:pb-8'}`}>
       <ConnectionStatus pendingCount={pendingCount} isSyncing={isSyncing} onSync={syncOfflineData} />
       {view !== 'home' && !isConsoleActive && (
         <Header 
@@ -1866,7 +1877,7 @@ const App: React.FC = () => {
                 icon="fa-calendar-alt"
                 initialTab="event-results"
                 initialEventViewMode="managed"
-                kpi1={{ label: t('competitions_label'), value: competitions.length, color: 'border-l-orange-600' }}
+                kpi1={{ label: t('competitions_label'), value: competitions.length, color: '' }}
                 onToggleFAB={setHideGlobalFAB}
               />
             </div>
@@ -1897,7 +1908,7 @@ const App: React.FC = () => {
                 title={t('race_activation')}
                 icon="fa-tasks"
                 initialTab="event-control"
-                kpi1={{ label: t('competitions_label'), value: competitions.length, color: 'border-l-orange-600' }}
+                kpi1={{ label: t('competitions_label'), value: competitions.length, color: '' }}
               />
             </div>
           )}
@@ -1913,19 +1924,9 @@ const App: React.FC = () => {
           )}
 
           {view === 'public-portal' && (
-            isPublicShowcaseEnabled ? (
-              <PublicShowcase
-                isPreview={false}
-                isReleaseEnabled={true}
-                initialSection="results"
-                onLogin={handleLogin}
-                onBackToApp={() => handleNavigate(user ? 'home' : 'gare')}
-              />
-            ) : (
-              <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 h-full">
-                <PublicPortal token={token || undefined} onPushState={handlePushPortalState} />
-              </div>
-            )
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 h-full">
+              <PublicPortal token={token || undefined} onPushState={handlePushPortalState} />
+            </div>
           )}
 
           {view === 'dashboard' && (
@@ -2071,10 +2072,10 @@ const App: React.FC = () => {
       />
 
       {/* Footer */}
-      {view !== 'ai-coach' && !isAdminConsoleActive && (
-        <footer className="w-full py-6 mt-auto border-t border-slate-800/50 bg-slate-950/30">
+      {view !== 'ai-coach' && view !== 'home' && !isConsoleActive && (
+        <footer className="w-full py-6 mt-auto border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950">
           <div className="max-w-7xl mx-auto px-4 text-center">
-            <p className="text-[10px] font-black text-slate-500 tracking-widest">
+            <p className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
               {t('copyright_notice').replace('{year}', new Date().getFullYear().toString())}
             </p>
           </div>

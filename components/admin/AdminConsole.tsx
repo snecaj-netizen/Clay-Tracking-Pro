@@ -578,18 +578,16 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
   };
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="flex flex-col h-full bg-[#ffffff] dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100">
       {/* Brand Header */}
-      <div className="h-16 px-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+      <div className="h-16 px-5 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-orange-600 flex items-center justify-center shrink-0">
-            <i className="fas fa-bullseye text-white text-sm"></i>
-          </div>
+          <img src="/icon.svg" alt="Clay Performance" className="w-9 h-9 rounded-xl shrink-0" />
           <div className="min-w-0">
-            <div className="text-sm font-black tracking-tight text-slate-900 dark:text-white truncate">
-              Clay <span className="text-orange-500">Performance</span>
+            <div className="text-sm font-extrabold tracking-tight text-neutral-900 dark:text-[#ffffff] truncate">
+              Clay <span className="text-[#c2410c] dark:text-[#fb923c]">Performance</span>
             </div>
-            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+            <div className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 truncate">
               Console Amministrazione
             </div>
           </div>
@@ -597,7 +595,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
           aria-label="Chiudi menu"
         >
           <i className="fas fa-times text-xs"></i>
@@ -608,7 +606,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5 custom-scrollbar">
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
-            <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-500">
+            <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
               {group.label}
             </div>
             <div className="space-y-0.5">
@@ -622,14 +620,14 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                     className={`group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors text-left ${
                       isActive
                         ? 'bg-orange-600 text-white'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-900'
+                        : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-900'
                     }`}
                   >
                     <i
                       className={`fas ${item.icon} w-4 text-center transition-colors ${
                         isActive
                           ? 'text-white'
-                          : 'text-slate-400 dark:text-slate-500 group-hover:text-orange-600 dark:group-hover:text-orange-400'
+                          : 'text-neutral-400 dark:text-neutral-500 group-hover:text-orange-600 dark:group-hover:text-orange-400'
                       }`}
                     ></i>
                     <span className="truncate">{item.label}</span>
@@ -642,13 +640,13 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
       </nav>
 
       {/* Sidebar Footer */}
-      <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2 shrink-0">
+      <div className="p-3 border-t border-neutral-200 dark:border-neutral-800 space-y-2 shrink-0">
         <button
           type="button"
           onClick={() => onNavigate?.('home')}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-800 dark:text-white transition-colors"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-800 dark:text-[#ffffff] transition-colors"
         >
-          <i className="fas fa-arrow-left text-orange-500"></i>
+          <i className="fas fa-arrow-left text-orange-600 dark:text-orange-400"></i>
           <span>Torna all&apos;App</span>
         </button>
 
@@ -656,17 +654,17 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
           <button
             type="button"
             onClick={toggleTheme}
-            className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 transition-colors"
+            className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-xs font-medium text-neutral-700 dark:text-neutral-300 transition-colors"
             title={isLightMode ? 'Tema scuro' : 'Tema chiaro'}
           >
-            <i className={`fas ${isLightMode ? 'fa-moon' : 'fa-sun'} text-orange-500`}></i>
+            <i className={`fas ${isLightMode ? 'fa-moon' : 'fa-sun'} text-orange-600 dark:text-orange-400`}></i>
             <span>{isLightMode ? 'Scuro' : 'Chiaro'}</span>
           </button>
           {onLogout && (
             <button
               type="button"
               onClick={onLogout}
-              className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-red-50 dark:hover:bg-red-950/60 border border-slate-200 dark:border-slate-800 hover:border-red-200 dark:hover:border-red-900/60 text-xs font-medium text-red-600 dark:text-red-400 transition-colors"
+              className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-900 hover:bg-red-50 dark:hover:bg-red-950/60 border border-neutral-200 dark:border-neutral-800 hover:border-red-200 dark:hover:border-red-900/60 text-xs font-medium text-red-600 dark:text-red-400 transition-colors"
             >
               <i className="fas fa-sign-out-alt"></i>
               <span>Esci</span>
@@ -678,9 +676,9 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
   );
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex">
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex">
       {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-slate-800 sticky top-0 h-screen">
+      <aside className="hidden lg:block w-64 shrink-0 border-r border-neutral-200 dark:border-neutral-800 sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
@@ -688,10 +686,10 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
       {mobileMenuOpen && (
         <div className="lg:hidden fixed inset-0 z-[1300] flex">
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/75 backdrop-blur-[2px]"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative w-72 max-w-[85vw] h-full border-r border-slate-800 z-10 shadow-2xl">
+          <aside className="relative w-72 max-w-[85vw] h-full border-r border-neutral-200 dark:border-neutral-800 z-10 shadow-xl">
             {sidebarContent}
           </aside>
         </div>
@@ -701,7 +699,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         {/* Top Console Header */}
         <header
-          className={`fixed top-0 left-0 lg:left-64 right-0 h-16 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl z-[1100] px-2.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 transition-transform duration-300 ${
+          className={`fixed top-0 left-0 lg:left-64 right-0 h-16 border-b border-neutral-200 dark:border-neutral-800 bg-[#ffffff]/95 dark:bg-neutral-950/95 backdrop-blur-md z-[1100] px-2.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 transition-transform duration-300 ${
             !isHeaderVisible ? '-translate-y-full' : 'translate-y-0'
           }`}
         >
@@ -709,20 +707,20 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center shrink-0 transition-colors"
+              className="lg:hidden w-9 h-9 rounded-xl bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-[#ffffff] flex items-center justify-center shrink-0 transition-colors"
               aria-label="Apri menu console"
             >
               <i className="fas fa-bars text-sm"></i>
             </button>
 
             <nav className="flex items-center gap-2 text-xs min-w-0" aria-label="Breadcrumb">
-              <span className="hidden sm:inline font-medium text-slate-500">Console Admin</span>
-              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">/</span>
-              <span className="hidden md:inline font-medium text-slate-500 dark:text-slate-400">
+              <span className="hidden sm:inline font-medium text-neutral-500 dark:text-neutral-400">Console Admin</span>
+              <span className="hidden sm:inline text-neutral-300 dark:text-neutral-700">/</span>
+              <span className="hidden md:inline font-medium text-neutral-500 dark:text-neutral-400">
                 {currentLocation.groupLabel}
               </span>
-              <span className="hidden md:inline text-slate-300 dark:text-slate-700">/</span>
-              <span className="font-bold text-slate-900 dark:text-white truncate">{currentLocation.itemLabel}</span>
+              <span className="hidden md:inline text-neutral-300 dark:text-neutral-700">/</span>
+              <span className="font-bold text-neutral-900 dark:text-[#ffffff] truncate">{currentLocation.itemLabel}</span>
             </nav>
           </div>
 
@@ -731,9 +729,9 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
             <button
               type="button"
               onClick={() => onNavigate?.('home')}
-              className="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+              className="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:text-neutral-900 dark:hover:text-[#ffffff] transition-colors whitespace-nowrap shrink-0"
             >
-              <i className="fas fa-home text-orange-500"></i>
+              <i className="fas fa-home text-orange-600 dark:text-orange-400"></i>
               <span>Torna all&apos;App</span>
             </button>
           </div>
@@ -744,19 +742,19 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
           <div className={currentTab === 'events' || currentTab === 'societies' ? '' : 'pt-3 sm:pt-6 lg:pt-8'}>
           {currentTab === 'overview' && (
             <div className="space-y-4 sm:space-y-8">
-              <div className="pb-4 sm:pb-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+              <div className="pb-4 sm:pb-5 border-b border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                 <div>
-                  <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                  <h1 className="text-xl sm:text-2xl font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight">
                     Panoramica Piattaforma
                   </h1>
-                  <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                  <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mt-1">
                     Monitoraggio rapido attività, accessi alle sezioni e strumenti di gestione centralizzati.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleSelectTab('releases')}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition-colors sm:whitespace-nowrap shrink-0 flex items-center justify-center gap-2 text-center"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 dark:hover:bg-orange-500 text-white text-xs font-bold transition-colors sm:whitespace-nowrap shrink-0 flex items-center justify-center gap-2 text-center"
                 >
                   <i className="fas fa-sliders-h"></i>
                   <span>Gestisci Rilascio Sezioni</span>
@@ -768,54 +766,54 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSelectTab('users')}
-                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 text-left transition-colors"
+                  className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 rounded-2xl p-4 sm:p-5 text-left transition-colors"
                 >
-                  <div className="text-xs font-medium text-slate-400">Utenti Registrati</div>
-                  <div className="text-2xl font-bold text-white mt-1 tabular-nums">
+                  <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Utenti Registrati</div>
+                  <div className="text-2xl font-extrabold text-neutral-900 dark:text-[#ffffff] mt-1 tabular-nums">
                     {totalUsers || users.length}
                   </div>
-                  <div className="text-xs text-orange-400 mt-2 font-medium">Apri anagrafica</div>
+                  <div className="text-xs text-[#c2410c] dark:text-[#fb923c] mt-2 font-semibold">Apri anagrafica</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleSelectTab('societies')}
-                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 text-left transition-colors"
+                  className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 rounded-2xl p-4 sm:p-5 text-left transition-colors"
                 >
-                  <div className="text-xs font-medium text-slate-400">Società TAV</div>
-                  <div className="text-2xl font-bold text-white mt-1 tabular-nums">
+                  <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Società TAV</div>
+                  <div className="text-2xl font-extrabold text-neutral-900 dark:text-[#ffffff] mt-1 tabular-nums">
                     {societies.length}
                   </div>
-                  <div className="text-xs text-orange-400 mt-2 font-medium">Gestisci società</div>
+                  <div className="text-xs text-[#c2410c] dark:text-[#fb923c] mt-2 font-semibold">Gestisci società</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleSelectTab('events')}
-                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 text-left transition-colors"
+                  className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 rounded-2xl p-4 sm:p-5 text-left transition-colors"
                 >
-                  <div className="text-xs font-medium text-slate-400">Gare in Calendario</div>
-                  <div className="text-2xl font-bold text-white mt-1 tabular-nums">
+                  <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Gare in Calendario</div>
+                  <div className="text-2xl font-extrabold text-neutral-900 dark:text-[#ffffff] mt-1 tabular-nums">
                     {events.length}
                   </div>
-                  <div className="text-xs text-orange-400 mt-2 font-medium">Vai al calendario</div>
+                  <div className="text-xs text-[#c2410c] dark:text-[#fb923c] mt-2 font-semibold">Vai al calendario</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleSelectTab('team')}
-                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 text-left transition-colors"
+                  className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 rounded-2xl p-4 sm:p-5 text-left transition-colors"
                 >
-                  <div className="text-xs font-medium text-slate-400">Squadre & Risultati</div>
-                  <div className="text-2xl font-bold text-white mt-1 tabular-nums">
+                  <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Squadre & Risultati</div>
+                  <div className="text-2xl font-extrabold text-neutral-900 dark:text-[#ffffff] mt-1 tabular-nums">
                     {teams.length} · {allResults.length}
                   </div>
-                  <div className="text-xs text-orange-400 mt-2 font-medium">Gestisci squadre</div>
+                  <div className="text-xs text-[#c2410c] dark:text-[#fb923c] mt-2 font-semibold">Gestisci squadre</div>
                 </button>
               </div>
 
               {/* KPI Dashboard */}
-              <div className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-3 sm:p-6 overflow-hidden">
+              <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-3 sm:p-6 overflow-hidden">
                 <KPIDashboard />
               </div>
 
@@ -824,74 +822,74 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSelectTab('event-control')}
-                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 text-left transition-colors"
+                  className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 rounded-2xl p-4 sm:p-5 text-left transition-colors"
                 >
-                  <div className="text-sm font-bold text-white">Attivazione & Gare</div>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <div className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">Attivazione & Gare</div>
+                  <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
                     Abilita iscrizioni, gestisci campi e monitora eventi attivi.
                   </p>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSelectTab('releases')}
-                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 text-left transition-colors"
+                  className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 rounded-2xl p-4 sm:p-5 text-left transition-colors"
                 >
-                  <div className="text-sm font-bold text-white">Rilascio Sezioni</div>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <div className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">Rilascio Sezioni</div>
+                  <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
                     Rilascia funzionalità a tiratori, società o singoli utenti.
                   </p>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSelectTab('profile')}
-                  className="bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 text-left transition-colors"
+                  className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 rounded-2xl p-4 sm:p-5 text-left transition-colors"
                 >
-                  <div className="text-sm font-bold text-white">Profilo &amp; Backup DB</div>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <div className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">Profilo &amp; Backup DB</div>
+                  <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
                     Profilo Admin, preferenze notifiche ed esportazione/ripristino JSON.
                   </p>
                 </button>
               </div>
 
               {/* Informazioni Sistema */}
-              <section className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-3.5 sm:p-6 space-y-4">
+              <section className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-6 space-y-4">
                 <div>
-                  <h3 className="text-base font-bold text-white">Informazioni Sistema</h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Informazioni Sistema</h3>
+                  <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
                     Dettagli di runtime e build corrente del server.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-                    <div className="text-[11px] font-medium text-slate-500">Boot ID</div>
-                    <div className="text-xs font-mono font-semibold text-white mt-1 truncate">
+                  <div className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3.5">
+                    <div className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">Boot ID</div>
+                    <div className="text-xs font-mono font-semibold text-neutral-900 dark:text-[#ffffff] mt-1 truncate">
                       {versionInfo?.bootId || '—'}
                     </div>
                   </div>
-                  <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-                    <div className="text-[11px] font-medium text-slate-500">Build Hash</div>
-                    <div className="text-xs font-mono font-semibold text-white mt-1 truncate">
+                  <div className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3.5">
+                    <div className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">Build Hash</div>
+                    <div className="text-xs font-mono font-semibold text-neutral-900 dark:text-[#ffffff] mt-1 truncate">
                       {versionInfo?.buildHash || '—'}
                     </div>
                   </div>
-                  <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-                    <div className="text-[11px] font-medium text-slate-500">Flag Major Update</div>
-                    <div className="text-xs font-semibold text-white mt-1">
+                  <div className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3.5">
+                    <div className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">Flag Major Update</div>
+                    <div className="text-xs font-semibold text-neutral-900 dark:text-[#ffffff] mt-1">
                       {versionInfo?.hasMajorUpdate ? 'Attivo (MAJOR_UPDATE=true)' : 'Standard'}
                     </div>
                   </div>
-                  <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-                    <div className="text-[11px] font-medium text-slate-500">Origine Attiva</div>
-                    <div className="text-xs font-mono text-orange-400 mt-1 truncate">
+                  <div className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3.5">
+                    <div className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">Origine Attiva</div>
+                    <div className="text-xs font-mono text-[#c2410c] dark:text-[#fb923c] mt-1 truncate">
                       {currentOrigin}
                     </div>
                   </div>
                 </div>
 
                 {versionInfo?.changeDescription && (
-                  <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-300">
-                    <span className="font-semibold text-slate-400">Nota aggiornamento: </span>
+                  <div className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3.5 text-xs text-neutral-700 dark:text-neutral-300">
+                    <span className="font-semibold text-neutral-500 dark:text-neutral-400">Nota aggiornamento: </span>
                     {versionInfo.changeDescription}
                   </div>
                 )}
@@ -934,23 +932,23 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
 
           {currentTab === 'results' && (
             <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-200 dark:border-neutral-800">
                 <div>
-                  <h2 className="text-xl font-bold text-white tracking-tight">
+                  <h2 className="text-xl font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight">
                     Risultati & Classifiche
                   </h2>
-                  <p className="text-sm text-slate-400 mt-0.5">
+                  <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-0.5">
                     Consulta e gestisci le classifiche ufficiali degli eventi o i risultati individuali dei tiratori.
                   </p>
                 </div>
-                <div className="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shrink-0 max-w-full">
+                <div className="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-1 p-1 bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl shrink-0 max-w-full">
                   <button
                     type="button"
                     onClick={() => setResultsMode('events')}
                     className={`px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors text-center leading-tight sm:whitespace-nowrap ${
                       resultsMode === 'events'
                         ? 'bg-orange-600 text-white'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                     }`}
                   >
                     Classifiche Eventi
@@ -961,7 +959,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                     className={`px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors text-center leading-tight sm:whitespace-nowrap ${
                       resultsMode === 'individual'
                         ? 'bg-orange-600 text-white'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                     }`}
                   >
                     Risultati Individuali
@@ -1036,71 +1034,71 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
 
           {currentTab === 'portal' && (
             <div className="space-y-6">
-              <div className="pb-5 border-b border-slate-800">
-                <h2 className="text-xl font-bold text-white tracking-tight">
+              <div className="pb-5 border-b border-neutral-200 dark:border-neutral-800">
+                <h2 className="text-xl font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight">
                   Portale Risultati Live
                 </h2>
-                <p className="text-sm text-slate-400 mt-1">
+                <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
                   Strumenti rapidi per aprire, condividere o stampare la locandina QR del portale pubblico risultati.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div className="bg-slate-900 border border-orange-500/40 rounded-xl sm:rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4">
+                <div className="bg-[#ffffff] dark:bg-neutral-900 border border-orange-500/40 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
                   <div>
-                    <h3 className="text-base font-bold text-white">Anteprima Vetrina</h3>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Anteprima Vetrina</h3>
+                    <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
                       Esplora e testa la nuova vetrina pubblica completa prima di attivarla in Rilascio Sezioni.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleSelectTab('showcase-preview')}
-                    className="w-full py-3 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2"
+                    className="w-full py-3 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:hover:bg-orange-500 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2"
                   >
                     <i className="fas fa-globe"></i>
                     <span>Apri Anteprima</span>
                   </button>
                 </div>
 
-                <div className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4">
+                <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
                   <div>
-                    <h3 className="text-base font-bold text-white">Apri Portale Live</h3>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Apri Portale Live</h3>
+                    <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
                       Visualizza le classifiche live pubbliche come appaiono ai visitatori.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => onNavigate?.('public-portal')}
-                    className="w-full py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-white text-xs font-bold transition-colors flex items-center justify-center gap-2"
+                    className="w-full py-3 px-4 rounded-xl bg-neutral-100 dark:bg-neutral-950 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-[#ffffff] text-xs font-bold transition-colors flex items-center justify-center gap-2"
                   >
-                    <i className="fas fa-external-link-alt text-orange-500"></i>
+                    <i className="fas fa-external-link-alt text-orange-600 dark:text-orange-400"></i>
                     <span>Apri Portale</span>
                   </button>
                 </div>
 
-                <div className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4">
+                <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
                   <div>
-                    <h3 className="text-base font-bold text-white">Copia Link Pubblico</h3>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Copia Link Pubblico</h3>
+                    <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
                       Copia negli appunti l&apos;indirizzo diretto del portale risultati.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={copyPortalLink}
-                    className="w-full py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
+                    className="w-full py-3 px-4 rounded-xl bg-neutral-100 dark:bg-neutral-950 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-[#ffffff] text-xs font-semibold transition-colors flex items-center justify-center gap-2"
                   >
-                    <i className="fas fa-copy text-orange-500"></i>
+                    <i className="fas fa-copy text-orange-600 dark:text-orange-400"></i>
                     <span>Copia URL (/portal)</span>
                   </button>
                 </div>
 
-                <div className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4">
+                <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
                   <div>
-                    <h3 className="text-base font-bold text-white">Locandina PDF / QR</h3>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Locandina PDF / QR</h3>
+                    <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
                       Genera la locandina stampabile da esporre nei campi di tiro.
                     </p>
                   </div>
@@ -1140,11 +1138,11 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
 
           {currentTab === 'profile' && (
             <div className="space-y-4 sm:space-y-6">
-              <div className="pb-4 sm:pb-5 border-b border-slate-800">
-                <h2 className="text-xl font-bold text-white tracking-tight">
+              <div className="pb-4 sm:pb-5 border-b border-neutral-200 dark:border-neutral-800">
+                <h2 className="text-xl font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight">
                   Profilo Admin &amp; Sistema
                 </h2>
-                <p className="text-sm text-slate-400 mt-1">
+                <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
                   Aggiorna credenziali, preferenze notifiche ed esegui il backup manuale JSON del database.
                 </p>
               </div>
@@ -1152,15 +1150,15 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
                 <form
                   onSubmit={handleProfileUpdate}
-                  className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-3.5 sm:p-6 space-y-5"
+                  className="lg:col-span-2 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-6 space-y-5"
                 >
                   <div className="flex items-center gap-4">
                     <div className="relative group shrink-0">
-                      <div className="w-16 h-16 rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden flex items-center justify-center">
+                      <div className="w-16 h-16 rounded-2xl bg-neutral-100 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 overflow-hidden flex items-center justify-center">
                         {profileAvatar ? (
                           <img src={profileAvatar} alt="Avatar" className="w-full h-full object-cover" />
                         ) : (
-                          <i className="fas fa-user text-2xl text-slate-500"></i>
+                          <i className="fas fa-user text-2xl text-neutral-400 dark:text-neutral-500"></i>
                         )}
                       </div>
                       <label className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl cursor-pointer">
@@ -1174,60 +1172,60 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                       </label>
                     </div>
                     <div>
-                      <div className="text-sm font-bold text-white">
+                      <div className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">
                         {currentUser?.name} {currentUser?.surname}
                       </div>
-                      <div className="text-xs text-slate-400">{currentUser?.email}</div>
+                      <div className="text-xs text-neutral-500 dark:text-neutral-400">{currentUser?.email}</div>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-medium text-slate-400 block mb-1.5">
+                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
                         Nome
                       </label>
                       <input
                         type="text"
                         value={profileName}
                         onChange={(e) => setProfileName(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-orange-600 outline-none"
+                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-slate-400 block mb-1.5">
+                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
                         Cognome
                       </label>
                       <input
                         type="text"
                         value={profileSurname}
                         onChange={(e) => setProfileSurname(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-orange-600 outline-none"
+                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-slate-400 block mb-1.5">
+                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
                         Email
                       </label>
                       <input
                         type="email"
                         value={profileEmail}
                         onChange={(e) => setProfileEmail(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-orange-600 outline-none"
+                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-slate-400 block mb-1.5">
+                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
                         Telefono
                       </label>
                       <input
                         type="tel"
                         value={profilePhone}
                         onChange={(e) => setProfilePhone(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-orange-600 outline-none"
+                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-slate-400 block mb-1.5">
+                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
                         Società Principale
                       </label>
                       <SocietySearch
@@ -1238,7 +1236,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-slate-400 block mb-1.5">
+                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
                         Codice Tiratore FITAV
                       </label>
                       <input
@@ -1246,11 +1244,11 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                         value={profileShooterCode}
                         onChange={(e) => setProfileShooterCode(e.target.value.toUpperCase())}
                         placeholder="AAA00BB00"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white uppercase focus:border-orange-600 outline-none"
+                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] uppercase focus:border-orange-600 outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-slate-400 block mb-1.5">
+                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
                         Nuova Password (opzionale)
                       </label>
                       <div className="relative">
@@ -1259,25 +1257,25 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                           value={profilePassword}
                           onChange={(e) => setProfilePassword(e.target.value)}
                           placeholder="Lascia vuoto per non cambiare"
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 pr-10 text-sm text-white focus:border-orange-600 outline-none"
+                          className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 pr-10 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none"
                         />
                         <button
                           type="button"
                           onClick={() => setShowProfilePassword((v) => !v)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]"
                         >
                           <i className={`fas ${showProfilePassword ? 'fa-eye-slash' : 'fa-eye'} text-xs`}></i>
                         </button>
                       </div>
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-slate-400 block mb-1.5">
+                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
                         Lingua Interfaccia
                       </label>
                       <select
                         value={profileLanguage}
                         onChange={(e) => setProfileLanguage(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-orange-600 outline-none"
+                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none"
                       >
                         <option value="it">Italiano</option>
                         <option value="en">English</option>
@@ -1289,24 +1287,24 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                     <button
                       type="submit"
                       disabled={isSavingProfile}
-                      className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition-colors disabled:opacity-60"
+                      className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 dark:hover:bg-orange-500 text-white text-xs font-bold transition-colors disabled:opacity-60"
                     >
                       {isSavingProfile ? 'Salvataggio...' : 'Salva Profilo'}
                     </button>
                   </div>
                 </form>
 
-                <div className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-3.5 sm:p-6 space-y-4 h-fit">
+                <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-6 space-y-4 h-fit">
                   <div>
-                    <h3 className="text-base font-bold text-white">Notifiche Personali</h3>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Notifiche Personali</h3>
+                    <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
                       Controlla la ricezione delle notifiche push sul tuo account.
                     </p>
                   </div>
-                  <div className="flex items-center justify-between gap-3 p-4 bg-slate-950 border border-slate-800 rounded-xl">
+                  <div className="flex items-center justify-between gap-3 p-4 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl">
                     <div>
-                      <div className="text-xs font-bold text-white">Notifiche Globali</div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">
+                      <div className="text-xs font-bold text-neutral-900 dark:text-[#ffffff]">Notifiche Globali</div>
+                      <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
                         {personalNotificationSettings.global_enabled ? 'Attive' : 'Disattivate'}
                       </div>
                     </div>
@@ -1326,7 +1324,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                         }
                       }}
                       className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${
-                        personalNotificationSettings.global_enabled ? 'bg-emerald-600' : 'bg-slate-700'
+                        personalNotificationSettings.global_enabled ? 'bg-emerald-600' : 'bg-neutral-300 dark:bg-neutral-700'
                       }`}
                     >
                       <span
@@ -1340,15 +1338,15 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
               </div>
 
               {/* Backup & Ripristino DB (JSON) */}
-              <section className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-3.5 sm:p-6 space-y-5">
+              <section className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-6 space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-base font-bold text-white">Backup &amp; Ripristino DB (JSON)</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Backup &amp; Ripristino DB (JSON)</h3>
+                    <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
                       Esporta i dati personali, scarica l&apos;intero database di sistema o ripristina da un file JSON.
                     </p>
                   </div>
-                  <span className="text-xs font-medium text-slate-500 tabular-nums">
+                  <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400 tabular-nums">
                     {competitions.length} gare · {cartridges.length} cartucce
                   </span>
                 </div>
@@ -1357,9 +1355,9 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                   <button
                     type="button"
                     onClick={handleExportPersonal}
-                    className="flex items-center justify-center gap-2.5 bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-800 dark:text-white text-xs font-semibold py-3.5 px-3 sm:px-4 rounded-xl border border-slate-200 dark:border-slate-800 transition-colors text-center sm:whitespace-nowrap"
+                    className="flex items-center justify-center gap-2.5 bg-neutral-100 dark:bg-neutral-950 hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-800 dark:text-[#ffffff] text-xs font-semibold py-3.5 px-3 sm:px-4 rounded-xl border border-neutral-200 dark:border-neutral-800 transition-colors text-center sm:whitespace-nowrap"
                   >
-                    <i className="fas fa-file-export text-orange-500"></i>
+                    <i className="fas fa-file-export text-orange-600 dark:text-orange-400"></i>
                     <span>Esporta Dati Personali</span>
                   </button>
 
@@ -1367,7 +1365,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                     type="button"
                     onClick={handleExportAll}
                     disabled={isExportingAll}
-                    className="flex items-center justify-center gap-2.5 bg-orange-600/15 hover:bg-orange-600/25 text-orange-600 dark:text-orange-400 text-xs font-semibold py-3.5 px-3 sm:px-4 rounded-xl border border-orange-600/30 transition-colors text-center sm:whitespace-nowrap disabled:opacity-60"
+                    className="flex items-center justify-center gap-2.5 bg-orange-600/15 hover:bg-orange-600/25 text-[#c2410c] dark:text-[#fb923c] text-xs font-semibold py-3.5 px-3 sm:px-4 rounded-xl border border-orange-600/30 transition-colors text-center sm:whitespace-nowrap disabled:opacity-60"
                   >
                     <i className={`fas ${isExportingAll ? 'fa-spinner fa-spin' : 'fa-database'}`}></i>
                     <span className="sm:hidden">{isExportingAll ? 'Esportazione...' : 'Esporta DB Completo'}</span>
@@ -1377,9 +1375,9 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                   <button
                     type="button"
                     onClick={() => backupFileInputRef.current?.click()}
-                    className="flex items-center justify-center gap-2.5 bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-800 dark:text-white text-xs font-semibold py-3.5 px-3 sm:px-4 rounded-xl border border-slate-200 dark:border-slate-800 transition-colors text-center sm:whitespace-nowrap"
+                    className="flex items-center justify-center gap-2.5 bg-neutral-100 dark:bg-neutral-950 hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-800 dark:text-[#ffffff] text-xs font-semibold py-3.5 px-3 sm:px-4 rounded-xl border border-neutral-200 dark:border-neutral-800 transition-colors text-center sm:whitespace-nowrap"
                   >
-                    <i className="fas fa-file-import text-blue-500 dark:text-blue-400"></i>
+                    <i className="fas fa-file-import text-blue-600 dark:text-blue-400"></i>
                     <span>Importa Backup JSON</span>
                   </button>
 

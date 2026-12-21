@@ -1,12 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { SocietyEvent, EventSquad, getDisciplineAcronym, normalizeDiscipline } from '../types';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { SocietyEvent, getDisciplineAcronym } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
 import Auth from './Auth';
-import EventResultsManager from './EventResultsManager';
-import ShootingOrderPreview from './ShootingOrderPreview';
+import ShowcaseResultsSection from './ShowcaseResultsSection';
 import heroClayRange from '../src/assets/images/hero_clay_range_1797793548420.jpg';
 import bentoShootersField from '../src/assets/images/bento_shooters_field_1797793549919.jpg';
 import bentoClayScoreboard from '../src/assets/images/bento_clay_scoreboard_1797793546871.jpg';
+
+const ShowcaseSocietiesMap = lazy(() => import('./ShowcaseSocietiesMap'));
 
 type ShowcaseSection = 'home' | 'results' | 'events' | 'societies' | 'clubs';
 type ShowcaseTheme = 'dark' | 'light';
@@ -29,8 +30,22 @@ export interface PublicSocietyRecord {
   opening_hours?: string;
   website?: string;
   google_maps_link?: string;
+  lat?: number | string | null;
+  lng?: number | string | null;
   logo?: string;
 }
+
+const buildSocietyNavigationUrl = (s: PublicSocietyRecord): string => {
+  const explicit = toSafeExternalUrl(s.google_maps_link);
+  if (explicit) return explicit;
+  const lat = parseFloat(String(s.lat ?? ''));
+  const lng = parseFloat(String(s.lng ?? ''));
+  if (Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+  }
+  const query = [s.name, s.address, s.zip, s.city, s.region, 'Italia'].filter(Boolean).join(', ');
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+};
 
 export interface PublicShowcaseProps {
   isPreview?: boolean;
@@ -150,8 +165,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
 
   useEffect(() => {
     setSection(initialSection);
-    setViewingResultEvent(null);
-    setOdtError('');
+    setInitialResultEvent(null);
   }, [initialSection]);
 
   useEffect(() => {
@@ -173,17 +187,8 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   const [loadingPublic, setLoadingPublic] = useState<boolean>(!isPreview);
   const [loadError, setLoadError] = useState<string>('');
 
-  // Filters, Inline Standings & Calendar View State
-  const [resultsStatus, setResultsStatus] = useState<'all' | 'ongoing' | 'past'>('all');
-  const [resultsQuery, setResultsQuery] = useState('');
-  const [resultsRegion, setResultsRegion] = useState('ALL');
-  const [resultsDiscipline, setResultsDiscipline] = useState('ALL');
-  const [resultsYear, setResultsYear] = useState('ALL');
-  const [viewingResultEvent, setViewingResultEvent] = useState<SocietyEvent | null>(null);
-  const [orderPreviewEvent, setOrderPreviewEvent] = useState<SocietyEvent | null>(null);
-  const [orderPreviewSquads, setOrderPreviewSquads] = useState<EventSquad[]>([]);
-  const [fetchingOdtId, setFetchingOdtId] = useState<string | null>(null);
-  const [odtError, setOdtError] = useState('');
+  // Selected Result Event (when jumping from Home preview cards) & Calendar View State
+  const [initialResultEvent, setInitialResultEvent] = useState<SocietyEvent | null>(null);
   const [eventsViewMode, setEventsViewMode] = useState<'calendar' | 'list'>('calendar');
   const [calendarMonth, setCalendarMonth] = useState<Date>(() => {
     const now = new Date();
@@ -193,8 +198,10 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   const [eventsQuery, setEventsQuery] = useState('');
   const [eventsPeriod, setEventsPeriod] = useState<'upcoming' | 'past' | 'all'>('upcoming');
   const [eventsDiscipline, setEventsDiscipline] = useState('ALL');
+  const [societiesViewMode, setSocietiesViewMode] = useState<'list' | 'map'>('list');
   const [societiesQuery, setSocietiesQuery] = useState('');
   const [societiesRegion, setSocietiesRegion] = useState('ALL');
+  const [viewingSocietyKey, setViewingSocietyKey] = useState<string | null>(null);
   const [selectedSocietyId, setSelectedSocietyId] = useState<string>('');
 
   // Auth / Claim modal state
@@ -311,6 +318,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
         disciplineList: parseDisciplines(s.disciplines),
         safeWebsite: toSafeExternalUrl(s.website),
         safeMaps: toSafeExternalUrl(s.google_maps_link),
+        navUrl: buildSocietyNavigationUrl(s),
       }))
       .sort((a, b) => a.name.localeCompare(b.name, 'it'));
   }, [rawSocieties]);
@@ -351,78 +359,6 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
           : String(b.start_date || '').localeCompare(String(a.start_date || ''));
       });
   }, [publicEvents, todayIso]);
-
-  const ongoingResultsCount = useMemo(
-    () => resultsEvents.filter((ev) => isResultOngoing(ev)).length,
-    [resultsEvents, todayIso]
-  );
-  const pastResultsCount = resultsEvents.length - ongoingResultsCount;
-
-  const resultRegions = useMemo(() => {
-    const set = new Set<string>();
-    resultsEvents.forEach((ev) => {
-      const label = normalizeRegionLabel(ev.region);
-      if (label) set.add(label);
-    });
-    return Array.from(set).sort((a, b) => a.localeCompare(b, 'it'));
-  }, [resultsEvents]);
-
-  const resultDisciplines = useMemo(() => {
-    const set = new Set<string>();
-    resultsEvents.forEach((ev) => {
-      if (ev.discipline) set.add(normalizeDiscipline(ev.discipline));
-    });
-    return Array.from(set).sort((a, b) => a.localeCompare(b, 'it'));
-  }, [resultsEvents]);
-
-  const resultYears = useMemo(() => {
-    const set = new Set<string>();
-    resultsEvents.forEach((ev) => {
-      const y = getEventYear(ev);
-      if (y) set.add(y);
-    });
-    return Array.from(set).sort((a, b) => b.localeCompare(a));
-  }, [resultsEvents]);
-
-  const filteredResults = useMemo(() => {
-    const q = resultsQuery.trim().toLowerCase();
-    return resultsEvents.filter((ev) => {
-      const ongoing = isResultOngoing(ev);
-      if (resultsStatus === 'ongoing' && !ongoing) return false;
-      if (resultsStatus === 'past' && ongoing) return false;
-      if (resultsYear !== 'ALL' && getEventYear(ev) !== resultsYear) return false;
-      if (resultsRegion !== 'ALL' && normalizeRegionLabel(ev.region) !== resultsRegion) return false;
-      if (resultsDiscipline !== 'ALL' && normalizeDiscipline(ev.discipline) !== resultsDiscipline) return false;
-      if (!q) return true;
-      return (
-        String(ev.name || '').toLowerCase().includes(q) ||
-        String(ev.location || '').toLowerCase().includes(q) ||
-        String(ev.society_code || '').toLowerCase().includes(q) ||
-        String(ev.discipline || '').toLowerCase().includes(q) ||
-        String(ev.region || '').toLowerCase().includes(q)
-      );
-    });
-  }, [resultsEvents, resultsStatus, resultsQuery, resultsYear, resultsRegion, resultsDiscipline, todayIso]);
-
-  const handleViewShootingOrder = async (ev: SocietyEvent) => {
-    setOdtError('');
-    setFetchingOdtId(ev.id);
-    try {
-      const res = await fetch(`/api/public/events/${ev.id}/squads`);
-      if (!res.ok) {
-        throw new Error(isIt ? 'Ordine di tiro non disponibile.' : 'Shooting order unavailable.');
-      }
-      const data = await res.json();
-      setOrderPreviewSquads(Array.isArray(data) ? data : []);
-      setOrderPreviewEvent(ev);
-    } catch (err: any) {
-      setOdtError(
-        err?.message || (isIt ? 'Errore nel caricamento dell’ordine di tiro.' : 'Error loading shooting order.')
-      );
-    } finally {
-      setFetchingOdtId(null);
-    }
-  };
 
   const disciplines = useMemo(() => {
     const set = new Set<string>();
@@ -623,6 +559,27 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
     }
   };
 
+  const viewingSociety = useMemo(() => {
+    if (!viewingSocietyKey) return null;
+    return (
+      cleanSocieties.find((s) => String(s.id || s.name) === viewingSocietyKey) || null
+    );
+  }, [cleanSocieties, viewingSocietyKey]);
+
+  const viewingSocietyEvents = useMemo(() => {
+    if (!viewingSociety) return [];
+    const targetName = viewingSociety.name.toLowerCase();
+    const targetCode = String(viewingSociety.code || '').trim().toLowerCase();
+    return publicEvents
+      .filter((ev) => {
+        const loc = String(ev.location || '').trim().toLowerCase();
+        const evCode = String(ev.society_code || '').trim().toLowerCase();
+        return loc === targetName || (targetCode !== '' && evCode === targetCode);
+      })
+      .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')))
+      .slice(0, 6);
+  }, [viewingSociety, publicEvents]);
+
   const navItems: { id: ShowcaseSection; label: string; icon: string }[] = [
     { id: 'home', label: isIt ? 'Home' : 'Home', icon: 'fa-house' },
     { id: 'results', label: isIt ? 'Risultati' : 'Results', icon: 'fa-trophy' },
@@ -633,8 +590,8 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
 
   const handleNavigateSection = (next: ShowcaseSection) => {
     setSection(next);
-    setViewingResultEvent(null);
-    setOdtError('');
+    setInitialResultEvent(null);
+    setViewingSocietyKey(null);
     if (typeof window !== 'undefined' && !isPreview) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1100,8 +1057,8 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                         key={ev.id}
                         type="button"
                         onClick={() => {
+                          setInitialResultEvent(ev);
                           setSection('results');
-                          setViewingResultEvent(ev);
                           if (typeof window !== 'undefined' && !isPreview) {
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                           }
@@ -1144,260 +1101,18 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
 
           {/* RESULTS (Unified Live Standings + ODT Portal) */}
           {section === 'results' && (
-            <section className={`max-w-7xl mx-auto ${containerPadding} py-6 sm:py-10 space-y-5`}>
-              {viewingResultEvent ? (
-                <div className="space-y-4">
-                  <div className={`${t.surface} border rounded-2xl p-4 flex ${isMobilePreview ? 'flex-col items-stretch' : 'flex-col sm:flex-row sm:items-center'} justify-between gap-3`}>
-                    <div className="flex items-start gap-3 min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => setViewingResultEvent(null)}
-                        className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-bold ${t.ghostBtn} whitespace-nowrap shrink-0 flex items-center gap-2`}
-                      >
-                        <i className="fas fa-arrow-left text-[11px]"></i>
-                        <span>{isIt ? 'Torna alle classifiche' : 'Back to standings'}</span>
-                      </button>
-                      <div className="min-w-0">
-                        <div className={`text-sm sm:text-base font-black truncate ${t.textPrimary}`}>
-                          {viewingResultEvent.name}
-                        </div>
-                        <div className={`text-xs mt-0.5 ${t.textMuted} flex flex-wrap items-center gap-x-2 gap-y-0.5`}>
-                          <span>{formatDateRange(viewingResultEvent.start_date, viewingResultEvent.end_date, language)}</span>
-                          <span>·</span>
-                          <span>{viewingResultEvent.location}</span>
-                          <span>·</span>
-                          <span>{getDisciplineAcronym(viewingResultEvent.discipline)}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {Boolean(viewingResultEvent.is_odt_public) && (
-                      <button
-                        type="button"
-                        onClick={() => handleViewShootingOrder(viewingResultEvent)}
-                        disabled={fetchingOdtId === viewingResultEvent.id}
-                        className={`min-h-[40px] px-4 rounded-xl border text-xs font-bold ${t.ghostBtn} whitespace-nowrap shrink-0 flex items-center justify-center gap-2 disabled:opacity-60`}
-                      >
-                        <i className={`fas ${fetchingOdtId === viewingResultEvent.id ? 'fa-spinner fa-spin' : 'fa-list-ol'} text-[11px]`}></i>
-                        <span>{isIt ? 'Ordine di Tiro (ODT)' : 'Shooting Order'}</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {odtError && (
-                    <div className="p-3 rounded-xl border border-red-500/30 bg-red-950/20 text-red-500 text-xs flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-2">
-                        <i className="fas fa-circle-exclamation"></i>
-                        <span>{odtError}</span>
-                      </span>
-                      <button type="button" onClick={() => setOdtError('')} className="font-bold px-2">
-                        <i className="fas fa-times"></i>
-                      </button>
-                    </div>
-                  )}
-
-                  <EventResultsManager
-                    key={viewingResultEvent.id}
-                    event={viewingResultEvent}
-                    token=""
-                    user={null}
-                    readOnly={true}
-                    inline={true}
-                    themeMode={theme}
-                    societies={cleanSocieties}
-                    onClose={() => setViewingResultEvent(null)}
-                  />
-                </div>
-              ) : (
-                <>
-                  <div className={`flex ${isMobilePreview ? 'flex-col items-stretch' : 'flex-col sm:flex-row sm:items-end'} justify-between gap-3`}>
-                    <div>
-                      <h1 className={`text-2xl sm:text-3xl font-black tracking-tight ${t.textPrimary}`}>
-                        {isIt ? 'Risultati & Classifiche' : 'Results & Standings'}
-                      </h1>
-                      <p className={`text-xs sm:text-sm mt-1 ${t.textMuted}`}>
-                        {isIt
-                          ? 'Classifiche live, ordini di tiro (ODT) e risultati ufficiali per società e disciplina.'
-                          : 'Live rankings, shooting orders, and official results by club and discipline.'}
-                      </p>
-                    </div>
-
-                    {/* Segmented Status Switch: Tutte | In corso | Concluse */}
-                    <div className={`grid grid-cols-3 sm:inline-flex rounded-xl border ${t.divider} p-1 shrink-0`}>
-                      {(
-                        [
-                          { id: 'all', label: isIt ? 'Tutte' : 'All', count: resultsEvents.length },
-                          { id: 'ongoing', label: isIt ? 'In corso' : 'Live', count: ongoingResultsCount },
-                          { id: 'past', label: isIt ? 'Concluse' : 'Past', count: pastResultsCount },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => setResultsStatus(opt.id)}
-                          className={`px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors tabular-nums ${
-                            resultsStatus === opt.id
-                              ? 'bg-orange-600 text-[#ffffff]'
-                              : `${t.textMuted} ${t.textHover}`
-                          }`}
-                        >
-                          <span>{opt.label}</span>
-                          <span className="opacity-80">({opt.count})</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {odtError && (
-                    <div className="p-3 rounded-xl border border-red-500/30 bg-red-950/20 text-red-500 text-xs flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-2">
-                        <i className="fas fa-circle-exclamation"></i>
-                        <span>{odtError}</span>
-                      </span>
-                      <button type="button" onClick={() => setOdtError('')} className="font-bold px-2">
-                        <i className="fas fa-times"></i>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Filter Bar */}
-                  <div className={`grid ${isMobilePreview ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'} gap-2.5`}>
-                    <div className="relative min-w-0">
-                      <i className={`fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-xs ${t.textMuted}`}></i>
-                      <input
-                        type="text"
-                        value={resultsQuery}
-                        onChange={(e) => setResultsQuery(e.target.value)}
-                        placeholder={isIt ? 'Cerca gara, campo o codice...' : 'Search event, club, or code...'}
-                        className={`w-full min-h-[42px] pl-9 pr-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
-                      />
-                    </div>
-                    <select
-                      value={resultsRegion}
-                      onChange={(e) => setResultsRegion(e.target.value)}
-                      className={`w-full min-h-[42px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
-                    >
-                      <option value="ALL">{isIt ? 'Tutte le regioni' : 'All regions'}</option>
-                      {resultRegions.map((r) => (
-                        <option key={r} value={r}>{r}</option>
-                      ))}
-                    </select>
-                    <select
-                      value={resultsDiscipline}
-                      onChange={(e) => setResultsDiscipline(e.target.value)}
-                      className={`w-full min-h-[42px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
-                    >
-                      <option value="ALL">{isIt ? 'Tutte le discipline' : 'All disciplines'}</option>
-                      {resultDisciplines.map((d) => (
-                        <option key={d} value={d}>{d}</option>
-                      ))}
-                    </select>
-                    <select
-                      value={resultsYear}
-                      onChange={(e) => setResultsYear(e.target.value)}
-                      className={`w-full min-h-[42px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
-                    >
-                      <option value="ALL">{isIt ? 'Tutti gli anni' : 'All years'}</option>
-                      {resultYears.map((y) => (
-                        <option key={y} value={y}>{y}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className={`${t.surface} border rounded-2xl divide-y ${t.divider} overflow-hidden`}>
-                    {filteredResults.map((ev) => {
-                      const ongoing = isResultOngoing(ev);
-                      const isValidated = ev.status === 'validated';
-                      return (
-                        <div
-                          key={ev.id}
-                          className={`p-4 flex ${isMobilePreview ? 'flex-col items-stretch' : 'flex-col sm:flex-row sm:items-center'} justify-between gap-3`}
-                        >
-                          <div className="min-w-0">
-                            <div className={`text-[11px] font-bold uppercase tracking-wider mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 ${ongoing ? t.accentText : t.textMuted}`}>
-                              <span>
-                                {ongoing
-                                  ? isIt
-                                    ? 'In corso · LIVE'
-                                    : 'Ongoing · LIVE'
-                                  : isValidated
-                                    ? isIt
-                                      ? 'Conclusa · Validata'
-                                      : 'Concluded · Validated'
-                                    : isIt
-                                      ? 'Conclusa'
-                                      : 'Concluded'}
-                              </span>
-                              <span className={t.textMuted}>·</span>
-                              <span className={t.textSecondary}>{getDisciplineAcronym(ev.discipline)}</span>
-                              <span className={t.textMuted}>·</span>
-                              <span className={`tabular-nums ${t.textSecondary}`}>
-                                {ev.targets} {isIt ? 'pt' : 'tgts'}
-                              </span>
-                            </div>
-
-                            <div className={`text-sm font-bold ${t.textPrimary}`}>{ev.name}</div>
-
-                            <div className={`text-xs mt-1 ${t.textMuted} flex flex-wrap items-center gap-x-2 gap-y-0.5`}>
-                              <span>{formatDateRange(ev.start_date, ev.end_date, language)}</span>
-                              <span>·</span>
-                              <span>
-                                {ev.location}
-                                {ev.society_code ? ` (${ev.society_code})` : ''}
-                              </span>
-                              {ev.region && (
-                                <>
-                                  <span>·</span>
-                                  <span>{normalizeRegionLabel(ev.region)}</span>
-                                </>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className={`flex flex-wrap items-center gap-2 shrink-0 ${isMobilePreview ? 'justify-between pt-1' : ''}`}>
-                            <span className={`text-xs font-semibold tabular-nums ${t.textSecondary} mr-1`}>
-                              {Number((ev as any).result_count || 0)} {isIt ? 'ris.' : 'res.'}
-                            </span>
-
-                            {Boolean(ev.is_odt_public) && (
-                              <button
-                                type="button"
-                                onClick={() => handleViewShootingOrder(ev)}
-                                disabled={fetchingOdtId === ev.id}
-                                className={`min-h-[38px] px-3 rounded-lg border text-xs font-bold ${t.ghostBtn} whitespace-nowrap flex items-center gap-1.5 disabled:opacity-60`}
-                              >
-                                <i className={`fas ${fetchingOdtId === ev.id ? 'fa-spinner fa-spin' : 'fa-list-ol'} text-[11px]`}></i>
-                                <span>ODT</span>
-                              </button>
-                            )}
-
-                            <button
-                              type="button"
-                              onClick={() => setViewingResultEvent(ev)}
-                              className={`min-h-[38px] px-3.5 rounded-lg text-xs font-bold ${t.accentBg} whitespace-nowrap flex items-center gap-1.5`}
-                            >
-                              <i className="fas fa-trophy text-[11px]"></i>
-                              <span>{isIt ? 'Classifica' : 'Standings'}</span>
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                    {filteredResults.length === 0 && (
-                      <div className={`p-8 text-center text-sm ${t.textMuted}`}>
-                        {loadingPublic
-                          ? isIt
-                            ? 'Caricamento classifiche...'
-                            : 'Loading standings...'
-                          : isIt
-                            ? 'Nessuna classifica trovata per i filtri selezionati.'
-                            : 'No standings found for the selected filters.'}
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
-            </section>
+            <ShowcaseResultsSection
+              events={publicEvents}
+              societies={cleanSocieties}
+              loading={loadingPublic}
+              themeMode={theme}
+              isMobilePreview={isMobilePreview}
+              containerClassName={`max-w-7xl mx-auto ${containerPadding} py-6 sm:py-10 space-y-5`}
+              initialEvent={initialResultEvent}
+              onViewingEventChange={(ev) => {
+                if (!ev) setInitialResultEvent(null);
+              }}
+            />
           )}
 
           {/* CALENDAR & EVENT LIST */}
@@ -1754,13 +1469,45 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
           {/* SOCIETIES / CLUBS DIRECTORY */}
           {section === 'societies' && (
             <section className={`max-w-7xl mx-auto ${containerPadding} py-6 sm:py-10 space-y-5`}>
-              <div>
-                <h1 className={`text-2xl sm:text-3xl font-black tracking-tight ${t.textPrimary}`}>
-                  {isIt ? 'Società & Campi di Tiro' : 'Shooting Clubs & Ranges'}
-                </h1>
-                <p className={`text-xs sm:text-sm mt-1 ${t.textMuted}`}>
-                  {isIt ? 'Schede pubbliche dei campi (senza contatti privati).' : 'Public range sheets (no private contact data).'}
-                </p>
+              <div className={`flex ${isMobilePreview ? 'flex-col items-stretch' : 'flex-col sm:flex-row sm:items-end'} justify-between gap-3`}>
+                <div>
+                  <h1 className={`text-2xl sm:text-3xl font-black tracking-tight ${t.textPrimary}`}>
+                    {isIt ? 'Società & Campi di Tiro' : 'Shooting Clubs & Ranges'}
+                  </h1>
+                  <p className={`text-xs sm:text-sm mt-1 ${t.textMuted}`}>
+                    {isIt
+                      ? 'Consulta le schede dei campi italiani con orari, discipline, indirizzo e navigazione.'
+                      : 'Browse Italian shooting clubs with opening hours, disciplines, address, and navigation.'}
+                  </p>
+                </div>
+
+                {/* View Mode Toggle: Elenco | Mappa */}
+                <div className={`grid grid-cols-2 sm:inline-flex rounded-xl border ${t.divider} p-1 shrink-0`}>
+                  <button
+                    type="button"
+                    onClick={() => setSocietiesViewMode('list')}
+                    className={`px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors ${
+                      societiesViewMode === 'list'
+                        ? 'bg-orange-600 text-[#ffffff]'
+                        : `${t.textMuted} ${t.textHover}`
+                    }`}
+                  >
+                    <i className="fas fa-list text-[11px]"></i>
+                    <span>{isIt ? 'Elenco' : 'List'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSocietiesViewMode('map')}
+                    className={`px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors ${
+                      societiesViewMode === 'map'
+                        ? 'bg-orange-600 text-[#ffffff]'
+                        : `${t.textMuted} ${t.textHover}`
+                    }`}
+                  >
+                    <i className="fas fa-map-location-dot text-[11px]"></i>
+                    <span>{isIt ? 'Mappa' : 'Map'}</span>
+                  </button>
+                </div>
               </div>
 
               <div className={`flex flex-col ${isMobilePreview ? '' : 'sm:flex-row'} gap-2.5`}>
@@ -1786,63 +1533,113 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                 </select>
               </div>
 
-              <div className={`grid ${isMobilePreview ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'} gap-3 sm:gap-4`}>
-                {filteredSocieties.map((soc) => (
-                  <div key={String(soc.id || soc.name)} className={`${t.surface} border rounded-2xl p-4 flex flex-col justify-between gap-4 min-w-0`}>
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="flex items-start justify-between gap-2 min-w-0">
-                        <h3 className={`text-sm font-bold leading-snug break-words min-w-0 ${t.textPrimary}`}>{soc.name}</h3>
-                        {soc.code && (
-                          <span className={`text-[11px] font-mono shrink-0 ${t.textMuted}`}>{soc.code}</span>
-                        )}
-                      </div>
-                      <div className={`text-xs truncate ${t.textMuted}`}>
-                        {[soc.city, soc.regionLabel].filter(Boolean).join(' · ') || (isIt ? 'Italia' : 'Italy')}
-                      </div>
-                      {soc.disciplineList.length > 0 && (
-                        <div className={`text-[11px] font-medium pt-1 ${t.textSecondary}`}>
-                          {soc.disciplineList.slice(0, 4).join(' · ')}
-                        </div>
-                      )}
+              {societiesViewMode === 'map' ? (
+                <Suspense
+                  fallback={
+                    <div className={`${t.surface} border rounded-2xl p-10 text-center text-xs ${t.textMuted}`}>
+                      <i className="fas fa-circle-notch fa-spin text-orange-500 mr-2"></i>
+                      {isIt ? 'Caricamento mappa campi...' : 'Loading club map...'}
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-dashed border-neutral-300/60">
-                      {soc.safeMaps && (
-                        <a
-                          href={soc.safeMaps}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`px-3 py-2 rounded-lg border text-xs font-semibold ${t.ghostBtn} whitespace-nowrap`}
-                        >
-                          <i className="fas fa-map-pin mr-1.5"></i>Maps
-                        </a>
-                      )}
-                      {soc.safeWebsite && (
-                        <a
-                          href={soc.safeWebsite}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`px-3 py-2 rounded-lg border text-xs font-semibold ${t.ghostBtn} whitespace-nowrap`}
-                        >
-                          <i className="fas fa-globe mr-1.5"></i>{isIt ? 'Sito' : 'Site'}
-                        </a>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => openClaimModal({ name: soc.name, code: soc.code, plan: 'base' })}
-                        className={`ml-auto text-xs font-bold ${t.accentText} hover:underline whitespace-nowrap`}
+                  }
+                >
+                  <ShowcaseSocietiesMap
+                    societies={filteredSocieties}
+                    isIt={isIt}
+                    isLight={isLight}
+                    isMobilePreview={isMobilePreview}
+                    onSelectClub={(s) => setViewingSocietyKey(String(s.id || s.name))}
+                  />
+                </Suspense>
+              ) : (
+                <div className={`grid ${isMobilePreview ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'} gap-3 sm:gap-4`}>
+                  {filteredSocieties.map((soc) => {
+                    const clubKey = String(soc.id || soc.name);
+                    return (
+                      <div
+                        key={clubKey}
+                        onClick={() => setViewingSocietyKey(clubKey)}
+                        className={`${t.surface} border rounded-2xl p-4 flex flex-col justify-between gap-4 min-w-0 cursor-pointer hover:border-orange-500/60 transition-colors`}
                       >
-                        {isIt ? 'Attiva il tuo campo' : 'Activate your club'}
-                      </button>
+                        <div className="flex items-start gap-3 min-w-0">
+                          {soc.logo ? (
+                            <img
+                              src={soc.logo}
+                              alt={soc.name}
+                              className={`w-11 h-11 rounded-xl object-cover border ${t.divider} shrink-0`}
+                            />
+                          ) : (
+                            <div className={`w-11 h-11 rounded-xl ${t.surfaceAlt} border flex items-center justify-center shrink-0`}>
+                              <i className={`fas fa-shield-halved text-sm ${t.accentText}`}></i>
+                            </div>
+                          )}
+
+                          <div className="space-y-1 min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-2 min-w-0">
+                              <h3 className={`text-sm font-bold leading-snug break-words min-w-0 ${t.textPrimary}`}>
+                                {soc.name}
+                              </h3>
+                              {soc.code && (
+                                <span className={`text-[11px] font-mono shrink-0 ${t.textMuted}`}>{soc.code}</span>
+                              )}
+                            </div>
+                            <div className={`text-xs truncate ${t.textMuted}`}>
+                              {[soc.city, soc.regionLabel].filter(Boolean).join(' · ') || (isIt ? 'Italia' : 'Italy')}
+                            </div>
+                            {soc.disciplineList.length > 0 && (
+                              <div className={`text-[11px] font-medium pt-0.5 truncate ${t.textSecondary}`}>
+                                {soc.disciplineList.slice(0, 4).join(' · ')}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className={`flex flex-wrap items-center gap-2 pt-2.5 border-t ${t.divider}`}>
+                          <a
+                            href={soc.navUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className={`min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-semibold ${t.ghostBtn} whitespace-nowrap inline-flex items-center gap-1.5`}
+                          >
+                            <i className="fas fa-directions text-[11px]"></i>
+                            <span>{isIt ? 'Naviga' : 'Navigate'}</span>
+                          </a>
+
+                          {soc.safeWebsite && (
+                            <a
+                              href={soc.safeWebsite}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className={`min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-semibold ${t.ghostBtn} whitespace-nowrap inline-flex items-center gap-1.5`}
+                            >
+                              <i className="fas fa-globe text-[11px]"></i>
+                              <span>{isIt ? 'Sito' : 'Site'}</span>
+                            </a>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setViewingSocietyKey(clubKey);
+                            }}
+                            className={`ml-auto min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold ${t.accentBg} whitespace-nowrap inline-flex items-center gap-1.5`}
+                          >
+                            <span>{isIt ? 'Scheda campo' : 'Club info'}</span>
+                            <i className="fas fa-chevron-right text-[10px]"></i>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {filteredSocieties.length === 0 && (
+                    <div className={`${t.surface} border rounded-2xl p-8 text-center text-sm ${t.textMuted} md:col-span-2 lg:col-span-3`}>
+                      {isIt ? 'Nessuna società trovata.' : 'No clubs found.'}
                     </div>
-                  </div>
-                ))}
-                {filteredSocieties.length === 0 && (
-                  <div className={`${t.surface} border rounded-2xl p-8 text-center text-sm ${t.textMuted} md:col-span-2 lg:col-span-3`}>
-                    {isIt ? 'Nessuna società trovata.' : 'No clubs found.'}
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
             </section>
           )}
 
@@ -2263,16 +2060,177 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
         </div>
       )}
 
-      {orderPreviewEvent && (
-        <ShootingOrderPreview
-          event={orderPreviewEvent}
-          squads={orderPreviewSquads}
-          onClose={() => {
-            setOrderPreviewEvent(null);
-            setOrderPreviewSquads([]);
+      {/* Shooter Public Club Detail Sheet Modal */}
+      {viewingSociety && (
+        <div
+          className="fixed inset-0 z-[3050] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setViewingSocietyKey(null);
           }}
-          squadNumberMap={new Map(orderPreviewSquads.map((sq) => [sq.id, sq.squad_number]))}
-        />
+        >
+          <div className={`${t.modalBg} border rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl`}>
+            {/* Header */}
+            <div className={`p-5 sm:p-6 border-b ${t.divider} flex items-start justify-between gap-3`}>
+              <div className="flex items-start gap-3.5 min-w-0">
+                {viewingSociety.logo ? (
+                  <img
+                    src={viewingSociety.logo}
+                    alt={viewingSociety.name}
+                    className={`w-14 h-14 rounded-2xl object-cover border ${t.divider} shrink-0`}
+                  />
+                ) : (
+                  <div className={`w-14 h-14 rounded-2xl ${t.surfaceAlt} border flex items-center justify-center shrink-0`}>
+                    <i className={`fas fa-shield-halved text-xl ${t.accentText}`}></i>
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className={`text-[11px] font-bold uppercase tracking-wider ${t.accentText}`}>
+                    {viewingSociety.code ? `TAV ${viewingSociety.code}` : (isIt ? 'Campo di Tiro' : 'Shooting Range')}
+                  </div>
+                  <h3 className={`text-lg sm:text-xl font-black tracking-tight break-words ${t.textPrimary}`}>
+                    {viewingSociety.name}
+                  </h3>
+                  <div className={`text-xs mt-0.5 ${t.textMuted}`}>
+                    {[viewingSociety.city, viewingSociety.regionLabel].filter(Boolean).join(' · ') || (isIt ? 'Italia' : 'Italy')}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingSocietyKey(null)}
+                className={`w-9 h-9 rounded-xl border ${t.divider} ${t.textMuted} ${t.textHover} flex items-center justify-center shrink-0`}
+                aria-label={isIt ? 'Chiudi' : 'Close'}
+              >
+                <i className="fas fa-times text-xs"></i>
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-5 sm:p-6 space-y-5">
+              {/* Primary Shooter Actions: Navigate + Website */}
+              <div className="flex flex-wrap gap-2.5">
+                <a
+                  href={viewingSociety.navUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`flex-1 min-w-[140px] min-h-[44px] px-4 rounded-xl text-xs font-bold ${t.accentBg} flex items-center justify-center gap-2 whitespace-nowrap`}
+                >
+                  <i className="fas fa-directions"></i>
+                  <span>{isIt ? 'Naviga al campo' : 'Navigate to club'}</span>
+                </a>
+                {viewingSociety.safeWebsite && (
+                  <a
+                    href={viewingSociety.safeWebsite}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`min-h-[44px] px-4 rounded-xl border text-xs font-bold ${t.ghostBtn} flex items-center justify-center gap-2 whitespace-nowrap`}
+                  >
+                    <i className="fas fa-globe"></i>
+                    <span>{isIt ? 'Sito Web' : 'Website'}</span>
+                  </a>
+                )}
+              </div>
+
+              {/* Info Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className={`${t.surfaceAlt} border rounded-xl p-3.5 sm:col-span-2`}>
+                  <div className={`text-[11px] font-bold uppercase tracking-wider ${t.textMuted} mb-1`}>
+                    <i className="fas fa-location-dot mr-1.5"></i>
+                    {isIt ? 'Indirizzo' : 'Address'}
+                  </div>
+                  <div className={`font-semibold break-words ${t.textPrimary}`}>
+                    {[viewingSociety.address, viewingSociety.zip, viewingSociety.city, viewingSociety.regionLabel]
+                      .filter(Boolean)
+                      .join(', ') || (isIt ? 'Indirizzo completo non specificato' : 'Full address not specified')}
+                  </div>
+                </div>
+
+                <div className={`${t.surfaceAlt} border rounded-xl p-3.5 sm:col-span-2`}>
+                  <div className={`text-[11px] font-bold uppercase tracking-wider ${t.textMuted} mb-1`}>
+                    <i className="fas fa-clock mr-1.5"></i>
+                    {isIt ? 'Giorni e Orari di Apertura' : 'Opening Hours'}
+                  </div>
+                  <div className={`font-semibold break-words ${t.textPrimary}`}>
+                    {viewingSociety.opening_hours || (isIt ? 'Orari non comunicati dal campo' : 'Opening hours not specified')}
+                  </div>
+                </div>
+
+                <div className={`${t.surfaceAlt} border rounded-xl p-3.5 sm:col-span-2`}>
+                  <div className={`text-[11px] font-bold uppercase tracking-wider ${t.textMuted} mb-1`}>
+                    <i className="fas fa-crosshairs mr-1.5"></i>
+                    {isIt ? 'Discipline Praticabili' : 'Available Disciplines'}
+                  </div>
+                  <div className={`font-semibold ${t.textPrimary}`}>
+                    {viewingSociety.disciplineList.length > 0
+                      ? viewingSociety.disciplineList.join(' · ')
+                      : (isIt ? 'Non specificate' : 'Not specified')}
+                  </div>
+                </div>
+              </div>
+
+              {/* Club Events & Results */}
+              <div className="space-y-2.5">
+                <div className={`text-xs font-bold uppercase tracking-wider ${t.textMuted}`}>
+                  {isIt ? 'Gare & Risultati presso questo campo' : 'Events & Results at this club'}
+                </div>
+
+                {viewingSocietyEvents.length > 0 ? (
+                  <div className={`border ${t.divider} rounded-xl divide-y ${t.divider} overflow-hidden`}>
+                    {viewingSocietyEvents.map((ev) => (
+                      <div key={ev.id} className="p-3 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className={`text-xs font-bold truncate ${t.textPrimary}`}>{ev.name}</div>
+                          <div className={`text-[11px] mt-0.5 ${t.textMuted} flex flex-wrap items-center gap-x-2`}>
+                            <span>{formatDateRange(ev.start_date, ev.end_date, language)}</span>
+                            <span>·</span>
+                            <span>{getDisciplineAcronym(ev.discipline)}</span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setViewingSocietyKey(null);
+                            if (ev.is_public) {
+                              setInitialResultEvent(ev);
+                              handleNavigateSection('results');
+                            } else {
+                              handleNavigateSection('events');
+                            }
+                          }}
+                          className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold ${t.ghostBtn} whitespace-nowrap shrink-0`}
+                        >
+                          {ev.is_public ? (isIt ? 'Classifica' : 'Standings') : (isIt ? 'Calendario' : 'Calendar')}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className={`${t.surfaceAlt} border rounded-xl p-3.5 text-xs ${t.textMuted}`}>
+                    {isIt ? 'Nessuna gara pubblica pubblicata al momento su questo campo.' : 'No public events scheduled for this club yet.'}
+                  </div>
+                )}
+              </div>
+
+              {/* Subtle Club Owner Claim Link */}
+              <div className={`pt-3 border-t ${t.divider} flex flex-wrap items-center justify-between gap-2 text-xs`}>
+                <span className={t.textMuted}>
+                  {isIt ? 'Gestisci questa società?' : 'Do you manage this club?'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = viewingSociety;
+                    setViewingSocietyKey(null);
+                    openClaimModal({ name: target.name, code: target.code, plan: 'base' });
+                  }}
+                  className={`font-bold ${t.accentText} hover:underline`}
+                >
+                  {isIt ? 'Richiedi attivazione gratuita' : 'Request free activation'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

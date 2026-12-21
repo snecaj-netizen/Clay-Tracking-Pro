@@ -343,11 +343,11 @@ const Dashboard: React.FC<DashboardProps> = ({
           <h2 className="text-sm font-black text-slate-500 uppercase tracking-[0.2em]">{t('race_performance')}</h2>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-slate-900 p-6 rounded-2xl border border-slate-600 shadow-xl">
+          <div className="bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-800">
             <p className="text-slate-500 text-xs font-bold mb-1 uppercase tracking-wider">{t('finished_races')}</p>
-            <h3 className="text-4xl font-black text-white">{compStats?.count || 0}</h3>
+            <h3 className="text-3xl sm:text-4xl font-black text-white tabular-nums">{compStats?.count || 0}</h3>
           </div>
-          <div className="bg-slate-900 p-6 rounded-2xl border border-slate-600 shadow-xl border-l-4 border-l-orange-600">
+          <div className="bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-800">
             <p className="text-slate-500 text-xs font-bold mb-1 uppercase tracking-wider">
               {t('race_average')} {
                 competitions.filter(c => c.discipline !== Discipline.TRAINING && c.totalScore > 0)
@@ -359,15 +359,15 @@ const Dashboard: React.FC<DashboardProps> = ({
                   : '/25'
               }
             </p>
-            <h3 className="text-4xl font-black text-orange-500">{compStats?.avg.toFixed(2) || '0.00'}</h3>
+            <h3 className="text-3xl sm:text-4xl font-black text-orange-500 tabular-nums">{compStats?.avg.toFixed(2) || '0.00'}</h3>
           </div>
-          <div className="bg-slate-900 p-6 rounded-2xl border border-slate-600 shadow-xl relative group">
+          <div className="bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-800 relative group">
             <p className="text-slate-500 text-xs font-bold mb-1 uppercase tracking-wider">{t('best_placement')}</p>
             {compStats?.bestPlacementComp ? (
               <div>
                 <div className="flex items-baseline justify-between">
                   <div className="flex items-baseline gap-1">
-                    <h3 className="text-4xl font-black text-white">{compStats.bestPlacementComp.position}°</h3>
+                    <h3 className="text-3xl sm:text-4xl font-black text-white tabular-nums">{compStats.bestPlacementComp.position}°</h3>
                     <span className="text-sm font-bold text-slate-400 uppercase">{t('position_label')}</span>
                   </div>
                   <button 

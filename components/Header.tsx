@@ -123,6 +123,7 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
   const rawMenuItems = user?.role === 'society' ? [
     { id: 'home', label: t('home'), icon: 'fa-home', visible: true },
     { id: 'gare', label: t('events'), icon: 'fa-calendar-alt', visible: canSeeGare },
+    { id: 'public-portal', label: t('results_portal') || 'Risultati Online', icon: 'fa-trophy', visible: canSeePublicPortal },
     { id: 'la-mia-societa', label: t('managed_races'), icon: 'fa-building', visible: canSeeMySociety },
     { id: 'societies', label: t('societies'), icon: 'fa-shield-alt', visible: canSeeSocieties },
   ] : user?.role === 'admin' ? [
@@ -131,6 +132,7 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
     { id: 'le-tue-gare', label: t('your_results'), icon: 'fa-list-ul', visible: true },
     { id: 'warehouse', label: t('warehouse'), icon: 'fa-box-open', visible: true },
     { id: 'gare', label: t('events'), icon: 'fa-calendar-alt', visible: true },
+    { id: 'public-portal', label: t('results_portal') || 'Risultati Online', icon: 'fa-trophy', visible: true },
     { id: 'la-mia-societa', label: t('managed_races'), icon: 'fa-building', visible: true },
     { id: 'societies', label: t('societies'), icon: 'fa-shield-alt', visible: true },
   ] : [
@@ -138,6 +140,7 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
     { id: 'le-tue-gare', label: t('your_results'), icon: 'fa-list-ul', visible: canSeeLeTueGare },
     { id: 'warehouse', label: t('warehouse'), icon: 'fa-box-open', visible: canSeeWarehouse },
     { id: 'gare', label: t('events'), icon: 'fa-calendar-alt', visible: canSeeGare },
+    { id: 'public-portal', label: t('results_portal') || 'Risultati Online', icon: 'fa-trophy', visible: canSeePublicPortal },
     { id: 'societies', label: t('societies'), icon: 'fa-shield-alt', visible: canSeeSocieties },
   ];
 
@@ -159,14 +162,14 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
 
       {/* Sidebar for Desktop/Tablet */}
       <div 
-        className={`fixed inset-y-0 left-0 w-72 bg-slate-950 [.light-theme_&]:bg-white border-r border-slate-900/50 [.light-theme_&]:border-slate-100 z-[1200] transform transition-transform duration-300 ease-in-out shadow-2xl ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 w-72 bg-neutral-950 [.light-theme_&]:bg-[#ffffff] border-r border-neutral-800 [.light-theme_&]:border-neutral-200 z-[1200] transform transition-transform duration-300 ease-in-out shadow-xl ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="flex flex-col h-full">
-          <div className="h-16 flex items-center justify-between px-6 border-b border-slate-900/40 [.light-theme_&]:border-slate-100">
-            <h2 className="text-xs font-semibold tracking-wider text-slate-500 [.light-theme_&]:text-slate-400 uppercase">{t('menu')}</h2>
+          <div className="h-16 flex items-center justify-between px-6 border-b border-neutral-800 [.light-theme_&]:border-neutral-200">
+            <h2 className="text-xs font-bold tracking-wider text-neutral-500 [.light-theme_&]:text-neutral-500 uppercase">{t('menu')}</h2>
             <button 
               onClick={() => setIsSidebarOpen(false)}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-white [.light-theme_&]:hover:text-black hover:bg-slate-900 [.light-theme_&]:hover:bg-slate-100 transition-colors"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white [.light-theme_&]:hover:text-neutral-900 hover:bg-neutral-900 [.light-theme_&]:hover:bg-neutral-100 transition-colors"
             >
               <i className="fas fa-times text-xs"></i>
             </button>
@@ -179,72 +182,68 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
                   onNavigate(item.id, (item as any).tab);
                   setIsSidebarOpen(false);
                 }} 
-                className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all group ${
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all group ${
                   currentView === item.id 
-                    ? 'bg-orange-600 text-white shadow-md shadow-orange-600/10 font-semibold' 
-                    : 'text-slate-400 [.light-theme_&]:text-slate-600 hover:text-slate-100 [.light-theme_&]:hover:text-slate-900 bg-transparent hover:bg-slate-900/50 [.light-theme_&]:hover:bg-slate-50/80'
+                    ? 'bg-orange-600 text-white shadow-sm' 
+                    : 'text-neutral-400 [.light-theme_&]:text-neutral-600 hover:text-neutral-100 [.light-theme_&]:hover:text-neutral-900 bg-transparent hover:bg-neutral-900/60 [.light-theme_&]:hover:bg-neutral-100'
                 }`}
               >
-                <div className="flex items-center gap-3.5">
+                <div className="flex items-center gap-3">
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
                     currentView === item.id 
-                      ? 'bg-white/10' 
-                      : 'bg-slate-900 [.light-theme_&]:bg-slate-100 group-hover:bg-slate-850 [.light-theme_&]:group-hover:bg-slate-200/50'
+                      ? 'bg-white/15' 
+                      : 'bg-neutral-900 [.light-theme_&]:bg-neutral-100 group-hover:bg-neutral-800 [.light-theme_&]:group-hover:bg-neutral-200/70'
                   }`}>
-                    <i className={`fas ${item.icon} text-xs transition-colors duration-300 ${
+                    <i className={`fas ${item.icon} text-xs transition-colors ${
                       currentView === item.id 
                         ? 'text-white' 
-                        : 'text-slate-400 [.light-theme_&]:text-slate-500 group-hover:text-orange-500'
+                        : 'text-neutral-400 [.light-theme_&]:text-neutral-500 group-hover:text-orange-600'
                     }`}></i>
                   </div>
                   <span>{item.label}</span>
                 </div>
-                {/* Subtle visual signpost for elegance */}
-                {currentView === item.id ? (
-                  <div className="w-1.5 h-1.5 rounded-full bg-white" />
-                ) : (
-                  <i className="fas fa-chevron-right text-[9px] text-slate-700/60 [.light-theme_&]:text-slate-350 opacity-0 group-hover:opacity-100 transition-all transform translate-x-[-4px] group-hover:translate-x-0"></i>
-                )}
+                <i className={`fas fa-chevron-right text-[9px] transition-all ${
+                  currentView === item.id
+                    ? 'text-white/80 opacity-100'
+                    : 'text-neutral-600 [.light-theme_&]:text-neutral-400 opacity-0 group-hover:opacity-100'
+                }`}></i>
               </button>
             ))}
           </nav>
           
           {/* Footer of Sidebar */}
-          <div className="p-4 border-t border-slate-900/40 [.light-theme_&]:border-slate-100 space-y-4">
-            <div className="px-2">
-                <div className="text-[10px] font-semibold text-slate-500 [.light-theme_&]:text-slate-400 uppercase tracking-[0.15em] mb-2 px-1">{t('language_label') || 'Lingua'}</div>
-                <div className="flex gap-2 p-1 bg-slate-900/60 [.light-theme_&]:bg-slate-100/80 rounded-xl border border-slate-900/50 [.light-theme_&]:border-slate-150">
-                  <button 
-                    onClick={() => setLanguage('it')}
-                    className={`flex-1 py-1.5 rounded-lg text-[10px] font-semibold tracking-wider transition-all ${
-                      language === 'it' 
-                        ? 'bg-orange-600 text-white shadow-sm font-semibold' 
-                        : 'text-slate-500 [.light-theme_&]:text-slate-500 hover:text-slate-300 [.light-theme_&]:hover:text-slate-900'
-                    }`}
-                  >
-                    ITA
-                  </button>
-                  <button 
-                    onClick={() => setLanguage('en')}
-                    className={`flex-1 py-1.5 rounded-lg text-[10px] font-semibold tracking-wider transition-all ${
-                      language === 'en' 
-                        ? 'bg-orange-600 text-white shadow-sm font-semibold' 
-                        : 'text-slate-500 [.light-theme_&]:text-slate-500 hover:text-slate-300 [.light-theme_&]:hover:text-slate-900'
-                    }`}
-                  >
-                    ENG
-                  </button>
-                </div>
+          <div className="p-4 border-t border-neutral-800 [.light-theme_&]:border-neutral-200 space-y-3">
+            <div className="px-1">
+              <div className="text-[10px] font-bold text-neutral-500 uppercase tracking-[0.15em] mb-2 px-1">{t('language_label') || 'Lingua'}</div>
+              <div className="flex gap-1.5 p-1 bg-neutral-900 [.light-theme_&]:bg-neutral-100 rounded-xl border border-neutral-800 [.light-theme_&]:border-neutral-200">
+                <button 
+                  onClick={() => setLanguage('it')}
+                  className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold tracking-wider transition-all ${
+                    language === 'it' 
+                      ? 'bg-orange-600 text-white shadow-sm' 
+                      : 'text-neutral-400 [.light-theme_&]:text-neutral-600 hover:text-neutral-200 [.light-theme_&]:hover:text-neutral-900'
+                  }`}
+                >
+                  ITA
+                </button>
+                <button 
+                  onClick={() => setLanguage('en')}
+                  className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold tracking-wider transition-all ${
+                    language === 'en' 
+                      ? 'bg-orange-600 text-white shadow-sm' 
+                      : 'text-neutral-400 [.light-theme_&]:text-neutral-600 hover:text-neutral-200 [.light-theme_&]:hover:text-neutral-900'
+                  }`}
+                >
+                  ENG
+                </button>
               </div>
-            <div className="text-[9px] text-slate-650 [.light-theme_&]:text-slate-400 text-center uppercase tracking-[0.15em] italic opacity-40">
-              Clay Performance v0.0.1
             </div>
           </div>
         </div>
       </div>
 
       <header 
-        className={`fixed top-0 left-0 right-0 bg-slate-950/95 [.light-theme_&]:bg-white/95 backdrop-blur-xl border-b border-slate-900/50 [.light-theme_&]:border-slate-200 z-[1100] transition-all duration-300 ${!isHeaderVisible ? '-translate-y-full' : 'translate-y-0'}`}
+        className={`fixed top-0 left-0 right-0 bg-neutral-950/95 [.light-theme_&]:bg-[#ffffff]/95 backdrop-blur-xl border-b border-neutral-800 [.light-theme_&]:border-neutral-200 z-[1100] transition-all duration-300 ${!isHeaderVisible ? '-translate-y-full' : 'translate-y-0'}`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Row 1: Logo and User Actions */}
@@ -254,11 +253,11 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
             {(currentView !== 'public-portal' || user) && (
               <button 
                 onClick={() => setIsSidebarOpen(true)}
-                className="hidden sm:flex h-10 px-4 rounded-xl items-center gap-2 bg-slate-900 [.light-theme_&]:bg-white text-slate-400 [.light-theme_&]:text-slate-600 border border-slate-800 [.light-theme_&]:border-slate-200 hover:border-orange-500/50 hover:text-orange-500 transition-all active:scale-95 group"
+                className="hidden sm:flex h-9 px-3.5 rounded-xl items-center gap-2 bg-neutral-900 [.light-theme_&]:bg-[#ffffff] text-neutral-300 [.light-theme_&]:text-neutral-700 border border-neutral-800 [.light-theme_&]:border-neutral-200 hover:border-orange-500/50 hover:text-orange-600 transition-all active:scale-95 group"
                 title={t('menu')}
               >
-                <i className="fas fa-bars text-slate-500 [.light-theme_&]:text-slate-400 group-hover:text-orange-500 transition-colors text-xs"></i>
-                <span className="text-xs font-semibold uppercase tracking-wider">{t('menu')}</span>
+                <i className="fas fa-bars text-neutral-400 group-hover:text-orange-600 transition-colors text-xs"></i>
+                <span className="text-xs font-bold tracking-wide">{t('menu')}</span>
               </button>
             )}
 
@@ -266,7 +265,7 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
               <button 
                 onClick={onGoBack} 
                 disabled={!canGoBack}
-                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${canGoBack ? 'bg-slate-900 [.light-theme_&]:bg-white text-slate-300 [.light-theme_&]:text-slate-600 hover:bg-slate-800 [.light-theme_&]:hover:bg-slate-100 hover:text-white border border-slate-800 [.light-theme_&]:border-slate-200' : 'bg-slate-900/30 text-slate-700 border border-slate-800/30 cursor-not-allowed'}`}
+                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${canGoBack ? 'bg-neutral-900 [.light-theme_&]:bg-[#ffffff] text-neutral-300 [.light-theme_&]:text-neutral-700 hover:bg-neutral-800 [.light-theme_&]:hover:bg-neutral-100 border border-neutral-800 [.light-theme_&]:border-neutral-200' : 'bg-neutral-900/30 [.light-theme_&]:bg-neutral-100/60 text-neutral-700 [.light-theme_&]:text-neutral-300 border border-neutral-800/30 [.light-theme_&]:border-neutral-200/60 cursor-not-allowed'}`}
                 title={t('previous')}
               >
                 <i className="fas fa-chevron-left text-xs"></i>
@@ -274,7 +273,7 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
               <button 
                 onClick={onGoForward} 
                 disabled={!canGoForward}
-                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${canGoForward ? 'bg-slate-900 [.light-theme_&]:bg-white text-slate-300 [.light-theme_&]:text-slate-600 hover:bg-slate-800 [.light-theme_&]:hover:bg-slate-100 hover:text-white border border-slate-800 [.light-theme_&]:border-slate-200' : 'bg-slate-900/30 text-slate-700 border border-slate-800/30 cursor-not-allowed'}`}
+                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${canGoForward ? 'bg-neutral-900 [.light-theme_&]:bg-[#ffffff] text-neutral-300 [.light-theme_&]:text-neutral-700 hover:bg-neutral-800 [.light-theme_&]:hover:bg-neutral-100 border border-neutral-800 [.light-theme_&]:border-neutral-200' : 'bg-neutral-900/30 [.light-theme_&]:bg-neutral-100/60 text-neutral-700 [.light-theme_&]:text-neutral-300 border border-neutral-800/30 [.light-theme_&]:border-neutral-200/60 cursor-not-allowed'}`}
                 title={t('next')}
               >
                 <i className="fas fa-chevron-right text-xs"></i>
@@ -287,12 +286,10 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
               }}
               className={`flex items-center gap-3 hover:opacity-80 transition-opacity active:scale-95 ${currentView === 'public-portal' && !user ? 'cursor-default' : ''}`}
             >
-              <div className="bg-orange-600 p-2 rounded-lg shadow-inner">
-                <i className="fas fa-bullseye text-xl text-white"></i>
-              </div>
+              <img src="/icon.svg" alt="Clay Performance" className="w-9 h-9 rounded-lg shrink-0 shadow-sm" />
               <div className="text-left">
-                <h1 className="text-base sm:text-xl font-black tracking-tight text-white [.light-theme_&]:text-slate-900 leading-tight sm:leading-none text-left">
-                  Clay <br className="sm:hidden" /> <span className="text-orange-600">Performance</span>
+                <h1 className="text-base sm:text-lg font-black tracking-tight text-white [.light-theme_&]:text-neutral-900 leading-tight sm:leading-none text-left">
+                  Clay <br className="sm:hidden" /> <span className="text-[#c2410c] dark:text-[#fb923c]">Performance</span>
                 </h1>
               </div>
             </button>
@@ -309,40 +306,40 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
                     }
                     setIsProfileOpen(!isProfileOpen);
                   }}
-                  className={`flex items-center gap-2 sm:gap-3 px-2 sm:px-3 py-1.5 rounded-xl border transition-all active:scale-95 group ${currentView === 'admin' || isProfileOpen ? 'bg-orange-600 border-orange-500 shadow-lg shadow-orange-600/20' : 'bg-slate-900 [.light-theme_&]:bg-white border-slate-800 [.light-theme_&]:border-slate-200 hover:border-slate-700'}`}
+                  className={`flex items-center gap-2 sm:gap-3 px-2 sm:px-3 py-1.5 rounded-xl border transition-all active:scale-95 group ${currentView === 'admin' || isProfileOpen ? 'bg-orange-600 border-orange-500 shadow-sm' : 'bg-neutral-900 [.light-theme_&]:bg-[#ffffff] border-neutral-800 [.light-theme_&]:border-neutral-200 hover:border-orange-500/50'}`}
                 >
                   <div className="hidden sm:block text-right">
-                    <div className={`text-xs font-black uppercase tracking-widest ${currentView === 'admin' || isProfileOpen ? 'text-orange-200' : 'text-slate-500'}`}>
+                    <div className={`text-[10px] font-bold uppercase tracking-wider ${currentView === 'admin' || isProfileOpen ? 'text-orange-100' : 'text-neutral-500'}`}>
                       {user?.role === 'admin' ? t('admin_role') : user?.role === 'society' ? t('society_role') : t('shooter_role')}
                     </div>
-                    <div className={`text-sm font-bold ${currentView === 'admin' || isProfileOpen ? 'text-white' : 'text-slate-200 [.light-theme_&]:text-slate-700 group-hover:text-white [.light-theme_&]:group-hover:text-black'}`}>
+                    <div className={`text-sm font-bold ${currentView === 'admin' || isProfileOpen ? 'text-white' : 'text-neutral-200 [.light-theme_&]:text-neutral-800'}`}>
                       {user?.name} {user?.surname}
                     </div>
                   </div>
                   
                   {/* Explicit Label for Mobile */}
-                  <span className={`sm:hidden text-[10px] font-black uppercase tracking-widest ${currentView === 'admin' || isProfileOpen ? 'text-white' : 'text-slate-400'}`}>
+                  <span className={`sm:hidden text-[10px] font-bold uppercase tracking-wider ${currentView === 'admin' || isProfileOpen ? 'text-white' : 'text-neutral-500'}`}>
                     {isProfileOpen ? t('close_menu') : t('open_menu')}
                   </span>
 
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all overflow-hidden ${currentView === 'admin' || isProfileOpen ? 'bg-white/20 text-white' : 'bg-slate-800 [.light-theme_&]:bg-slate-100 text-slate-400 group-hover:text-orange-500'}`}>
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all overflow-hidden ${currentView === 'admin' || isProfileOpen ? 'bg-white/20 text-white' : 'bg-neutral-800 [.light-theme_&]:bg-neutral-100 text-neutral-400 group-hover:text-orange-600'}`}>
                     {user?.avatar ? (
                       <img src={user.avatar} alt="Avatar" className="w-full h-full object-cover" />
                     ) : (
                       <i className={`fas ${user?.role === 'admin' ? 'fa-users-cog' : 'fa-user'}`}></i>
                     )}
                   </div>
-                  <i className={`fas fa-chevron-down text-[10px] transition-transform duration-200 ${isProfileOpen ? 'rotate-180 text-white' : 'text-slate-500'}`}></i>
+                  <i className={`fas fa-chevron-down text-[10px] transition-transform duration-200 ${isProfileOpen ? 'rotate-180 text-white' : 'text-neutral-500'}`}></i>
                 </button>
 
                 {/* Profile Dropdown Menu */}
                 {isProfileOpen && (
-                  <div className="absolute top-full right-0 mt-2 w-64 bg-slate-900 [.light-theme_&]:bg-white border border-slate-800 [.light-theme_&]:border-slate-200 rounded-2xl shadow-2xl py-2 z-[1100] animate-in fade-in slide-in-from-top-2 duration-200 transition-colors">
-                    <div className="px-4 py-3 border-b border-slate-800 [.light-theme_&]:border-slate-100 mb-1">
-                      <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('account')}</div>
-                      <div className="text-sm font-bold text-white [.light-theme_&]:text-slate-900 truncate">{user?.email}</div>
+                  <div className="absolute top-full right-0 mt-2 w-64 bg-neutral-900 [.light-theme_&]:bg-[#ffffff] border border-neutral-800 [.light-theme_&]:border-neutral-200 rounded-2xl shadow-xl py-2 z-[1100] animate-in fade-in slide-in-from-top-2 duration-200 transition-colors">
+                    <div className="px-4 py-3 border-b border-neutral-800 [.light-theme_&]:border-neutral-200 mb-1">
+                      <div className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider mb-1">{t('account')}</div>
+                      <div className="text-sm font-bold text-white [.light-theme_&]:text-neutral-900 truncate">{user?.email}</div>
                       {user && !user.email_verified && (
-                        <div className="text-[9px] font-black text-orange-500 uppercase flex items-center gap-1 mt-1 font-mono">
+                        <div className="text-[9px] font-bold text-orange-600 uppercase flex items-center gap-1 mt-1 font-mono">
                           <i className="fas fa-exclamation-triangle"></i>
                           {t('email_not_verified_label')}
                         </div>
@@ -351,17 +348,17 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
                     
                     <button 
                       onClick={() => { onNavigate('profile'); setIsProfileOpen(false); }}
-                      className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-300 [.light-theme_&]:text-slate-600 hover:bg-slate-800 [.light-theme_&]:hover:bg-slate-100 hover:text-white [.light-theme_&]:hover:text-black transition-colors"
+                      className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-neutral-300 [.light-theme_&]:text-neutral-700 hover:bg-neutral-800 [.light-theme_&]:hover:bg-neutral-100 hover:text-white [.light-theme_&]:hover:text-neutral-900 transition-colors"
                     >
-                      <i className="fas fa-user-circle w-5 text-slate-500"></i>
+                      <i className="fas fa-user-circle w-5 text-neutral-500"></i>
                       {t('your_profile')}
                     </button>
 
                     {canSeePublicPortal && (
-                      <div className="px-4 py-2 flex gap-1">
+                      <div className="px-4 py-2 flex gap-1.5">
                         <button 
                           onClick={() => { onNavigate('public-portal'); setIsProfileOpen(false); }}
-                          className="flex-1 flex items-center justify-center gap-2 py-3 px-3 bg-indigo-600/10 text-indigo-500 rounded-xl hover:bg-indigo-600 hover:text-white transition-all text-[10px] font-black uppercase tracking-widest border border-indigo-500/20 group/portal"
+                          className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 bg-orange-600/10 text-orange-600 dark:text-orange-400 rounded-xl hover:bg-orange-600 hover:text-white transition-all text-[10px] font-bold uppercase tracking-wider border border-orange-500/20"
                           title={t('results_portal')}
                         >
                           <i className="fas fa-external-link-alt"></i>
@@ -374,7 +371,7 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
                               triggerToast(t('portal_link_copied'), 'success');
                             });
                           }}
-                          className="px-4 flex items-center justify-center bg-slate-800 [.light-theme_&]:bg-slate-100 text-slate-400 [.light-theme_&]:text-slate-500 rounded-xl hover:bg-slate-700 [.light-theme_&]:hover:bg-slate-200 hover:text-white [.light-theme_&]:hover:text-slate-900 transition-all border border-slate-700 [.light-theme_&]:border-slate-200 active:scale-95"
+                          className="px-3.5 flex items-center justify-center bg-neutral-800 [.light-theme_&]:bg-neutral-100 text-neutral-400 [.light-theme_&]:text-neutral-600 rounded-xl hover:bg-neutral-700 [.light-theme_&]:hover:bg-neutral-200 hover:text-white [.light-theme_&]:hover:text-neutral-900 transition-all border border-neutral-700 [.light-theme_&]:border-neutral-200 active:scale-95"
                           title={t('copy_portal_link')}
                         >
                           <i className="fas fa-copy"></i>
@@ -383,18 +380,18 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
                     )}
 
                     {/* Language Selector in Profile Menu */}
-                    <div className="px-4 py-2 border-t border-slate-800/50 [.light-theme_&]:border-slate-100 mt-1">
-                        <div className="text-[10px] font-black text-slate-500 [.light-theme_&]:text-slate-400 uppercase tracking-widest mb-2">{t('language_label') || 'Lingua'}</div>
+                    <div className="px-4 py-2 border-t border-neutral-800 [.light-theme_&]:border-neutral-200 mt-1">
+                        <div className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider mb-2">{t('language_label') || 'Lingua'}</div>
                         <div className="flex gap-2">
                           <button 
                             onClick={() => { setLanguage('it'); setIsProfileOpen(false); }}
-                            className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${language === 'it' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'bg-slate-800 [.light-theme_&]:bg-slate-100 text-slate-400 [.light-theme_&]:text-slate-600 hover:text-slate-200 [.light-theme_&]:hover:text-slate-900'}`}
+                            className={`flex-1 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all ${language === 'it' ? 'bg-orange-600 text-white shadow-sm' : 'bg-neutral-800 [.light-theme_&]:bg-neutral-100 text-neutral-400 [.light-theme_&]:text-neutral-600 hover:text-neutral-200 [.light-theme_&]:hover:text-neutral-900'}`}
                           >
                             Italiano
                           </button>
                           <button 
                             onClick={() => { setLanguage('en'); setIsProfileOpen(false); }}
-                            className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${language === 'en' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'bg-slate-800 [.light-theme_&]:bg-slate-100 text-slate-400 [.light-theme_&]:text-slate-600 hover:text-slate-200 [.light-theme_&]:hover:text-slate-900'}`}
+                            className={`flex-1 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all ${language === 'en' ? 'bg-orange-600 text-white shadow-sm' : 'bg-neutral-800 [.light-theme_&]:bg-neutral-100 text-neutral-400 [.light-theme_&]:text-neutral-600 hover:text-neutral-200 [.light-theme_&]:hover:text-neutral-900'}`}
                           >
                             English
                           </button>
@@ -403,29 +400,29 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
                     
 
                     {(user?.role === 'admin' || user?.role === 'society') && (
-                      <div className="py-1">
-                        <div className="px-4 py-2 text-[10px] font-black text-slate-600 uppercase tracking-widest">{t('management')}</div>
+                      <div className="py-1 border-t border-neutral-800 [.light-theme_&]:border-neutral-200 mt-1">
+                        <div className="px-4 py-1.5 text-[10px] font-bold text-neutral-500 uppercase tracking-wider">{t('management')}</div>
                         {user?.role === 'admin' ? (
                           <>
                             <button 
                               onClick={() => { onNavigate('admin', 'overview'); setIsProfileOpen(false); }}
-                              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-300 [.light-theme_&]:text-slate-700 hover:bg-orange-600 hover:text-white transition-colors"
+                              className="w-full flex items-center gap-3 px-4 py-2 text-xs font-semibold text-neutral-300 [.light-theme_&]:text-neutral-700 hover:bg-orange-600 hover:text-white transition-colors"
                             >
                               <i className="fas fa-user-shield w-5 text-orange-500"></i>
                               Console Admin
                             </button>
                             <button 
                               onClick={() => { onNavigate('admin', 'releases'); setIsProfileOpen(false); }}
-                              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-300 [.light-theme_&]:text-slate-700 hover:bg-orange-600 hover:text-white transition-colors"
+                              className="w-full flex items-center gap-3 px-4 py-2 text-xs font-semibold text-neutral-300 [.light-theme_&]:text-neutral-700 hover:bg-orange-600 hover:text-white transition-colors"
                             >
                               <i className="fas fa-sliders-h w-5 text-orange-500"></i>
                               Rilascio Sezioni
                             </button>
                             <button 
                               onClick={() => { onNavigate('admin', 'profile'); setIsProfileOpen(false); }}
-                              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-300 [.light-theme_&]:text-slate-700 hover:bg-slate-800 hover:text-white transition-colors"
+                              className="w-full flex items-center gap-3 px-4 py-2 text-xs font-semibold text-neutral-300 [.light-theme_&]:text-neutral-700 hover:bg-neutral-800 [.light-theme_&]:hover:bg-neutral-100 hover:text-white [.light-theme_&]:hover:text-neutral-900 transition-colors"
                             >
-                              <i className="fas fa-user-cog w-5 text-slate-500"></i>
+                              <i className="fas fa-user-cog w-5 text-neutral-500"></i>
                               Profilo & Sistema
                             </button>
                           </>
@@ -433,16 +430,16 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
                           <>
                             <button 
                               onClick={() => { onNavigate('la-mia-societa', 'overview'); setIsProfileOpen(false); }}
-                              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-300 hover:bg-orange-600 hover:text-white transition-colors"
+                              className="w-full flex items-center gap-3 px-4 py-2 text-xs font-semibold text-neutral-300 [.light-theme_&]:text-neutral-700 hover:bg-orange-600 hover:text-white transition-colors"
                             >
                               <i className="fas fa-building w-5 text-orange-500"></i>
                               Console Società
                             </button>
                             <button 
                               onClick={() => { onNavigate('la-mia-societa', 'profile'); setIsProfileOpen(false); }}
-                              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
+                              className="w-full flex items-center gap-3 px-4 py-2 text-xs font-semibold text-neutral-300 [.light-theme_&]:text-neutral-700 hover:bg-neutral-800 [.light-theme_&]:hover:bg-neutral-100 hover:text-white [.light-theme_&]:hover:text-neutral-900 transition-colors"
                             >
-                              <i className="fas fa-user-cog w-5 text-slate-500"></i>
+                              <i className="fas fa-user-cog w-5 text-neutral-500"></i>
                               Profilo & Sistema
                             </button>
                           </>
@@ -450,10 +447,10 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
                       </div>
                     )}
 
-                    <div className="border-t border-slate-800 mt-1 pt-1">
+                    <div className="border-t border-neutral-800 [.light-theme_&]:border-neutral-200 mt-1 pt-1">
                       <button 
                         onClick={() => { onLogout?.(); setIsProfileOpen(false); }}
-                        className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-red-400 hover:bg-red-500/10 transition-colors"
+                        className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors"
                       >
                         <i className="fas fa-sign-out-alt w-5"></i>
                         {t('logout')}
@@ -465,7 +462,7 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
             ) : (
               <button 
                 onClick={() => onLoginClick ? onLoginClick() : window.location.href = '/'}
-                className="px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-black uppercase tracking-widest hover:bg-orange-500 transition-all shadow-lg shadow-orange-600/20 active:scale-95"
+                className="px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-bold hover:bg-orange-700 transition-all shadow-sm active:scale-95"
               >
                 {t('login')}
               </button>
@@ -474,7 +471,7 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
             {!user && (
               <button 
                 onClick={() => setLanguage(language === 'it' ? 'en' : 'it')} 
-                className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-xs font-black text-slate-400 hover:text-orange-500 hover:border-orange-500/50 transition-all active:scale-95"
+                className="w-9 h-9 rounded-xl bg-neutral-900 [.light-theme_&]:bg-[#ffffff] border border-neutral-800 [.light-theme_&]:border-neutral-200 flex items-center justify-center text-xs font-bold text-neutral-400 [.light-theme_&]:text-neutral-600 hover:text-orange-600 hover:border-orange-500/50 transition-all active:scale-95"
                 title={language === 'it' ? 'Switch to English' : 'Passa all\'Italiano'}
               >
                 {language.toUpperCase()}
@@ -483,10 +480,10 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
 
             <button 
               onClick={toggleTheme} 
-              className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-400 hover:text-orange-500 hover:border-orange-500/50 transition-all active:scale-95"
+              className="w-9 h-9 rounded-xl bg-neutral-900 [.light-theme_&]:bg-[#ffffff] border border-neutral-800 [.light-theme_&]:border-neutral-200 flex items-center justify-center text-neutral-400 [.light-theme_&]:text-neutral-600 hover:text-orange-600 hover:border-orange-500/50 transition-all active:scale-95"
               title={isLightMode ? (language === 'it' ? "Passa al tema scuro" : "Switch to dark mode") : (language === 'it' ? "Passa al tema chiaro" : "Switch to light mode")}
             >
-              <i className={`fas ${isLightMode ? 'fa-moon' : 'fa-sun'}`}></i>
+              <i className={`fas ${isLightMode ? 'fa-moon' : 'fa-sun'} text-xs`}></i>
             </button>
 
             {(currentView !== 'public-portal' || user) && (
