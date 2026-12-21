@@ -421,6 +421,7 @@ const translations: Translations = {
   'year': { it: 'Anno', en: 'Year' },
   'total': { it: 'Totale', en: 'Total' },
   'year_label': { it: 'Anno', en: 'Year' },
+  'month_label': { it: 'Mese', en: 'Month' },
   'online_users': { it: 'Utenti Online', en: 'Online Users' },
   'online_societies': { it: 'Società Online', en: 'Online Societies' },
   'traffic_shooter': { it: 'Traffico Generato (Tiratore)', en: 'Traffic Generated (Shooter)' },

@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 
 interface SocietySearchProps {
   value: string | number;
@@ -9,6 +10,15 @@ interface SocietySearchProps {
   required?: boolean;
   disabled?: boolean;
   useId?: boolean;
+}
+
+interface DropdownPosition {
+  left: number;
+  width: number;
+  top?: number;
+  bottom?: number;
+  maxHeight: number;
+  isLight: boolean;
 }
 
 const SocietySearch: React.FC<SocietySearchProps> = ({ 
@@ -23,9 +33,12 @@ const SocietySearch: React.FC<SocietySearchProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [dropdownPos, setDropdownPos] = useState<DropdownPosition | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  const resetSearchTermToValue = useCallback(() => {
     if (useId) {
       const soc = societies.find(s => s.id === value);
       setSearchTerm(soc ? `${soc.name}${soc.code ? ` (${soc.code})` : ''}` : '');
@@ -36,31 +49,87 @@ const SocietySearch: React.FC<SocietySearchProps> = ({
   }, [value, societies, useId]);
 
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+    resetSearchTermToValue();
+  }, [resetSearchTermToValue]);
+
+  const updatePosition = useCallback(() => {
+    const anchor = inputRef.current;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const viewportW = window.innerWidth;
+    const viewportH = window.innerHeight;
+    const margin = 12;
+    const gap = 6;
+    const width = Math.min(Math.max(rect.width, 220), viewportW - margin * 2);
+    const left = Math.min(Math.max(margin, rect.left), viewportW - width - margin);
+    const spaceBelow = viewportH - rect.bottom - margin - gap;
+    const spaceAbove = rect.top - margin - gap;
+    const openAbove = spaceBelow < 180 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(120, Math.min(280, openAbove ? spaceAbove : spaceBelow));
+
+    setDropdownPos({
+      left,
+      width,
+      maxHeight,
+      isLight: document.documentElement.classList.contains('light-theme'),
+      ...(openAbove
+        ? { bottom: viewportH - rect.top + gap }
+        : { top: rect.bottom + gap }),
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || disabled) return;
+    updatePosition();
+
+    const handleScroll = (e: Event) => {
+      if (dropdownRef.current && e.target instanceof Node && dropdownRef.current.contains(e.target)) {
+        return;
+      }
+      updatePosition();
+    };
+    const handleResize = () => updatePosition();
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
         setIsOpen(false);
-        // Reset search term to current value if no selection was made
-        if (useId) {
-          const soc = societies.find(s => s.id === value);
-          setSearchTerm(soc ? `${soc.name}${soc.code ? ` (${soc.code})` : ''}` : '');
-        } else {
-          const soc = societies.find(s => s.name === value);
-          setSearchTerm(soc ? `${soc.name}${soc.code ? ` (${soc.code})` : ''}` : (value as string));
-        }
+        resetSearchTermToValue();
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', handleResize);
+    document.addEventListener('keydown', handleKeyDown, true);
+    return () => {
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleResize);
+      document.removeEventListener('keydown', handleKeyDown, true);
+    };
+  }, [isOpen, disabled, updatePosition, resetSearchTermToValue]);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Node;
+      if (
+        wrapperRef.current && !wrapperRef.current.contains(target) &&
+        (!dropdownRef.current || !dropdownRef.current.contains(target))
+      ) {
+        setIsOpen(false);
+        resetSearchTermToValue();
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [value, societies, useId]);
+  }, [resetSearchTermToValue]);
 
   const filteredSocieties = societies.filter(soc => {
     const term = searchTerm.toLowerCase();
     const name = soc.name?.toLowerCase() || '';
     const code = soc.code?.toLowerCase() || '';
+    const city = soc.city?.toLowerCase() || '';
     
-    return name.includes(term) || code.includes(term);
+    return name.includes(term) || code.includes(term) || city.includes(term);
   });
 
   const handleSelect = (soc: any) => {
@@ -73,17 +142,26 @@ const SocietySearch: React.FC<SocietySearchProps> = ({
     setIsOpen(false);
   };
 
+  const isLight = dropdownPos?.isLight ?? (typeof document !== 'undefined' && document.documentElement.classList.contains('light-theme'));
+
   return (
     <div className="relative" ref={wrapperRef}>
       <div className="relative">
         <input
+          ref={inputRef}
           type="text"
           value={searchTerm}
           onChange={(e) => {
             setSearchTerm(e.target.value);
             setIsOpen(true);
+            updatePosition();
           }}
-          onFocus={() => !disabled && setIsOpen(true)}
+          onFocus={() => {
+            if (!disabled) {
+              setIsOpen(true);
+              updatePosition();
+            }
+          }}
           placeholder={placeholder}
           required={required}
           disabled={disabled}
@@ -99,6 +177,7 @@ const SocietySearch: React.FC<SocietySearchProps> = ({
                 setSearchTerm('');
                 onChange('');
                 setIsOpen(true);
+                updatePosition();
               }}
             >
               <i className="fas fa-times"></i>
@@ -108,28 +187,76 @@ const SocietySearch: React.FC<SocietySearchProps> = ({
         </div>
       </div>
 
-      {isOpen && !disabled && (
-        <div className="absolute z-50 w-full mt-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl max-h-60 overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-2 duration-200">
+      {isOpen && !disabled && dropdownPos && createPortal(
+        <div
+          ref={dropdownRef}
+          role="listbox"
+          onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            position: 'fixed',
+            left: dropdownPos.left,
+            width: dropdownPos.width,
+            maxHeight: dropdownPos.maxHeight,
+            top: dropdownPos.top,
+            bottom: dropdownPos.bottom,
+            zIndex: 9999,
+          }}
+          className={`rounded-2xl border p-1.5 overflow-y-auto custom-scrollbar animate-in fade-in zoom-in-95 duration-150 ${
+            isLight
+              ? 'bg-[#ffffff] border-neutral-200 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.22)]'
+              : 'bg-[#0f172a] border-slate-700/90 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.75)]'
+          }`}
+        >
           {filteredSocieties.length > 0 ? (
-            filteredSocieties.map((soc) => (
-              <button
-                key={soc.id}
-                type="button"
-                className={`w-full text-left px-4 py-3 text-sm hover:bg-orange-600/10 dark:hover:bg-orange-600/20 hover:text-orange-600 dark:hover:text-orange-500 transition-colors border-b border-slate-100 dark:border-slate-800 last:border-0 ${(useId ? value === soc.id : value === soc.name) ? 'bg-orange-600/10 text-orange-600 dark:text-orange-500 font-bold' : 'text-slate-700 dark:text-slate-300'}`}
-                onClick={() => handleSelect(soc)}
-              >
-                <div className="flex items-center justify-between">
-                  <span>{soc.name} {soc.code ? <span className="text-orange-500 font-bold ml-1">({soc.code})</span> : ''}</span>
-                  {soc.city && <span className="text-[10px] opacity-50 uppercase">{soc.city}</span>}
-                </div>
-              </button>
-            ))
+            filteredSocieties.map((soc) => {
+              const isSelected = useId ? value === soc.id : value === soc.name;
+              return (
+                <button
+                  key={soc.id}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                    isSelected
+                      ? isLight
+                        ? 'bg-orange-50 text-[#c2410c]'
+                        : 'bg-orange-600/20 text-orange-400'
+                      : isLight
+                        ? 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900'
+                        : 'text-slate-200 hover:bg-slate-800 hover:text-[#ffffff]'
+                  }`}
+                  onClick={() => handleSelect(soc)}
+                >
+                  <span className="truncate">
+                    {soc.name}
+                    {soc.code && (
+                      <span className={`font-bold ml-1 ${isLight ? 'text-[#c2410c]' : 'text-orange-400'}`}>
+                        ({soc.code})
+                      </span>
+                    )}
+                  </span>
+                  <span className="flex items-center gap-2 shrink-0">
+                    {soc.city && (
+                      <span className={`text-[10px] font-semibold uppercase ${isLight ? 'text-neutral-400' : 'text-slate-500'}`}>
+                        {soc.city}
+                      </span>
+                    )}
+                    {isSelected && (
+                      <i className={`fas fa-check text-[10px] ${isLight ? 'text-[#c2410c]' : 'text-orange-500'}`}></i>
+                    )}
+                  </span>
+                </button>
+              );
+            })
           ) : (
-            <div className="px-4 py-3 text-sm text-slate-500 italic">
+            <div className={`px-3 py-3 text-xs italic ${isLight ? 'text-neutral-400' : 'text-slate-500'}`}>
               Nessuna società trovata
             </div>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
