@@ -1135,6 +1135,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
           {currentTab === 'reel-studio' && (
             <Suspense fallback={<SectionLoader />}>
               <SocialReelStudio
+                token={token}
                 eventsCount={events.length}
                 societiesCount={societies.length}
                 regionsCount={

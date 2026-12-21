@@ -1945,6 +1945,24 @@ const initDB = async () => {
       console.error("Error creating friendly_challenges table:", err);
     });
 
+    // Create social reel projects table for Admin Kit Social & Reel Studio
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS social_reel_projects (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        audience TEXT NOT NULL DEFAULT 'tiratori',
+        caption TEXT NOT NULL DEFAULT '',
+        edit_guide TEXT NOT NULL DEFAULT '',
+        slides_json TEXT NOT NULL,
+        slide_count INTEGER NOT NULL DEFAULT 0,
+        created_by INTEGER,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `).catch((err) => {
+      console.error("Error creating social_reel_projects table:", err);
+    });
+
     // Initialize VAPID keys
     try {
       const { rows: vapidRows } = await pool.query("SELECT * FROM vapid_keys WHERE id = 1");
@@ -2500,6 +2518,491 @@ app.post('/api/ai/generate', authenticateToken, async (req: any, res) => {
     res.status(500).json({ error: `Errore AI: ${err.message}` });
   }
 });
+
+// Admin Kit Social & Reel Studio endpoints (CRUD + AI generation)
+const ALLOWED_REEL_AUDIENCES = new Set(['tiratori', 'societa', 'evento', 'misto']);
+const ALLOWED_REEL_LAYOUTS = new Set(['hero', 'top-card', 'bottom-focus', 'center-stat', 'cta']);
+const ALLOWED_BUILTIN_ASSETS = new Set(['hook', 'calendar', 'fields', 'stats', 'warehouse', 'cta']);
+
+function sanitizeReelImageUrl(raw: any): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
+    return trimmed;
+  }
+  return '';
+}
+
+function sanitizeReelSlides(rawSlides: any): any[] {
+  if (!Array.isArray(rawSlides)) return [];
+  return rawSlides.slice(0, 12).map((s: any, idx: number) => {
+    const builtinAssetKey =
+      typeof s?.builtinAssetKey === 'string' && ALLOWED_BUILTIN_ASSETS.has(s.builtinAssetKey)
+        ? s.builtinAssetKey
+        : undefined;
+    const layout =
+      typeof s?.layout === 'string' && ALLOWED_REEL_LAYOUTS.has(s.layout) ? s.layout : 'bottom-focus';
+    const overlayNum = Number(s?.overlayStrength);
+    const durationNum = Number(s?.durationSec);
+    return {
+      id: typeof s?.id === 'string' && s.id.trim() ? s.id.trim().slice(0, 64) : `slide_${idx + 1}`,
+      fileName:
+        typeof s?.fileName === 'string' && s.fileName.trim()
+          ? s.fileName.trim().replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80)
+          : `${String(idx + 1).padStart(2, '0')}_slide.png`,
+      shortLabel: typeof s?.shortLabel === 'string' ? s.shortLabel.trim().slice(0, 28) : `Slide ${idx + 1}`,
+      durationSec: Number.isFinite(durationNum) ? Math.min(10, Math.max(1, durationNum)) : 2.5,
+      timeRange: typeof s?.timeRange === 'string' ? s.timeRange.trim().slice(0, 40) : '',
+      eyebrow: typeof s?.eyebrow === 'string' ? s.eyebrow.trim().slice(0, 80) : '',
+      headline: typeof s?.headline === 'string' ? s.headline.trim().slice(0, 80) : '',
+      highlightLine: typeof s?.highlightLine === 'string' ? s.highlightLine.trim().slice(0, 80) : '',
+      body: typeof s?.body === 'string' ? s.body.trim().slice(0, 260) : '',
+      metricValue: typeof s?.metricValue === 'string' ? s.metricValue.trim().slice(0, 24) : '',
+      metricLabel: typeof s?.metricLabel === 'string' ? s.metricLabel.trim().slice(0, 80) : '',
+      ctaLabel: typeof s?.ctaLabel === 'string' ? s.ctaLabel.trim().slice(0, 60) : '',
+      layout,
+      builtinAssetKey,
+      imageUrl: builtinAssetKey ? '' : sanitizeReelImageUrl(s?.imageUrl),
+      imagePrompt: typeof s?.imagePrompt === 'string' ? s.imagePrompt.trim().slice(0, 1200) : '',
+      accentTone: s?.accentTone === 'amber' ? 'amber' : 'orange',
+      overlayStrength: Number.isFinite(overlayNum) ? Math.min(0.85, Math.max(0.35, overlayNum)) : 0.56,
+    };
+  });
+}
+
+function formatGeminiApiError(err: any): { status: number; message: string } {
+  const rawMsg = typeof err === 'string' ? err : err?.message || 'Errore nella chiamata AI';
+  const code = err?.status || err?.error?.code;
+  if (rawMsg.includes('GEMINI_API_KEY') || rawMsg.includes('API_KEY_INVALID') || code === 403 || rawMsg.includes('PERMISSION_DENIED')) {
+    return {
+      status: 403,
+      message: 'Chiave API non valida o non configurata. Verifica la chiave in Settings → Secrets.',
+    };
+  }
+  if (code === 429 || rawMsg.includes('RESOURCE_EXHAUSTED') || rawMsg.includes('quota')) {
+    return {
+      status: 429,
+      message: 'Limite di utilizzo API raggiunto. Controlla la fatturazione o riprova tra qualche istante.',
+    };
+  }
+  return { status: 500, message: rawMsg };
+}
+
+async function generateVerticalReelPhoto(prompt: string): Promise<string> {
+  const fullPrompt = [
+    'Vertical 9:16 editorial sports photography for an Italian clay target shooting (tiro a volo) social reel.',
+    prompt.trim(),
+    'Cohesive warm golden-hour and deep charcoal-slate color palette with subtle burnt-orange highlights.',
+    'Generous clean dark negative space in the upper and lower thirds for crisp typography overlay.',
+    'Photorealistic Leica magazine quality, natural cinematic film grain, shallow depth of field.',
+    'Strictly NO text, NO words, NO letters, NO numbers, NO logos, NO watermarks, NO UI elements.',
+  ].join(' ');
+
+  const interaction: any = await callGeminiWithRetry(
+    async (ai) => {
+      return await ai.interactions.create({
+        model: 'gemini-3.1-flash-lite-image',
+        input: fullPrompt,
+        response_format: {
+          type: 'image',
+          aspect_ratio: '9:16',
+        },
+        store: false,
+      });
+    },
+    3,
+    2500
+  );
+
+  const img = interaction?.output_image;
+  if (!img?.data) {
+    throw new Error('Nessuna immagine restituita dal modello AI');
+  }
+  const mime = img.mime_type === 'image/jpeg' || img.mime_type === 'image/webp' ? img.mime_type : 'image/png';
+  return `data:${mime};base64,${img.data}`;
+}
+
+app.get('/api/admin/social-reels', authenticateToken, requireAdmin, async (_req: any, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, title, audience, slide_count, slides_json, created_at, updated_at
+       FROM social_reel_projects
+       ORDER BY updated_at DESC`
+    );
+    const items = rows.map((r: any) => {
+      let firstSlide: any = null;
+      try {
+        const parsed = JSON.parse(r.slides_json || '[]');
+        if (Array.isArray(parsed) && parsed.length > 0) firstSlide = parsed[0];
+      } catch {
+        firstSlide = null;
+      }
+      return {
+        id: r.id,
+        title: r.title,
+        audience: r.audience,
+        slideCount: r.slide_count,
+        previewImageUrl: firstSlide?.imageUrl || '',
+        previewBuiltinKey: firstSlide?.builtinAssetKey || null,
+        previewHeadline: firstSlide?.headline || '',
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+      };
+    });
+    res.json({ projects: items });
+  } catch (err: any) {
+    console.error('Error listing social reel projects:', err);
+    res.status(500).json({ error: 'Errore nel caricamento dei reel salvati' });
+  }
+});
+
+app.get('/api/admin/social-reels/:id', authenticateToken, requireAdmin, async (req: any, res) => {
+  const id = String(req.params.id || '').trim();
+  if (!id || id.length > 100) {
+    return res.status(400).json({ error: 'ID progetto non valido' });
+  }
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, title, audience, caption, edit_guide, slides_json, slide_count, created_at, updated_at
+       FROM social_reel_projects
+       WHERE id = $1`,
+      [id]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Progetto reel non trovato' });
+    }
+    const r = rows[0];
+    let slides: any[] = [];
+    try {
+      slides = JSON.parse(r.slides_json || '[]');
+    } catch {
+      slides = [];
+    }
+    res.json({
+      project: {
+        id: r.id,
+        title: r.title,
+        audience: r.audience,
+        caption: r.caption,
+        editGuide: r.edit_guide,
+        slides,
+        slideCount: r.slide_count,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+      },
+    });
+  } catch (err: any) {
+    console.error('Error fetching social reel project:', err);
+    res.status(500).json({ error: 'Errore nel recupero del progetto reel' });
+  }
+});
+
+app.post('/api/admin/social-reels', authenticateToken, requireAdmin, async (req: any, res) => {
+  const title = typeof req.body?.title === 'string' ? req.body.title.trim().slice(0, 160) : '';
+  const audience =
+    typeof req.body?.audience === 'string' && ALLOWED_REEL_AUDIENCES.has(req.body.audience)
+      ? req.body.audience
+      : 'tiratori';
+  const caption = typeof req.body?.caption === 'string' ? req.body.caption.slice(0, 4000) : '';
+  const editGuide = typeof req.body?.editGuide === 'string' ? req.body.editGuide.slice(0, 4000) : '';
+  const slides = sanitizeReelSlides(req.body?.slides);
+
+  if (!title) {
+    return res.status(400).json({ error: 'Inserisci un titolo per il progetto' });
+  }
+  if (slides.length === 0) {
+    return res.status(400).json({ error: 'Il progetto deve contenere almeno una slide' });
+  }
+
+  const id = `reel_${crypto.randomUUID()}`;
+  try {
+    const { rows } = await pool.query(
+      `INSERT INTO social_reel_projects (id, title, audience, caption, edit_guide, slides_json, slide_count, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING id, title, audience, slide_count, created_at, updated_at`,
+      [id, title, audience, caption, editGuide, JSON.stringify(slides), slides.length, req.user?.id || null]
+    );
+    res.status(201).json({
+      project: {
+        id: rows[0].id,
+        title: rows[0].title,
+        audience: rows[0].audience,
+        slideCount: rows[0].slide_count,
+        createdAt: rows[0].created_at,
+        updatedAt: rows[0].updated_at,
+        caption,
+        editGuide,
+        slides,
+      },
+    });
+  } catch (err: any) {
+    console.error('Error creating social reel project:', err);
+    res.status(500).json({ error: 'Errore nel salvataggio del progetto reel' });
+  }
+});
+
+app.put('/api/admin/social-reels/:id', authenticateToken, requireAdmin, async (req: any, res) => {
+  const id = String(req.params.id || '').trim();
+  const title = typeof req.body?.title === 'string' ? req.body.title.trim().slice(0, 160) : '';
+  const audience =
+    typeof req.body?.audience === 'string' && ALLOWED_REEL_AUDIENCES.has(req.body.audience)
+      ? req.body.audience
+      : 'tiratori';
+  const caption = typeof req.body?.caption === 'string' ? req.body.caption.slice(0, 4000) : '';
+  const editGuide = typeof req.body?.editGuide === 'string' ? req.body.editGuide.slice(0, 4000) : '';
+  const slides = sanitizeReelSlides(req.body?.slides);
+
+  if (!id || id.length > 100) {
+    return res.status(400).json({ error: 'ID progetto non valido' });
+  }
+  if (!title) {
+    return res.status(400).json({ error: 'Inserisci un titolo per il progetto' });
+  }
+  if (slides.length === 0) {
+    return res.status(400).json({ error: 'Il progetto deve contenere almeno una slide' });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      `UPDATE social_reel_projects
+       SET title = $1, audience = $2, caption = $3, edit_guide = $4, slides_json = $5, slide_count = $6, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $7
+       RETURNING id, title, audience, slide_count, created_at, updated_at`,
+      [title, audience, caption, editGuide, JSON.stringify(slides), slides.length, id]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Progetto reel non trovato' });
+    }
+    res.json({
+      project: {
+        id: rows[0].id,
+        title: rows[0].title,
+        audience: rows[0].audience,
+        slideCount: rows[0].slide_count,
+        createdAt: rows[0].created_at,
+        updatedAt: rows[0].updated_at,
+        caption,
+        editGuide,
+        slides,
+      },
+    });
+  } catch (err: any) {
+    console.error('Error updating social reel project:', err);
+    res.status(500).json({ error: 'Errore nell’aggiornamento del progetto reel' });
+  }
+});
+
+app.delete('/api/admin/social-reels/:id', authenticateToken, requireAdmin, async (req: any, res) => {
+  const id = String(req.params.id || '').trim();
+  if (!id || id.length > 100) {
+    return res.status(400).json({ error: 'ID progetto non valido' });
+  }
+  try {
+    const result = await pool.query(`DELETE FROM social_reel_projects WHERE id = $1`, [id]);
+    if (!result.rowCount) {
+      return res.status(404).json({ error: 'Progetto reel non trovato' });
+    }
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('Error deleting social reel project:', err);
+    res.status(500).json({ error: 'Errore nell’eliminazione del progetto reel' });
+  }
+});
+
+app.post('/api/admin/social-reels/generate-image', authenticateToken, requireAdmin, async (req: any, res) => {
+  const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim().slice(0, 1500) : '';
+  if (!prompt) {
+    return res.status(400).json({ error: 'Inserisci una descrizione per l’immagine da generare' });
+  }
+  try {
+    const imageUrl = await generateVerticalReelPhoto(prompt);
+    res.json({ imageUrl });
+  } catch (err: any) {
+    console.error('Social reel single image generation error:', err);
+    const formatted = formatGeminiApiError(err);
+    res.status(formatted.status).json({ error: formatted.message });
+  }
+});
+
+app.post('/api/admin/social-reels/generate-deck', authenticateToken, requireAdmin, async (req: any, res) => {
+  const brief = typeof req.body?.brief === 'string' ? req.body.brief.trim().slice(0, 2000) : '';
+  const audience =
+    typeof req.body?.audience === 'string' && ALLOWED_REEL_AUDIENCES.has(req.body.audience)
+      ? req.body.audience
+      : 'societa';
+  const rawCount = Number(req.body?.slideCount);
+  const slideCount = Number.isFinite(rawCount) ? Math.min(6, Math.max(3, Math.round(rawCount))) : 5;
+  const generateImages = req.body?.generateImages !== false;
+
+  if (!brief) {
+    return res.status(400).json({ error: 'Descrivi che reel o slide vuoi creare' });
+  }
+
+  try {
+    const audienceLabel =
+      audience === 'societa'
+        ? 'società di tiro a volo (gestione gare, calendario, classifiche, pagina campo su mappa, visibilità verso i tiratori)'
+        : audience === 'evento'
+          ? 'evento o gara specifica di tiro a volo (invito iscrizioni, campo, date, atmosfera sportiva)'
+          : audience === 'misto'
+            ? 'pubblico misto di tiratori e società di tiro a volo'
+            : 'tiratori di tiro a volo (calendario gare, mappa campi, medie personali, magazzino cartucce, Coach AI)';
+
+    const deckInteraction: any = await callGeminiWithRetry(async (ai) => {
+      return await ai.interactions.create({
+        model: 'gemini-helium',
+        store: false,
+        system_instruction: [
+          'Sei il direttore creativo di Clay Performance, un’app italiana moderna per il tiro a volo (trap, fossa olimpica, compak sporting, sporting, skeet).',
+          'Devi progettare una sequenza per un reel Instagram/TikTok in formato 9:16 composta SOLO da immagini statiche di forte impatto visivo con testi brevi e incisivi in italiano.',
+          'REGOLE TESTI: usa italiano naturale, pulito, diretto, zero inglesismi inutili e zero errori grammaticali. Ogni headline deve stare su max 2-4 parole; highlightLine max 2-4 parole; body max 18-22 parole; eyebrow tutto maiuscolo max 4 parole.',
+          'LAYOUT: la prima slide DEVE avere layout "hero", l’ultima "cta"; le intermedie alternano "bottom-focus", "top-card" e "center-stat".',
+          'IMAGE PROMPT: scrivi imagePrompt in INGLESE, descrivendo una fotografia editoriale autentica di tiro a volo (senza mai chiedere testi, scritte, loghi, watermark o UI nella foto) con ampi spazi scuri liberi per il testo sovrapposto.',
+        ].join('\n'),
+        input: `Pubblico target: ${audienceLabel}.\nNumero esatto di slide: ${slideCount}.\nRichiesta dell'utente: ${brief}`,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              title: { type: 'string', description: 'Titolo breve del progetto reel (max 6 parole)' },
+              caption: { type: 'string', description: 'Caption Instagram/TikTok pronta con emoji essenziali e 6-8 hashtag rilevanti' },
+              editGuide: { type: 'string', description: 'Breve guida pratica in italiano su durata slide, transizione e musica consigliata' },
+              slides: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    shortLabel: { type: 'string', description: 'Etichetta breve 1 parola (es. Hook, Gare, Classifiche, CTA)' },
+                    eyebrow: { type: 'string', description: 'Etichetta superiore in maiuscolo (max 4 parole)' },
+                    headline: { type: 'string', description: 'Prima riga titolo bianca (max 4 parole)' },
+                    highlightLine: { type: 'string', description: 'Seconda riga titolo evidenziata arancio (max 4 parole)' },
+                    body: { type: 'string', description: 'Breve testo descrittivo (max 22 parole)' },
+                    metricValue: { type: 'string', description: 'Valore breve opzionale es. 100%, 24/7, LIVE, 0€ (vuoto per hero/cta)' },
+                    metricLabel: { type: 'string', description: 'Etichetta del valore breve (vuoto per hero/cta)' },
+                    ctaLabel: { type: 'string', description: 'Testo pulsante per hero/cta (vuoto per le intermedie)' },
+                    layout: { type: 'string', enum: ['hero', 'top-card', 'bottom-focus', 'center-stat', 'cta'] },
+                    accentTone: { type: 'string', enum: ['orange', 'amber'] },
+                    imagePrompt: { type: 'string', description: 'Detailed English photographic description with NO text/logos' },
+                  },
+                  required: ['shortLabel', 'eyebrow', 'headline', 'highlightLine', 'body', 'layout', 'accentTone', 'imagePrompt'],
+                },
+              },
+            },
+            required: ['title', 'caption', 'editGuide', 'slides'],
+          },
+        },
+      });
+    }, 3, 2000);
+
+    const rawJson = deckInteraction?.output_text?.trim();
+    if (!rawJson) {
+      throw new Error('Risposta vuota dal modello nella creazione dei testi');
+    }
+    const parsed = JSON.parse(rawJson);
+    const rawSlides = Array.isArray(parsed?.slides) ? parsed.slides.slice(0, slideCount) : [];
+    if (rawSlides.length === 0) {
+      throw new Error('Nessuna slide generata dal modello');
+    }
+
+    const builtSlides: any[] = [];
+    let cursorSec = 0;
+    for (let i = 0; i < rawSlides.length; i++) {
+      const s = rawSlides[i];
+      const durationSec = 2.5;
+      const startStr = formatMmSs(cursorSec);
+      cursorSec += durationSec;
+      const endStr = formatMmSs(cursorSec);
+      const layout =
+        i === 0
+          ? 'hero'
+          : i === rawSlides.length - 1
+            ? 'cta'
+            : ALLOWED_REEL_LAYOUTS.has(s?.layout) && s.layout !== 'hero' && s.layout !== 'cta'
+              ? s.layout
+              : 'bottom-focus';
+      const safeLabel = String(s?.shortLabel || `slide_${i + 1}`)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_|_$/g, '')
+        .slice(0, 24) || `slide_${i + 1}`;
+      const imagePrompt = typeof s?.imagePrompt === 'string' ? s.imagePrompt.trim() : '';
+
+      let imageUrl = '';
+      if (generateImages && imagePrompt) {
+        imageUrl = await generateVerticalReelPhoto(imagePrompt);
+      }
+
+      builtSlides.push({
+        id: `ai_${Date.now()}_${i}`,
+        fileName: `${String(i + 1).padStart(2, '0')}_${safeLabel}.png`,
+        shortLabel: typeof s?.shortLabel === 'string' ? s.shortLabel.trim().slice(0, 28) : `Slide ${i + 1}`,
+        durationSec,
+        timeRange: `${startStr} – ${endStr}`,
+        eyebrow: typeof s?.eyebrow === 'string' ? s.eyebrow.trim().toUpperCase().slice(0, 80) : '',
+        headline: typeof s?.headline === 'string' ? s.headline.trim().slice(0, 80) : '',
+        highlightLine: typeof s?.highlightLine === 'string' ? s.highlightLine.trim().slice(0, 80) : '',
+        body: typeof s?.body === 'string' ? s.body.trim().slice(0, 260) : '',
+        metricValue: typeof s?.metricValue === 'string' ? s.metricValue.trim().slice(0, 24) : '',
+        metricLabel: typeof s?.metricLabel === 'string' ? s.metricLabel.trim().slice(0, 80) : '',
+        ctaLabel:
+          typeof s?.ctaLabel === 'string' && s.ctaLabel.trim()
+            ? s.ctaLabel.trim().slice(0, 60)
+            : i === 0
+              ? 'Scorri e scopri →'
+              : i === rawSlides.length - 1
+                ? 'Provala ora · Link in bio'
+                : '',
+        layout,
+        imageUrl,
+        imagePrompt,
+        accentTone: s?.accentTone === 'amber' ? 'amber' : 'orange',
+        overlayStrength: layout === 'center-stat' ? 0.48 : 0.56,
+      });
+    }
+
+    const title = typeof parsed?.title === 'string' && parsed.title.trim() ? parsed.title.trim().slice(0, 160) : 'Nuovo Reel Clay Performance';
+    const caption = typeof parsed?.caption === 'string' ? parsed.caption.trim().slice(0, 4000) : '';
+    const editGuide = typeof parsed?.editGuide === 'string' ? parsed.editGuide.trim().slice(0, 4000) : '';
+
+    // Automatically persist newly generated project into DB so user never loses paid generations
+    const id = `reel_${crypto.randomUUID()}`;
+    const { rows } = await pool.query(
+      `INSERT INTO social_reel_projects (id, title, audience, caption, edit_guide, slides_json, slide_count, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING id, title, audience, slide_count, created_at, updated_at`,
+      [id, title, audience, caption, editGuide, JSON.stringify(builtSlides), builtSlides.length, req.user?.id || null]
+    );
+
+    res.status(201).json({
+      project: {
+        id: rows[0].id,
+        title: rows[0].title,
+        audience: rows[0].audience,
+        caption,
+        editGuide,
+        slides: builtSlides,
+        slideCount: rows[0].slide_count,
+        createdAt: rows[0].created_at,
+        updatedAt: rows[0].updated_at,
+      },
+    });
+  } catch (err: any) {
+    console.error('Social reel deck generation error:', err);
+    const formatted = formatGeminiApiError(err);
+    res.status(formatted.status).json({ error: formatted.message });
+  }
+});
+
+function formatMmSs(totalSec: number): string {
+  const whole = Math.floor(totalSec);
+  const tenths = Math.round((totalSec - whole) * 10);
+  const mm = String(Math.floor(whole / 60)).padStart(2, '0');
+  const ss = String(whole % 60).padStart(2, '0');
+  return tenths > 0 ? `${mm}:${ss}.${tenths}` : `${mm}:${ss}`;
+}
 
 
 // Push Notifications Routes
