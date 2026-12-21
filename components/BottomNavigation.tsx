@@ -55,10 +55,9 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, curren
         hasSectionAccess(appSettings, 'ai_coach', user)));
 
   const canSeeManageEvents =
-    user?.role === 'admin' ||
-    (user?.role === 'society' &&
-      (hasSectionAccess(appSettings, 'society_gare', user) ||
-        hasSectionAccess(appSettings, 'gare_risultati', user)));
+    user?.role === 'society' &&
+    (hasSectionAccess(appSettings, 'society_gare', user) ||
+      hasSectionAccess(appSettings, 'gare_risultati', user));
 
   const canSeeSocieties = hasSectionAccess(appSettings, 'societies', user);
 
@@ -86,7 +85,7 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, curren
 
   if (canSeeManageEvents) {
     navItems.push({
-      id: user?.role === 'admin' ? 'admin' : 'la-mia-societa',
+      id: 'la-mia-societa',
       tab: 'results',
       label: 'LE MIE GARE',
       icon: 'fa-tasks',
