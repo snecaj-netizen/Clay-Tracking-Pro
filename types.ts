@@ -291,6 +291,7 @@ export interface User {
   is_logged_in?: boolean;
   is_international?: boolean;
   is_cacciatore?: boolean;
+  is_amatore?: boolean;
   nationality?: string;
   international_id?: string;
   original_club?: string;

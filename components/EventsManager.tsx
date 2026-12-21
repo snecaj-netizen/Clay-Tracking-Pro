@@ -30,6 +30,7 @@ interface EventsManagerProps {
   initialViewMode?: 'list' | 'calendar' | 'results' | 'managed' | 'portal' | 'attivazione';
   onInitialViewModeHandled?: () => void;
   hideViewSwitcher?: boolean;
+  hideManagementInSwitcher?: boolean;
   filterRegistrationOpen?: boolean;
   appSettings?: any;
   onToggleFAB?: (hide: boolean) => void;
@@ -279,7 +280,7 @@ const EventCard = React.memo(({
 const EventsManager: React.FC<EventsManagerProps> = ({ 
   user, token, societies, userRegistrations = [], onParticipate, onCreateTeam, onEditRegistration,
   restrictToSociety, initialEventId, onInitialEventHandled, initialViewMode = 'calendar', 
-  onInitialViewModeHandled, hideViewSwitcher = false, filterRegistrationOpen = false, 
+  onInitialViewModeHandled, hideViewSwitcher = false, hideManagementInSwitcher = false, filterRegistrationOpen = false, 
   appSettings, onToggleFAB, isSubPage = false, fullWidthMobile = false, hideHeader = false,
   initialEvents,
   viewMode: externalViewMode, onViewModeChange, showFilters: externalShowFilters, onShowFiltersChange,
@@ -568,7 +569,9 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   const setFilterDiscipline = onFilterDisciplineChange || setInternalFilterDiscipline;
 
   const currentYearStr = new Date().getFullYear().toString();
-  const [internalFilterYear, setInternalFilterYear] = useState(currentYearStr);
+  const [internalFilterYear, setInternalFilterYear] = useState(
+    initialViewMode === 'managed' || initialViewMode === 'portal' ? '' : currentYearStr
+  );
   const filterYear = externalFilterYear !== undefined ? externalFilterYear : internalFilterYear;
   const setFilterYear = onFilterYearChange || setInternalFilterYear;
 
@@ -1017,250 +1020,391 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     setSelectedDay(null);
   };
 
+  const renderFiltersPanel = () => (
+    <div className="p-4 sm:p-5 bg-[#ffffff] dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 animate-in fade-in slide-in-from-top-2 duration-200">
+      <div className={`grid grid-cols-1 ${restrictToSociety && user?.role === 'society' ? 'sm:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4'} gap-4`}>
+        {!(restrictToSociety && user?.role === 'society') && (
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-400 flex items-center gap-1.5">
+              <i className="fas fa-building text-[#c2410c] dark:text-[#fb923c] text-[10px]"></i>
+              {t('society_label')}
+            </label>
+            <SocietySearch
+              value={filterSociety}
+              onChange={setFilterSociety}
+              societies={societies}
+              placeholder={t('all_societies')}
+            />
+          </div>
+        )}
+        <div className="space-y-1.5">
+          <label className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-400 flex items-center gap-1.5">
+            <i className="fas fa-crosshairs text-[#c2410c] dark:text-[#fb923c] text-[10px]"></i>
+            {t('discipline')}
+          </label>
+          <div className="relative">
+            <select
+              value={filterDiscipline}
+              onChange={e => setFilterDiscipline(e.target.value)}
+              className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-neutral-900 dark:text-[#ffffff] text-xs font-semibold focus:border-orange-600 outline-none transition-colors appearance-none cursor-pointer"
+            >
+              <option value="">{t('all_disciplines')}</option>
+              {Object.values(Discipline).filter(d => (d as string) !== Discipline.TRAINING && (d as string) !== 'Allenamento / Pratica').map(d => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+            <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-400">
+              <i className="fas fa-chevron-down text-[10px]"></i>
+            </div>
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <label className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-400 flex items-center gap-1.5">
+            <i className="fas fa-calendar text-[#c2410c] dark:text-[#fb923c] text-[10px]"></i>
+            {t('year_label')}
+          </label>
+          <div className="relative">
+            <select
+              value={filterYear}
+              onChange={e => setFilterYear(e.target.value)}
+              className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-neutral-900 dark:text-[#ffffff] text-xs font-semibold focus:border-orange-600 outline-none transition-colors appearance-none cursor-pointer"
+            >
+              <option value="">{language === 'it' ? 'Tutti gli anni' : 'All years'}</option>
+              {yearOptions.map(y => (
+                <option key={y} value={y.toString()}>{y}</option>
+              ))}
+            </select>
+            <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-400">
+              <i className="fas fa-chevron-down text-[10px]"></i>
+            </div>
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <label className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-400 flex items-center gap-1.5">
+            <i className="fas fa-calendar-alt text-[#c2410c] dark:text-[#fb923c] text-[10px]"></i>
+            {t('month_label')}
+          </label>
+          <div className="relative">
+            <select
+              value={filterMonth}
+              onChange={e => setFilterMonth(e.target.value)}
+              className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-neutral-900 dark:text-[#ffffff] text-xs font-semibold focus:border-orange-600 outline-none transition-colors appearance-none cursor-pointer"
+            >
+              <option value="">{t('all_months')}</option>
+              {monthOptions.map(opt => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+            <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-400">
+              <i className="fas fa-chevron-down text-[10px]"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {hasActiveFilters && (
+        <div className="flex justify-end pt-3 mt-3 border-t border-neutral-200 dark:border-neutral-800">
+          <button
+            type="button"
+            onClick={() => { setFilterSociety(''); setFilterDiscipline(''); setFilterYear(''); setFilterMonth(''); }}
+            className="text-xs font-semibold text-[#c2410c] dark:text-[#fb923c] hover:underline flex items-center gap-1.5"
+          >
+            <i className="fas fa-undo-alt text-[10px]"></i>
+            {t('reset_filters')}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
   const renderResultsHeader = () => {
     const isAdmin = user?.role === 'admin';
     const isSociety = user?.role === 'society';
     const showTabs = isAdmin || (isSociety && hasSocietaAccess);
+    const managedLabel = isSociety ? 'Le mie gare' : (t('management_tab') || 'Gestione');
+    const activeLiveCount = managedEvents.filter((ev) => ev.is_management_enabled && !isPastEvent(ev)).length;
 
     return (
-      <div className="flex flex-col gap-4 mb-6">
-        <div className="flex flex-col gap-1.5">
-          <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-orange-600/20 text-orange-500 flex items-center justify-center text-base">
-              <i className="fas fa-trophy"></i>
-            </div>
-            {t('rankings_results_title')}
-          </h2>
-          <p className="text-slate-500 text-xs font-medium ml-10.5">
-            {t('rankings_results_desc')}
-          </p>
-        </div>
-
-        {showTabs && (
-          <div className="flex bg-slate-900/50 p-1 rounded-xl border border-slate-800 w-full overflow-x-auto no-scrollbar">
-            <button 
-              onClick={() => setViewMode('results')} 
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all shrink-0 ${viewMode === 'results' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300'}`}
-            >
-              <i className="fas fa-poll"></i> {t('results_tab')}
-              {resultsEvents.length > 0 && (
-                <span className={`ml-2 px-1.5 py-0.5 rounded-full text-[9px] ${viewMode === 'results' ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-500'}`}>
-                  {resultsEvents.length}
-                </span>
-              )}
-            </button>
-            <button 
-              onClick={() => setViewMode('managed')} 
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all shrink-0 ${viewMode === 'managed' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-slate-500 hover:text-slate-300'}`}
-            >
-              <i className="fas fa-tasks"></i> {t('management_tab')}
-              {managedEvents.length > 0 && (
-                <span className={`ml-2 px-1.5 py-0.5 rounded-full text-[9px] ${viewMode === 'managed' ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-500'}`}>
+      <div className="space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          {showTabs ? (
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-900/60 border border-slate-800 overflow-x-auto no-scrollbar max-w-full self-start">
+              <button
+                type="button"
+                onClick={() => setViewMode('managed')}
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap shrink-0 ${
+                  viewMode === 'managed' || viewMode === 'results'
+                    ? 'bg-orange-600 text-[#ffffff] shadow-sm'
+                    : 'text-slate-500 hover:text-orange-500'
+                }`}
+              >
+                <i className="fas fa-tasks text-[10px]"></i>
+                <span>{managedLabel}</span>
+                <span className={`font-mono text-[10px] tabular-nums ${viewMode === 'managed' || viewMode === 'results' ? 'text-[#ffffff]/80' : 'text-slate-500'}`}>
                   {managedEvents.length}
                 </span>
-              )}
-            </button>
-            <button 
-              onClick={() => setViewMode('portal')} 
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all shrink-0 ${viewMode === 'portal' ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/20' : 'text-slate-500 hover:text-slate-300'}`}
-            >
-              <i className="fas fa-globe"></i> {t('portal_tab')}
-              {portalEvents.length > 0 && (
-                <span className={`ml-2 px-1.5 py-0.5 rounded-full text-[9px] ${viewMode === 'portal' ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-500'}`}>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('portal')}
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap shrink-0 ${
+                  viewMode === 'portal'
+                    ? 'bg-orange-600 text-[#ffffff] shadow-sm'
+                    : 'text-slate-500 hover:text-orange-500'
+                }`}
+              >
+                <i className="fas fa-globe text-[10px]"></i>
+                <span>Sul portale</span>
+                <span className={`font-mono text-[10px] tabular-nums ${viewMode === 'portal' ? 'text-[#ffffff]/80' : 'text-slate-500'}`}>
                   {portalEvents.length}
                 </span>
-              )}
-            </button>
-            {isAdmin && (
-              <button 
-                onClick={() => setViewMode('attivazione')} 
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all shrink-0 ${viewMode === 'attivazione' ? 'bg-amber-600 text-white shadow-lg shadow-amber-600/20' : 'text-slate-500 hover:text-slate-300'}`}
+              </button>
+            </div>
+          ) : (
+            <div />
+          )}
+
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
+            <div className="bg-slate-900/60 p-1 rounded-xl border border-slate-800 flex items-center shrink-0">
+              <div className="px-3 py-1 border-r border-slate-800">
+                <p className="text-[8px] text-slate-500 font-black uppercase tracking-widest leading-none">
+                  {isSociety ? 'Tue gare' : 'Totale'}
+                </p>
+                <p className="text-xs font-black text-white mt-1 leading-none tabular-nums">
+                  {viewMode === 'portal' ? portalEvents.length : managedEvents.length}
+                </p>
+              </div>
+              <div className="px-3 py-1">
+                <p className="text-[8px] text-orange-500 font-black uppercase tracking-widest leading-none">
+                  {viewMode === 'portal' ? 'ODT attivi' : 'Attive'}
+                </p>
+                <p className="text-xs font-black text-white mt-1 leading-none tabular-nums">
+                  {viewMode === 'portal' ? portalEvents.filter((ev) => ev.is_odt_public).length : activeLiveCount}
+                </p>
+              </div>
+            </div>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => { setFilterSociety(''); setFilterDiscipline(''); setFilterYear(''); setFilterMonth(''); }}
+                className="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-orange-500 transition-colors whitespace-nowrap"
               >
-                <i className="fas fa-toggle-on"></i> {t('tab_activation')}
-                {events.filter(e => e.is_management_enabled).length > 0 && (
-                  <span className={`ml-2 px-1.5 py-0.5 rounded-full text-[9px] ${viewMode === 'attivazione' ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-500'}`}>
-                    {events.filter(e => e.is_management_enabled).length}
-                  </span>
-                )}
+                Reimposta
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => setShowFilters(!showFilters)}
+              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all whitespace-nowrap shrink-0 ${
+                showFilters || hasActiveFilters
+                  ? 'bg-orange-600/10 border-orange-500/40 text-orange-500'
+                  : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-orange-500 hover:border-slate-700'
+              }`}
+            >
+              <i className="fas fa-sliders-h text-[10px]"></i>
+              <span>Filtri{hasActiveFilters ? ' •' : ''}</span>
+            </button>
           </div>
-        )}
+        </div>
+
+        {hideHeader && !showForm && showFilters && renderFiltersPanel()}
       </div>
     );
   };
 
   const renderManagedView = () => {
     return (
-      <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="space-y-6 animate-in fade-in duration-200">
         {renderResultsHeader()}
 
         {managedEvents.length === 0 ? (
-          <div className="py-24 text-center bg-slate-900/20 rounded-[2.5rem] border-2 border-dashed border-slate-800/50 backdrop-blur-sm">
-            <div className="flex flex-col items-center gap-6">
-              <div className="w-20 h-20 rounded-full bg-slate-900 flex items-center justify-center text-slate-700 text-3xl shadow-inner">
-                <i className="fas fa-calendar-times"></i>
-              </div>
-              <div className="max-w-md mx-auto px-6">
-                <h4 className="text-xl font-black text-slate-400 uppercase tracking-widest mb-2">{t('no_managed_events')}</h4>
-                <p className="text-slate-600 text-sm leading-relaxed">
-                  {t('no_managed_events_desc')}
-                </p>
-              </div>
+          <div className="text-center py-20 bg-slate-900/20 rounded-3xl border-2 border-dashed border-slate-800/50 px-6">
+            <div className="w-12 h-12 rounded-xl bg-orange-600/15 text-orange-500 flex items-center justify-center text-xl mx-auto mb-3">
+              <i className="fas fa-calendar-times"></i>
             </div>
+            <h4 className="text-base font-black text-white uppercase tracking-tight mb-1">
+              {hasActiveFilters ? 'Nessuna gara corrisponde ai filtri' : t('no_managed_events')}
+            </h4>
+            <p className="text-slate-500 text-sm font-medium max-w-md mx-auto">
+              {hasActiveFilters ? 'Prova a modificare o reimpostare i filtri per vedere le altre gare.' : t('no_managed_events_desc')}
+            </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => { setFilterSociety(''); setFilterDiscipline(''); setFilterYear(''); setFilterMonth(''); }}
+                className="mt-4 px-5 py-2.5 rounded-2xl bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-[10px] font-black uppercase tracking-widest transition-all"
+              >
+                Reimposta filtri
+              </button>
+            )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-3.5 sm:gap-4">
-            {managedEvents.map(ev => {
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+            {managedEvents.map((ev) => {
               const isPast = isPastEvent(ev);
-              const isActivated = ev.is_management_enabled;
-              
+              const isActivated = Boolean(ev.is_management_enabled);
+              const canOpen = isActivated || user?.role === 'admin';
+              const canEdit = user?.role === 'admin' || (user?.role === 'society' && ev.location === user?.society);
+
               return (
-                <div key={ev.id} className={`rounded-2xl border p-3.5 transition-all group shadow-xl relative overflow-hidden flex flex-col h-full ${
-                  isActivated && !isPast 
-                    ? 'bg-slate-900/80 border-emerald-500/50 ring-1 ring-emerald-500/20 shadow-emerald-500/5 hover:border-emerald-400' 
-                    : isPast 
-                      ? 'bg-slate-950/30 border-slate-700 opacity-60 grayscale hover:opacity-80' 
-                      : 'bg-slate-900/80 border-slate-800 hover:border-indigo-500/50'
-                }`}>
-                  <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-600/5 blur-2xl rounded-full -mr-12 -mt-12 group-hover:bg-indigo-600/10 transition-colors"></div>
-                  
-                  <div className="relative z-10 flex flex-col h-full">
-                    <div className="flex items-start justify-between mb-1.5">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                          <span className="px-1.5 py-0.5 rounded-md bg-indigo-600/20 text-indigo-400 text-[8px] font-black uppercase tracking-wider border border-indigo-500/20">
-                            {getDisciplineAcronym(ev.discipline)}
-                          </span>
-                          {(ev.status === 'validated' || ev.is_management_enabled) && (
-                            <span className={`px-1.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider border ${ev.status === 'validated' ? 'bg-green-600/20 text-green-400 border-green-500/20' : 'bg-orange-600/20 text-orange-400 border-orange-500/20'}`}>
-                              {ev.status === 'validated' ? t('finished_label') : t('live_label')}
-                            </span>
-                          )}
-                          {isPast && (
-                            <span className="px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 text-[8px] font-black uppercase tracking-wider border border-slate-700">
-                              {t('past')}
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="text-xs sm:text-sm font-black text-white uppercase tracking-tight line-clamp-2 group-hover:text-indigo-400 transition-colors leading-snug mb-0.5">{ev.name}</h3>
-                        <div className="flex flex-col gap-0.5 mt-0.5">
-                          <p className="text-[9px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                            <i className="fas fa-calendar-alt text-indigo-500/50 w-2.5"></i>
-                            <span className="whitespace-nowrap italic text-slate-300">
-                              {new Date(ev.start_date || '').toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'short' })}
-                              {ev.end_date && ev.end_date !== ev.start_date && (
-                                <> - {new Date(ev.end_date).toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'short' })}</>
-                              )}
-                            </span>
-                          </p>
-                          <p className="text-[9px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                            <i className="fas fa-map-marker-alt text-indigo-500/50 w-2.5"></i>
-                            {ev.location || t('field_nd')}
-                          </p>
-                        </div>
-                      </div>
+                <div
+                  key={ev.id}
+                  className={`border rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col h-full transition-all duration-300 ${
+                    isActivated && !isPast
+                      ? 'bg-green-500/5 border-green-500/30 shadow-lg shadow-green-500/5'
+                      : isPast
+                        ? 'bg-slate-900/30 border-slate-800 opacity-85 hover:opacity-100'
+                        : 'bg-slate-900/50 border-slate-800 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="flex justify-between items-start gap-2 mb-3">
+                    <div className="flex items-center flex-wrap gap-1.5">
+                      <span className="px-2 py-0.5 rounded bg-slate-800 text-[9px] font-black text-slate-400 uppercase tracking-widest border border-slate-700">
+                        {getDisciplineAcronym(ev.discipline)}
+                      </span>
+                      {ev.status === 'validated' ? (
+                        <span className="px-2 py-0.5 rounded bg-green-500/10 text-[9px] font-black text-green-500 uppercase tracking-widest border border-green-500/20">
+                          {t('finished_label')}
+                        </span>
+                      ) : isActivated ? (
+                        <span className="px-2 py-0.5 rounded bg-green-500/10 text-[9px] font-black text-green-500 uppercase tracking-widest border border-green-500/20 flex items-center gap-1">
+                          <i className="fas fa-check-circle text-[8px]"></i>
+                          {t('live_label')}
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded bg-amber-500/10 text-[9px] font-black text-amber-500 uppercase tracking-widest border border-amber-500/20">
+                          In attesa
+                        </span>
+                      )}
+                      {ev.is_public && (
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-[9px] font-black text-emerald-500 uppercase tracking-widest border border-emerald-500/20">
+                          Portale
+                        </span>
+                      )}
                     </div>
-                    
-                    <div className="grid grid-cols-2 gap-2 mb-2.5">
-                      <div className="bg-slate-950/50 rounded-xl p-1.5 border border-slate-800/50 text-center flex flex-col items-center justify-center">
-                        <div className="text-[7px] font-black text-slate-500 uppercase tracking-wider mb-0.5">{t('registered')}</div>
-                        <div className="text-sm font-black text-white">{ev.registration_count || 0}</div>
-                      </div>
-                      <div className="bg-slate-950/50 rounded-xl p-1.5 border border-slate-800/50 text-center flex flex-col items-center justify-center">
-                        <div className="text-[7px] font-black text-slate-500 uppercase tracking-wider mb-0.5">{t('targets')}</div>
-                        <div className="text-sm font-black text-white">{ev.targets}</div>
-                      </div>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => handleEdit(ev)}
+                        title={t('edit_competition')}
+                        aria-label={t('edit_competition')}
+                        className="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:bg-orange-600 hover:text-[#ffffff] border border-slate-700 flex items-center justify-center shrink-0 transition-all"
+                      >
+                        <i className="fas fa-pen text-[10px]"></i>
+                      </button>
+                    )}
+                  </div>
+
+                  <h4 className="text-base sm:text-lg font-black text-white uppercase tracking-tight leading-tight mb-3 line-clamp-2">
+                    {ev.name}
+                  </h4>
+
+                  <div className="space-y-1.5 mb-5">
+                    <p className="text-xs text-slate-500 flex items-center gap-2 font-medium">
+                      <i className="far fa-calendar text-orange-500/70 w-3.5 text-center"></i>
+                      <span className="tabular-nums">
+                        {new Date(ev.start_date || '').toLocaleDateString(language === 'it' ? 'it-IT' : 'en-US')}
+                        {ev.end_date && ev.end_date !== ev.start_date && (
+                          <> - {new Date(ev.end_date).toLocaleDateString(language === 'it' ? 'it-IT' : 'en-US')}</>
+                        )}
+                      </span>
+                    </p>
+                    {ev.location && user?.role === 'admin' && (
+                      <p className="text-xs text-slate-500 flex items-center gap-2 font-medium">
+                        <i className="fas fa-map-marker-alt text-orange-500/70 w-3.5 text-center"></i>
+                        <span className="truncate">{ev.location}</span>
+                      </p>
+                    )}
+                    <p className="text-xs text-slate-500 flex items-center gap-2 font-medium">
+                      <i className="fas fa-users text-orange-500/70 w-3.5 text-center"></i>
+                      <span className="tabular-nums">
+                        {ev.registration_count || 0} iscritti · {ev.targets} piattelli
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="mt-auto space-y-2">
+                    {!isActivated && user?.role !== 'admin' && (
+                      <p className="text-[10px] font-bold text-amber-500 uppercase tracking-wider mb-1">
+                        {t('management_pending_activation')}
+                      </p>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!canOpen) {
+                            triggerToast?.(t('competition_not_activated_desc'), 'info');
+                            return;
+                          }
+                          setInitialManagementTab('registrations');
+                          setManagingEventDetail(ev);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        disabled={!canOpen}
+                        className={`py-2.5 px-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                          canOpen
+                            ? 'bg-orange-600 hover:bg-orange-500 text-[#ffffff] shadow-sm'
+                            : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                        }`}
+                      >
+                        <i className="fas fa-users-cog text-[10px]"></i>
+                        <span>{t('manage_competition')}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!canOpen) {
+                            triggerToast?.(t('competition_not_activated_desc'), 'info');
+                            return;
+                          }
+                          setInitialManagementTab('results');
+                          setManagingEventDetail(ev);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        disabled={!canOpen}
+                        className={`py-2.5 px-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                          canOpen
+                            ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-white'
+                            : 'bg-slate-800 border-slate-700 text-slate-500 cursor-not-allowed'
+                        }`}
+                      >
+                        <i className="fas fa-trophy text-[10px] text-orange-500"></i>
+                        <span>{t('rankings')}</span>
+                      </button>
                     </div>
 
-                      <div className="mt-auto space-y-1.5">
-                        {!ev.is_management_enabled && user?.role !== 'admin' && (
-                          <div className="bg-orange-500/10 border border-orange-500/20 rounded-xl p-1 mb-1">
-                            <p className="text-[8px] font-black text-orange-500 uppercase tracking-wider text-center flex items-center justify-center gap-1.5">
-                              <i className="fas fa-exclamation-triangle"></i>
-                              {t('management_pending_activation')}
-                            </p>
-                          </div>
-                        )}
-                        
-                        <div className="grid grid-cols-2 gap-1.5">
-                          <button 
-                            onClick={() => {
-                              if (!ev.is_management_enabled && user?.role !== 'admin') {
-                                triggerToast?.(t('competition_not_activated_desc'), 'info');
-                                return;
-                              }
-                              setInitialManagementTab('registrations');
-                              setManagingEventDetail(ev);
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
-                            }}
-                            disabled={!ev.is_management_enabled && user?.role !== 'admin'}
-                            className={`py-1.5 rounded-xl text-white text-[8px] font-black uppercase tracking-wider transition-all active:scale-95 shadow-md flex items-center justify-center gap-1 ${
-                              !ev.is_management_enabled && user?.role !== 'admin'
-                                ? 'bg-slate-800 text-slate-500 cursor-not-allowed shadow-none border border-slate-700'
-                                : 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/30'
-                            }`}
-                          >
-                            <i className="fas fa-users-cog text-[10px]"></i>
-                            {t('manage_competition')}
-                          </button>
-                          <button 
-                            onClick={() => {
-                              if (!ev.is_management_enabled && user?.role !== 'admin') {
-                                triggerToast?.(t('competition_not_activated_desc'), 'info');
-                                return;
-                              }
-                              setInitialManagementTab('results');
-                              setManagingEventDetail(ev);
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
-                            }}
-                            disabled={!ev.is_management_enabled && user?.role !== 'admin'}
-                            className={`py-1.5 rounded-xl text-[8px] font-black uppercase tracking-wider transition-all active:scale-95 border flex items-center justify-center gap-1 ${
-                              !ev.is_management_enabled && user?.role !== 'admin'
-                                ? 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed'
-                                : 'bg-indigo-600 text-white border-indigo-500 hover:bg-indigo-500 shadow-md shadow-indigo-600/20'
-                            }`}
-                          >
-                            <i className="fas fa-trophy text-[10px]"></i>
-                            {t('rankings')}
-                          </button>
-                        </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleOdt(ev)}
+                        className={`py-2 px-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all border flex items-center justify-center gap-1.5 ${
+                          ev.is_odt_public
+                            ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/30 hover:bg-indigo-600 hover:text-[#ffffff]'
+                            : 'bg-transparent text-slate-500 border-slate-800 hover:border-slate-700 hover:text-orange-500'
+                        }`}
+                      >
+                        <i className={`fas ${ev.is_odt_public ? 'fa-eye' : 'fa-users'} text-[9px]`}></i>
+                        <span className="truncate">{ev.is_odt_public ? t('remove_odt') : t('publish_odt')}</span>
+                      </button>
 
-                        <div className="grid grid-cols-2 gap-1.5">
-                          <button 
-                            onClick={() => handleToggleOdt(ev)}
-                            className={`py-1.5 rounded-xl text-[8px] font-black uppercase tracking-wider transition-all active:scale-95 border flex items-center justify-center gap-1 ${
-                              ev.is_odt_public 
-                                ? 'bg-indigo-900/30 text-indigo-500 border-indigo-900/50 hover:bg-indigo-900/50' 
-                                : 'bg-indigo-900/10 text-indigo-400 border-indigo-900/30 hover:bg-indigo-900/20'
-                            }`}
-                          >
-                            <i className={`fas ${ev.is_odt_public ? 'fa-eye-slash' : 'fa-users'} text-[10px]`}></i>
-                            {ev.is_odt_public ? t('remove_odt') : t('publish_odt')}
-                          </button>
-                          <button 
-                            onClick={() => handleTogglePublic(ev)}
-                            className={`py-1.5 rounded-xl text-[8px] font-black uppercase tracking-wider transition-all active:scale-95 border flex items-center justify-center gap-1 ${
-                              ev.is_public 
-                                ? 'bg-rose-900/30 text-rose-500 border-rose-900/50 hover:bg-rose-900/50' 
-                                : 'bg-emerald-900/30 text-emerald-500 border-emerald-900/50 hover:bg-emerald-900/50'
-                            }`}
-                          >
-                            <i className={`fas ${ev.is_public ? 'fa-eye-slash' : 'fa-share-alt'} text-[10px]`}></i>
-                            {ev.is_public ? t('remove_from_portal') : t('publish_to_portal')}
-                          </button>
-                        </div>
-
-                        {(user?.role === 'admin' || (user?.role === 'society' && ev.location === user?.society)) && (
-                          <button 
-                            onClick={() => handleEdit(ev)}
-                            className="w-full mt-1 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-[8px] font-black uppercase tracking-wider hover:bg-slate-700 hover:text-white transition-all active:scale-95 border border-slate-700 flex items-center justify-center gap-1"
-                          >
-                            <i className="fas fa-edit text-[10px]"></i>
-                            {t('edit_competition')}
-                          </button>
-                        )}
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePublic(ev)}
+                        className={`py-2 px-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all border flex items-center justify-center gap-1.5 ${
+                          ev.is_public
+                            ? 'bg-red-500/10 text-red-500 border-red-500/20 hover:bg-red-500 hover:text-[#ffffff]'
+                            : 'bg-green-500/10 text-green-600 dark:text-green-500 border-green-500/20 hover:bg-green-600 hover:text-[#ffffff]'
+                        }`}
+                      >
+                        <i className={`fas ${ev.is_public ? 'fa-eye-slash' : 'fa-share-alt'} text-[9px]`}></i>
+                        <span className="truncate">{ev.is_public ? t('remove_from_portal') : t('publish_to_portal')}</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -1272,149 +1416,154 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   };
 
   const renderPortalView = () => {
-    const isAdmin = user?.role === 'admin';
+    const portalUrl = typeof window !== 'undefined' ? `${window.location.origin}/portal` : '/portal';
+    const odtCount = portalEvents.filter((ev) => ev.is_odt_public).length;
+
     return (
-      <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <div className="flex flex-col gap-4 mb-6">
-          <div className="flex flex-col gap-1.5">
-            <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-emerald-600/20 text-emerald-500 flex items-center justify-center text-base">
-                <i className="fas fa-globe"></i>
-              </div>
-              {t('portal_tab')}
-            </h2>
-            <p className="text-slate-500 text-xs font-medium ml-10.5">
-              {t('portal_events_desc')}
-            </p>
+      <div className="space-y-6 animate-in fade-in duration-200">
+        {renderResultsHeader()}
+
+        <div className="bg-slate-900/50 border border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-sm font-black text-white uppercase tracking-tight flex items-center flex-wrap gap-x-2 gap-y-0.5">
+              <span>Portale pubblico risultati</span>
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest tabular-nums">
+                · {portalEvents.length} gare · {odtCount} ODT attivi
+              </span>
+            </div>
+            <div className="text-xs font-mono text-slate-500 truncate">
+              {portalUrl}
+            </div>
           </div>
 
-          <div className="flex bg-slate-900/50 p-1 rounded-xl border border-slate-800 w-full overflow-x-auto no-scrollbar">
-            <button 
-              onClick={() => setViewMode('results')} 
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all shrink-0 ${viewMode === 'results' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300'}`}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard
+                  .writeText(portalUrl)
+                  .then(() => triggerToast?.(t('portal_link_copied') || 'Link portale copiato', 'success'))
+                  .catch(() => triggerToast?.('Impossibile copiare il link', 'error'));
+              }}
+              className="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-all whitespace-nowrap"
             >
-              <i className="fas fa-poll"></i> {t('results_tab')}
-              {resultsEvents.length > 0 && (
-                <span className={`ml-2 px-1.5 py-0.5 rounded-full text-[9px] ${viewMode === 'results' ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-500'}`}>
-                  {resultsEvents.length}
-                </span>
-              )}
+              <i className="fas fa-copy text-orange-500 text-[10px]"></i>
+              <span>Copia link</span>
             </button>
-            <button 
-              onClick={() => setViewMode('managed')} 
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all shrink-0 ${viewMode === 'managed' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-slate-500 hover:text-slate-300'}`}
+
+            <a
+              href="/portal"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-4 py-2.5 rounded-2xl bg-green-600 hover:bg-green-500 text-[#ffffff] text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-all whitespace-nowrap shadow-sm"
             >
-              <i className="fas fa-tasks"></i> {t('management_tab')}
-              {managedEvents.length > 0 && (
-                <span className={`ml-2 px-1.5 py-0.5 rounded-full text-[9px] ${viewMode === 'managed' ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-500'}`}>
-                  {managedEvents.length}
-                </span>
-              )}
-            </button>
-            <button 
-              onClick={() => setViewMode('portal')} 
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all shrink-0 ${viewMode === 'portal' ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/20' : 'text-slate-500 hover:text-slate-300'}`}
-            >
-              <i className="fas fa-globe"></i> {t('portal_tab')}
-              {portalEvents.length > 0 && (
-                <span className={`ml-2 px-1.5 py-0.5 rounded-full text-[9px] ${viewMode === 'portal' ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-500'}`}>
-                  {portalEvents.length}
-                </span>
-              )}
-            </button>
-            {isAdmin && (
-              <button 
-                onClick={() => setViewMode('attivazione')} 
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all shrink-0 ${viewMode === 'attivazione' ? 'bg-amber-600 text-white shadow-lg shadow-amber-600/20' : 'text-slate-500 hover:text-slate-300'}`}
-              >
-                <i className="fas fa-toggle-on"></i> {t('tab_activation')}
-                {events.filter(e => e.is_management_enabled).length > 0 && (
-                  <span className={`ml-2 px-1.5 py-0.5 rounded-full text-[9px] ${viewMode === 'attivazione' ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-500'}`}>
-                    {events.filter(e => e.is_management_enabled).length}
-                  </span>
-                )}
-              </button>
-            )}
+              <i className="fas fa-external-link-alt text-[10px]"></i>
+              <span>Apri Portale</span>
+            </a>
           </div>
         </div>
 
         {portalEvents.length === 0 ? (
-          <div className="py-24 text-center bg-slate-900/20 rounded-[2.5rem] border-2 border-dashed border-slate-800/50 backdrop-blur-sm">
-            <div className="flex flex-col items-center gap-6">
-              <div className="w-20 h-20 rounded-full bg-slate-900 flex items-center justify-center text-emerald-500/50 text-3xl shadow-inner">
-                <i className="fas fa-globe"></i>
-              </div>
-              <div className="max-w-md mx-auto px-6">
-                <h4 className="text-xl font-black text-slate-400 uppercase tracking-widest mb-2">{t('no_portal_events')}</h4>
-                <p className="text-slate-600 text-sm leading-relaxed">
-                  {t('no_portal_events_desc')}
-                </p>
-              </div>
+          <div className="text-center py-20 bg-slate-900/20 rounded-3xl border-2 border-dashed border-slate-800/50 px-6">
+            <div className="w-12 h-12 rounded-xl bg-green-500/10 text-green-500 flex items-center justify-center text-xl mx-auto mb-3">
+              <i className="fas fa-globe"></i>
             </div>
+            <h4 className="text-base font-black text-white uppercase tracking-tight mb-1">{t('no_portal_events')}</h4>
+            <p className="text-slate-500 text-sm font-medium max-w-md mx-auto">
+              {t('no_portal_events_desc')}
+            </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-3.5 sm:gap-4">
-            {portalEvents.map(ev => {
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+            {portalEvents.map((ev) => {
               const isPast = isPastEvent(ev);
               return (
-                <div key={ev.id} className={`rounded-2xl border p-3.5 transition-all group shadow-xl relative overflow-hidden flex flex-col h-full ${isPast ? 'bg-slate-950/30 border-slate-700 opacity-60 grayscale hover:opacity-80' : 'bg-slate-900/80 border-slate-800 hover:border-emerald-500/50'}`}>
-                  <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-600/5 blur-2xl rounded-full -mr-12 -mt-12 group-hover:bg-emerald-600/10 transition-colors"></div>
-                  
-                  <div className="relative z-10 flex flex-col h-full">
-                    <div className="flex items-start justify-between mb-1.5">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                          <span className="px-1.5 py-0.5 rounded-md bg-emerald-600/20 text-emerald-400 text-[8px] font-black uppercase tracking-wider border border-emerald-500/20">
-                            {getDisciplineAcronym(ev.discipline)}
-                          </span>
-                          <span className={`px-1.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider border border-emerald-500/20 bg-emerald-600/20 text-emerald-400`}>
-                            {t('portal_tab')}
-                          </span>
-                        </div>
-                        <h3 className="text-xs sm:text-sm font-black text-white uppercase tracking-tight line-clamp-2 group-hover:text-emerald-400 transition-colors leading-snug mb-0.5">{ev.name}</h3>
-                        <div className="flex flex-col gap-0.5 mt-0.5">
-                          <p className="text-[9px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                            <i className="fas fa-calendar-alt text-emerald-500/50 w-2.5"></i>
-                            <span className="whitespace-nowrap italic text-slate-300">
-                              {new Date(ev.start_date || '').toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'short' })}
-                              {ev.end_date && ev.end_date !== ev.start_date && (
-                                <> - {new Date(ev.end_date).toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'short' })}</>
-                              )}
-                            </span>
-                          </p>
-                          <p className="text-[9px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                            <i className="fas fa-map-marker-alt text-emerald-500/50 w-2.5"></i>
-                            {ev.location || t('field_nd')}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <div className="mt-auto space-y-1.5 pt-2 border-t border-white/5">
-                      <div className="grid grid-cols-2 gap-1.5">
-                        <button 
-                          onClick={() => handleToggleOdt(ev)}
-                          className={`w-full py-1.5 rounded-xl text-[8px] font-black uppercase tracking-wider transition-all active:scale-95 shadow-md flex items-center justify-center gap-1 ${
-                            ev.is_odt_public 
-                              ? 'bg-indigo-600 text-white shadow-indigo-600/20' 
-                              : 'bg-indigo-900/10 text-indigo-400 border border-indigo-500/20'
-                          }`}
-                        >
-                          <i className={`fas ${ev.is_odt_public ? 'fa-eye-slash' : 'fa-users'} text-[10px]`}></i>
-                          {ev.is_odt_public ? t('remove_odt') : t('publish_odt')}
-                        </button>
-                        <button 
-                          onClick={() => handleTogglePublic(ev)}
-                          className={`w-full py-1.5 rounded-xl text-[8px] font-black uppercase tracking-wider transition-all active:scale-95 shadow-md flex items-center justify-center gap-1 ${
-                            ev.is_public 
-                              ? 'bg-rose-600 text-white shadow-rose-600/20' 
-                              : 'bg-emerald-600 text-white shadow-emerald-600/20'
-                          }`}
-                        >
-                          <i className={`fas ${ev.is_public ? 'fa-eye-slash' : 'fa-share-alt'} text-[10px]`}></i>
-                          {ev.is_public ? t('remove_from_portal') : t('publish_to_portal')}
-                        </button>
-                      </div>
+                <div
+                  key={ev.id}
+                  className={`border rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col h-full transition-all duration-300 ${
+                    isPast
+                      ? 'bg-slate-900/30 border-slate-800 opacity-85 hover:opacity-100'
+                      : 'bg-green-500/5 border-green-500/30 shadow-lg shadow-green-500/5'
+                  }`}
+                >
+                  <div className="flex items-center flex-wrap gap-1.5 mb-3">
+                    <span className="px-2 py-0.5 rounded bg-slate-800 text-[9px] font-black text-slate-400 uppercase tracking-widest border border-slate-700">
+                      {getDisciplineAcronym(ev.discipline)}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-green-500/10 text-[9px] font-black text-green-500 uppercase tracking-widest border border-green-500/20">
+                      Sul portale
+                    </span>
+                    {ev.is_odt_public && (
+                      <span className="px-2 py-0.5 rounded bg-indigo-500/10 text-[9px] font-black text-indigo-500 uppercase tracking-widest border border-indigo-500/20">
+                        ODT pubblico
+                      </span>
+                    )}
+                  </div>
+
+                  <h4 className="text-base sm:text-lg font-black text-white uppercase tracking-tight leading-tight mb-3 line-clamp-2">
+                    {ev.name}
+                  </h4>
+
+                  <div className="space-y-1.5 mb-5">
+                    <p className="text-xs text-slate-500 flex items-center gap-2 font-medium">
+                      <i className="far fa-calendar text-orange-500/70 w-3.5 text-center"></i>
+                      <span className="tabular-nums">
+                        {new Date(ev.start_date || '').toLocaleDateString(language === 'it' ? 'it-IT' : 'en-US')}
+                        {ev.end_date && ev.end_date !== ev.start_date && (
+                          <> - {new Date(ev.end_date).toLocaleDateString(language === 'it' ? 'it-IT' : 'en-US')}</>
+                        )}
+                      </span>
+                    </p>
+                    {ev.location && user?.role === 'admin' && (
+                      <p className="text-xs text-slate-500 flex items-center gap-2 font-medium">
+                        <i className="fas fa-map-marker-alt text-orange-500/70 w-3.5 text-center"></i>
+                        <span className="truncate">{ev.location}</span>
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="mt-auto space-y-2">
+                    {(ev.is_management_enabled || user?.role === 'admin') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInitialManagementTab('results');
+                          setManagingEventDetail(ev);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="w-full py-2.5 px-3 rounded-2xl bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 transition-all"
+                      >
+                        <i className="fas fa-trophy text-[10px]"></i>
+                        <span>Apri risultati e gestione</span>
+                      </button>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleOdt(ev)}
+                        className={`py-2 px-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all border flex items-center justify-center gap-1.5 ${
+                          ev.is_odt_public
+                            ? 'bg-indigo-600 hover:bg-indigo-500 text-[#ffffff] border-indigo-600'
+                            : 'bg-transparent text-slate-500 border-slate-800 hover:border-indigo-500/40 hover:text-indigo-500'
+                        }`}
+                      >
+                        <i className={`fas ${ev.is_odt_public ? 'fa-eye-slash' : 'fa-users'} text-[9px]`}></i>
+                        <span className="truncate">{ev.is_odt_public ? t('remove_odt') : t('publish_odt')}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePublic(ev)}
+                        className={`py-2 px-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all border flex items-center justify-center gap-1.5 ${
+                          ev.is_public
+                            ? 'bg-red-500/10 text-red-500 border-red-500/20 hover:bg-red-500 hover:text-[#ffffff]'
+                            : 'bg-green-600 hover:bg-green-500 text-[#ffffff] border-green-600'
+                        }`}
+                      >
+                        <i className={`fas ${ev.is_public ? 'fa-eye-slash' : 'fa-share-alt'} text-[9px]`}></i>
+                        <span className="truncate">{ev.is_public ? t('remove_from_portal') : t('publish_to_portal')}</span>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -2390,16 +2539,22 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       ) : (
         <>
           {!hideHeader && (
-            <div className={`sticky ${isSubPage ? 'top-[calc(var(--header-top)+52px)] sm:top-[calc(var(--header-top)+104px)]' : 'top-[var(--header-top)]'} z-30 bg-slate-950/95 backdrop-blur-xl ${fullWidthMobile ? '-mx-2 px-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8' : '-mx-4 px-4'} py-2 sm:py-3 border-b border-slate-900/50 shadow-2xl transition-all duration-300`}>
-            <div className="flex flex-col gap-2 sm:gap-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className={isSubPage ? 'sticky top-[calc(var(--header-top)+52px)] sm:top-[calc(var(--header-top)+104px)] z-30 -mx-4 px-4 bg-[#ffffff]/95 dark:bg-neutral-950/95 backdrop-blur-md py-3 sm:py-4 border-b border-slate-800/60 transition-colors' : 'relative z-10 mb-6'}>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-base sm:text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
-                    <i className={`fas ${viewMode === 'results' ? 'fa-trophy' : 'fa-calendar-alt'} text-orange-500`}></i> 
-                    {viewMode === 'results' ? t('results_page_title') : (restrictToSociety ? t('your_events_management') : t('events_management_title'))}
+                  <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+                      <i className={`fas ${viewMode === 'results' || viewMode === 'managed' || viewMode === 'portal' ? 'fa-tasks' : 'fa-calendar-alt'}`}></i>
+                    </div>
+                    <span>
+                      {viewMode === 'results' || viewMode === 'managed' || viewMode === 'portal'
+                        ? 'Gestisci Gare'
+                        : (restrictToSociety ? t('your_events_management') : t('events_management_title'))}
+                    </span>
                   </h2>
                   {!showForm && viewMode !== 'results' && (
-                    <p className="text-slate-400 text-[9px] sm:text-xs mt-0.5 leading-tight max-w-2xl">
+                    <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1 max-w-2xl">
                       {restrictToSociety 
                         ? t('society_events_desc')
                         : t('general_events_desc')}
@@ -2466,14 +2621,14 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                           <i className="fas fa-list"></i>
                           <span className="hidden sm:inline ml-2">{t('list_view')}</span>
                         </button>
-                        {(user?.role === 'admin' || (user?.role === 'society' && hasSocietaAccess) || (user?.role === 'user' && hasTiratoriAccess)) && (
-                          <button 
-                            onClick={() => setViewMode('results')} 
-                            className={`flex items-center justify-center w-8 sm:w-auto sm:px-3 h-7 sm:h-9 rounded-lg text-[9px] sm:text-[10px] font-black uppercase transition-all ${viewMode === 'results' || viewMode === 'managed' || viewMode === 'portal' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
-                            title={t('results')}
+                        {(user?.role === 'admin' || (user?.role === 'society' && hasSocietaAccess) || (user?.role === 'user' && hasTiratoriAccess)) && !hideManagementInSwitcher && (
+                          <button
+                            onClick={() => setViewMode('managed')}
+                            className={`flex items-center justify-center w-8 sm:w-auto sm:px-3 h-7 sm:h-9 rounded-lg text-[9px] sm:text-[10px] font-black uppercase transition-all ${viewMode === 'results' || viewMode === 'managed' || viewMode === 'portal' ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-500 hover:text-orange-500'}`}
+                            title={t('management_tab') || 'Gestione'}
                           >
-                            <i className="fas fa-trophy"></i>
-                            <span className="hidden sm:inline ml-2">{t('results')}</span>
+                            <i className="fas fa-tasks"></i>
+                            <span className="hidden sm:inline ml-2">{t('management_tab') || 'Gestione'}</span>
                           </button>
                         )}
                       </div>
@@ -2879,13 +3034,13 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             {renderResultsHeader()}
             <EventControlManager token={token} hideHeader={true} />
           </div>
-        ) : viewMode === 'managed' ? (
+        ) : viewMode === 'managed' || viewMode === 'results' ? (
           renderManagedView()
         ) : viewMode === 'portal' ? (
           renderPortalView()
         ) : viewMode === 'calendar' ? (
           renderCalendarView()
-        ) : viewMode === 'results' ? (
+        ) : false ? (
         <div className="space-y-6">
           {renderResultsHeader()}
 

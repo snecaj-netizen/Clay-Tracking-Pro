@@ -586,19 +586,21 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
   };
 
   return (
-    <div className="space-y-2">
-      <div className="sticky top-[var(--header-top)] z-30 bg-slate-950/95 backdrop-blur-xl -mx-2 px-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-2 sm:py-3 border-b border-slate-900/50 shadow-2xl transition-all duration-300">
-        <div className="flex flex-col gap-2 sm:gap-3">
+    <div className="space-y-6">
+      <div>
+        <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2 min-w-0">
-              <i className="fas fa-shield-alt text-orange-600 shrink-0"></i>
+            <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+                <i className="fas fa-shield-alt"></i>
+              </div>
               <span className="truncate">{t('society_tav_title')}</span>
-              {(loading || backgroundLoading) && <i className="fas fa-circle-notch fa-spin text-orange-500 text-xs ml-2"></i>}
+              {(loading || backgroundLoading) && <i className="fas fa-circle-notch fa-spin text-orange-500 text-xs ml-1"></i>}
             </h2>
             <div className="flex items-center gap-2 flex-wrap">
-              <div className="bg-slate-900/60 px-2 py-1 rounded-lg border border-slate-800 border-l-2 border-l-orange-600">
-                <p className="text-[7px] text-slate-500 font-bold uppercase tracking-widest">{t('societies')}</p>
-                <p className="text-xs font-black text-white">{societies.length} <span className="text-[8px] text-slate-500 uppercase">{t('societies_count_total')}</span></p>
+              <div className="bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-800">
+                <p className="text-[8px] text-slate-500 font-black uppercase tracking-widest leading-none">{t('societies')}</p>
+                <p className="text-xs font-black text-white mt-1 leading-none">{societies.length} <span className="text-[8px] text-slate-500 uppercase">{t('societies_count_total')}</span></p>
               </div>
               {currentUser?.role === 'admin' && !showSocietyForm && (
                 <div className="flex gap-1.5 sm:gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-hide scroll-shadows">
@@ -635,7 +637,7 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
           </div>
 
           {!showSocietyForm && (
-            <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 bg-slate-950/30 p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-slate-800/50 backdrop-blur-xl animate-in flip-in-x duration-500">
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
               <div className="relative flex-1">
                 <i className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-orange-500 text-xs"></i>
                 <input 
@@ -701,7 +703,7 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
         </div>
       )}
 
-      <div className="pt-4">
+      <div>
         {showSocietyForm && createPortal(
           <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4">
             <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] w-full max-w-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">

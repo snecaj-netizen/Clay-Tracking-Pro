@@ -30,6 +30,7 @@ const normalizeCategory = (catStr: any): string => {
   if (!catStr) return '2*';
   const upper = catStr.toString().toUpperCase().trim();
   if (upper === 'CACCIATORE' || upper === 'CACC' || upper === 'CA' || upper.startsWith('CACC')) return 'Cacciatore';
+  if (upper === 'AMATORE' || upper === 'AMATORI' || upper === 'AMA' || upper.startsWith('AMATOR')) return 'Amatore';
   if (upper === 'ECCELLENZA' || upper === 'E') return 'E';
   if (upper.includes('PRIMA') || upper === '1' || upper === '1^' || upper === '1*' || upper === '1ª' || upper === '1°') return '1*';
   if (upper.includes('SECONDA') || upper === '2' || upper === '2^' || upper === '2*' || upper === '2ª' || upper === '2°') return '2*';
@@ -290,15 +291,20 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
     if (['JUNIOR', 'JUN', 'JUM', 'JUW', 'JU'].includes(upper)) return 'Junior';
     if (['LADY', 'LAD', 'LA', 'L'].includes(upper)) return 'Lady';
     if (['CACCIATORE', 'CA', 'CAC'].includes(upper)) return 'Cacciatore';
+    if (['AMATORE', 'AMATORI', 'AMA'].includes(upper)) return 'Amatore';
     return qual.trim();
   };
 
   const getShooterQualification = (r: any) => {
-    // Detect hunter: if categorized as Cacciatore or in Cacciatori society
+    // Detect hunter or amateur: if categorized as Cacciatore/Amatore
     const isHunter = r?.category_at_time === 'Cacciatore' || 
                      r?.category === 'Cacciatore' ||
                      (r?.society_at_time || r?.society || '').toLowerCase() === 'cacciatori';
     if (isHunter) return 'Cacciatore';
+    const isAmateur = r?.category_at_time === 'Amatore' ||
+                      r?.category === 'Amatore' ||
+                      (r?.society_at_time || r?.society || '').toLowerCase() === 'amatori';
+    if (isAmateur) return 'Amatore';
 
     const qual = r?.qualification_at_time || r?.qualification;
     if (!qual) return '';

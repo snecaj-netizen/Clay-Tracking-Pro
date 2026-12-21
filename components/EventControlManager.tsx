@@ -252,8 +252,8 @@ export const EventControlManager: React.FC<EventControlManagerProps> = ({ token,
                 disabled={togglingId === ev.id}
                 className={`w-full py-3 rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
                   ev.is_management_enabled
-                    ? 'bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500 hover:text-white'
-                    : 'bg-green-600 text-white shadow-lg shadow-green-600/20 hover:bg-green-500'
+                    ? 'bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500 hover:text-[#ffffff]'
+                    : 'bg-green-600 text-[#ffffff] shadow-lg shadow-green-600/20 hover:bg-green-500'
                 } disabled:opacity-50`}
               >
                 {togglingId === ev.id ? (

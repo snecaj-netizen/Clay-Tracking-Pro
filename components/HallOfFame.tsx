@@ -208,10 +208,13 @@ const HallOfFame: React.FC<HallOfFameProps> = ({ user, token }) => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-white uppercase tracking-tight italic">
-            <i className="fas fa-trophy text-orange-500 mr-2"></i> {t('hall_of_fame')}
+          <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+              <i className="fas fa-trophy"></i>
+            </div>
+            <span>{t('hall_of_fame')}</span>
           </h2>
-          <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mt-1">{t('hall_of_fame_desc')}</p>
+          <p className="text-slate-500 text-sm font-medium mt-1">{t('hall_of_fame_desc')}</p>
         </div>
         {(user?.role === 'admin' || user?.role === 'society') && (
           <div className="hidden sm:block">

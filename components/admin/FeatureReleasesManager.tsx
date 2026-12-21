@@ -210,12 +210,15 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
   return (
     <div className="space-y-6">
       {/* Header & Save Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-800">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white tracking-tight">
-            Rilascio Sezioni & Controllo Accessi
+          <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+              <i className="fas fa-sliders-h"></i>
+            </div>
+            <span>Rilascio Sezioni &amp; Controllo Accessi</span>
           </h2>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-slate-500 font-medium mt-1">
             Attiva o limita singole sezioni dell&apos;app per ruolo, per società affiliata o per singolo tiratore. L&apos;amministratore mantiene sempre accesso completo.
           </p>
         </div>

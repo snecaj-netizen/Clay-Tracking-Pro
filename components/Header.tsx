@@ -257,7 +257,7 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
                 title={t('menu')}
               >
                 <i className="fas fa-bars text-neutral-400 group-hover:text-orange-600 transition-colors text-xs"></i>
-                <span className="text-xs font-bold tracking-wide">{t('menu')}</span>
+                <span className="text-xs font-bold uppercase tracking-wider">{t('menu')}</span>
               </button>
             )}
 

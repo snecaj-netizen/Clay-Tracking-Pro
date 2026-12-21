@@ -33,16 +33,37 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
     return soc === 'CACCIATORI' || cat.includes('CACCIATOR') || qual.includes('CACCIATOR');
   };
 
-  const initialCac = isInitiallyCacciatore();
+  const isInitiallyAmatore = () => {
+    const soc = initialDetails?.society?.toUpperCase() || '';
+    const cat = initialDetails?.category?.toUpperCase() || '';
+    const qual = initialDetails?.qualification?.toUpperCase() || '';
+    return soc === 'AMATORI' || cat.includes('AMATOR') || qual.includes('AMATOR');
+  };
+
+  const isSociety = currentUser?.role === 'society';
+  const initialAma = isInitiallyAmatore();
+  const initialCac = isInitiallyCacciatore() || (isSociety && !initialAma);
 
   const [name, setName] = useState(initialDetails?.name || '');
   const [surname, setSurname] = useState(initialDetails?.surname || '');
   const [email, setEmail] = useState(initialDetails?.email || '');
-  const [password, setPassword] = useState(initialDetails?.shooterCode || '');
+  const [password, setPassword] = useState(isSociety ? '' : (initialDetails?.shooterCode || ''));
   const [showPassword, setShowPassword] = useState(false);
-  const [category, setCategory] = useState(initialCac ? 'Cacciatore' : (initialDetails?.category ? (initialDetails.category === 'Eccellenza' ? 'E' : initialDetails.category === 'Prima' ? '1*' : initialDetails.category === 'Seconda' ? '2*' : initialDetails.category === 'Terza' ? '3*' : initialDetails.category) : 'E'));
-  const [qualification, setQualification] = useState(initialCac ? 'Cacciatori' : (initialDetails?.qualification || ''));
-  const [society, setSociety] = useState(initialCac ? 'Cacciatori' : (currentUser?.role === 'society' ? (currentUser.society || '') : (initialDetails?.society || '')));
+  const [category, setCategory] = useState(
+    initialCac ? 'Cacciatore' : initialAma ? 'Amatore' : (initialDetails?.category ? (initialDetails.category === 'Eccellenza' ? 'E' : initialDetails.category === 'Prima' ? '1*' : initialDetails.category === 'Seconda' ? '2*' : initialDetails.category === 'Terza' ? '3*' : initialDetails.category) : 'E')
+  );
+  const [qualification, setQualification] = useState(
+    initialCac ? 'Cacciatori' : initialAma ? 'Amatori' : (initialDetails?.qualification || '')
+  );
+  const [society, setSociety] = useState(
+    isSociety
+      ? (currentUser.society || '')
+      : initialCac
+        ? 'Cacciatori'
+        : initialAma
+          ? 'Amatori'
+          : (initialDetails?.society || '')
+  );
   const [shooterCode, setShooterCode] = useState(initialDetails?.shooterCode || '');
   const [birthDate, setBirthDate] = useState('');
   const [birthDateDisplay, setBirthDateDisplay] = useState('');
@@ -50,6 +71,8 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
   const [disciplineCategories, setDisciplineCategories] = useState(initialDetails?.disciplineCategories || '');
   const [loading, setLoading] = useState(false);
   const [isCacciatore, setIsCacciatore] = useState(initialCac);
+  const [isAmatore, setIsAmatore] = useState(!initialCac && initialAma);
+  const isNonFitav = isCacciatore || isAmatore;
 
   const handleBirthDateChange = (val: string) => {
     const clean = val.replace(/\D/g, '').slice(0, 8);
@@ -88,7 +111,7 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
 
     // Validate FITAV card format: 3 letters + 2 numbers + 2 letters + 2 numbers
     const shooterCodeRegex = /^[A-Z]{3}\d{2}[A-Z]{2}\d{2}$/;
-    if (!isCacciatore && shooterCode && !shooterCodeRegex.test(shooterCode)) {
+    if (!isNonFitav && shooterCode && !shooterCodeRegex.test(shooterCode)) {
       if (triggerToast) triggerToast(t('invalid_shooter_code_format'), 'error');
       return;
     }
@@ -117,15 +140,16 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
       surname: surname.trim(),
       email: email.trim(),
       role: 'user',
-      category: isCacciatore ? 'Cacciatore' : category,
-      qualification: isCacciatore ? 'Cacciatori' : (qualification || undefined),
-      society: isCacciatore ? 'Cacciatori' : society,
-      shooter_code: shooterCode || undefined,
+      category: isCacciatore ? 'Cacciatore' : isAmatore ? 'Amatore' : category,
+      qualification: isCacciatore ? 'Cacciatori' : isAmatore ? 'Amatori' : (qualification || undefined),
+      society: isSociety ? currentUser.society : isCacciatore ? 'Cacciatori' : isAmatore ? 'Amatori' : society,
+      shooter_code: isNonFitav ? undefined : (shooterCode || undefined),
       is_cacciatore: isCacciatore,
-      password: password || shooterCode || undefined,
+      is_amatore: !isCacciatore && isAmatore,
+      password: isSociety ? undefined : (password || shooterCode || undefined),
       birth_date: birthDate || undefined,
       phone: phone || undefined,
-      discipline_categories: isCacciatore ? undefined : (disciplineCategories.trim() || undefined)
+      discipline_categories: isNonFitav ? undefined : (disciplineCategories.trim() || undefined)
     };
 
     try {
@@ -168,32 +192,101 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
         <div className="p-6 sm:p-8 overflow-y-auto custom-scrollbar flex-1">
           <form id="quick-add-shooter-form" onSubmit={handleSubmit} className="space-y-6">
             
-            {/* Row 0: Cacciatore Toggle */}
-            <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2">
-              <div className="flex flex-col">
-                <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Tiratore Cacciatore (CA)</span>
-                <span className="text-[9px] text-slate-500 font-medium leading-none">Crea come Cacciatore (nessun codice tiratore obbligatorio)</span>
+            {/* Row 0: Tipologia Cacciatore / Amatore */}
+            {isSociety ? (
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Tipologia inserimento manuale *</label>
+                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950 border border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCacciatore(true);
+                      setIsAmatore(false);
+                      setCategory('Cacciatore');
+                      setQualification('Cacciatori');
+                      setSociety(currentUser?.society || '');
+                    }}
+                    className={`py-2.5 px-3 rounded-lg text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      isCacciatore ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <i className="fas fa-feather-alt"></i>
+                    <span>Cacciatore (CA)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCacciatore(false);
+                      setIsAmatore(true);
+                      setCategory('Amatore');
+                      setQualification('Amatori');
+                      setSociety(currentUser?.society || '');
+                    }}
+                    className={`py-2.5 px-3 rounded-lg text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      isAmatore ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <i className="fas fa-user-friends"></i>
+                    <span>Amatore (AMA)</span>
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  const newVal = !isCacciatore;
-                  setIsCacciatore(newVal);
-                  if (newVal) {
-                    setSociety('Cacciatori');
-                    setCategory('Cacciatore');
-                    setQualification('Cacciatori');
-                  } else {
-                    setSociety(currentUser?.role === 'society' ? currentUser.society : '');
-                    setCategory('E');
-                    setQualification('');
-                  }
-                }}
-                className={`w-10 h-5 rounded-full transition-all relative ${isCacciatore ? 'bg-orange-600' : 'bg-slate-700'}`}
-              >
-                <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isCacciatore ? 'right-1' : 'left-1'}`}></div>
-              </button>
-            </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2">
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Tiratore Cacciatore (CA)</span>
+                    <span className="text-[9px] text-slate-500 font-medium leading-none">Codice generato automaticamente</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const newVal = !isCacciatore;
+                      setIsCacciatore(newVal);
+                      if (newVal) {
+                        setIsAmatore(false);
+                        setSociety('Cacciatori');
+                        setCategory('Cacciatore');
+                        setQualification('Cacciatori');
+                      } else {
+                        setSociety('');
+                        setCategory('E');
+                        setQualification('');
+                      }
+                    }}
+                    className={`w-10 h-5 rounded-full transition-all relative ${isCacciatore ? 'bg-orange-600' : 'bg-slate-700'}`}
+                  >
+                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isCacciatore ? 'right-1' : 'left-1'}`}></div>
+                  </button>
+                </div>
+                <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2">
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Tiratore Amatore (AMA)</span>
+                    <span className="text-[9px] text-slate-500 font-medium leading-none">Codice generato automaticamente</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const newVal = !isAmatore;
+                      setIsAmatore(newVal);
+                      if (newVal) {
+                        setIsCacciatore(false);
+                        setSociety('Amatori');
+                        setCategory('Amatore');
+                        setQualification('Amatori');
+                      } else {
+                        setSociety('');
+                        setCategory('E');
+                        setQualification('');
+                      }
+                    }}
+                    className={`w-10 h-5 rounded-full transition-all relative ${isAmatore ? 'bg-orange-600' : 'bg-slate-700'}`}
+                  >
+                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isAmatore ? 'right-1' : 'left-1'}`}></div>
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Row 1: Nome* - Cognome* */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -216,34 +309,36 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
                   onChange={setSociety}
                   societies={societies}
                   placeholder={t('select_placeholder')}
-                  disabled={currentUser?.role === 'society' || isCacciatore}
+                  disabled={isSociety || isNonFitav}
                 />
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
-                  {isCacciatore ? t('shooter_code_label') : `${t('shooter_code_label')} *`}
+                  {isNonFitav ? t('shooter_code_label') : `${t('shooter_code_label')} *`}
                 </label>
                 <input 
                   type="text" 
-                  required={!isCacciatore}
+                  required={!isNonFitav}
                   value={shooterCode} 
                   onChange={e => handleShooterCodeChange(e.target.value)} 
-                  pattern={isCacciatore ? undefined : "[A-Z]{3}\\d{2}[A-Z]{2}\\d{2}"}
-                  title={isCacciatore ? undefined : t('shooter_code_format_title')}
-                  placeholder={isCacciatore ? 'Generato automaticamente' : t('shooter_code_placeholder')}
-                  disabled={isCacciatore}
-                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all uppercase ${isCacciatore ? 'opacity-50 cursor-not-allowed' : ''}`} 
+                  pattern={isNonFitav ? undefined : "[A-Z]{3}\\d{2}[A-Z]{2}\\d{2}"}
+                  title={isNonFitav ? undefined : t('shooter_code_format_title')}
+                  placeholder={isNonFitav ? 'Generato automaticamente' : t('shooter_code_placeholder')}
+                  disabled={isNonFitav}
+                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all uppercase ${isNonFitav ? 'opacity-50 cursor-not-allowed' : ''}`} 
                 />
               </div>
             </div>
 
-            {/* Row 3: Categoria* (togli Nessuna dall'elenco a discesa) - Qualifica */}
+            {/* Row 3: Categoria* - Qualifica */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-1">
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('category_label')} *</label>
-                <select required value={category} disabled={isCacciatore} onChange={e => setCategory(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50">
+                <select required value={category} disabled={isNonFitav} onChange={e => setCategory(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50">
                   {isCacciatore ? (
                     <option value="Cacciatore">Cacciatore (CA)</option>
+                  ) : isAmatore ? (
+                    <option value="Amatore">Amatore (AMA)</option>
                   ) : (
                     <>
                       <option value="E">E</option>
@@ -256,9 +351,11 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('qualification_label')}</label>
-                <select value={qualification} disabled={isCacciatore} onChange={e => setQualification(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50">
+                <select value={qualification} disabled={isNonFitav} onChange={e => setQualification(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50">
                   {isCacciatore ? (
                     <option value="Cacciatori">Cacciatori</option>
+                  ) : isAmatore ? (
+                    <option value="Amatori">Amatori</option>
                   ) : (
                     <>
                       <option value="">{t('none_label')}</option>
@@ -274,21 +371,23 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
               </div>
             </div>
 
-            {/* Row 4: Email* - Password (non modificabile, default su Codice Tiratore) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Row 4: Email* - Password (nascosta per Società) */}
+            <div className={`grid grid-cols-1 ${!isSociety ? 'md:grid-cols-2' : ''} gap-6`}>
               <div className="space-y-1">
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('email_label')} *</label>
                 <input type="email" required value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" />
               </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('password_label')} (Non modificabile)</label>
-                <div className="relative">
-                  <input type={showPassword ? "text" : "password"} readOnly value={password} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 pr-10 text-slate-400 cursor-not-allowed outline-none transition-all" />
-                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors">
-                    <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
-                  </button>
+              {!isSociety && (
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('password_label')} (Non modificabile)</label>
+                  <div className="relative">
+                    <input type={showPassword ? "text" : "password"} readOnly value={password} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 pr-10 text-slate-400 cursor-not-allowed outline-none transition-all" />
+                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors">
+                      <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Row 5: Data di Nascita - Telefono */}
@@ -311,7 +410,7 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
             </div>
 
             {/* Row 6: Discipline Categories */}
-            {!isCacciatore && (
+            {!isNonFitav && (
               <div className="space-y-1">
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Discipline Categories</label>
                 <input 

@@ -1239,7 +1239,7 @@ export const SocialReelStudio: React.FC<SocialReelStudioProps> = ({
               type="button"
               onClick={() => handleSaveProject(false)}
               disabled={isSaving}
-              className="px-3.5 py-2.5 rounded-xl bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-white text-white dark:text-neutral-900 text-xs font-bold transition-colors flex items-center gap-1.5 disabled:opacity-60"
+              className="px-3.5 py-2.5 rounded-xl bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-white text-[#ffffff] dark:text-neutral-900 text-xs font-bold transition-colors flex items-center gap-1.5 disabled:opacity-60"
             >
               {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               <span>{projectId ? 'Salva modifiche' : 'Salva in libreria'}</span>
@@ -2071,7 +2071,7 @@ export const SocialReelStudio: React.FC<SocialReelStudioProps> = ({
                         type="button"
                         onClick={() => handleOpenProject(item.id)}
                         disabled={loadingProjectId === item.id}
-                        className="px-3 py-1.5 rounded-lg bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-white text-white dark:text-neutral-900 text-xs font-bold flex items-center gap-1.5 disabled:opacity-60"
+                        className="px-3 py-1.5 rounded-lg bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-white text-[#ffffff] dark:text-neutral-900 text-xs font-bold flex items-center gap-1.5 disabled:opacity-60"
                       >
                         {loadingProjectId === item.id && <Loader2 className="w-3 h-3 animate-spin" />}
                         <span>{isActive ? 'Riapri' : 'Apri'}</span>

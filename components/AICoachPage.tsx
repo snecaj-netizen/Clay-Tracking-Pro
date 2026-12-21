@@ -233,23 +233,23 @@ const AICoachPage: React.FC<AICoachPageProps> = ({
   return (
     <div className="flex flex-col w-full max-w-5xl mx-auto flex-1 min-h-[calc(100dvh-12rem)] sm:min-h-[calc(100dvh-14rem)]">
       {/* Coach Header */}
-      <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-5 mb-4 sm:mb-5 flex flex-col sm:flex-row items-center justify-between gap-4 shrink-0">
-        <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 bg-orange-600 rounded-xl flex items-center justify-center text-white shrink-0">
-            <i className="fas fa-user-tie text-xl sm:text-2xl"></i>
+      <div className="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="w-10 h-10 bg-orange-600/20 rounded-xl flex items-center justify-center text-orange-500 shrink-0">
+            <i className="fas fa-user-tie text-lg"></i>
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
               {user?.role === 'society' ? t('coach_ai_consultant') : t('coach_ai_personal')}
             </h2>
-            <p className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+            <p className="text-sm font-medium text-slate-500 mt-0.5">
               {coachStatus === 'thinking' ? t('coach_thinking') : (user?.role === 'society' ? t('coach_ready_society') : t('coach_ready_shooter'))}
             </p>
           </div>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center gap-1 bg-neutral-100 dark:bg-neutral-950 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 w-full sm:w-auto justify-center">
+        <div className="flex items-center gap-1 bg-slate-900/60 p-1 rounded-xl border border-slate-800 w-full sm:w-auto justify-center">
           <button
             onClick={() => setActiveTab('chat')}
             className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${

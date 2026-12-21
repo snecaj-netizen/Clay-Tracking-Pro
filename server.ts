@@ -1298,6 +1298,7 @@ const initDB = async () => {
       await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS original_club TEXT");
       await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_international BOOLEAN DEFAULT false");
       await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_cacciatore BOOLEAN DEFAULT false");
+      await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_amatore BOOLEAN DEFAULT false");
       await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN DEFAULT false");
       await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS verification_token TEXT");
       await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS language TEXT DEFAULT 'it'");
@@ -4738,8 +4739,8 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
     const isLite = req.query.lite === 'true';
     
     let query = isLite
-      ? "SELECT id, name, surname, email, role, category, qualification, society, shooter_code, birth_date, phone, status, is_international, is_cacciatore, nationality, international_id, original_club, discipline_categories FROM users"
-      : "SELECT id, name, surname, email, role, category, qualification, society, shooter_code, avatar, birth_date, phone, status, claim_status, pending_claim_email, pending_claim_requested_at, login_count, last_login, created_at, email_verified, is_international, is_cacciatore, nationality, international_id, original_club, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories FROM users";
+      ? "SELECT id, name, surname, email, role, category, qualification, society, shooter_code, birth_date, phone, status, is_international, is_cacciatore, is_amatore, nationality, international_id, original_club, discipline_categories FROM users"
+      : "SELECT id, name, surname, email, role, category, qualification, society, shooter_code, avatar, birth_date, phone, status, claim_status, pending_claim_email, pending_claim_requested_at, login_count, last_login, created_at, email_verified, is_international, is_cacciatore, is_amatore, nationality, international_id, original_club, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories FROM users";
     let countQuery = "SELECT COUNT(*) FROM users";
     let params: any[] = [];
     let whereClauses: string[] = [];
@@ -4780,7 +4781,8 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
       whereClauses.push(`(
         role != 'society'
         AND COALESCE(is_cacciatore, false) = false
-        AND LOWER(TRIM(COALESCE(society, ''))) != 'cacciatori'
+        AND COALESCE(is_amatore, false) = false
+        AND LOWER(TRIM(COALESCE(society, ''))) NOT IN ('cacciatori', 'amatori')
         AND (
           TRIM(COALESCE(society, '')) = ''
           OR TRIM(COALESCE(shooter_code, '')) = ''
@@ -4911,16 +4913,20 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
 app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
   const { 
     name, surname, email, password, role, category, qualification, society, shooter_code, avatar, birth_date, phone,
-    is_international, is_cacciatore, nationality, international_id, original_club, email_verified,
+    is_international, is_cacciatore, is_amatore, nationality, international_id, original_club, email_verified,
     shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories
   } = req.body;
   
+  const effectiveIsCacciatore = !!is_cacciatore;
+  const effectiveIsAmatore = !effectiveIsCacciatore && !!is_amatore;
+
   let finalShooterCode = shooter_code;
   let finalSociety = society ? society.toUpperCase().trim() : null;
   let finalCategory = category;
   let finalQualification = getAutoQualification(birth_date, qualification, name);
+  let finalDisciplineCategories = discipline_categories || null;
 
-  if (!!is_cacciatore) {
+  if (effectiveIsCacciatore) {
     if (!finalShooterCode) {
       const rand = Math.round(100000 + Math.random() * 900000);
       finalShooterCode = `CAC-${rand}`;
@@ -4934,6 +4940,22 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
     if (!finalQualification) {
       finalQualification = 'Cacciatori';
     }
+    finalDisciplineCategories = null;
+  } else if (effectiveIsAmatore) {
+    if (!finalShooterCode) {
+      const rand = Math.round(100000 + Math.random() * 900000);
+      finalShooterCode = `AMA-${rand}`;
+    }
+    if (!finalSociety) {
+      finalSociety = 'AMATORI';
+    }
+    if (!finalCategory) {
+      finalCategory = 'Amatore';
+    }
+    if (!finalQualification) {
+      finalQualification = 'Amatori';
+    }
+    finalDisciplineCategories = null;
   }
 
   const finalRole = req.user.role === 'admin' ? (role || 'user') : 'user';
@@ -4945,14 +4967,20 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
     if (role && role !== 'user') {
       return res.status(403).json({ error: 'Le società possono creare solo tiratori' });
     }
-    if (!is_cacciatore) {
+    if (!effectiveIsCacciatore && !effectiveIsAmatore) {
       return res.status(403).json({
-        error: 'Le società possono aggiungere manualmente solo utenti Cacciatori. Per i tiratori tesserati utilizza "Importa da FITAV".',
+        error: 'Le società possono aggiungere manualmente solo utenti Cacciatori o Amatori. Per i tiratori tesserati utilizza "Importa da FITAV".',
       });
     }
     finalSociety = req.user.society;
-    finalCategory = 'Cacciatore';
-    finalQualification = 'Cacciatori';
+    finalDisciplineCategories = null;
+    if (effectiveIsCacciatore) {
+      finalCategory = 'Cacciatore';
+      finalQualification = 'Cacciatori';
+    } else {
+      finalCategory = 'Amatore';
+      finalQualification = 'Amatori';
+    }
   }
 
   // Enforce unique shooter_code on creation if provided
@@ -4970,7 +4998,7 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
     }
   }
 
-  const actualPassword = password || crypto.randomBytes(10).toString('base64url');
+  const actualPassword = (req.user.role === 'admin' && password) ? password : crypto.randomBytes(10).toString('base64url');
   const salt = bcrypt.genSaltSync(10);
   const hash = bcrypt.hashSync(actualPassword, salt);
 
@@ -4980,11 +5008,11 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
 
   try {
     const { rows } = await pool.query(
-      "INSERT INTO users (name, surname, email, password, role, category, qualification, society, shooter_code, avatar, birth_date, phone, status, is_international, is_cacciatore, nationality, international_id, original_club, email_verified, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24) RETURNING id",
+      "INSERT INTO users (name, surname, email, password, role, category, qualification, society, shooter_code, avatar, birth_date, phone, status, is_international, is_cacciatore, is_amatore, nationality, international_id, original_club, email_verified, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $25, $16, $17, $18, $19, $20, $21, $22, $23, $24) RETURNING id",
       [
         upperName, upperSurname, email, hash, finalRole, finalCategory, finalQualification, finalSociety, finalShooterCode, avatar || null, birth_date || null, phone || null, 'active',
-        !!is_international, !!is_cacciatore, nationality || null, international_id || null, upperOriginalClub, !!email_verified,
-        shotgun_brand || null, shotgun_model || null, cartridge_brand || null, cartridge_model || null, discipline_categories || null
+        !!is_international && !effectiveIsCacciatore && !effectiveIsAmatore, effectiveIsCacciatore, nationality || null, international_id || null, upperOriginalClub, req.user.role === 'admin' ? !!email_verified : false,
+        shotgun_brand || null, shotgun_model || null, cartridge_brand || null, cartridge_model || null, finalDisciplineCategories, effectiveIsAmatore
       ]
     );
     
@@ -5004,8 +5032,9 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
     );
 
     res.json({ 
-      id: newUserId, name: upperName, surname: upperSurname, email, role: role || 'user', category: finalCategory, qualification: finalQualification, society: finalSociety, shooter_code: finalShooterCode, avatar, birth_date, phone, status: 'active',
-      shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories
+      id: newUserId, name: upperName, surname: upperSurname, email, role: finalRole, category: finalCategory, qualification: finalQualification, society: finalSociety, shooter_code: finalShooterCode, avatar, birth_date, phone, status: 'active',
+      is_cacciatore: effectiveIsCacciatore, is_amatore: effectiveIsAmatore,
+      shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories: finalDisciplineCategories
     });
   } catch (err: any) {
     res.status(400).json({ error: err.message });
@@ -6313,9 +6342,9 @@ const splitFitavFullNameBackend = (
 };
 
 const isUserIncompleteBackend = (u: any): boolean => {
-  if (!u || u.role === 'society' || u.is_cacciatore) return false;
-  const soc = String(u.society || '').trim();
-  if (soc.toLowerCase() === 'cacciatori') return false;
+  if (!u || u.role === 'society' || u.is_cacciatore || u.is_amatore) return false;
+  const soc = String(u.society || '').trim().toLowerCase();
+  if (soc === 'cacciatori' || soc === 'amatori') return false;
   const code = String(u.shooter_code || '').trim();
   const cat = String(u.category || '').trim();
   const discCats = String(u.discipline_categories || '').trim();
@@ -6325,7 +6354,8 @@ const isUserIncompleteBackend = (u: any): boolean => {
 const INCOMPLETE_SHOOTER_SQL_FILTER = `(
   role != 'society'
   AND COALESCE(is_cacciatore, false) = false
-  AND LOWER(TRIM(COALESCE(society, ''))) != 'cacciatori'
+  AND COALESCE(is_amatore, false) = false
+  AND LOWER(TRIM(COALESCE(society, ''))) NOT IN ('cacciatori', 'amatori')
   AND (
     TRIM(COALESCE(society, '')) = ''
     OR TRIM(COALESCE(shooter_code, '')) = ''
@@ -7683,7 +7713,7 @@ app.post('/api/admin/users/:id/fitav-sync-categories', authenticateToken, requir
     if (!userId) return res.status(400).json({ error: 'ID utente non valido' });
 
     const { rows } = await pool.query(
-      'SELECT id, role, society, shooter_code, discipline_categories, category, is_cacciatore FROM users WHERE id = $1',
+      'SELECT id, role, society, shooter_code, discipline_categories, category, is_cacciatore, is_amatore FROM users WHERE id = $1',
       [userId]
     );
     if (rows.length === 0) return res.status(404).json({ error: 'Utente non trovato' });
@@ -7694,6 +7724,9 @@ app.post('/api/admin/users/:id/fitav-sync-categories', authenticateToken, requir
     }
     if (target.is_cacciatore) {
       return res.status(400).json({ error: 'I tiratori Cacciatori non hanno categorie FITAV.' });
+    }
+    if (target.is_amatore) {
+      return res.status(400).json({ error: 'I tiratori Amatori non hanno categorie FITAV.' });
     }
     const shooterCode = String(target.shooter_code || '').trim().toUpperCase();
     if (!shooterCode) {
@@ -8633,9 +8666,15 @@ app.post('/api/admin/users/auto-register-shooters', authenticateToken, requireAd
 });
 
 app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
+  if (req.user.role === 'society') {
+    return res.status(403).json({
+      error: 'Le società non possono modificare manualmente i dati dei tiratori. Usa "Aggiorna da FITAV" per sincronizzare le categorie.',
+    });
+  }
+
   const { 
     name, surname, email, role, password, category, qualification, society, shooter_code, avatar, birth_date, phone, status,
-    is_international, is_cacciatore, nationality, international_id, original_club, email_verified, language,
+    is_international, is_cacciatore, is_amatore, nationality, international_id, original_club, email_verified, language,
     shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories
   } = req.body;
   
@@ -8668,7 +8707,7 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
 
   try {
     const userCheck = await pool.query(
-      "SELECT role, society, email_verified, status, name, email, language, shooter_code, discipline_categories, category, is_cacciatore FROM users WHERE id = $1",
+      "SELECT role, society, email_verified, status, name, email, language, shooter_code, discipline_categories, category, is_cacciatore, is_amatore FROM users WHERE id = $1",
       [req.params.id]
     );
     if (userCheck.rows.length === 0) return res.status(404).json({ error: 'User not found' });
@@ -8676,64 +8715,38 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
     const oldStatus = userCheck.rows[0].status;
     const targetEmailVerified = email_verified !== undefined ? !!email_verified : userCheck.rows[0].email_verified;
 
-    if (req.user.role === 'society') {
-      if (userCheck.rows[0].role === 'admin') {
-        return res.status(403).json({ error: 'Le società non possono modificare gli amministratori' });
-      }
-      if (userCheck.rows[0].society !== req.user.society) {
-        return res.status(403).json({ error: 'Le società possono modificare solo i propri tiratori o la propria utenza' });
-      }
-      if (role && role !== userCheck.rows[0].role) {
-        return res.status(403).json({ error: 'Le società non possono cambiare il ruolo degli utenti' });
-      }
-      if (status && status !== userCheck.rows[0].status) {
-        return res.status(403).json({ error: 'Le società non possono cambiare lo stato degli utenti' });
-      }
-    }
-
-    const effectiveRole = req.user.role === 'admin' ? finalRole : userCheck.rows[0].role;
-    const effectiveSociety = req.user.role === 'admin' ? upperSociety : userCheck.rows[0].society;
-    const effectiveStatus = req.user.role === 'admin' ? (status || 'active') : userCheck.rows[0].status;
-    const effectiveShooterCode = req.user.role === 'admin' ? shooter_code : userCheck.rows[0].shooter_code;
-    const effectiveCategory = req.user.role === 'admin' ? category : userCheck.rows[0].category;
-    const effectiveDisciplineCategories = req.user.role === 'admin' ? (discipline_categories || null) : userCheck.rows[0].discipline_categories;
-    const effectiveIsCacciatore = req.user.role === 'admin' ? !!is_cacciatore : !!userCheck.rows[0].is_cacciatore;
+    const effectiveRole = finalRole;
+    const effectiveSociety = upperSociety;
+    const effectiveStatus = status || 'active';
+    const effectiveShooterCode = shooter_code;
+    const effectiveCategory = category;
+    const effectiveIsCacciatore = !!is_cacciatore;
+    const effectiveIsAmatore = !effectiveIsCacciatore && !!is_amatore;
+    const effectiveDisciplineCategories = (effectiveIsCacciatore || effectiveIsAmatore) ? null : (discipline_categories || null);
 
     if (password) {
       const salt = bcrypt.genSaltSync(10);
       const hash = bcrypt.hashSync(password, salt);
       await pool.query(
-        "UPDATE users SET name = $1, surname = $2, email = $3, role = $4, password = $5, category = $6, qualification = $7, society = $8, shooter_code = $9, avatar = $10, birth_date = $11, phone = $12, status = $13, is_international = $14, is_cacciatore = $25, nationality = $15, international_id = $16, original_club = $17, email_verified = $18, language = $20, shotgun_brand = $21, shotgun_model = $22, cartridge_brand = $23, cartridge_model = $24, discipline_categories = $26 WHERE id = $19",
+        "UPDATE users SET name = $1, surname = $2, email = $3, role = $4, password = $5, category = $6, qualification = $7, society = $8, shooter_code = $9, avatar = $10, birth_date = $11, phone = $12, status = $13, is_international = $14, is_cacciatore = $25, is_amatore = $27, nationality = $15, international_id = $16, original_club = $17, email_verified = $18, language = $20, shotgun_brand = $21, shotgun_model = $22, cartridge_brand = $23, cartridge_model = $24, discipline_categories = $26 WHERE id = $19",
         [
           upperName, upperSurname, email, effectiveRole, hash, effectiveCategory, finalQualification, effectiveSociety, effectiveShooterCode, avatar || null, birth_date || null, phone || null, effectiveStatus,
-          !!is_international, nationality || null, international_id || null, upperOriginalClub, targetEmailVerified,
+          !!is_international && !effectiveIsCacciatore && !effectiveIsAmatore, nationality || null, international_id || null, upperOriginalClub, targetEmailVerified,
           req.params.id, language || 'it',
           shotgun_brand || null, shotgun_model || null, cartridge_brand || null, cartridge_model || null,
-          effectiveIsCacciatore, effectiveDisciplineCategories
+          effectiveIsCacciatore, effectiveDisciplineCategories, effectiveIsAmatore
         ]
       );
     } else {
       await pool.query(
-        "UPDATE users SET name = $1, surname = $2, email = $3, role = $4, category = $5, qualification = $6, society = $7, shooter_code = $8, avatar = $9, birth_date = $10, phone = $11, status = $12, is_international = $13, is_cacciatore = $24, nationality = $14, international_id = $15, original_club = $16, email_verified = $17, language = $19, shotgun_brand = $20, shotgun_model = $21, cartridge_brand = $22, cartridge_model = $23, discipline_categories = $25 WHERE id = $18",
+        "UPDATE users SET name = $1, surname = $2, email = $3, role = $4, category = $5, qualification = $6, society = $7, shooter_code = $8, avatar = $9, birth_date = $10, phone = $11, status = $12, is_international = $13, is_cacciatore = $24, is_amatore = $26, nationality = $14, international_id = $15, original_club = $16, email_verified = $17, language = $19, shotgun_brand = $20, shotgun_model = $21, cartridge_brand = $22, cartridge_model = $23, discipline_categories = $25 WHERE id = $18",
         [
           upperName, upperSurname, email, effectiveRole, effectiveCategory, finalQualification, effectiveSociety, effectiveShooterCode, avatar || null, birth_date || null, phone || null, effectiveStatus,
-          !!is_international, nationality || null, international_id || null, upperOriginalClub, targetEmailVerified,
+          !!is_international && !effectiveIsCacciatore && !effectiveIsAmatore, nationality || null, international_id || null, upperOriginalClub, targetEmailVerified,
           req.params.id, language || 'it',
           shotgun_brand || null, shotgun_model || null, cartridge_brand || null, cartridge_model || null,
-          effectiveIsCacciatore, effectiveDisciplineCategories
+          effectiveIsCacciatore, effectiveDisciplineCategories, effectiveIsAmatore
         ]
-      );
-    }
-    
-    // Notify Admin if a society modifies a user
-    if (req.user.role === 'society') {
-      sendPushNotification([], 
-        { it: "Utente Modificato", en: "User Modified" },
-        { 
-          it: `La società ${req.user.society} ha modificato i dati dell'utente: ${upperName} ${upperSurname}.`,
-          en: `The society ${req.user.society} has modified the following user: ${upperName} ${upperSurname}.`
-        }, 
-        `/admin?tab=users`
       );
     }
 
@@ -11741,14 +11754,15 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
       // Create a competition record for the shooter (Le Tue Gare)
       try {
         const compId = `evt_${id}_${currentUid}`;
-        const userDetails = await pool.query('SELECT category, qualification, society, discipline_categories, is_cacciatore FROM users WHERE id = $1', [currentUid]);
+        const userDetails = await pool.query('SELECT category, qualification, society, discipline_categories, is_cacciatore, is_amatore FROM users WHERE id = $1', [currentUid]);
         const isCacciatore = userDetails.rows[0]?.is_cacciatore || false;
+        const isAmatore = userDetails.rows[0]?.is_amatore || false;
         let cat = userDetails.rows[0]?.category || null;
         const qual = userDetails.rows[0]?.qualification || null;
         const soc = userDetails.rows[0]?.society || null;
         const discCats = userDetails.rows[0]?.discipline_categories || null;
 
-        if (!isCacciatore && discCats) {
+        if (!isCacciatore && !isAmatore && discCats) {
           const discCat = getCategoryForDisciplineBackend(discCats, eventObj.discipline);
           if (discCat) {
             cat = normalizeCategoryBackend(discCat);
@@ -13899,8 +13913,9 @@ app.post('/api/competitions', authenticateToken, async (req: any, res) => {
 
   try {
     // Fetch user details for snapshot (preserving date-historical category if an update occurred after competition date)
-    const userDetails = await pool.query('SELECT category, qualification, society, discipline_categories, is_cacciatore FROM users WHERE id = $1', [targetUserId]);
+    const userDetails = await pool.query('SELECT category, qualification, society, discipline_categories, is_cacciatore, is_amatore FROM users WHERE id = $1', [targetUserId]);
     const isCacciatore = userDetails.rows[0]?.is_cacciatore || false;
+    const isAmatore = userDetails.rows[0]?.is_amatore || false;
     let cat = userDetails.rows[0]?.category || null;
     const qual = userDetails.rows[0]?.qualification || null;
     const soc = userDetails.rows[0]?.society || null;
@@ -13909,7 +13924,7 @@ app.post('/api/competitions', authenticateToken, async (req: any, res) => {
     const explicitCategoryAtTime = c.categoryAtTime || c.category_at_time;
     if (explicitCategoryAtTime) {
       cat = normalizeCategoryBackend(explicitCategoryAtTime);
-    } else if (!isCacciatore) {
+    } else if (!isCacciatore && !isAmatore) {
       const resolvedHistorical = await resolveHistoricalUserCategory(
         targetUserId,
         cat,
@@ -13922,6 +13937,8 @@ app.post('/api/competitions', authenticateToken, async (req: any, res) => {
       }
     } else if (isCacciatore) {
       cat = 'Cacciatore';
+    } else if (isAmatore) {
+      cat = 'Amatore';
     }
 
     let finalId = c.id;

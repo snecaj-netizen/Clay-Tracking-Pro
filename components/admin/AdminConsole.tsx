@@ -66,7 +66,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'events', label: 'Gare & Calendario', icon: 'fa-calendar-alt' },
       { id: 'event-control', label: 'Attivazione Gare', icon: 'fa-tasks' },
-      { id: 'results', label: 'Risultati & Classifiche', icon: 'fa-trophy' },
+      { id: 'results', label: 'Gestisci Gare', icon: 'fa-tasks' },
       { id: 'regional-championships', label: 'Campionati Regionali', icon: 'fa-award' },
     ],
   },
@@ -743,22 +743,25 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
 
         {/* Workspace Content */}
         <main className="flex-1 px-2 pt-16 pb-24 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto">
-          <div className={currentTab === 'events' || currentTab === 'societies' ? '' : 'pt-3 sm:pt-6 lg:pt-8'}>
+          <div className="pt-3 sm:pt-6 lg:pt-8">
           {currentTab === 'overview' && (
             <div className="space-y-4 sm:space-y-8">
-              <div className="pb-4 sm:pb-5 border-b border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <h1 className="text-xl sm:text-2xl font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight">
-                    Panoramica Piattaforma
+                  <h1 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+                      <i className="fas fa-chart-line"></i>
+                    </div>
+                    <span>Panoramica Piattaforma</span>
                   </h1>
-                  <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mt-1">
+                  <p className="text-slate-500 text-sm font-medium mt-1">
                     Monitoraggio rapido attività, accessi alle sezioni e strumenti di gestione centralizzati.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleSelectTab('releases')}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 dark:hover:bg-orange-500 text-white text-xs font-bold transition-colors sm:whitespace-nowrap shrink-0 flex items-center justify-center gap-2 text-center"
+                  className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-[10px] font-black uppercase tracking-widest transition-all sm:whitespace-nowrap shrink-0 flex items-center justify-center gap-2 shadow-lg shadow-orange-600/20"
                 >
                   <i className="fas fa-sliders-h"></i>
                   <span>Gestisci Rilascio Sezioni</span>
@@ -766,90 +769,90 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
               </div>
 
               {/* Primary Counts */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
                 <button
                   type="button"
                   onClick={() => handleSelectTab('users')}
-                  className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 rounded-2xl p-4 sm:p-5 text-left transition-colors"
+                  className="bg-slate-900/50 border border-slate-800 hover:border-orange-500/40 rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-left transition-all duration-300"
                 >
-                  <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Utenti Registrati</div>
-                  <div className="text-2xl font-extrabold text-neutral-900 dark:text-[#ffffff] mt-1 tabular-nums">
+                  <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Utenti Registrati</div>
+                  <div className="text-2xl font-black text-white mt-1.5 tabular-nums">
                     {totalUsers || users.length}
                   </div>
-                  <div className="text-xs text-[#c2410c] dark:text-[#fb923c] mt-2 font-semibold">Apri anagrafica</div>
+                  <div className="text-[10px] text-orange-500 mt-2 font-black uppercase tracking-wider">Apri anagrafica</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleSelectTab('societies')}
-                  className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 rounded-2xl p-4 sm:p-5 text-left transition-colors"
+                  className="bg-slate-900/50 border border-slate-800 hover:border-orange-500/40 rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-left transition-all duration-300"
                 >
-                  <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Società TAV</div>
-                  <div className="text-2xl font-extrabold text-neutral-900 dark:text-[#ffffff] mt-1 tabular-nums">
+                  <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Società TAV</div>
+                  <div className="text-2xl font-black text-white mt-1.5 tabular-nums">
                     {societies.length}
                   </div>
-                  <div className="text-xs text-[#c2410c] dark:text-[#fb923c] mt-2 font-semibold">Gestisci società</div>
+                  <div className="text-[10px] text-orange-500 mt-2 font-black uppercase tracking-wider">Gestisci società</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleSelectTab('events')}
-                  className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 rounded-2xl p-4 sm:p-5 text-left transition-colors"
+                  className="bg-slate-900/50 border border-slate-800 hover:border-orange-500/40 rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-left transition-all duration-300"
                 >
-                  <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Gare in Calendario</div>
-                  <div className="text-2xl font-extrabold text-neutral-900 dark:text-[#ffffff] mt-1 tabular-nums">
+                  <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Gare in Calendario</div>
+                  <div className="text-2xl font-black text-white mt-1.5 tabular-nums">
                     {events.length}
                   </div>
-                  <div className="text-xs text-[#c2410c] dark:text-[#fb923c] mt-2 font-semibold">Vai al calendario</div>
+                  <div className="text-[10px] text-orange-500 mt-2 font-black uppercase tracking-wider">Vai al calendario</div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleSelectTab('team')}
-                  className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 rounded-2xl p-4 sm:p-5 text-left transition-colors"
+                  className="bg-slate-900/50 border border-slate-800 hover:border-orange-500/40 rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-left transition-all duration-300"
                 >
-                  <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Squadre & Risultati</div>
-                  <div className="text-2xl font-extrabold text-neutral-900 dark:text-[#ffffff] mt-1 tabular-nums">
+                  <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Squadre &amp; Risultati</div>
+                  <div className="text-2xl font-black text-white mt-1.5 tabular-nums">
                     {teams.length} · {allResults.length}
                   </div>
-                  <div className="text-xs text-[#c2410c] dark:text-[#fb923c] mt-2 font-semibold">Gestisci squadre</div>
+                  <div className="text-[10px] text-orange-500 mt-2 font-black uppercase tracking-wider">Gestisci squadre</div>
                 </button>
               </div>
 
               {/* KPI Dashboard */}
-              <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-3 sm:p-6 overflow-hidden">
+              <div className="bg-slate-900/50 border border-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-6 overflow-hidden">
                 <KPIDashboard />
               </div>
 
               {/* Quick Tools */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-5">
                 <button
                   type="button"
                   onClick={() => handleSelectTab('event-control')}
-                  className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 rounded-2xl p-4 sm:p-5 text-left transition-colors"
+                  className="bg-slate-900/50 border border-slate-800 hover:border-orange-500/40 rounded-2xl sm:rounded-3xl p-5 sm:p-6 text-left transition-all duration-300"
                 >
-                  <div className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">Attivazione & Gare</div>
-                  <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+                  <div className="text-sm font-black text-white uppercase tracking-tight">Attivazione Gare</div>
+                  <p className="text-xs text-slate-500 font-medium mt-1.5">
                     Abilita iscrizioni, gestisci campi e monitora eventi attivi.
                   </p>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSelectTab('releases')}
-                  className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 rounded-2xl p-4 sm:p-5 text-left transition-colors"
+                  className="bg-slate-900/50 border border-slate-800 hover:border-orange-500/40 rounded-2xl sm:rounded-3xl p-5 sm:p-6 text-left transition-all duration-300"
                 >
-                  <div className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">Rilascio Sezioni</div>
-                  <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+                  <div className="text-sm font-black text-white uppercase tracking-tight">Rilascio Sezioni</div>
+                  <p className="text-xs text-slate-500 font-medium mt-1.5">
                     Rilascia funzionalità a tiratori, società o singoli utenti.
                   </p>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSelectTab('profile')}
-                  className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 rounded-2xl p-4 sm:p-5 text-left transition-colors"
+                  className="bg-slate-900/50 border border-slate-800 hover:border-orange-500/40 rounded-2xl sm:rounded-3xl p-5 sm:p-6 text-left transition-all duration-300"
                 >
-                  <div className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">Profilo &amp; Backup DB</div>
-                  <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+                  <div className="text-sm font-black text-white uppercase tracking-tight">Profilo &amp; Backup DB</div>
+                  <p className="text-xs text-slate-500 font-medium mt-1.5">
                     Profilo Admin, preferenze notifiche ed esportazione/ripristino JSON.
                   </p>
                 </button>
@@ -909,6 +912,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 societies={societies}
                 appSettings={appSettings}
                 restrictToSociety={false}
+                hideManagementInSwitcher={true}
                 isSubPage={false}
                 fullWidthMobile={true}
                 newEventTrigger={eventsNewTrigger}
@@ -936,34 +940,37 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
 
           {currentTab === 'results' && (
             <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-200 dark:border-neutral-800">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight">
-                    Risultati & Classifiche
+                  <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+                      <i className="fas fa-tasks"></i>
+                    </div>
+                    <span>Gestisci Gare</span>
                   </h2>
-                  <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-0.5">
-                    Consulta e gestisci le classifiche ufficiali degli eventi o i risultati individuali dei tiratori.
+                  <p className="text-slate-500 text-sm font-medium mt-1">
+                    Gestisci iscrizioni, ordini di tiro, pubblicazione sul portale e risultati individuali dei tiratori.
                   </p>
                 </div>
-                <div className="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-1 p-1 bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl shrink-0 max-w-full">
+                <div className="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-1 p-1 bg-slate-900/60 border border-slate-800 rounded-xl shrink-0 max-w-full">
                   <button
                     type="button"
                     onClick={() => setResultsMode('events')}
-                    className={`px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors text-center leading-tight sm:whitespace-nowrap ${
+                    className={`px-3 sm:px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all text-center leading-tight sm:whitespace-nowrap ${
                       resultsMode === 'events'
-                        ? 'bg-orange-600 text-white'
-                        : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
+                        ? 'bg-orange-600 text-[#ffffff] shadow-sm'
+                        : 'text-slate-500 hover:text-orange-500'
                     }`}
                   >
-                    Classifiche Eventi
+                    Gestione Gare
                   </button>
                   <button
                     type="button"
                     onClick={() => setResultsMode('individual')}
-                    className={`px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors text-center leading-tight sm:whitespace-nowrap ${
+                    className={`px-3 sm:px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all text-center leading-tight sm:whitespace-nowrap ${
                       resultsMode === 'individual'
-                        ? 'bg-orange-600 text-white'
-                        : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
+                        ? 'bg-orange-600 text-[#ffffff] shadow-sm'
+                        : 'text-slate-500 hover:text-orange-500'
                     }`}
                   >
                     Risultati Individuali
@@ -976,7 +983,9 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                   <EventsManager
                     user={currentUser}
                     token={token}
-                    initialViewMode="results"
+                    initialViewMode="managed"
+                    hideHeader={true}
+                    hideViewSwitcher={true}
                     societies={societies}
                     appSettings={appSettings}
                     isSubPage={false}
@@ -1038,78 +1047,86 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
 
           {currentTab === 'portal' && (
             <div className="space-y-6">
-              <div className="pb-5 border-b border-neutral-200 dark:border-neutral-800">
-                <h2 className="text-xl font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight">
-                  Portale Risultati Live
-                </h2>
-                <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
-                  Strumenti rapidi per aprire, condividere o stampare la locandina QR del portale pubblico risultati.
-                </p>
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+                      <i className="fas fa-external-link-alt"></i>
+                    </div>
+                    <span>Portale Risultati Live</span>
+                  </h2>
+                  <p className="text-slate-500 text-sm font-medium mt-1">
+                    Strumenti rapidi per aprire, condividere o stampare la locandina QR del portale pubblico risultati.
+                  </p>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div className="bg-[#ffffff] dark:bg-neutral-900 border border-orange-500/40 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+                <div className="bg-green-500/5 border border-green-500/30 rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-lg shadow-green-500/5">
                   <div>
-                    <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Anteprima Vetrina</h3>
-                    <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+                    <span className="px-2 py-0.5 rounded bg-green-500/10 text-[9px] font-black text-green-500 uppercase tracking-widest border border-green-500/20 inline-block mb-3">
+                      Nuovo
+                    </span>
+                    <h3 className="text-lg font-black text-white uppercase tracking-tight leading-tight">Anteprima Vetrina</h3>
+                    <p className="text-xs text-slate-500 font-medium mt-2">
                       Esplora e testa la nuova vetrina pubblica completa prima di attivarla in Rilascio Sezioni.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleSelectTab('showcase-preview')}
-                    className="w-full py-3 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:hover:bg-orange-500 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2"
+                    className="w-full py-3 px-4 rounded-2xl bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-orange-600/20"
                   >
                     <i className="fas fa-globe"></i>
                     <span>Apri Anteprima</span>
                   </button>
                 </div>
 
-                <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+                <div className="bg-slate-900/50 border border-slate-800 hover:border-slate-700 rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 transition-all duration-300">
                   <div>
-                    <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Apri Portale Live</h3>
-                    <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+                    <h3 className="text-lg font-black text-white uppercase tracking-tight leading-tight">Apri Portale Live</h3>
+                    <p className="text-xs text-slate-500 font-medium mt-2">
                       Visualizza le classifiche live pubbliche come appaiono ai visitatori.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => onNavigate?.('public-portal')}
-                    className="w-full py-3 px-4 rounded-xl bg-neutral-100 dark:bg-neutral-950 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-[#ffffff] text-xs font-bold transition-colors flex items-center justify-center gap-2"
+                    className="w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2"
                   >
-                    <i className="fas fa-external-link-alt text-orange-600 dark:text-orange-400"></i>
+                    <i className="fas fa-external-link-alt text-orange-500"></i>
                     <span>Apri Portale</span>
                   </button>
                 </div>
 
-                <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+                <div className="bg-slate-900/50 border border-slate-800 hover:border-slate-700 rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 transition-all duration-300">
                   <div>
-                    <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Copia Link Pubblico</h3>
-                    <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+                    <h3 className="text-lg font-black text-white uppercase tracking-tight leading-tight">Copia Link Pubblico</h3>
+                    <p className="text-xs text-slate-500 font-medium mt-2">
                       Copia negli appunti l&apos;indirizzo diretto del portale risultati.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={copyPortalLink}
-                    className="w-full py-3 px-4 rounded-xl bg-neutral-100 dark:bg-neutral-950 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-[#ffffff] text-xs font-semibold transition-colors flex items-center justify-center gap-2"
+                    className="w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2"
                   >
-                    <i className="fas fa-copy text-orange-600 dark:text-orange-400"></i>
+                    <i className="fas fa-copy text-orange-500"></i>
                     <span>Copia URL (/portal)</span>
                   </button>
                 </div>
 
-                <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+                <div className="bg-slate-900/50 border border-slate-800 hover:border-slate-700 rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 transition-all duration-300">
                   <div>
-                    <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Locandina PDF / QR</h3>
-                    <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+                    <h3 className="text-lg font-black text-white uppercase tracking-tight leading-tight">Locandina PDF / QR</h3>
+                    <p className="text-xs text-slate-500 font-medium mt-2">
                       Genera la locandina stampabile da esporre nei campi di tiro.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={handlePortalPreview}
-                    className="w-full py-3 px-4 rounded-xl bg-indigo-50 dark:bg-indigo-600/20 hover:bg-indigo-600 text-indigo-600 dark:text-indigo-400 hover:text-white border border-indigo-200 dark:border-indigo-500/30 text-xs font-bold transition-colors flex items-center justify-center gap-2"
+                    className="w-full py-3 px-4 rounded-2xl bg-indigo-500/10 hover:bg-indigo-600 text-indigo-500 hover:text-[#ffffff] border border-indigo-500/30 text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2"
                   >
                     <i className="fas fa-file-pdf"></i>
                     <span>Genera PDF Locandina</span>
@@ -1156,13 +1173,18 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
 
           {currentTab === 'profile' && (
             <div className="space-y-4 sm:space-y-6">
-              <div className="pb-4 sm:pb-5 border-b border-neutral-200 dark:border-neutral-800">
-                <h2 className="text-xl font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight">
-                  Profilo Admin &amp; Sistema
-                </h2>
-                <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
-                  Aggiorna credenziali, preferenze notifiche ed esegui il backup manuale JSON del database.
-                </p>
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+                      <i className="fas fa-user-cog"></i>
+                    </div>
+                    <span>Profilo Admin &amp; Sistema</span>
+                  </h2>
+                  <p className="text-slate-500 text-sm font-medium mt-1">
+                    Aggiorna credenziali, preferenze notifiche ed esegui il backup manuale JSON del database.
+                  </p>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">

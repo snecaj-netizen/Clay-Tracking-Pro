@@ -739,24 +739,26 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
   const [showEventPicker, setShowEventPicker] = useState(false);
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl sm:rounded-2xl p-3 sm:p-6 shadow-sm animate-in fade-in slide-in-from-bottom-4 duration-500 overflow-hidden">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
-        <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-4 flex-wrap w-full">
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
-            <i className="fas fa-users-cog text-orange-500"></i>
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 w-full">
+          <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+              <i className="fas fa-users-cog"></i>
+            </div>
             <span>{t('squads')}</span>
             {(loading || backgroundLoading) && (
               <i className="fas fa-circle-notch fa-spin text-orange-500 text-xs"></i>
             )}
           </h2>
-          <div className="grid grid-cols-2 sm:flex w-full sm:w-auto bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800 max-w-full">
+          <div className="grid grid-cols-2 sm:flex w-full sm:w-auto bg-slate-900/60 p-1 rounded-xl border border-slate-800 max-w-full">
             <button
               type="button"
               onClick={() => setTeamSubTab('list')}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors text-center whitespace-nowrap ${
+              className={`px-3.5 sm:px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all text-center whitespace-nowrap ${
                 teamSubTab === 'list'
-                  ? 'bg-orange-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-orange-600 text-[#ffffff] shadow-sm'
+                  : 'text-slate-500 hover:text-orange-500'
               }`}
             >
               {t('list_view_label')}
@@ -764,10 +766,10 @@ const TeamManagement: React.FC<TeamManagementProps> = ({
             <button
               type="button"
               onClick={() => setTeamSubTab('stats')}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors text-center whitespace-nowrap ${
+              className={`px-3.5 sm:px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all text-center whitespace-nowrap ${
                 teamSubTab === 'stats'
-                  ? 'bg-orange-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-orange-600 text-[#ffffff] shadow-sm'
+                  : 'text-slate-500 hover:text-orange-500'
               }`}
             >
               {t('stats_label')}

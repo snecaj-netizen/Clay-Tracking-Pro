@@ -1837,12 +1837,15 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
   return (
     <div className="space-y-6">
       {/* Header layout */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-orange-500 animate-pulse" /> Campionati Regionali FITAV
+          <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center shrink-0">
+              <Trophy className="w-5 h-5" />
+            </div>
+            <span>Campionati Regionali FITAV</span>
           </h2>
-          <p className="text-xs text-slate-400">Gestisci e traccia i campionati regionali italiani Invernale ed Estivo.</p>
+          <p className="text-sm text-slate-500 font-medium mt-1">Gestisci e traccia i campionati regionali italiani Invernale ed Estivo.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5">

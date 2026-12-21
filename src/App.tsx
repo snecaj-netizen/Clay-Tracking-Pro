@@ -271,7 +271,7 @@ const App: React.FC = () => {
   const [editingRegistration, setEditingRegistration] = useState<any | null>(null);
   const [prefillTeamData, setPrefillTeamData] = useState<{ competition_name: string, discipline: string, society: string, date: string, location: string, targets?: number } | null>(null);
   const [initialEventId, setInitialEventId] = useState<string | null>(null);
-  const [initialAdminTab, setInitialAdminTab] = useState<string | null>(user?.role === 'society' ? 'results' : null);
+  const [initialAdminTab, setInitialAdminTab] = useState<string | null>(user?.role === 'society' ? 'overview' : null);
   const [initialViewMode, setInitialViewMode] = useState<string | null>(null);
   const [initialSocietyName, setInitialSocietyName] = useState<string | null>(null);
   const [globalSelectedSociety, setGlobalSelectedSociety] = useState<any | null>(null);
@@ -850,9 +850,14 @@ const App: React.FC = () => {
   }, [token, fetchData, syncOfflineData]);
 
   useEffect(() => {
-    if (view === 'le-tue-gare' && user?.role === 'society') {
+    if (user?.role === 'society' && view !== 'la-mia-societa' && view !== 'public-portal') {
       setView('la-mia-societa');
-      setInitialAdminTab('results');
+      setInitialAdminTab((prev) => prev || 'overview');
+      try {
+        window.history.replaceState({ view: 'la-mia-societa', tab: 'overview' }, '', '/la-mia-societa');
+      } catch {
+        // Ignore history errors
+      }
     }
   }, [view, user]);
 
@@ -885,8 +890,9 @@ const App: React.FC = () => {
     }
 
     if (newUser.role === 'society') {
-      setView('home');
-      window.history.pushState({ view: 'home' }, '', '/home');
+      setInitialAdminTab('overview');
+      setView('la-mia-societa');
+      window.history.pushState({ view: 'la-mia-societa', tab: 'overview' }, '', '/la-mia-societa');
     } else {
       setView('home');
       window.history.pushState({ view: 'home' }, '', '/home');
@@ -1338,19 +1344,18 @@ const App: React.FC = () => {
       newView = 'le-tue-gare';
       tab = 'coach';
     }
-    // Restrict history for society
-    if (newView === 'le-tue-gare' && user?.role === 'society' && tab !== 'coach') {
-      newView = 'gare';
-    }
-
-    if (newView === 'profile' && user?.role === 'society') {
+    // Society accounts work exclusively inside SocietyConsole (except public-portal preview)
+    if (user?.role === 'society' && newView !== 'la-mia-societa' && newView !== 'public-portal') {
+      if (newView === 'profile' || newView === 'settings') {
+        tab = 'profile';
+      } else if (newView === 'gare') {
+        tab = 'events';
+      } else if (newView === 'le-tue-gare' && tab === 'coach') {
+        tab = 'coach';
+      } else if (!tab) {
+        tab = 'overview';
+      }
       newView = 'la-mia-societa';
-      tab = 'profile';
-    }
-
-    if (user?.role === 'society' && newView === 'settings') {
-      newView = 'la-mia-societa';
-      tab = 'profile';
     }
 
     // Redirect Admin legacy admin routes & settings into the unified AdminConsole

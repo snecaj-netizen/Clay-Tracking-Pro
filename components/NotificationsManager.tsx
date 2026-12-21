@@ -299,13 +299,13 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
-          <h2 className="text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center shadow-lg shadow-orange-600/20">
-              <i className="fas fa-bell text-white"></i>
+          <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+              <i className="fas fa-bell"></i>
             </div>
-            {t('notifications_management')}
+            <span>{t('notifications_management')}</span>
           </h2>
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1 ml-1">
+          <p className="text-sm font-medium text-slate-500 mt-1">
             {isAdmin ? t('notifications_desc_admin') : t('notifications_desc_user')}
           </p>
         </div>

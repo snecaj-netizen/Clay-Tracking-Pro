@@ -45,6 +45,7 @@ const UserSearchInput = ({ value, onChange, placeholder }: { value: string, onCh
 export const getUserCategory = (u: any) => {
   if (!u) return '';
   if (u.is_cacciatore) return 'CACC';
+  if (u.is_amatore) return 'AMA';
   if (u.discipline_categories) {
     const parts = u.discipline_categories.trim().split(/\s+/);
     for (const part of parts) {
@@ -157,7 +158,7 @@ const UserRow = React.memo(({
         ) : '-'}
       </td>
       <td className="py-3 px-4 text-[10px] text-slate-400 font-bold uppercase flex items-center gap-2">
-        {(u.role === 'user' || u.role === 'admin') && !u.is_cacciatore && (
+        {(u.role === 'user' || u.role === 'admin') && !u.is_cacciatore && !u.is_amatore && (
             <div 
               className={`w-2 h-2 rounded-full shrink-0 ${u.discipline_categories ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]' : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.4)]'}`} 
               title={u.discipline_categories ? 'Categorie inserite' : 'Categorie mancanti'}
@@ -259,10 +260,14 @@ const UserRow = React.memo(({
         <button 
           onClick={() => onEdit(u)} 
           disabled={currentUser?.role === 'society' && u.role === 'admin'}
-          className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-orange-600 text-white flex items-center justify-center hover:bg-orange-500 transition-all shadow-lg shadow-orange-600/20 disabled:opacity-30"
-          title={currentUser?.role === 'society' && u.role === 'admin' ? t('cannot_edit_admin') : t('edit')}
+          className={`w-11 h-11 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-all disabled:opacity-30 ${
+            currentUser?.role === 'society'
+              ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
+              : 'bg-orange-600 text-white hover:bg-orange-500 shadow-lg shadow-orange-600/20'
+          }`}
+          title={currentUser?.role === 'society' ? 'Visualizza scheda / Aggiorna FITAV' : t('edit')}
         >
-          <i className="fas fa-edit text-sm sm:text-xs"></i>
+          <i className={`fas ${currentUser?.role === 'society' ? 'fa-eye' : 'fa-edit'} text-sm sm:text-xs`}></i>
         </button>
         <button 
           onClick={() => onDelete(u.id)} 
@@ -292,7 +297,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
     role, setRole, category, setCategory, qualification, setQualification,
     society, setSociety, shooterCode, setShooterCode, userAvatar, setUserAvatar,
     birthDate, setBirthDate, phone, setPhone,
-    nationality, setNationality, internationalId, setInternationalId, originalClub, setOriginalClub, isInternational, setIsInternational, isCacciatore, setIsCacciatore, isEmailVerified, setIsEmailVerified,
+    nationality, setNationality, internationalId, setInternationalId, originalClub, setOriginalClub, isInternational, setIsInternational, isCacciatore, setIsCacciatore, isAmatore, setIsAmatore, isEmailVerified, setIsEmailVerified,
     shotgunBrand, setShotgunBrand, shotgunModel, setShotgunModel, cartridgeBrand, setCartridgeBrand, cartridgeModel, setCartridgeModel, disciplineCategories, setDisciplineCategories
   } = useAdmin();
 
@@ -624,12 +629,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
     if (showUserForm && !editingUser && currentUser?.role === 'society') {
       setRole('user');
       setIsCacciatore(true);
+      setIsAmatore(false);
       setIsInternational(false);
       setSociety(currentUser.society || '');
       setCategory('Cacciatore');
       setQualification('Cacciatori');
       setShooterCode('');
       setDisciplineCategories('');
+      setPassword('');
     }
   }, [showUserForm, editingUser, currentUser?.role, currentUser?.society]);
 
@@ -789,8 +796,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
       setSurname('');
       setIsInternational(false);
       setIsCacciatore(false);
+      setIsAmatore(false);
     }
-  }, [role, setSurname, setIsInternational, setIsCacciatore]);
+  }, [role, setSurname, setIsInternational, setIsCacciatore, setIsAmatore]);
 
   useEffect(() => {
     if (currentUser?.role === 'society' && showUserForm && !editingUser) {
@@ -821,9 +829,13 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (currentUser?.role === 'society' && editingUser) {
+      return;
+    }
     setError('');
 
-    if (role === 'user' && !isCacciatore) {
+    const isNonFitav = isCacciatore || isAmatore;
+    if (role === 'user' && !isNonFitav) {
       const shooterCodeRegex = /^[A-Z]{3}\d{2}[A-Z]{2}\d{2}$/;
       if (shooterCode && !shooterCodeRegex.test(shooterCode)) {
         setError(t('shooter_code_format_desc'));
@@ -832,7 +844,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
     }
 
     let effectiveCategory = category;
-    if (!isCacciatore && currentUser?.role === 'admin' && disciplineCategories.trim()) {
+    if (!isNonFitav && currentUser?.role === 'admin' && disciplineCategories.trim()) {
       const tokens = disciplineCategories.trim().split(/\s+/);
       const findTokenCat = (keys: string[]) => {
         for (const t of tokens) {
@@ -854,10 +866,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
     const method = editingUser ? 'PUT' : 'POST';
     const body = { 
       name, surname, email, role, category: effectiveCategory, qualification, society, shooter_code: shooterCode, 
-      password: password || undefined, avatar: userAvatar || undefined, birth_date: birthDate || undefined, 
+      password: currentUser?.role === 'admin' ? (password || undefined) : undefined, avatar: userAvatar || undefined, birth_date: birthDate || undefined, 
       phone: phone || undefined,
-      discipline_categories: disciplineCategories || undefined,
-      nationality, international_id: internationalId, original_club: originalClub, is_international: isInternational, is_cacciatore: isCacciatore, email_verified: isEmailVerified,
+      discipline_categories: isNonFitav ? undefined : (disciplineCategories || undefined),
+      nationality, international_id: internationalId, original_club: originalClub,
+      is_international: isNonFitav ? false : isInternational,
+      is_cacciatore: isCacciatore,
+      is_amatore: !isCacciatore && isAmatore,
+      email_verified: isEmailVerified,
       shotgun_brand: shotgunBrand, shotgun_model: shotgunModel, cartridge_brand: cartridgeBrand, cartridge_model: cartridgeModel
     };
 
@@ -910,6 +926,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
         if (isCacciatore !== !!editingUser.is_cacciatore) {
           changesList.push({ label: 'Cacciatore', old: editingUser.is_cacciatore ? 'Sì' : 'No', new: isCacciatore ? 'Sì' : 'No' });
         }
+        if (isAmatore !== !!editingUser.is_amatore) {
+          changesList.push({ label: 'Amatore', old: editingUser.is_amatore ? 'Sì' : 'No', new: isAmatore ? 'Sì' : 'No' });
+        }
 
         setSuccessPopupDetails({
           userName: `${name} ${surname}`.trim() || email,
@@ -922,7 +941,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
       setEditingUser(null);
       setShowUserForm(false);
       setName(''); setSurname(''); setEmail(''); setPassword(''); setRole('user'); setCategory(''); setQualification(''); setSociety(''); setShooterCode(''); setUserAvatar(''); setBirthDate(''); setPhone('');
-      setNationality(''); setInternationalId(''); setOriginalClub(''); setIsInternational(false); setIsCacciatore(false); setIsEmailVerified(false);
+      setNationality(''); setInternationalId(''); setOriginalClub(''); setIsInternational(false); setIsCacciatore(false); setIsAmatore(false); setIsEmailVerified(false);
       fetchUsers();
       if (onUserUpdate && editingUser && editingUser.id === currentUser.id) {
         onUserUpdate({
@@ -1090,6 +1109,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
     setOriginalClub(user.original_club || '');
     setIsInternational(!!user.is_international);
     setIsCacciatore(!!user.is_cacciatore);
+    setIsAmatore(!!user.is_amatore);
     setIsEmailVerified(!!user.email_verified);
     setDisciplineCategories(user.discipline_categories || '');
     setShotgunBrand(user.shotgun_brand || '');
@@ -1101,9 +1121,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
   };
 
   const isUserIncomplete = useCallback((u: any): boolean => {
-    if (!u || u.role === 'society' || u.is_cacciatore) return false;
-    const soc = String(u.society || '').trim();
-    if (soc.toLowerCase() === 'cacciatori') return false;
+    if (!u || u.role === 'society' || u.is_cacciatore || u.is_amatore) return false;
+    const soc = String(u.society || '').trim().toLowerCase();
+    if (soc === 'cacciatori' || soc === 'amatori') return false;
     const code = String(u.shooter_code || '').trim();
     const cat = String(u.category || '').trim();
     const discCats = String(u.discipline_categories || '').trim();
@@ -2368,15 +2388,18 @@ const UserManagement: React.FC<UserManagementProps> = ({
   ];
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-6 shadow-xl animate-in fade-in slide-in-from-left-4 duration-500 overflow-hidden">
-      <div className="flex flex-col gap-3 mb-6">
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="flex flex-col gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-4">
-            <h2 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
-              <i className="fas fa-users-cog text-orange-500"></i> {currentUser?.role === 'society' ? t('shooter_management') : (currentUser?.role === 'admin' ? t('user_management_label') : t('users'))}
-              {(loading || backgroundLoading) && <i className="fas fa-circle-notch fa-spin text-orange-500 text-xs ml-2"></i>}
+            <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+                <i className="fas fa-users-cog"></i>
+              </div>
+              <span>{currentUser?.role === 'society' ? t('shooter_management') : (currentUser?.role === 'admin' ? t('user_management_label') : t('users'))}</span>
+              {(loading || backgroundLoading) && <i className="fas fa-circle-notch fa-spin text-orange-500 text-xs ml-1"></i>}
             </h2>
-            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest whitespace-nowrap bg-slate-950 px-2 py-1 rounded-lg border border-slate-800">
+            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest whitespace-nowrap bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
               {totalUsers} {totalUsers === 1 ? t('user') : t('users')}
             </span>
           </div>
@@ -5133,17 +5156,21 @@ const UserManagement: React.FC<UserManagementProps> = ({
         document.body
       )}
 
-      {showUserForm && createPortal(
+      {showUserForm && (() => {
+        const isSocietyReadOnly = currentUser?.role === 'society' && !!editingUser;
+        const isSocietyCreating = currentUser?.role === 'society' && !editingUser;
+        const isNonFitav = isCacciatore || isAmatore;
+        return createPortal(
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] w-full max-w-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">
             <div className="p-6 sm:p-8 border-b border-slate-800 flex justify-between items-center bg-slate-900/50 shrink-0">
               <h3 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
-                <i className={`fas ${editingUser ? 'fa-user-edit' : 'fa-user-plus'} text-orange-500`}></i> 
+                <i className={`fas ${isSocietyReadOnly ? 'fa-id-card' : editingUser ? 'fa-user-edit' : 'fa-user-plus'} text-orange-500`}></i> 
                 {editingUser 
-                  ? (currentUser?.role === 'society' ? t('edit_shooter_title') : t('edit_user_title')) 
+                  ? (currentUser?.role === 'society' ? 'Scheda Tiratore (sola lettura)' : t('edit_user_title')) 
                   : (currentUser?.role === 'society' ? t('new_shooter_title') : t('new_user_title'))}
               </h3>
-              <button onClick={() => { setShowUserForm(false); setEditingUser(null); setName(''); setSurname(''); setEmail(''); setPassword(''); setRole('user'); setCategory(''); setQualification(''); setShooterCode(''); setUserAvatar(''); setBirthDate(''); setPhone(''); }} className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all active:scale-95 shadow-lg border border-slate-700">
+              <button onClick={() => { setShowUserForm(false); setEditingUser(null); setName(''); setSurname(''); setEmail(''); setPassword(''); setRole('user'); setCategory(''); setQualification(''); setShooterCode(''); setUserAvatar(''); setBirthDate(''); setPhone(''); setIsCacciatore(false); setIsAmatore(false); }} className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all active:scale-95 shadow-lg border border-slate-700">
                 <i className="fas fa-times"></i>
               </button>
             </div>
@@ -5151,12 +5178,12 @@ const UserManagement: React.FC<UserManagementProps> = ({
             <div className="p-6 sm:p-8 overflow-y-auto custom-scrollbar flex-1">
               <form id="admin-user-form" onSubmit={handleSubmit} className="space-y-6">
 
-                {currentUser?.role === 'society' && !editingUser && (
+                {isSocietyCreating && (
                   <div className="rounded-2xl bg-cyan-500/10 border border-cyan-500/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-start gap-2.5 text-xs text-slate-300">
                       <i className="fas fa-info-circle text-cyan-400 mt-0.5 shrink-0"></i>
                       <span>
-                        Da questo modulo puoi inserire manualmente solo un <strong className="text-white">Cacciatore (CA)</strong>. Per aggiungere un tiratore con codice FITAV, usa la ricerca ufficiale.
+                        Da questo modulo puoi inserire manualmente solo un <strong className="text-white">Cacciatore (CA)</strong> o un <strong className="text-white">Amatore (AMA)</strong>. Per aggiungere un tiratore con codice FITAV, usa la ricerca ufficiale.
                       </span>
                     </div>
                     <button
@@ -5174,6 +5201,15 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   </div>
                 )}
 
+                {isSocietyReadOnly && (
+                  <div className="rounded-2xl bg-slate-950 border border-amber-500/30 p-3.5 flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed">
+                    <i className="fas fa-lock text-amber-500 mt-0.5 shrink-0"></i>
+                    <span>
+                      I dati anagrafici e di contatto del tiratore sono in <strong className="text-white">sola lettura</strong>. Per i tiratori tesserati puoi aggiornare le sole <strong className="text-white">Discipline Categories</strong> tramite il tasto <strong className="text-cyan-400">Aggiorna da FITAV</strong>.
+                    </span>
+                  </div>
+                )}
+
                 <div className="flex flex-col items-center mb-6">
             <div className="relative group">
               <div className="w-24 h-24 rounded-full bg-slate-900 border-2 border-slate-800 overflow-hidden flex items-center justify-center mb-2">
@@ -5183,15 +5219,66 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   <i className="fas fa-user text-4xl text-slate-500"></i>
                 )}
               </div>
-              <label className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-full cursor-pointer">
-                <i className="fas fa-camera text-white text-xl"></i>
-                <input type="file" accept="image/*" className="hidden" onChange={handleUserAvatarChange} />
-              </label>
+              {!isSocietyReadOnly && (
+                <label className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-full cursor-pointer">
+                  <i className="fas fa-camera text-white text-xl"></i>
+                  <input type="file" accept="image/*" className="hidden" onChange={handleUserAvatarChange} />
+                </label>
+              )}
             </div>
-            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{t('profile_photo')} (Max 2MB)</span>
+            {!isSocietyReadOnly && (
+              <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{t('profile_photo')} (Max 2MB)</span>
+            )}
           </div>
 
           <div className="space-y-4 mb-6">
+            {/* Row 0 (Society Create): Tipologia inserimento manuale Cacciatore / Amatore */}
+            {isSocietyCreating && (
+              <div>
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 block mb-1.5">Tipologia inserimento manuale *</label>
+                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950 border border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCacciatore(true);
+                      setIsAmatore(false);
+                      setIsInternational(false);
+                      setCategory('Cacciatore');
+                      setQualification('Cacciatori');
+                      setSociety(currentUser?.society || '');
+                    }}
+                    className={`py-2.5 px-3 rounded-lg text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      isCacciatore
+                        ? 'bg-orange-600 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <i className="fas fa-feather-alt"></i>
+                    <span>Cacciatore (CA)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCacciatore(false);
+                      setIsAmatore(true);
+                      setIsInternational(false);
+                      setCategory('Amatore');
+                      setQualification('Amatori');
+                      setSociety(currentUser?.society || '');
+                    }}
+                    className={`py-2.5 px-3 rounded-lg text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      isAmatore
+                        ? 'bg-orange-600 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <i className="fas fa-user-friends"></i>
+                    <span>Amatore (AMA)</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Row 1: Ruolo, Società, Codice */}
             <div className={`grid grid-cols-1 ${currentUser?.role !== 'society' ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4`}>
               {currentUser?.role !== 'society' && (
@@ -5216,15 +5303,15 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   onChange={setSociety}
                   societies={societies}
                   placeholder={t('select_dot')}
-                  disabled={currentUser?.role === 'society' || isCacciatore}
+                  disabled={currentUser?.role === 'society' || isNonFitav}
                 />
               </div>
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
-                    {role === 'society' ? `${t('club_code_required')} *` : isCacciatore ? `${t('shooter_code')}` : `${t('shooter_code')} *`}
+                    {role === 'society' ? `${t('club_code_required')} *` : isNonFitav ? `${t('shooter_code')}` : `${t('shooter_code')} *`}
                   </label>
-                  {currentUser?.role === 'admin' && role !== 'society' && !isCacciatore && (shooterCode.trim() || (name.trim() && surname.trim())) && (
+                  {currentUser?.role === 'admin' && role !== 'society' && !isNonFitav && (shooterCode.trim() || (name.trim() && surname.trim())) && (
                     <button
                       type="button"
                       onClick={() =>
@@ -5254,14 +5341,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 </div>
                 <input 
                   type="text" 
-                  required={(role === 'user' || role === 'society') && !isCacciatore} 
+                  required={(role === 'user' || role === 'society') && !isNonFitav} 
                   value={shooterCode} 
                   onChange={e => setShooterCode(role === 'user' ? e.target.value.toUpperCase() : e.target.value)} 
-                  disabled={currentUser?.role === 'society' || isCacciatore}
-                  pattern={(role === 'user' && !isCacciatore) ? "[A-Z]{3}\\d{2}[A-Z]{2}\\d{2}" : undefined}
-                  title={(role === 'user' && !isCacciatore) ? t('shooter_code_format_title') : undefined}
-                  placeholder={role === 'user' ? (isCacciatore ? 'Generato automaticamente' : t('shooter_code_placeholder')) : ""}
-                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${currentUser?.role === 'society' || isCacciatore ? 'opacity-50 cursor-not-allowed' : ''} ${role === 'user' ? 'uppercase' : ''}`} 
+                  disabled={currentUser?.role === 'society' || isNonFitav}
+                  pattern={(role === 'user' && !isNonFitav) ? "[A-Z]{3}\\d{2}[A-Z]{2}\\d{2}" : undefined}
+                  title={(role === 'user' && !isNonFitav) ? t('shooter_code_format_title') : undefined}
+                  placeholder={role === 'user' ? (isNonFitav ? 'Generato automaticamente' : t('shooter_code_placeholder')) : ""}
+                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${currentUser?.role === 'society' || isNonFitav ? 'opacity-60 cursor-not-allowed' : ''} ${role === 'user' ? 'uppercase' : ''}`} 
                 />
               </div>
             </div>
@@ -5275,8 +5362,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   required 
                   value={name} 
                   onChange={e => setName(e.target.value)} 
-                  disabled={currentUser?.role === 'society' && !!editingUser}
-                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${currentUser?.role === 'society' && !!editingUser ? 'opacity-50 cursor-not-allowed' : ''}`} 
+                  disabled={isSocietyReadOnly}
+                  readOnly={isSocietyReadOnly}
+                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
                 />
               </div>
               {role !== 'society' && (
@@ -5287,8 +5375,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     required 
                     value={surname} 
                     onChange={e => setSurname(e.target.value)} 
-                    disabled={currentUser?.role === 'society' && !!editingUser}
-                    className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${currentUser?.role === 'society' && !!editingUser ? 'opacity-50 cursor-not-allowed' : ''}`} 
+                    disabled={isSocietyReadOnly}
+                    readOnly={isSocietyReadOnly}
+                    className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
                   />
                 </div>
               )}
@@ -5305,8 +5394,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('shotgun_brand')}</label>
                     <select 
                       value={shotgunBrand} 
+                      disabled={isSocietyReadOnly}
                       onChange={e => setShotgunBrand(e.target.value)} 
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none"
+                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none ${isSocietyReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
                     >
                       <option value="">{t('select_dot')}</option>
                       {SHOTGUN_BRANDS.map(brand => (
@@ -5319,9 +5409,11 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     <input 
                       type="text" 
                       value={shotgunModel} 
+                      disabled={isSocietyReadOnly}
+                      readOnly={isSocietyReadOnly}
                       onChange={e => setShotgunModel(e.target.value)} 
                       placeholder={t('shotgun_model_placeholder')}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all" 
+                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${isSocietyReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`} 
                     />
                   </div>
                 </div>
@@ -5330,8 +5422,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('cartridge_brand')}</label>
                     <select 
                       value={cartridgeBrand} 
+                      disabled={isSocietyReadOnly}
                       onChange={e => setCartridgeBrand(e.target.value)} 
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none"
+                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none ${isSocietyReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
                     >
                       <option value="">{t('select_dot')}</option>
                       {CARTRIDGE_BRANDS.map(brand => (
@@ -5344,9 +5437,11 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     <input 
                       type="text" 
                       value={cartridgeModel} 
+                      disabled={isSocietyReadOnly}
+                      readOnly={isSocietyReadOnly}
                       onChange={e => setCartridgeModel(e.target.value)} 
                       placeholder={t('cartridge_model_placeholder')}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all" 
+                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${isSocietyReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`} 
                     />
                   </div>
                 </div>
@@ -5361,8 +5456,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   placeholder="GG/MM/AAAA"
                   value={birthDateDisplay} 
                   onChange={e => handleBirthDateChange(e.target.value)} 
-                  disabled={currentUser?.role === 'society' && !!editingUser}
-                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 placeholder-slate-700 ${currentUser?.role === 'society' && !!editingUser ? 'opacity-50 cursor-not-allowed' : ''}`} 
+                  disabled={isSocietyReadOnly}
+                  readOnly={isSocietyReadOnly}
+                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 placeholder-slate-700 ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
                 />
               </div>
               <div>
@@ -5372,27 +5468,34 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   value={phone} 
                   onChange={e => setPhone(e.target.value)} 
                   disabled={currentUser?.role === 'society'}
-                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${currentUser?.role === 'society' ? 'opacity-50 cursor-not-allowed' : ''}`} 
+                  readOnly={currentUser?.role === 'society'}
+                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${currentUser?.role === 'society' ? 'opacity-70 cursor-not-allowed' : ''}`} 
                 />
               </div>
             </div>
 
-            {/* Row 4: Categoria (solo per Cacciatore) e Qualifica + Discipline Categories */}
+            {/* Row 4: Categoria (per Cacciatore / Amatore) e Qualifica + Discipline Categories */}
             {role !== 'society' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {isCacciatore && (
+                {isNonFitav && (
                   <div>
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('category')}</label>
-                    <select value={category} disabled onChange={e => setCategory(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50">
-                      <option value="Cacciatore">{language === 'it' ? 'Cacciatore (CA)' : 'Hunter (CA)'}</option>
+                    <select value={category} disabled onChange={e => setCategory(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-60 disabled:cursor-not-allowed">
+                      {isCacciatore ? (
+                        <option value="Cacciatore">{language === 'it' ? 'Cacciatore (CA)' : 'Hunter (CA)'}</option>
+                      ) : (
+                        <option value="Amatore">{language === 'it' ? 'Amatore (AMA)' : 'Amateur (AMA)'}</option>
+                      )}
                     </select>
                   </div>
                 )}
-                <div className={!isCacciatore ? 'md:col-span-2' : ''}>
+                <div className={!isNonFitav ? 'md:col-span-2' : ''}>
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('qualification')}</label>
-                  <select value={qualification} disabled={isCacciatore || (currentUser?.role === 'society' && !!editingUser)} onChange={e => setQualification(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50 disabled:cursor-not-allowed">
+                  <select value={qualification} disabled={isNonFitav || isSocietyReadOnly} onChange={e => setQualification(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-60 disabled:cursor-not-allowed">
                     {isCacciatore ? (
                       <option value="Cacciatori">{language === 'it' ? 'Cacciatori' : 'Hunters'}</option>
+                    ) : isAmatore ? (
+                      <option value="Amatori">{language === 'it' ? 'Amatori' : 'Amateurs'}</option>
                     ) : (
                       <>
                         <option value="">{t('select_dot')}</option>
@@ -5407,14 +5510,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   </select>
                 </div>
 
-                {(currentUser?.role === 'admin' || (currentUser?.role === 'society' && !!editingUser)) && !isCacciatore && (role === 'user' || role === 'admin') && (
+                {(currentUser?.role === 'admin' || isSocietyReadOnly) && !isNonFitav && (role === 'user' || role === 'admin') && (
                   <div className="md:col-span-2 space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center gap-1.5">
                         {currentUser?.role === 'society' && <i className="fas fa-lock text-amber-400 text-[9px]"></i>}
                         Discipline Categories
                         {currentUser?.role === 'society' && (
-                          <span className="text-[9px] font-bold text-slate-400 normal-case tracking-normal">(sola lettura)</span>
+                          <span className="text-[9px] font-bold text-slate-400 normal-case tracking-normal">(aggiornabile solo da FITAV)</span>
                         )}
                       </label>
                       {editingUser?.id && shooterCode.trim() && (
@@ -5422,7 +5525,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           type="button"
                           disabled={isSyncingSingleFitavCats}
                           onClick={handleSyncSingleFitavCategories}
-                          className="px-2.5 py-1 rounded-lg bg-cyan-600/15 hover:bg-cyan-600/25 border border-cyan-500/30 text-[10px] font-black uppercase text-cyan-400 flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all"
+                          className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 border border-cyan-500 text-[10px] font-black uppercase text-white flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all shadow-sm"
                           title="Aggiorna le categorie ufficiali esclusivamente dalla Banca Dati FITAV"
                         >
                           <i className={`fas ${isSyncingSingleFitavCats ? 'fa-circle-notch fa-spin' : 'fa-sync-alt'}`}></i>
@@ -5437,105 +5540,129 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       disabled={currentUser?.role === 'society'}
                       onChange={e => setDisciplineCategories(e.target.value)}
                       placeholder="es. DT:3 EL:2 FO:2 FU:E PC:3 SK:3 SP:3 T1:2 TA:2 TC:3"
-                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm font-mono focus:border-orange-600 outline-none transition-all ${currentUser?.role === 'society' ? 'text-slate-300 opacity-75 cursor-not-allowed' : 'text-white'}`} 
+                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm font-mono focus:border-orange-600 outline-none transition-all ${currentUser?.role === 'society' ? 'text-slate-300 opacity-80 cursor-not-allowed' : 'text-white'}`} 
                     />
                   </div>
                 )}
               </div>
             )}
 
-            {/* Row 4.5: Toggles & Status */}
-            {role === 'user' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* Row 4.5: Toggles & Status (Admin only) */}
+            {role === 'user' && currentUser?.role === 'admin' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Cacciatore Toggle */}
-                <div className={`flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2 ${currentUser?.role === 'society' ? 'opacity-75' : ''}`}>
+                <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2.5">
                   <div className="flex flex-col">
                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Tiratore Cacciatore (CA)</span>
                     <span className="text-[9px] text-slate-400 font-medium leading-none">
-                      {currentUser?.role === 'society' && !editingUser
-                        ? 'Obbligatorio per inserimento manuale società'
-                        : 'Non richiede codice FITAV, inserito sotto Cacciatori'}
+                      Non richiede codice FITAV, categoria Cacciatore
                     </span>
                   </div>
                   <button
                     type="button"
-                    disabled={currentUser?.role === 'society'}
                     onClick={() => {
-                      if (currentUser?.role === 'society') return;
                       const newVal = !isCacciatore;
                       setIsCacciatore(newVal);
                       if (newVal) {
+                        setIsAmatore(false);
                         setIsInternational(false);
                         setSociety('Cacciatori');
                         setCategory('Cacciatore');
                         setQualification('Cacciatori');
-                      } else {
-                        if (society === 'Cacciatori') {
-                          setSociety('');
-                          setCategory('');
-                          setQualification('');
-                        }
+                      } else if (society === 'Cacciatori') {
+                        setSociety('');
+                        setCategory('');
+                        setQualification('');
                       }
                     }}
-                    className={`w-10 h-5 rounded-full transition-all relative ${isCacciatore ? 'bg-orange-600' : 'bg-slate-700'} ${currentUser?.role === 'society' ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+                    className={`w-10 h-5 rounded-full transition-all relative cursor-pointer ${isCacciatore ? 'bg-orange-600' : 'bg-slate-700'}`}
                   >
                     <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isCacciatore ? 'right-1' : 'left-1'}`}></div>
                   </button>
                 </div>
 
-                {/* International Toggle */}
-                {currentUser?.role === 'admin' && (
-                  <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2">
-                    <div className="flex flex-col">
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t('international_shooter_label')}</span>
-                      <span className="text-[9px] text-slate-400 font-medium leading-none">{t('international_shooter_desc')}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const newVal = !isInternational;
-                        setIsInternational(newVal);
-                        if (newVal) {
-                          setIsCacciatore(false);
-                        }
-                      }}
-                      className={`w-10 h-5 rounded-full transition-all relative ${isInternational ? 'bg-orange-600' : 'bg-slate-700'}`}
-                    >
-                      <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isInternational ? 'right-1' : 'left-1'}`}></div>
-                    </button>
+                {/* Amatore Toggle */}
+                <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2.5">
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Tiratore Amatore (AMA)</span>
+                    <span className="text-[9px] text-slate-400 font-medium leading-none">
+                      Non richiede codice FITAV, categoria Amatore
+                    </span>
                   </div>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const newVal = !isAmatore;
+                      setIsAmatore(newVal);
+                      if (newVal) {
+                        setIsCacciatore(false);
+                        setIsInternational(false);
+                        setSociety('Amatori');
+                        setCategory('Amatore');
+                        setQualification('Amatori');
+                      } else if (society === 'Amatori') {
+                        setSociety('');
+                        setCategory('');
+                        setQualification('');
+                      }
+                    }}
+                    className={`w-10 h-5 rounded-full transition-all relative cursor-pointer ${isAmatore ? 'bg-orange-600' : 'bg-slate-700'}`}
+                  >
+                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isAmatore ? 'right-1' : 'left-1'}`}></div>
+                  </button>
+                </div>
+
+                {/* International Toggle */}
+                <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2.5">
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t('international_shooter_label')}</span>
+                    <span className="text-[9px] text-slate-400 font-medium leading-none">{t('international_shooter_desc')}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const newVal = !isInternational;
+                      setIsInternational(newVal);
+                      if (newVal) {
+                        setIsCacciatore(false);
+                        setIsAmatore(false);
+                      }
+                    }}
+                    className={`w-10 h-5 rounded-full transition-all relative cursor-pointer ${isInternational ? 'bg-orange-600' : 'bg-slate-700'}`}
+                  >
+                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isInternational ? 'right-1' : 'left-1'}`}></div>
+                  </button>
+                </div>
 
                 {/* Email Verification Toggle */}
-                {currentUser?.role === 'admin' && (
-                  <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2">
-                    <div className="flex flex-col">
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t('verified_email_label_desc')}</span>
-                      <span className="text-[9px] text-slate-400 font-medium leading-none">{t('verified_email_status_desc')}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsEmailVerified(!isEmailVerified)}
-                      className={`w-10 h-5 rounded-full transition-all relative ${isEmailVerified ? 'bg-emerald-600' : 'bg-slate-700'}`}
-                    >
-                      <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isEmailVerified ? 'right-1' : 'left-1'}`}></div>
-                    </button>
+                <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2.5">
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t('verified_email_label_desc')}</span>
+                    <span className="text-[9px] text-slate-400 font-medium leading-none">{t('verified_email_status_desc')}</span>
                   </div>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => setIsEmailVerified(!isEmailVerified)}
+                    className={`w-10 h-5 rounded-full transition-all relative cursor-pointer ${isEmailVerified ? 'bg-emerald-600' : 'bg-slate-700'}`}
+                  >
+                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isEmailVerified ? 'right-1' : 'left-1'}`}></div>
+                  </button>
+                </div>
               </div>
             )}
 
             {/* Row 4.6: International Fields (Conditional) */}
-            {isInternational && (
+            {isInternational && !isNonFitav && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
                 <div>
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('nationality')}</label>
                   <input 
                     type="text" 
                     value={nationality} 
+                    disabled={isSocietyReadOnly}
                     onChange={e => setNationality(e.target.value)} 
                     placeholder={t('nationality_placeholder')}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all" 
+                    className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
                   />
                 </div>
                 <div>
@@ -5543,9 +5670,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   <input 
                     type="text" 
                     value={internationalId} 
+                    disabled={isSocietyReadOnly}
                     onChange={e => setInternationalId(e.target.value)} 
                     placeholder={t('international_id_placeholder')}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all" 
+                    className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
                   />
                 </div>
                 <div>
@@ -5553,50 +5681,80 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   <input 
                     type="text" 
                     value={originalClub} 
+                    disabled={isSocietyReadOnly}
                     onChange={e => setOriginalClub(e.target.value)} 
                     placeholder={t('original_club_placeholder')}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all" 
+                    className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
                   />
                 </div>
               </div>
             )}
 
-            {/* Row 5: Email, Password */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Row 5: Email (sola lettura per Società), Password (nascosta per Società) */}
+            <div className={`grid grid-cols-1 ${currentUser?.role === 'admin' ? 'md:grid-cols-2' : ''} gap-4`}>
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('email')}</label>
-                <input type="email" required value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0" />
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center gap-1.5">
+                  {isSocietyReadOnly && <i className="fas fa-lock text-amber-400 text-[9px]"></i>}
+                  <span>{t('email')}</span>
+                  {isSocietyReadOnly && (
+                    <span className="text-[9px] font-bold text-slate-400 normal-case tracking-normal">(sola lettura)</span>
+                  )}
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  readOnly={isSocietyReadOnly}
+                  disabled={isSocietyReadOnly}
+                  onChange={e => setEmail(e.target.value)}
+                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${isSocietyReadOnly ? 'opacity-75 cursor-not-allowed' : ''}`}
+                />
               </div>
-              <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('password_label')} {editingUser ? t('password_change_notice') : `(${t('optional') || 'Opzionale'})`}</label>
-                <div className="relative">
-                  <input type={showPassword ? "text" : "password"} required={false} value={password} onChange={e => setPassword(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 pr-10 text-white text-sm focus:border-orange-600 outline-none transition-all" />
-                  <button 
-                    type="button" 
-                    onClick={() => setShowPassword(!showPassword)} 
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
-                  >
-                    <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
-                  </button>
+              {currentUser?.role === 'admin' && (
+                <div>
+                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('password_label')} {editingUser ? t('password_change_notice') : `(${t('optional') || 'Opzionale'})`}</label>
+                  <div className="relative">
+                    <input type={showPassword ? "text" : "password"} required={false} value={password} onChange={e => setPassword(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 pr-10 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                    <button 
+                      type="button" 
+                      onClick={() => setShowPassword(!showPassword)} 
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                    >
+                      <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </form>
       </div>
 
           <div className="sticky bottom-0 bg-slate-900/95 backdrop-blur-sm py-4 border-t border-slate-800 mt-8 flex justify-end gap-3 shrink-0 px-6 sm:px-8">
-            <button type="button" onClick={() => { setShowUserForm(false); setEditingUser(null); setName(''); setSurname(''); setEmail(''); setPassword(''); setRole('user'); setCategory(''); setQualification(''); setShooterCode(''); setUserAvatar(''); setBirthDate(''); setPhone(''); }} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-slate-800 text-white hover:bg-slate-700">
-              {t('cancel')}
-            </button>
-            <button type="submit" form="admin-user-form" className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-orange-600 text-white hover:bg-orange-500 shadow-lg shadow-orange-600/20">
-              {editingUser ? t('save') : t('create_label')}
-            </button>
+            {isSocietyReadOnly ? (
+              <button
+                type="button"
+                onClick={() => { setShowUserForm(false); setEditingUser(null); setName(''); setSurname(''); setEmail(''); setPassword(''); setRole('user'); setCategory(''); setQualification(''); setShooterCode(''); setUserAvatar(''); setBirthDate(''); setPhone(''); setIsCacciatore(false); setIsAmatore(false); }}
+                className="px-6 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-slate-800 text-white hover:bg-slate-700"
+              >
+                Chiudi
+              </button>
+            ) : (
+              <>
+                <button type="button" onClick={() => { setShowUserForm(false); setEditingUser(null); setName(''); setSurname(''); setEmail(''); setPassword(''); setRole('user'); setCategory(''); setQualification(''); setShooterCode(''); setUserAvatar(''); setBirthDate(''); setPhone(''); setIsCacciatore(false); setIsAmatore(false); }} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-slate-800 text-white hover:bg-slate-700">
+                  {t('cancel')}
+                </button>
+                <button type="submit" form="admin-user-form" className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-orange-600 text-white hover:bg-orange-500 shadow-lg shadow-orange-600/20">
+                  {editingUser ? t('save') : t('create_label')}
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>,
       document.body
-    )}
+        );
+      })()}
 
       {/* Bulk actions and filters context indicator bar */}
       {(currentUser?.role === 'admin' && (selectedUserIds.length > 0 || (hasBulkActionFilters && sortedUsers.length > 0))) && (
@@ -5667,8 +5825,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
         </div>
       )}
 
-      <div className="overflow-x-auto scroll-shadows">
-        <table className="w-full text-left border-collapse">
+      <div className="bg-slate-900/50 border border-slate-800 rounded-2xl sm:rounded-3xl overflow-hidden">
+        <div className="overflow-x-auto scroll-shadows">
+          <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-slate-800 text-[10px] font-black text-slate-500 uppercase tracking-widest">
               <th className="py-3 px-4 w-12 text-center">
@@ -5759,7 +5918,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
               </tr>
             )}
           </tbody>
-        </table>
+          </table>
+        </div>
       </div>
 
       {/* User Pagination Controls */}
@@ -5907,19 +6067,19 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     <p className="text-sm font-bold text-white uppercase">{selectedUser.shooter_code}</p>
                   </div>
                 )}
-                {getUserCategory(selectedUser) && !(currentUser?.role === 'admin' && !selectedUser.is_cacciatore && selectedUser.discipline_categories) && (
+                {getUserCategory(selectedUser) && !((currentUser?.role === 'admin' || currentUser?.role === 'society') && !selectedUser.is_cacciatore && !selectedUser.is_amatore && selectedUser.discipline_categories) && (
                   <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
                     <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('category')}</p>
                     <p className="text-sm font-bold text-white uppercase">{getUserCategory(selectedUser)}</p>
                   </div>
                 )}
                 {selectedUser.qualification && (
-                  <div className={`bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50 ${(currentUser?.role === 'admin' && !selectedUser.is_cacciatore && selectedUser.discipline_categories) ? 'col-span-2' : ''}`}>
+                  <div className={`bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50 ${((currentUser?.role === 'admin' || currentUser?.role === 'society') && !selectedUser.is_cacciatore && !selectedUser.is_amatore && selectedUser.discipline_categories) ? 'col-span-2' : ''}`}>
                     <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('qualification')}</p>
                     <p className="text-sm font-bold text-white">{selectedUser.qualification}</p>
                   </div>
                 )}
-                {currentUser?.role === 'admin' && !selectedUser.is_cacciatore && (selectedUser.role === 'user' || selectedUser.role === 'admin') && (
+                {(currentUser?.role === 'admin' || currentUser?.role === 'society') && !selectedUser.is_cacciatore && !selectedUser.is_amatore && (selectedUser.role === 'user' || selectedUser.role === 'admin') && (
                     <div className="col-span-2 bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
                         <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Discipline Categories</p>
                         <p className="text-sm font-bold text-white">{selectedUser.discipline_categories || 'Nessuna'}</p>
@@ -5965,9 +6125,12 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   }} 
                   disabled={currentUser?.role === 'society' && selectedUser.role === 'admin'}
                   className="flex-1 py-4 rounded-2xl bg-slate-800 text-white font-black text-xs uppercase tracking-widest hover:bg-slate-700 transition-all flex items-center justify-center gap-2 border border-slate-700 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={currentUser?.role === 'society' && selectedUser.role === 'admin' ? t('cannot_edit_admin') : t('edit')}
+                  title={currentUser?.role === 'society' ? 'Apri scheda in sola lettura e aggiorna categorie FITAV' : t('edit')}
                 >
-                  <i className="fas fa-edit"></i> {t('edit')}
+                  <i className={`fas ${currentUser?.role === 'society' ? 'fa-eye' : 'fa-edit'}`}></i>{' '}
+                  {currentUser?.role === 'society'
+                    ? (!selectedUser.is_cacciatore && !selectedUser.is_amatore ? 'Scheda / Sync FITAV' : 'Visualizza scheda')
+                    : t('edit')}
                 </button>
               )}
               {currentUser?.role === 'admin' && (
