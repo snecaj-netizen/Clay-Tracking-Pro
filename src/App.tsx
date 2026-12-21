@@ -1520,20 +1520,22 @@ const App: React.FC = () => {
   const isPublicShowcaseEnabled = Boolean(
     getSectionConfig(appSettings, 'public_showcase').globalEnabled
   );
-  if (!token && view !== 'public-portal') {
+  if (!token) {
     if (isPublicShowcaseEnabled) {
       return (
         <Suspense fallback={<LoadingFallback />}>
           <PublicShowcase
             isPreview={false}
             isReleaseEnabled={true}
+            initialSection={view === 'public-portal' ? 'results' : 'home'}
             onLogin={handleLogin}
-            onOpenPortal={() => setView('public-portal')}
           />
         </Suspense>
       );
     }
-    return <Auth onLogin={handleLogin} onGoToPortal={() => setView('public-portal')} />;
+    if (view !== 'public-portal') {
+      return <Auth onLogin={handleLogin} onGoToPortal={() => setView('public-portal')} />;
+    }
   }
 
   if (loading && view !== 'public-portal' && view !== 'home') {
@@ -1558,7 +1560,8 @@ const App: React.FC = () => {
 
   const isAdminConsoleActive = view === 'admin' && user?.role === 'admin';
   const isSocietyConsoleActive = view === 'la-mia-societa' && user?.role === 'society';
-  const isConsoleActive = isAdminConsoleActive || isSocietyConsoleActive;
+  const isShowcasePortalActive = view === 'public-portal' && isPublicShowcaseEnabled;
+  const isConsoleActive = isAdminConsoleActive || isSocietyConsoleActive || isShowcasePortalActive;
 
   return (
     <div className={`min-h-screen bg-slate-50 text-slate-950 dark:bg-slate-950 dark:text-slate-50 flex flex-col overflow-x-hidden ${view === 'ai-coach' || view === 'home' || isConsoleActive ? 'pb-0' : 'pb-24 sm:pb-8'}`}>
@@ -1910,9 +1913,19 @@ const App: React.FC = () => {
           )}
 
           {view === 'public-portal' && (
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 h-full">
-              <PublicPortal token={token || undefined} onPushState={handlePushPortalState} />
-            </div>
+            isPublicShowcaseEnabled ? (
+              <PublicShowcase
+                isPreview={false}
+                isReleaseEnabled={true}
+                initialSection="results"
+                onLogin={handleLogin}
+                onBackToApp={() => handleNavigate(user ? 'home' : 'gare')}
+              />
+            ) : (
+              <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 h-full">
+                <PublicPortal token={token || undefined} onPushState={handlePushPortalState} />
+              </div>
+            )
           )}
 
           {view === 'dashboard' && (

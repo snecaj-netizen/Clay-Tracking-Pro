@@ -13106,6 +13106,7 @@ app.get('/api/public/calendar', async (_req, res) => {
          e.status,
          COALESCE(e.is_public, FALSE) AS is_public,
          COALESCE(e.is_odt_public, FALSE) AS is_odt_public,
+         COALESCE(e.is_management_enabled, FALSE) AS is_management_enabled,
          COALESCE(e.has_society_ranking, FALSE) AS has_society_ranking,
          COALESCE(e.has_team_ranking, FALSE) AS has_team_ranking,
          COALESCE(NULLIF(TRIM(e.society_code), ''), s.code) AS society_code,

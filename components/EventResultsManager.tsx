@@ -22,6 +22,8 @@ interface EventResultsManagerProps {
   readOnly?: boolean;
   onEventUpdate?: () => void;
   societies?: any[];
+  inline?: boolean;
+  themeMode?: 'light' | 'dark';
 }
 
 const normalizeCategory = (catStr: any): string => {
@@ -48,7 +50,7 @@ const normalizeQualification = (qualStr: any): string => {
   return '';
 };
 
-const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token, user, onClose, readOnly = false, onEventUpdate, societies = [] }) => {
+const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token, user, onClose, readOnly = false, onEventUpdate, societies = [], inline = false, themeMode }) => {
   const { triggerConfirm, triggerToast } = useUI();
   const { language, t } = useLanguage();
   const [results, setResults] = useState<any[]>([]);
@@ -3272,10 +3274,10 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
     }
   };
 
-  return createPortal(
-    <div className="fixed inset-0 z-[1200] flex items-center justify-center p-0 sm:p-4 bg-black/80 [.light-theme_&]:bg-slate-900/80 backdrop-blur-sm transition-colors">
-      <div className="bg-slate-900 [.light-theme_&]:bg-white rounded-none sm:rounded-[2.5rem] w-full h-full sm:h-auto sm:max-w-[98vw] max-h-[100dvh] sm:max-h-[98vh] flex flex-col overflow-hidden border-0 sm:border border-slate-800 [.light-theme_&]:border-slate-200 shadow-2xl animate-in zoom-in-95 duration-300 transition-colors">
-        <div className="p-4 sm:p-8 border-b border-slate-800 [.light-theme_&]:border-slate-200 flex justify-between items-center bg-slate-950 [.light-theme_&]:bg-slate-50 shrink-0 shadow-lg relative z-10 transition-colors">
+  const resultsUi = (
+    <div className={`${inline ? `${themeMode === 'light' ? 'light-theme' : ''} w-full` : 'fixed inset-0 z-[1200] flex items-center justify-center p-0 sm:p-4 bg-black/80 [.light-theme_&]:bg-slate-900/80 backdrop-blur-sm transition-colors'}`}>
+      <div className={`${inline ? 'bg-slate-900 [.light-theme_&]:bg-white rounded-2xl w-full flex flex-col overflow-hidden border border-slate-800 [.light-theme_&]:border-slate-200 shadow-sm transition-colors' : 'bg-slate-900 [.light-theme_&]:bg-white rounded-none sm:rounded-[2.5rem] w-full h-full sm:h-auto sm:max-w-[98vw] max-h-[100dvh] sm:max-h-[98vh] flex flex-col overflow-hidden border-0 sm:border border-slate-800 [.light-theme_&]:border-slate-200 shadow-2xl animate-in zoom-in-95 duration-300 transition-colors'}`}>
+        <div className="p-4 sm:p-6 border-b border-slate-800 [.light-theme_&]:border-slate-200 flex justify-between items-center bg-slate-950 [.light-theme_&]:bg-slate-50 shrink-0 relative z-10 transition-colors">
           <div className="flex items-center gap-4">
             <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg sm:text-xl shadow-inner border border-orange-500/20">
               <i className="fas fa-trophy"></i>
@@ -4854,9 +4856,10 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           </motion.div>
         )}
       </AnimatePresence>
-    </div>,
-    document.body
+    </div>
   );
+
+  return inline ? resultsUi : createPortal(resultsUi, document.body);
 };
 
 export default EventResultsManager;
