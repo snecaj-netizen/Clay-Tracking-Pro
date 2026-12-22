@@ -899,7 +899,7 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
                               className={`p-3 rounded-xl border text-left transition-all ${socPlan === 'base' ? 'bg-slate-800 border-slate-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'}`}
                             >
                               <div className="text-xs font-black uppercase">Base · Gratuito</div>
-                              <div className="text-[11px] opacity-80 mt-0.5">Scheda campo, gare in calendario e elenco tiratori.</div>
+                              <div className="text-[11px] opacity-80 mt-0.5">Scheda campo, gare, caricamento risultati, Portale Live e elenco tiratori.</div>
                             </button>
                             <button
                               type="button"
@@ -907,7 +907,7 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
                               className={`p-3 rounded-xl border text-left transition-all ${socPlan === 'pro' ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'}`}
                             >
                               <div className="text-xs font-black uppercase flex items-center gap-1.5"><i className="fas fa-crown text-[10px]"></i> Pro · Fee annuale</div>
-                              <div className="text-[11px] opacity-80 mt-0.5">Base + Badge PRO, Risultati &amp; RTE, Squadre, Hall of Fame, AI Coach, Portale QR e Sponsor.</div>
+                              <div className="text-[11px] opacity-80 mt-0.5">Base + Badge PRO, KPI &amp; Analytics, Risultati Tiratori &amp; RTE, Squadre, Hall of Fame, AI Coach, Locandina PDF/QR e Sponsor.</div>
                             </button>
                           </div>
                         </div>

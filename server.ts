@@ -1351,9 +1351,8 @@ const PRO_SOCIETY_SECTION_KEYS = [
   'society_teams',
   'society_halloffame',
   'ai_coach',
-  'public_portal',
 ] as const;
-const BASE_SOCIETY_SECTION_KEYS = ['society_gare', 'society_shooters'] as const;
+const BASE_SOCIETY_SECTION_KEYS = ['society_gare', 'society_shooters', 'public_portal'] as const;
 
 const syncAllSocietyPlansToReleases = async () => {
   const { rows: proRows } = await pool.query(

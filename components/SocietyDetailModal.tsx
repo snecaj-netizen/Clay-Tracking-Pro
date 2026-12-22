@@ -125,8 +125,8 @@ const SocietyDetailModal: React.FC<SocietyDetailModalProps> = ({
                   </p>
                   <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 mt-0.5">
                     {activePlan === 'pro'
-                      ? 'Include Base + Badge PRO, Risultati & RTE, Squadre, Hall of Fame, AI Coach, Portale QR e Sponsor.'
-                      : 'Include scheda campo, Gare in calendario e anagrafica Tiratori.'}
+                      ? 'Include Base + Badge PRO, KPI & Analytics, Risultati Tiratori & RTE, Squadre, Hall of Fame, AI Coach, Locandina PDF/QR e Sponsor.'
+                      : 'Include scheda campo, Gare e caricamento risultati, Portale Risultati Live e anagrafica Tiratori.'}
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-neutral-200/70 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 shrink-0">
