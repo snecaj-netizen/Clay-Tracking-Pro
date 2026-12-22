@@ -1025,8 +1025,8 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
 
           {currentTab === 'societies' && (
             <Suspense fallback={<SectionLoader />}>
-              <SocietyRequestsPanel token={token} />
-              <SocietyManagement currentUser={currentUser} token={token} />
+              <SocietyRequestsPanel token={token} onSettingsUpdate={onSettingsUpdate} />
+              <SocietyManagement currentUser={currentUser} token={token} onSettingsUpdate={onSettingsUpdate} />
             </Suspense>
           )}
 

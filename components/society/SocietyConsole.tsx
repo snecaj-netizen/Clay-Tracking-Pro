@@ -13,6 +13,14 @@ import ShareCard from '../ShareCard';
 import FitavScoreSheet from '../FitavScoreSheet';
 import FAQSection from '../FAQSection';
 import ExpandingFAB from '../ExpandingFAB';
+import ProBadge, { isSafeHttpUrl } from '../ProBadge';
+
+const PRO_LOCKABLE_KEYS: SectionKey[] = [
+  'society_teams',
+  'society_halloffame',
+  'ai_coach',
+  'public_portal',
+];
 
 const EventsManager = lazy(() => import('../EventsManager'));
 const UserManagement = lazy(() => import('../admin/UserManagement'));
@@ -189,6 +197,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
     allResults,
     fetchAllResults,
     fetchUsers,
+    fetchSocieties,
     showUserForm,
     setShowUserForm,
     setEditingUser,
@@ -237,7 +246,12 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
   const [profilePassword, setProfilePassword] = useState('');
   const [showProfilePassword, setShowProfilePassword] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
-  const backupFileInputRef = useRef<HTMLInputElement>(null);
+  const [sponsorName, setSponsorName] = useState('');
+  const [sponsorUrl, setSponsorUrl] = useState('');
+  const [isSavingSponsor, setIsSavingSponsor] = useState(false);
+  const [requestingPro, setRequestingPro] = useState(false);
+  const [proRequested, setProRequested] = useState(false);
+  const [exportingSocietyData, setExportingSocietyData] = useState<'json' | 'excel' | null>(null);
 
   // Fetch society stats
   useEffect(() => {
@@ -288,19 +302,50 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
 
   const currentTab = (activeTab || initialMappedTab) as SocietyConsoleTab;
 
-  // Filter accessible nav groups
+  const mySociety = useMemo(() => {
+    const targetName = String(currentUser?.society || '').trim().toLowerCase();
+    if (!targetName || !Array.isArray(societies)) return null;
+    return (
+      societies.find(
+        (s: any) => String(s?.name || '').trim().toLowerCase() === targetName
+      ) || null
+    );
+  }, [societies, currentUser?.society]);
+
+  const isMySocietyPro =
+    currentUser?.role === 'admin' ||
+    String(mySociety?.plan || 'base').toLowerCase() === 'pro';
+
+  useEffect(() => {
+    setSponsorName(mySociety?.sponsor_name || '');
+    setSponsorUrl(mySociety?.sponsor_url || '');
+  }, [mySociety?.id, mySociety?.sponsor_name, mySociety?.sponsor_url]);
+
+  const isTabProLocked = useCallback(
+    (sectionKey?: SectionKey | SectionKey[]) => {
+      if (currentUser?.role === 'admin' || !sectionKey) return false;
+      const keys = Array.isArray(sectionKey) ? sectionKey : [sectionKey];
+      const hasAnyAccess = keys.some((k) => hasSectionAccess(appSettings, k, currentUser));
+      if (hasAnyAccess) return false;
+      return keys.some((k) => PRO_LOCKABLE_KEYS.includes(k));
+    },
+    [appSettings, currentUser]
+  );
+
+  // Filter accessible nav groups, keeping PRO-locked features visible with lock badge for upsell preview
   const filteredNavGroups = useMemo(() => {
     return NAV_GROUPS.map((group) => ({
       ...group,
       items: group.items.filter((item) => {
         if (!item.sectionKey) return true;
+        if (isTabProLocked(item.sectionKey)) return true;
         if (Array.isArray(item.sectionKey)) {
           return item.sectionKey.some((k) => hasSectionAccess(appSettings, k, currentUser));
         }
         return hasSectionAccess(appSettings, item.sectionKey, currentUser);
       }),
     })).filter((group) => group.items.length > 0);
-  }, [appSettings, currentUser]);
+  }, [appSettings, currentUser, isTabProLocked]);
 
   const currentLocation = useMemo(() => {
     for (const group of NAV_GROUPS) {
@@ -368,7 +413,10 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
     try {
       const portalUrl = 'tinyurl.com/risultatilive';
       const societyName = currentUser?.society || 'Società TAV';
-      const doc = await generatePortalFlyer(societyName, portalUrl, language as 'it' | 'en');
+      const doc = await generatePortalFlyer(societyName, portalUrl, language as 'it' | 'en', {
+        isPro: isMySocietyPro,
+        sponsorName: isMySocietyPro ? mySociety?.sponsor_name || null : null,
+      });
       const pdfBlob = doc.output('blob');
       const pdfUrl = URL.createObjectURL(pdfBlob);
       window.open(pdfUrl, '_blank');
@@ -377,6 +425,133 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
       triggerToast(t('pdf_generation_error') || 'Errore generazione PDF', 'error');
     }
   };
+
+  const handleRequestProUpgrade = async (featureContext?: string) => {
+    if (requestingPro || proRequested) return;
+    const societyName = String(currentUser?.society || mySociety?.name || '').trim();
+    const contactName = [currentUser?.name, currentUser?.surname].filter(Boolean).join(' ').trim() || societyName || 'Referente Società';
+    const contactEmail = String(currentUser?.email || mySociety?.email || '').trim();
+    if (!societyName || !contactEmail) {
+      triggerToast('Completa nome società ed email nel profilo prima di inviare la richiesta.', 'error');
+      return;
+    }
+    setRequestingPro(true);
+    try {
+      const res = await fetch('/api/public/society-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          society_name: societyName,
+          society_code: mySociety?.code || undefined,
+          contact_name: contactName,
+          contact_email: contactEmail,
+          contact_phone: currentUser?.phone || mySociety?.phone || undefined,
+          requested_plan: 'pro',
+          notes: featureContext
+            ? `Richiesta upgrade al Piano PRO inviata dalla Console Società (sezione: ${featureContext}).`
+            : 'Richiesta upgrade al Piano PRO inviata dalla Console Società.',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Impossibile inviare la richiesta in questo momento.');
+      }
+      setProRequested(true);
+      triggerToast('Richiesta di passaggio a PRO inviata! L\'amministratore la riceverà via email e notifica.', 'success');
+    } catch (err: any) {
+      triggerToast(err.message || 'Errore invio richiesta PRO.', 'error');
+    } finally {
+      setRequestingPro(false);
+    }
+  };
+
+  const handleSaveSponsor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isMySocietyPro || isSavingSponsor) return;
+    setIsSavingSponsor(true);
+    try {
+      const res = await fetch('/api/society/sponsor', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          sponsor_name: sponsorName.trim(),
+          sponsor_url: sponsorUrl.trim(),
+          ...(currentUser?.role === 'admin' && mySociety?.id ? { society_id: mySociety.id } : {}),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Errore salvataggio sponsor.');
+      }
+      await fetchSocieties();
+      triggerToast('Sponsor Ufficiale aggiornato con successo!', 'success');
+    } catch (err: any) {
+      triggerToast(err.message || 'Errore salvataggio sponsor.', 'error');
+    } finally {
+      setIsSavingSponsor(false);
+    }
+  };
+
+  const renderProUpsellCard = (
+    title: string,
+    description: string,
+    benefits: string[],
+    icon = 'fa-crown'
+  ) => (
+    <div className="bg-[#ffffff] dark:bg-neutral-900 border border-amber-400/50 dark:border-amber-500/40 rounded-3xl p-6 sm:p-10 text-center space-y-5 shadow-lg shadow-amber-500/5 max-w-2xl mx-auto">
+      <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-[#ffffff] flex items-center justify-center mx-auto shadow-md shadow-amber-500/30">
+        <i className={`fas ${icon} text-xl`} aria-hidden="true"></i>
+      </div>
+      <div className="space-y-2">
+        <div className="flex justify-center">
+          <ProBadge size="sm" variant="official" />
+        </div>
+        <h3 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-[#ffffff] tracking-tight">
+          {title}
+        </h3>
+        <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 max-w-lg mx-auto leading-relaxed">
+          {description}
+        </p>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left pt-1">
+        {benefits.map((benefit) => (
+          <div
+            key={benefit}
+            className="flex items-start gap-2 p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/40"
+          >
+            <i className="fas fa-check-circle text-amber-600 dark:text-amber-400 text-xs mt-0.5 shrink-0"></i>
+            <span className="text-[11px] font-bold text-neutral-800 dark:text-neutral-200 leading-snug">
+              {benefit}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button
+          type="button"
+          disabled={requestingPro || proRequested}
+          onClick={() => handleRequestProUpgrade(title)}
+          className={`px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-md ${
+            proRequested
+              ? 'bg-emerald-600 text-[#ffffff] cursor-default'
+              : 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-[#ffffff] shadow-amber-500/25'
+          } disabled:opacity-80`}
+        >
+          <i className={`fas ${proRequested ? 'fa-check' : requestingPro ? 'fa-spinner fa-spin' : 'fa-crown'}`}></i>
+          <span>
+            {proRequested
+              ? 'Richiesta PRO inviata'
+              : requestingPro
+                ? 'Invio in corso...'
+                : 'Richiedi Passaggio a PRO'}
+          </span>
+        </button>
+      </div>
+    </div>
+  );
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -391,18 +566,199 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
     }
   };
 
-  const handleExportPersonal = () => {
-    const data: AppData = { competitions, cartridges, cartridgeTypes };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `clay_performance_society_backup_${new Date().toISOString().split('T')[0]}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    triggerToast('Backup dati esportato', 'success');
+  const sanitizeExcelCell = (value: unknown): string | number | boolean => {
+    if (value === null || value === undefined) return '';
+    if (typeof value === 'number' || typeof value === 'boolean') return value;
+    const str = String(value);
+    if (/^[=+\-@\t\r]/.test(str)) {
+      return `'${str}`;
+    }
+    return str;
+  };
+
+  const getSocietyExportSlug = (name?: string | null) =>
+    String(name || currentUser?.society || 'societa')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 48) || 'societa';
+
+  const fetchSocietyExportPayload = async () => {
+    const query =
+      currentUser?.role === 'admin' && currentUser?.society
+        ? `?society=${encodeURIComponent(currentUser.society)}`
+        : '';
+    const res = await fetch(`/api/society/export${query}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(payload.error || 'Errore durante l\'esportazione dei dati società.');
+    }
+    return payload;
+  };
+
+  const handleExportSocietyJson = async () => {
+    if (exportingSocietyData) return;
+    setExportingSocietyData('json');
+    try {
+      const payload = await fetchSocietyExportPayload();
+      const slug = getSocietyExportSlug(payload?.meta?.societyName);
+      const dateStr = new Date().toISOString().split('T')[0];
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `clay_performance_${slug}_${dateStr}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      triggerToast('Esportazione JSON della società completata', 'success');
+    } catch (err: any) {
+      triggerToast(err.message || 'Errore esportazione JSON', 'error');
+    } finally {
+      setExportingSocietyData(null);
+    }
+  };
+
+  const handleExportSocietyExcel = async () => {
+    if (exportingSocietyData) return;
+    setExportingSocietyData('excel');
+    try {
+      const payload = await fetchSocietyExportPayload();
+      const XLSX = await import('xlsx');
+      const wb = XLSX.utils.book_new();
+
+      const soc = payload?.society || {};
+      const societySheetRows = [
+        {
+          Nome: sanitizeExcelCell(soc.name || payload?.meta?.societyName || ''),
+          Codice: sanitizeExcelCell(soc.code),
+          Piano: sanitizeExcelCell(String(soc.plan || 'base').toUpperCase()),
+          Sponsor_Ufficiale: sanitizeExcelCell(soc.sponsor_name),
+          URL_Sponsor: sanitizeExcelCell(soc.sponsor_url),
+          Referente: sanitizeExcelCell(soc.contact_name),
+          Email: sanitizeExcelCell(soc.email),
+          Telefono: sanitizeExcelCell(soc.phone),
+          Cellulare: sanitizeExcelCell(soc.mobile),
+          Indirizzo: sanitizeExcelCell(soc.address),
+          CAP: sanitizeExcelCell(soc.zip_code),
+          Citta: sanitizeExcelCell(soc.city),
+          Regione: sanitizeExcelCell(soc.region),
+          Sito_Web: sanitizeExcelCell(soc.website),
+          Orari_Apertura: sanitizeExcelCell(soc.opening_hours),
+          Discipline: sanitizeExcelCell(soc.disciplines),
+          Esportato_Il: sanitizeExcelCell(payload?.meta?.exportedAt),
+        },
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(societySheetRows), 'Società');
+
+      const shooterRows = (payload?.shooters || []).map((u: any) => ({
+        ID: sanitizeExcelCell(u.id),
+        Cognome: sanitizeExcelCell(u.surname),
+        Nome: sanitizeExcelCell(u.name),
+        Tessera: sanitizeExcelCell(u.shooter_code),
+        Categoria: sanitizeExcelCell(u.category),
+        Qualifica: sanitizeExcelCell(u.qualification),
+        Email: sanitizeExcelCell(u.email),
+        Telefono: sanitizeExcelCell(u.phone),
+        Data_Nascita: sanitizeExcelCell(u.birth_date),
+        Email_Verificata: u.email_verified ? 'Sì' : 'No',
+        Stato: sanitizeExcelCell(u.status),
+      }));
+      XLSX.utils.book_append_sheet(
+        wb,
+        XLSX.utils.json_to_sheet(
+          shooterRows.length > 0 ? shooterRows : [{ Info: 'Nessun tiratore registrato per la società' }]
+        ),
+        'Tiratori'
+      );
+
+      const teamRows = (payload?.teams || []).map((tm: any) => ({
+        ID: sanitizeExcelCell(tm.id),
+        Nome_Squadra: sanitizeExcelCell(tm.name),
+        Tipo: sanitizeExcelCell(tm.type || tm.team_type),
+        Componenti_Max: sanitizeExcelCell(tm.size),
+        Gara: sanitizeExcelCell(tm.competition_name),
+        Disciplina: sanitizeExcelCell(tm.discipline),
+        Data: sanitizeExcelCell(tm.date),
+        Localita: sanitizeExcelCell(tm.location),
+        Piattelli: sanitizeExcelCell(tm.targets),
+        Componenti: sanitizeExcelCell(Array.isArray(tm.members) ? tm.members.join(', ') : ''),
+        Inviata: tm.is_sent ? 'Sì' : 'No',
+      }));
+      XLSX.utils.book_append_sheet(
+        wb,
+        XLSX.utils.json_to_sheet(
+          teamRows.length > 0 ? teamRows : [{ Info: 'Nessuna squadra registrata per la società' }]
+        ),
+        'Squadre'
+      );
+
+      const eventRows = (payload?.events || []).map((ev: any) => ({
+        ID: sanitizeExcelCell(ev.id),
+        Nome_Gara: sanitizeExcelCell(ev.name),
+        Tipo: sanitizeExcelCell(ev.type),
+        Visibilita: sanitizeExcelCell(ev.visibility),
+        Disciplina: sanitizeExcelCell(ev.discipline),
+        Localita: sanitizeExcelCell(ev.location),
+        Regione: sanitizeExcelCell(ev.region),
+        Codice_Societa: sanitizeExcelCell(ev.society_code),
+        Piattelli: sanitizeExcelCell(ev.targets),
+        Data_Inizio: sanitizeExcelCell(ev.start_date),
+        Data_Fine: sanitizeExcelCell(ev.end_date),
+        Costo: sanitizeExcelCell(ev.cost),
+        Stato: sanitizeExcelCell(ev.status),
+        Portale_Pubblico: ev.is_public ? 'Sì' : 'No',
+        ODT_Pubblico: ev.is_odt_public ? 'Sì' : 'No',
+        Note: sanitizeExcelCell(ev.notes),
+      }));
+      XLSX.utils.book_append_sheet(
+        wb,
+        XLSX.utils.json_to_sheet(
+          eventRows.length > 0 ? eventRows : [{ Info: 'Nessuna gara gestita registrata per la società' }]
+        ),
+        'Gare Gestite'
+      );
+
+      const resultRows = (payload?.results || []).map((r: any) => ({
+        Data: sanitizeExcelCell(r.date),
+        Gara: sanitizeExcelCell(r.name),
+        Localita: sanitizeExcelCell(r.location),
+        Disciplina: sanitizeExcelCell(r.discipline),
+        Livello: sanitizeExcelCell(r.level),
+        Cognome_Tiratore: sanitizeExcelCell(r.shooter_surname),
+        Nome_Tiratore: sanitizeExcelCell(r.shooter_name),
+        Tessera: sanitizeExcelCell(r.shooter_code),
+        Categoria: sanitizeExcelCell(r.category_at_time),
+        Qualifica: sanitizeExcelCell(r.qualification_at_time),
+        Punteggio: sanitizeExcelCell(r.totalscore),
+        Piattelli: sanitizeExcelCell(r.totaltargets),
+        Media_Serie: sanitizeExcelCell(r.averageperseries),
+        Serie: sanitizeExcelCell(r.scores),
+        Posizione: sanitizeExcelCell(r.position),
+        Spareggio: sanitizeExcelCell(r.shoot_off),
+        Squadra: sanitizeExcelCell(r.team_name),
+        Note: sanitizeExcelCell(r.notes),
+      }));
+      XLSX.utils.book_append_sheet(
+        wb,
+        XLSX.utils.json_to_sheet(
+          resultRows.length > 0 ? resultRows : [{ Info: 'Nessun risultato registrato per i tiratori della società' }]
+        ),
+        'Risultati Tiratori'
+      );
+
+      const slug = getSocietyExportSlug(payload?.meta?.societyName);
+      const dateStr = new Date().toISOString().split('T')[0];
+      XLSX.writeFile(wb, `clay_performance_${slug}_${dateStr}.xlsx`);
+      triggerToast('Esportazione Excel della società completata', 'success');
+    } catch (err: any) {
+      triggerToast(err.message || 'Errore esportazione Excel', 'error');
+    } finally {
+      setExportingSocietyData(null);
+    }
   };
 
   const handleProfileUpdate = async (e: React.FormEvent) => {
@@ -505,8 +861,15 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
             <div className="text-sm font-extrabold tracking-tight text-neutral-900 dark:text-[#ffffff] truncate">
               Console <span className="text-[#c2410c] dark:text-[#fb923c]">Società</span>
             </div>
-            <div className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 truncate">
-              {currentUser?.society || 'Gestione Club TAV'}
+            <div className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 truncate flex items-center gap-1.5">
+              <span className="truncate">{currentUser?.society || 'Gestione Club TAV'}</span>
+              {isMySocietyPro ? (
+                <ProBadge size="xs" />
+              ) : (
+                <span className="px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 text-[9px] font-black uppercase tracking-wider shrink-0">
+                  BASE
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -529,6 +892,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const isActive = currentTab === item.id;
+                const isLocked = isTabProLocked(item.sectionKey);
                 return (
                   <button
                     key={item.id}
@@ -536,18 +900,31 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                     onClick={() => handleSelectTab(item.id)}
                     className={`group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors text-left ${
                       isActive
-                        ? 'bg-orange-600 text-white'
-                        : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-900'
+                        ? 'bg-orange-600 text-[#ffffff]'
+                        : isLocked
+                          ? 'text-neutral-500 dark:text-neutral-500 hover:text-amber-700 dark:hover:text-amber-400 hover:bg-amber-50/70 dark:hover:bg-amber-950/20'
+                          : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-900'
                     }`}
                   >
                     <i
                       className={`fas ${item.icon} w-4 text-center transition-colors ${
                         isActive
-                          ? 'text-white'
-                          : 'text-neutral-400 dark:text-neutral-500 group-hover:text-orange-600 dark:group-hover:text-orange-400'
+                          ? 'text-[#ffffff]'
+                          : isLocked
+                            ? 'text-amber-500/80'
+                            : 'text-neutral-400 dark:text-neutral-500 group-hover:text-orange-600 dark:group-hover:text-orange-400'
                       }`}
                     ></i>
                     <span className="truncate">{item.label}</span>
+                    {isLocked && (
+                      <i
+                        className={`fas fa-lock text-[10px] ml-auto shrink-0 ${
+                          isActive ? 'text-[#fff7d6]' : 'text-amber-500'
+                        }`}
+                        title="Funzionalità PRO"
+                        aria-hidden="true"
+                      ></i>
+                    )}
                   </button>
                 );
               })}
@@ -670,6 +1047,89 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                 </div>
               </div>
 
+              {/* PRO Hero / Base Upgrade Banner */}
+              {isMySocietyPro ? (
+                <div className="relative overflow-hidden rounded-3xl border border-amber-400/60 dark:border-amber-500/50 bg-gradient-to-br from-amber-50 via-[#ffffff] to-orange-50 dark:from-amber-950/35 dark:via-neutral-900 dark:to-orange-950/25 p-5 sm:p-6 shadow-md shadow-amber-500/10">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <ProBadge size="md" variant="official" />
+                        {mySociety?.sponsor_name && (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-900/5 dark:bg-white/10 border border-neutral-300/60 dark:border-white/15 text-[10px] font-bold text-neutral-700 dark:text-neutral-200">
+                            <i className="fas fa-handshake text-amber-600 dark:text-amber-400"></i>
+                            <span>Sponsor: {mySociety.sponsor_name}</span>
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="text-lg sm:text-xl font-black text-neutral-900 dark:text-[#ffffff] tracking-tight">
+                        Circolo PRO attivo — tutti gli strumenti avanzati sono sbloccati
+                      </h2>
+                      <p className="text-xs text-neutral-600 dark:text-neutral-400">
+                        {mySociety?.sponsor_name
+                          ? 'Il tuo sponsor ufficiale appare su scheda circolo, portale risultati live e locandina QR.'
+                          : 'Aggiungi il tuo Sponsor Ufficiale in Profilo & Sistema per mostrarlo su portale live e locandina QR.'}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {[
+                        { label: 'Risultati & RTE', icon: 'fa-trophy', tab: 'results' as SocietyConsoleTab },
+                        { label: 'Squadre', icon: 'fa-users-cog', tab: 'team' as SocietyConsoleTab },
+                        { label: 'Hall of Fame', icon: 'fa-medal', tab: 'halloffame' as SocietyConsoleTab },
+                        { label: 'AI Coach', icon: 'fa-robot', tab: 'coach' as SocietyConsoleTab },
+                        { label: 'Portale QR', icon: 'fa-qrcode', tab: 'portal' as SocietyConsoleTab },
+                      ].map((chip) => (
+                        <button
+                          key={chip.label}
+                          type="button"
+                          onClick={() => {
+                            if (chip.tab === 'results') setResultsMode('individual');
+                            handleSelectTab(chip.tab);
+                          }}
+                          className="px-3 py-2 rounded-xl bg-[#ffffff] dark:bg-neutral-900 border border-amber-300/70 dark:border-amber-600/40 hover:border-amber-500 text-[10px] font-black uppercase tracking-wider text-neutral-800 dark:text-neutral-100 hover:text-amber-700 dark:hover:text-amber-400 transition-colors flex items-center gap-1.5 shadow-sm"
+                        >
+                          <i className={`fas ${chip.icon} text-amber-600 dark:text-amber-400`}></i>
+                          <span>{chip.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-3xl border border-amber-300/70 dark:border-amber-500/40 bg-gradient-to-r from-amber-50 via-orange-50/70 to-[#ffffff] dark:from-neutral-900 dark:via-amber-950/25 dark:to-neutral-900 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-md bg-neutral-800 text-[#ffffff] text-[9px] font-black uppercase tracking-wider">
+                        Piano Base
+                      </span>
+                      <span className="text-[11px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                        Potenzia il tuo Circolo
+                      </span>
+                    </div>
+                    <h2 className="text-lg font-black text-neutral-900 dark:text-[#ffffff] tracking-tight">
+                      Passa al Piano PRO e distingui la tua società
+                    </h2>
+                    <p className="text-xs text-neutral-600 dark:text-neutral-400">
+                      Sblocca badge Ufficiale PRO ovunque, Risultati Tiratori &amp; RTE, Squadre, Hall of Fame, AI Coach, Portale Live QR e spazio Sponsor Ufficiale.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={requestingPro || proRequested}
+                    onClick={() => handleRequestProUpgrade('Dashboard Overview')}
+                    className={`px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all shrink-0 flex items-center justify-center gap-2 shadow-md ${
+                      proRequested
+                        ? 'bg-emerald-600 text-[#ffffff] cursor-default'
+                        : 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-[#ffffff] shadow-amber-500/25'
+                    }`}
+                  >
+                    <i className={`fas ${proRequested ? 'fa-check' : requestingPro ? 'fa-spinner fa-spin' : 'fa-crown'}`}></i>
+                    <span>
+                      {proRequested ? 'Richiesta inviata' : requestingPro ? 'Invio...' : 'Richiedi Passaggio a PRO'}
+                    </span>
+                  </button>
+                </div>
+              )}
+
               {/* KPI Grid */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
                 <button
@@ -748,9 +1208,9 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                   onClick={() => handleSelectTab('profile')}
                   className="bg-slate-900/50 border border-slate-800 hover:border-orange-500/40 rounded-2xl sm:rounded-3xl p-5 sm:p-6 text-left transition-all duration-300"
                 >
-                  <div className="text-sm font-black text-white uppercase tracking-tight">Profilo &amp; Backup Dati</div>
+                  <div className="text-sm font-black text-white uppercase tracking-tight">Profilo &amp; Export Dati</div>
                   <p className="text-xs text-slate-500 font-medium mt-1.5">
-                    Aggiorna i contatti del circolo ed esporta o importa backup JSON.
+                    Aggiorna i contatti e lo sponsor del circolo ed esporta tutti i dati società in JSON o Excel.
                   </p>
                 </button>
               </div>
@@ -850,17 +1310,16 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                       onDeleteCompetition={onDeleteCompetition}
                     />
                   ) : (
-                    <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 sm:p-8 text-center space-y-3">
-                      <div className="w-12 h-12 rounded-xl bg-orange-600/15 border border-orange-500/30 text-[#c2410c] dark:text-[#fb923c] flex items-center justify-center mx-auto">
-                        <i className="fas fa-lock text-lg"></i>
-                      </div>
-                      <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">
-                        Funzionalità riservata al Piano Pro
-                      </h3>
-                      <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 max-w-md mx-auto leading-relaxed">
-                        Il piano Base gratuito include la scheda campo, l&apos;inserimento gare in calendario e l&apos;elenco dei tiratori con dati di tesseramento. Contatta l&apos;amministratore per abilitare i risultati dei tiratori, l&apos;indice RTE e la dashboard analitica.
-                      </p>
-                    </div>
+                    renderProUpsellCard(
+                      'Risultati Tiratori & Indice RTE',
+                      'Consulta i risultati completi dei tuoi iscritti, monitora le medie stagionali, l\'indice RTE e la dashboard analitica dedicata alla società.',
+                      [
+                        'Storico risultati per tiratore',
+                        'Calcolo automatico indice RTE',
+                        'Badge Società Ufficiale PRO',
+                      ],
+                      'fa-chart-bar'
+                    )
                   )}
                 </Suspense>
               </div>
@@ -888,101 +1347,152 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
               <SocietyManagement
                 currentUser={currentUser}
                 token={token}
-                readOnly={true}
+                readOnly={!isMySocietyPro}
               />
             </Suspense>
           )}
 
-          {currentTab === 'team' && hasSectionAccess(appSettings, 'society_teams', currentUser) && (
-            <Suspense fallback={<SectionLoader />}>
-              <TeamManagement
-                currentUser={currentUser}
-                token={token}
-                fetchAllResults={fetchAllResults}
-              />
-            </Suspense>
+          {currentTab === 'team' && (
+            hasSectionAccess(appSettings, 'society_teams', currentUser) ? (
+              <Suspense fallback={<SectionLoader />}>
+                <TeamManagement
+                  currentUser={currentUser}
+                  token={token}
+                  fetchAllResults={fetchAllResults}
+                />
+              </Suspense>
+            ) : (
+              renderProUpsellCard(
+                'Gestione Squadre Società',
+                'Crea e gestisci le squadre ufficiali del tuo circolo, convoca i tiratori, stampa gli statini e monitora le classifiche di squadra.',
+                [
+                  'Creazione rapida formazioni',
+                  'Statini gara stampabili',
+                  'Storico e rendimento squadre',
+                ],
+                'fa-users-cog'
+              )
+            )
           )}
 
-          {currentTab === 'halloffame' &&
-            hasSectionAccess(appSettings, 'society_halloffame', currentUser) && (
+          {currentTab === 'halloffame' && (
+            hasSectionAccess(appSettings, 'society_halloffame', currentUser) ? (
               <HallOfFame user={currentUser} token={token} />
-            )}
-
-          {currentTab === 'coach' && hasSectionAccess(appSettings, 'ai_coach', currentUser) && (
-            <Suspense fallback={<SectionLoader />}>
-              <AICoachPage competitions={competitions} cartridges={cartridges} user={currentUser} />
-            </Suspense>
+            ) : (
+              renderProUpsellCard(
+                'Hall of Fame del Circolo',
+                'Celebra i podi, i titoli e i record dei tuoi tiratori con una bacheca d\'onore ufficiale dedicata alla tua società.',
+                [
+                  'Classifica trofei e vittorie',
+                  'Archivio podi stagionali',
+                  'Visibilità per tutti gli iscritti',
+                ],
+                'fa-medal'
+              )
+            )
           )}
 
-          {currentTab === 'portal' && hasSectionAccess(appSettings, 'public_portal', currentUser) && (
-            <div className="space-y-6">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
-                      <i className="fas fa-external-link-alt"></i>
+          {currentTab === 'coach' && (
+            hasSectionAccess(appSettings, 'ai_coach', currentUser) ? (
+              <Suspense fallback={<SectionLoader />}>
+                <AICoachPage competitions={competitions} cartridges={cartridges} user={currentUser} />
+              </Suspense>
+            ) : (
+              renderProUpsellCard(
+                'AI Coach Società',
+                'Analizza dati tecnici, trend delle serie e suggerimenti personalizzati per supportare al meglio la preparazione agonistica.',
+                [
+                  'Analisi avanzata prestazioni',
+                  'Consigli tecnici intelligenti',
+                  'Accesso diretto da Console',
+                ],
+                'fa-robot'
+              )
+            )
+          )}
+
+          {currentTab === 'portal' && (
+            hasSectionAccess(appSettings, 'public_portal', currentUser) ? (
+              <div className="space-y-6">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+                        <i className="fas fa-external-link-alt"></i>
+                      </div>
+                      <span>Portale Risultati Live</span>
+                    </h2>
+                    <p className="text-slate-500 text-sm font-medium mt-1">
+                      Strumenti rapidi per aprire, condividere o stampare la locandina QR del portale pubblico.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-6">
+                  <div className="bg-green-500/5 border border-green-500/30 rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-lg shadow-green-500/5">
+                    <div>
+                      <h3 className="text-lg font-black text-white uppercase tracking-tight leading-tight">Apri Portale Live</h3>
+                      <p className="text-xs text-slate-500 font-medium mt-2">
+                        Visualizza le classifiche live pubbliche come appaiono ai visitatori.
+                      </p>
                     </div>
-                    <span>Portale Risultati Live</span>
-                  </h2>
-                  <p className="text-slate-500 text-sm font-medium mt-1">
-                    Strumenti rapidi per aprire, condividere o stampare la locandina QR del portale pubblico.
-                  </p>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate?.('public-portal')}
+                      className="w-full py-3 px-4 rounded-2xl bg-green-600 hover:bg-green-500 text-[#ffffff] text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-green-600/20"
+                    >
+                      <i className="fas fa-external-link-alt"></i>
+                      <span>Apri Portale</span>
+                    </button>
+                  </div>
+
+                  <div className="bg-slate-900/50 border border-slate-800 hover:border-slate-700 rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 transition-all duration-300">
+                    <div>
+                      <h3 className="text-lg font-black text-white uppercase tracking-tight leading-tight">Copia Link Pubblico</h3>
+                      <p className="text-xs text-slate-500 font-medium mt-2">
+                        Copia negli appunti l&apos;indirizzo diretto del portale risultati.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={copyPortalLink}
+                      className="w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2"
+                    >
+                      <i className="fas fa-copy text-orange-500"></i>
+                      <span>Copia URL (/portal)</span>
+                    </button>
+                  </div>
+
+                  <div className="bg-slate-900/50 border border-slate-800 hover:border-slate-700 rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 transition-all duration-300">
+                    <div>
+                      <h3 className="text-lg font-black text-white uppercase tracking-tight leading-tight">Locandina PDF / QR</h3>
+                      <p className="text-xs text-slate-500 font-medium mt-2">
+                        Genera la locandina brandizzata PRO{mySociety?.sponsor_name ? ` con sponsor ${mySociety.sponsor_name}` : ''} da esporre sui campi.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handlePortalPreview}
+                      className="w-full py-3 px-4 rounded-2xl bg-indigo-500/10 hover:bg-indigo-600 text-indigo-500 hover:text-[#ffffff] border border-indigo-500/30 text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2"
+                    >
+                      <i className="fas fa-file-pdf"></i>
+                      <span>Genera PDF Locandina</span>
+                    </button>
+                  </div>
                 </div>
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-6">
-                <div className="bg-green-500/5 border border-green-500/30 rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-lg shadow-green-500/5">
-                  <div>
-                    <h3 className="text-lg font-black text-white uppercase tracking-tight leading-tight">Apri Portale Live</h3>
-                    <p className="text-xs text-slate-500 font-medium mt-2">
-                      Visualizza le classifiche live pubbliche come appaiono ai visitatori.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate?.('public-portal')}
-                    className="w-full py-3 px-4 rounded-2xl bg-green-600 hover:bg-green-500 text-[#ffffff] text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-green-600/20"
-                  >
-                    <i className="fas fa-external-link-alt"></i>
-                    <span>Apri Portale</span>
-                  </button>
-                </div>
-
-                <div className="bg-slate-900/50 border border-slate-800 hover:border-slate-700 rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 transition-all duration-300">
-                  <div>
-                    <h3 className="text-lg font-black text-white uppercase tracking-tight leading-tight">Copia Link Pubblico</h3>
-                    <p className="text-xs text-slate-500 font-medium mt-2">
-                      Copia negli appunti l&apos;indirizzo diretto del portale risultati.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={copyPortalLink}
-                    className="w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2"
-                  >
-                    <i className="fas fa-copy text-orange-500"></i>
-                    <span>Copia URL (/portal)</span>
-                  </button>
-                </div>
-
-                <div className="bg-slate-900/50 border border-slate-800 hover:border-slate-700 rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 transition-all duration-300">
-                  <div>
-                    <h3 className="text-lg font-black text-white uppercase tracking-tight leading-tight">Locandina PDF / QR</h3>
-                    <p className="text-xs text-slate-500 font-medium mt-2">
-                      Genera la locandina stampabile da esporre nei campi di tiro.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handlePortalPreview}
-                    className="w-full py-3 px-4 rounded-2xl bg-indigo-500/10 hover:bg-indigo-600 text-indigo-500 hover:text-[#ffffff] border border-indigo-500/30 text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2"
-                  >
-                    <i className="fas fa-file-pdf"></i>
-                    <span>Genera PDF Locandina</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+            ) : (
+              renderProUpsellCard(
+                'Portale Risultati Live & Locandina QR',
+                'Offri al pubblico classifiche live con badge Ufficiale PRO, spazio Sponsor Ufficiale e locandina PDF/QR pronta da stampare sul campo.',
+                [
+                  'Classifiche live brandizzate PRO',
+                  'Locandina A4 PDF con QR Code',
+                  'Spazio Sponsor Ufficiale incluso',
+                ],
+                'fa-qrcode'
+              )
+            )
           )}
 
           {currentTab === 'profile' && (
@@ -1136,106 +1646,182 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                   </div>
                 </form>
 
-                <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 space-y-4 h-fit">
-                  <div>
-                    <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Notifiche Personali</h3>
-                    <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
-                      Controlla la ricezione delle notifiche push sul tuo account.
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 p-4 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl">
+                <div className="space-y-6 h-fit">
+                  <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 space-y-4">
                     <div>
-                      <div className="text-xs font-bold text-neutral-900 dark:text-[#ffffff]">Notifiche Globali</div>
-                      <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
-                        {personalNotificationSettings.global_enabled ? 'Attive' : 'Disattivate'}
-                      </div>
+                      <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Notifiche Personali</h3>
+                      <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+                        Controlla la ricezione delle notifiche push sul tuo account.
+                      </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const next = {
-                          ...personalNotificationSettings,
-                          global_enabled: !personalNotificationSettings.global_enabled,
-                        };
-                        try {
-                          await updatePersonalNotificationSettings(next);
-                          triggerToast('Preferenze notifiche aggiornate', 'success');
-                        } catch {
-                          triggerToast('Errore aggiornamento notifiche', 'error');
-                        }
-                      }}
-                      className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${
-                        personalNotificationSettings.global_enabled ? 'bg-emerald-600' : 'bg-neutral-300 dark:bg-neutral-700'
-                      }`}
-                    >
-                      <span
-                        className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${
-                          personalNotificationSettings.global_enabled ? 'left-7' : 'left-1'
+                    <div className="flex items-center justify-between gap-3 p-4 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl">
+                      <div>
+                        <div className="text-xs font-bold text-neutral-900 dark:text-[#ffffff]">Notifiche Globali</div>
+                        <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+                          {personalNotificationSettings.global_enabled ? 'Attive' : 'Disattivate'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const next = {
+                            ...personalNotificationSettings,
+                            global_enabled: !personalNotificationSettings.global_enabled,
+                          };
+                          try {
+                            await updatePersonalNotificationSettings(next);
+                            triggerToast('Preferenze notifiche aggiornate', 'success');
+                          } catch {
+                            triggerToast('Errore aggiornamento notifiche', 'error');
+                          }
+                        }}
+                        className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${
+                          personalNotificationSettings.global_enabled ? 'bg-emerald-600' : 'bg-neutral-300 dark:bg-neutral-700'
                         }`}
-                      />
-                    </button>
+                      >
+                        <span
+                          className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${
+                            personalNotificationSettings.global_enabled ? 'left-7' : 'left-1'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Spazio Sponsor Ufficiale (PRO) */}
+                  <div className={`rounded-2xl p-6 border space-y-4 ${
+                    isMySocietyPro
+                      ? 'bg-[#ffffff] dark:bg-neutral-900 border-amber-400/50 dark:border-amber-500/40'
+                      : 'bg-neutral-50 dark:bg-neutral-900/60 border-neutral-200 dark:border-neutral-800'
+                  }`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff] flex items-center gap-2">
+                          <i className={`fas ${isMySocietyPro ? 'fa-handshake text-amber-600 dark:text-amber-400' : 'fa-lock text-amber-500'} text-sm`}></i>
+                          <span>Sponsor Ufficiale</span>
+                        </h3>
+                        <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+                          Mostrato sulla scheda società, nel portale risultati live e sulla locandina QR PDF.
+                        </p>
+                      </div>
+                      <ProBadge size="xs" />
+                    </div>
+
+                    {isMySocietyPro ? (
+                      <form onSubmit={handleSaveSponsor} className="space-y-3">
+                        <div>
+                          <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1">
+                            Nome Sponsor
+                          </label>
+                          <input
+                            type="text"
+                            maxLength={120}
+                            value={sponsorName}
+                            onChange={(e) => setSponsorName(e.target.value)}
+                            placeholder="Es: Armeria Rossi"
+                            className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-amber-500 outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1">
+                            Sito Web Sponsor (opzionale)
+                          </label>
+                          <input
+                            type="url"
+                            maxLength={500}
+                            value={sponsorUrl}
+                            onChange={(e) => setSponsorUrl(e.target.value)}
+                            placeholder="https://www.esempio.it"
+                            className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-amber-500 outline-none"
+                          />
+                        </div>
+                        {sponsorName.trim() && isSafeHttpUrl(sponsorUrl) && (
+                          <div className="text-[11px] text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                            <i className="fas fa-link"></i>
+                            <a href={sponsorUrl.trim()} target="_blank" rel="noopener noreferrer" className="hover:underline truncate">
+                              Anteprima: {sponsorName.trim()}
+                            </a>
+                          </div>
+                        )}
+                        <button
+                          type="submit"
+                          disabled={isSavingSponsor}
+                          className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-[#ffffff] text-xs font-bold transition-colors disabled:opacity-60"
+                        >
+                          {isSavingSponsor ? 'Salvataggio...' : 'Salva Sponsor Ufficiale'}
+                        </button>
+                      </form>
+                    ) : (
+                      <div className="space-y-3">
+                        <p className="text-xs text-neutral-600 dark:text-neutral-400">
+                          Attiva il Piano PRO per inserire il tuo sponsor ufficiale e valorizzare i partner del circolo su ogni gara live.
+                        </p>
+                        <button
+                          type="button"
+                          disabled={requestingPro || proRequested}
+                          onClick={() => handleRequestProUpgrade('Spazio Sponsor Ufficiale')}
+                          className={`w-full py-2.5 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+                            proRequested
+                              ? 'bg-emerald-600 text-[#ffffff] cursor-default'
+                              : 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-[#ffffff]'
+                          }`}
+                        >
+                          <i className={`fas ${proRequested ? 'fa-check' : 'fa-crown'}`}></i>
+                          <span>{proRequested ? 'Richiesta inviata' : 'Richiedi Piano PRO'}</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
 
-              {/* Backup & Ripristino JSON */}
+              {/* Esportazione Dati Società (JSON & Excel) */}
               <section className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Backup &amp; Ripristino Dati (JSON)</h3>
+                    <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">
+                      Esportazione Dati Società (JSON &amp; Excel)
+                    </h3>
                     <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
-                      Esporta o importa i dati delle gare e cartucce in formato JSON.
+                      Scarica esclusivamente i dati della tua società: profilo del circolo, tiratori iscritti, squadre, gare gestite e risultati dei tuoi tiratori. Nessun dato globale o di altri club viene incluso.
                     </p>
                   </div>
-                  <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400 tabular-nums">
-                    {competitions.length} gare · {cartridges.length} cartucce
+                  <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400 tabular-nums shrink-0">
+                    {stats.users || totalUsers} tiratori · {stats.teams || teams.length} squadre · {events.filter((e) => e.location === currentUser?.society).length} gare
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
-                    onClick={handleExportPersonal}
-                    className="flex items-center justify-center gap-2.5 bg-neutral-100 dark:bg-neutral-950 hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-800 dark:text-[#ffffff] text-xs font-semibold py-3.5 px-4 rounded-xl border border-neutral-200 dark:border-neutral-800 transition-colors whitespace-nowrap"
+                    disabled={exportingSocietyData !== null}
+                    onClick={handleExportSocietyExcel}
+                    className="flex items-center justify-center gap-2.5 bg-emerald-600 hover:bg-emerald-700 text-[#ffffff] text-xs font-bold py-3.5 px-4 rounded-xl transition-colors whitespace-nowrap disabled:opacity-60 shadow-sm"
                   >
-                    <i className="fas fa-file-export text-orange-600 dark:text-orange-400"></i>
-                    <span>Esporta Dati Delle Gare</span>
+                    <i className={`fas ${exportingSocietyData === 'excel' ? 'fa-spinner fa-spin' : 'fa-file-excel'}`}></i>
+                    <span>
+                      {exportingSocietyData === 'excel' ? 'Generazione Excel...' : 'Esporta Excel (.xlsx)'}
+                    </span>
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => backupFileInputRef.current?.click()}
-                    className="flex items-center justify-center gap-2.5 bg-neutral-100 dark:bg-neutral-950 hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-800 dark:text-[#ffffff] text-xs font-semibold py-3.5 px-4 rounded-xl border border-neutral-200 dark:border-neutral-800 transition-colors whitespace-nowrap"
+                    disabled={exportingSocietyData !== null}
+                    onClick={handleExportSocietyJson}
+                    className="flex items-center justify-center gap-2.5 bg-neutral-100 dark:bg-neutral-950 hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-800 dark:text-[#ffffff] text-xs font-bold py-3.5 px-4 rounded-xl border border-neutral-200 dark:border-neutral-800 transition-colors whitespace-nowrap disabled:opacity-60"
                   >
-                    <i className="fas fa-file-import text-blue-600 dark:text-blue-400"></i>
-                    <span>Importa Backup JSON</span>
+                    <i className={`fas ${exportingSocietyData === 'json' ? 'fa-spinner fa-spin' : 'fa-file-code'} text-orange-600 dark:text-orange-400`}></i>
+                    <span>
+                      {exportingSocietyData === 'json' ? 'Generazione JSON...' : 'Esporta JSON Società'}
+                    </span>
                   </button>
+                </div>
 
-                  <input
-                    type="file"
-                    ref={backupFileInputRef}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = (re) => {
-                        try {
-                          const json = JSON.parse(re.target?.result as string);
-                          if (json && typeof json === 'object') {
-                            onImport(json);
-                          } else {
-                            triggerToast('File JSON non valido', 'error');
-                          }
-                        } catch {
-                          triggerToast('File non valido o corrotto', 'error');
-                        }
-                      };
-                      reader.readAsText(file);
-                      e.target.value = '';
-                    }}
-                    accept=".json"
-                    className="hidden"
-                  />
+                <div className="text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
+                  <i className="fas fa-shield-alt text-emerald-600 dark:text-emerald-400"></i>
+                  <span>
+                    Il file Excel organizza i dati in 5 fogli separati: Società, Tiratori, Squadre, Gare Gestite e Risultati Tiratori.
+                  </span>
                 </div>
               </section>
 

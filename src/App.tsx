@@ -1573,6 +1573,7 @@ const App: React.FC = () => {
   const isAdminConsoleActive = view === 'admin' && user?.role === 'admin';
   const isSocietyConsoleActive = view === 'la-mia-societa' && user?.role === 'society';
   const isConsoleActive = isAdminConsoleActive || isSocietyConsoleActive;
+  const showEmailBanner = Boolean(user && !user.email_verified && view !== 'public-portal' && view !== 'home' && !isConsoleActive);
 
   return (
     <div className={`min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 flex flex-col overflow-x-hidden ${view === 'ai-coach' || view === 'home' || isConsoleActive ? 'pb-0' : 'pb-24 sm:pb-8'}`}>
@@ -1593,10 +1594,10 @@ const App: React.FC = () => {
         />
       )}
 
-      {user && !user.email_verified && view !== 'public-portal' && view !== 'home' && !isConsoleActive && (
-        <div className="fixed top-[var(--header-top)] left-0 right-0 z-50 px-4 py-2 bg-orange-600 shadow-xl border-b border-orange-500/30 flex items-center justify-center gap-3 animate-in slide-in-from-top duration-300 transition-all">
-          <i className="fas fa-exclamation-circle text-white text-sm animate-pulse"></i>
-          <span className="text-[11px] font-bold text-white uppercase tracking-wider">
+      {showEmailBanner && (
+        <div className="relative z-40 mt-16 px-4 py-2 bg-orange-600 shadow-md border-b border-orange-500/30 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+          <i className="fas fa-exclamation-circle text-white text-sm animate-pulse shrink-0"></i>
+          <span className="text-[11px] font-bold text-white uppercase tracking-wider text-center">
             {t('email_not_verified_label')}
           </span>
           <button 
@@ -1608,7 +1609,7 @@ const App: React.FC = () => {
               }
               window.dispatchEvent(new CustomEvent('clay-tracker-open-profile'));
             }}
-            className="px-3 py-1 bg-white text-orange-600 rounded-lg text-[10px] font-black uppercase shadow-lg shadow-black/10 hover:bg-orange-50 transition-colors"
+            className="px-3 py-1 bg-white text-orange-600 rounded-lg text-[10px] font-black uppercase shadow-sm hover:bg-orange-50 transition-colors shrink-0"
           >
             {t('verify_label')}
           </button>
@@ -1689,7 +1690,7 @@ const App: React.FC = () => {
           />
         </Suspense>
       ) : (
-           <main className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${view === 'home' ? 'pt-0 pb-0' : 'pt-16 pb-24 sm:pb-8'} flex-1 w-full`}>
+           <main className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${view === 'home' ? 'pt-0 pb-0' : showEmailBanner ? 'pt-0 pb-24 sm:pb-8' : 'pt-16 pb-24 sm:pb-8'} flex-1 w-full`}>
         <Suspense fallback={<LoadingFallback />}>
           <AnimatePresence mode="wait">
             <motion.div

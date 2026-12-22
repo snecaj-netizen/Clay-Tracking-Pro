@@ -12,6 +12,7 @@ import { useAdmin } from '../../contexts/AdminContext';
 import { useUI } from '../../contexts/UIContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { compressImage } from '../../lib/imageCompressor';
+import ProBadge from '../ProBadge';
 
 // Fix Leaflet default icon issue
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -72,6 +73,7 @@ interface SocietyManagementProps {
   currentUser: any;
   token: string;
   readOnly?: boolean;
+  onSettingsUpdate?: () => void;
 }
 
 // Society Card Component
@@ -85,28 +87,43 @@ const SocietyCard = React.memo(({
   onSelect: (soc: any) => void 
 }) => {
   const isMySoc = currentUser?.society?.trim().toLowerCase() === soc.name.trim().toLowerCase();
+  const isPro = String(soc.plan || 'base').toLowerCase() === 'pro';
   const { t } = useLanguage();
   
   return (
     <div 
       onClick={() => onSelect(soc)}
-      className={`bg-slate-950/50 border ${isMySoc ? 'border-green-500 shadow-[0_0_15px_rgba(34,197,94,0.15)]' : 'border-slate-800'} rounded-2xl p-4 relative flex items-center gap-4 cursor-pointer hover:bg-slate-900/50 transition-all group shadow-sm hover:shadow-md`}
+      className={`${
+        isMySoc
+          ? 'bg-slate-950/50 border-green-500 shadow-[0_0_15px_rgba(34,197,94,0.15)]'
+          : isPro
+            ? 'bg-gradient-to-br from-amber-500/10 via-slate-950/60 to-orange-600/5 border-amber-400/70 shadow-[0_0_16px_rgba(245,158,11,0.14)] hover:border-amber-300'
+            : 'bg-slate-950/50 border-slate-800'
+      } border rounded-2xl p-4 relative flex items-center gap-4 cursor-pointer hover:bg-slate-900/50 transition-all group shadow-sm hover:shadow-md`}
     >
       {soc.logo ? (
-        <img src={soc.logo} alt={soc.name} className="w-12 h-12 rounded-xl object-cover border border-slate-800 flex-shrink-0" />
+        <img src={soc.logo} alt={soc.name} className={`w-12 h-12 rounded-xl object-cover border ${isPro ? 'border-amber-400/60' : 'border-slate-800'} flex-shrink-0`} />
       ) : (
-        <div className="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center flex-shrink-0">
-          <i className="fas fa-building text-xl text-slate-600"></i>
+        <div className={`w-12 h-12 rounded-xl bg-slate-900 border ${isPro ? 'border-amber-400/60 text-amber-500' : 'border-slate-800 text-slate-600'} flex items-center justify-center flex-shrink-0`}>
+          <i className={`fas ${isPro ? 'fa-crown' : 'fa-building'} text-xl`}></i>
         </div>
       )}
       <div className="flex-1 min-w-0">
         <h3 className="text-sm font-black text-white truncate group-hover:text-orange-500 transition-colors flex items-center gap-2">
-          {soc.name} {soc.code ? <span className="text-orange-500 font-bold ml-1">({soc.code})</span> : ''}
+          <span className="truncate">{soc.name} {soc.code ? <span className="text-orange-500 font-bold ml-1">({soc.code})</span> : ''}</span>
+          {isPro && <ProBadge size="xs" />}
           {currentUser?.role === 'admin' && (
-            <span 
-              className={`w-2 h-2 rounded-full ${soc.google_maps_link ? 'bg-green-500 shadow-[0_0_5px_rgba(34,197,94,0.5)]' : 'bg-red-500 shadow-[0_0_5px_rgba(239,68,68,0.5)]'}`} 
-              title={soc.google_maps_link ? t('maps_link_present') : t('maps_link_missing')}
-            ></span>
+            <>
+              <span 
+                className={`w-2 h-2 rounded-full shrink-0 ${soc.google_maps_link ? 'bg-green-500 shadow-[0_0_5px_rgba(34,197,94,0.5)]' : 'bg-red-500 shadow-[0_0_5px_rgba(239,68,68,0.5)]'}`} 
+                title={soc.google_maps_link ? t('maps_link_present') : t('maps_link_missing')}
+              ></span>
+              {!isPro && soc.has_account ? (
+                <span className="px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 border border-slate-700 text-[8px] font-black uppercase tracking-wider shrink-0">
+                  BASE
+                </span>
+              ) : null}
+            </>
           )}
         </h3>
         <div className="flex items-center gap-3 text-[10px] text-slate-400 mt-1">
@@ -144,7 +161,7 @@ const SocietyCard = React.memo(({
 });
 
 const SocietyManagement: React.FC<SocietyManagementProps> = ({
-  currentUser, token, readOnly = false
+  currentUser, token, readOnly = false, onSettingsUpdate
 }) => {
   const { triggerConfirm, triggerToast } = useUI();
   const { t } = useLanguage();
@@ -156,6 +173,11 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
     socLat, setSocLat, socLng, setSocLng
   } = useAdmin();
 
+  const [socPlan, setSocPlan] = useState<'base' | 'pro'>('base');
+  const [socSponsorName, setSocSponsorName] = useState('');
+  const [socSponsorUrl, setSocSponsorUrl] = useState('');
+  const [planFilter, setPlanFilter] = useState<'all' | 'pro' | 'base' | 'account'>('all');
+  const [updatingPlanId, setUpdatingPlanId] = useState<number | null>(null);
   const [showFitavSyncModal, setShowFitavSyncModal] = useState(false);
   const [fitavSyncLoading, setFitavSyncLoading] = useState(false);
   const [fitavSyncApplying, setFitavSyncApplying] = useState(false);
@@ -280,6 +302,7 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
     const list = societies.filter(soc => {
       const term = societySearch.toLowerCase();
       const regionTerm = societyRegionSearch.toLowerCase();
+      const isPro = String(soc.plan || 'base').toLowerCase() === 'pro';
       
       const matchesSearch = !term || 
         soc.name.toLowerCase().includes(term) || 
@@ -288,8 +311,14 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
       const matchesRegion = !regionTerm || 
         (soc.region && soc.region.toLowerCase().includes(regionTerm)) ||
         (soc.city && soc.city.toLowerCase().includes(regionTerm));
+
+      const matchesPlan =
+        planFilter === 'all' ||
+        (planFilter === 'pro' && isPro) ||
+        (planFilter === 'base' && !isPro) ||
+        (planFilter === 'account' && Boolean(soc.has_account));
         
-      return matchesSearch && matchesRegion;
+      return matchesSearch && matchesRegion && matchesPlan;
     });
 
     if (currentUser?.society) {
@@ -304,7 +333,7 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
     }
 
     return list;
-  }, [societies, societySearch, societyRegionSearch, currentUser]);
+  }, [societies, societySearch, societyRegionSearch, planFilter, currentUser]);
 
   const handleSocietyLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -343,14 +372,19 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
       address: socAddress,
       city: socCity,
       region: socRegion,
-      zip: socZip,
+      zip_code: socZip,
       phone: socPhone,
       mobile: socMobile,
       opening_hours: socOpeningHours,
       logo: socLogo || undefined,
       disciplines: socDisciplines.join(','),
       lat: socLat ? parseFloat(socLat) : null,
-      lng: socLng ? parseFloat(socLng) : null
+      lng: socLng ? parseFloat(socLng) : null,
+      ...(currentUser?.role === 'admin'
+        ? { plan: socPlan, sponsor_name: socSponsorName.trim(), sponsor_url: socSponsorUrl.trim() }
+        : socPlan === 'pro'
+          ? { sponsor_name: socSponsorName.trim(), sponsor_url: socSponsorUrl.trim() }
+          : {})
     };
 
     try {
@@ -363,12 +397,18 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
         body: JSON.stringify(body),
       });
 
-      if (!res.ok) throw new Error(t('save_error_msg'));
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || t('save_error_msg'));
+      }
       
       setEditingSociety(null);
       setShowSocietyForm(false);
       resetSocietyForm();
       fetchSocieties();
+      if (currentUser?.role === 'admin') {
+        onSettingsUpdate?.();
+      }
       triggerToast?.(t('society_saved_success'), 'success');
     } catch (err: any) {
       setError(err.message);
@@ -393,6 +433,9 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
     setSocDisciplines([]);
     setSocLat('');
     setSocLng('');
+    setSocPlan('base');
+    setSocSponsorName('');
+    setSocSponsorUrl('');
   };
 
   const handleEditSociety = (soc: any) => {
@@ -406,7 +449,7 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
     setSocAddress(soc.address || '');
     setSocCity(soc.city || '');
     setSocRegion(soc.region || '');
-    setSocZip(soc.zip || '');
+    setSocZip(soc.zip_code || soc.zip || '');
     setSocPhone(soc.phone || '');
     setSocMobile(soc.mobile || '');
     setSocOpeningHours(soc.opening_hours || '');
@@ -414,7 +457,42 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
     setSocDisciplines(soc.disciplines ? soc.disciplines.split(',') : []);
     setSocLat(soc.lat?.toString() || '');
     setSocLng(soc.lng?.toString() || '');
+    setSocPlan(String(soc.plan || 'base').toLowerCase() === 'pro' ? 'pro' : 'base');
+    setSocSponsorName(soc.sponsor_name || '');
+    setSocSponsorUrl(soc.sponsor_url || '');
     setShowSocietyForm(true);
+  };
+
+  const handleChangeSocietyPlan = async (soc: any, nextPlan: 'base' | 'pro') => {
+    if (!soc?.id) return;
+    setUpdatingPlanId(soc.id);
+    try {
+      const res = await fetch(`/api/admin/societies/${soc.id}/plan`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ plan: nextPlan }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Errore aggiornamento piano');
+      }
+      setSelectedSociety((prev: any) => (prev && prev.id === soc.id ? { ...prev, plan: nextPlan } : prev));
+      await fetchSocieties();
+      onSettingsUpdate?.();
+      triggerToast?.(
+        nextPlan === 'pro'
+          ? `Piano PRO attivato per ${soc.name} (Risultati Tiratori, RTE, Squadre e Hall of Fame abilitati).`
+          : `Piano BASE impostato per ${soc.name} (funzioni Pro disabilitate).`,
+        'success'
+      );
+    } catch (err: any) {
+      triggerToast?.(err?.message || 'Errore aggiornamento piano società', 'error');
+    } finally {
+      setUpdatingPlanId(null);
+    }
   };
 
   const handleDeleteSociety = (id: number) => {
@@ -599,11 +677,15 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
                 <span className="truncate">{t('society_tav_title')}</span>
                 {(loading || backgroundLoading) && <i className="fas fa-circle-notch fa-spin text-orange-500 text-xs ml-1"></i>}
               </h2>
-              {readOnly && (
+              {readOnly ? (
                 <p className="text-slate-500 text-sm font-medium mt-1">
-                  Consulta elenco e mappa delle società TAV in sola lettura.
+                  Consulta elenco e mappa delle società TAV in sola lettura. Con il Piano PRO puoi modificare i dati della tua scheda società.
                 </p>
-              )}
+              ) : currentUser?.role === 'society' ? (
+                <p className="text-slate-500 text-sm font-medium mt-1">
+                  Consulta le società TAV e clicca sul tuo circolo PRO per aggiornare referente, contatti, indirizzo, Google Maps, discipline e sponsor.
+                </p>
+              ) : null}
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <div className="bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-800">
@@ -700,6 +782,33 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
               </div>
             </div>
           )}
+          {!readOnly && currentUser?.role === 'admin' && !showSocietyForm && (
+            <div className="flex flex-wrap items-center gap-2">
+              {([
+                { id: 'all', label: 'Tutte', count: societies.length },
+                { id: 'pro', label: 'PRO', count: societies.filter(s => String(s.plan || 'base').toLowerCase() === 'pro').length },
+                { id: 'base', label: 'BASE', count: societies.filter(s => String(s.plan || 'base').toLowerCase() !== 'pro').length },
+                { id: 'account', label: 'Con account', count: societies.filter(s => Boolean(s.has_account)).length },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPlanFilter(opt.id)}
+                  className={`px-3 py-1.5 rounded-xl border text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 tabular-nums ${
+                    planFilter === opt.id
+                      ? opt.id === 'pro'
+                        ? 'bg-gradient-to-r from-amber-500 to-orange-600 border-amber-400 text-[#ffffff] shadow-sm'
+                        : 'bg-orange-600 border-orange-500 text-[#ffffff]'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                  }`}
+                >
+                  {opt.id === 'pro' && <i className="fas fa-crown text-[9px]"></i>}
+                  <span>{opt.label}</span>
+                  <span className="opacity-75">({opt.count})</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -756,6 +865,83 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
                       <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('club_code_label')}</label>
                       <input type="text" required value={socCode} onChange={e => setSocCode(e.target.value)} disabled={currentUser?.role === 'society'} className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${currentUser?.role === 'society' ? 'opacity-50 cursor-not-allowed' : ''}`} />
                     </div>
+                    {currentUser?.role === 'admin' && (
+                      <div className="sm:col-span-2 space-y-3">
+                        <div>
+                          <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 mb-1.5 block">Piano Società</label>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setSocPlan('base')}
+                              className={`p-3 rounded-xl border text-left transition-all ${socPlan === 'base' ? 'bg-slate-800 border-slate-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'}`}
+                            >
+                              <div className="text-xs font-black uppercase">Base · Gratuito</div>
+                              <div className="text-[11px] opacity-80 mt-0.5">Scheda campo, gare in calendario e elenco tiratori.</div>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSocPlan('pro')}
+                              className={`p-3 rounded-xl border text-left transition-all ${socPlan === 'pro' ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'}`}
+                            >
+                              <div className="text-xs font-black uppercase flex items-center gap-1.5"><i className="fas fa-crown text-[10px]"></i> Pro · Fee annuale</div>
+                              <div className="text-[11px] opacity-80 mt-0.5">Base + Badge PRO, Risultati &amp; RTE, Squadre, Hall of Fame, AI Coach, Portale QR e Sponsor.</div>
+                            </button>
+                          </div>
+                        </div>
+                        {socPlan === 'pro' && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                            <div>
+                              <label className="text-[10px] font-black text-amber-400 uppercase tracking-widest ml-1">Sponsor Ufficiale (opzionale)</label>
+                              <input
+                                type="text"
+                                maxLength={120}
+                                value={socSponsorName}
+                                onChange={e => setSocSponsorName(e.target.value)}
+                                placeholder="Es: Armeria Rossi"
+                                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-amber-500 outline-none transition-all mt-1"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[10px] font-black text-amber-400 uppercase tracking-widest ml-1">Sito Web Sponsor (opzionale)</label>
+                              <input
+                                type="url"
+                                maxLength={500}
+                                value={socSponsorUrl}
+                                onChange={e => setSocSponsorUrl(e.target.value)}
+                                placeholder="https://..."
+                                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-amber-500 outline-none transition-all mt-1"
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {currentUser?.role === 'society' && socPlan === 'pro' && (
+                      <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                        <div>
+                          <label className="text-[10px] font-black text-amber-400 uppercase tracking-widest ml-1">Sponsor Ufficiale (opzionale)</label>
+                          <input
+                            type="text"
+                            maxLength={120}
+                            value={socSponsorName}
+                            onChange={e => setSocSponsorName(e.target.value)}
+                            placeholder="Es: Armeria Rossi"
+                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-amber-500 outline-none transition-all mt-1"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-black text-amber-400 uppercase tracking-widest ml-1">Sito Web Sponsor (opzionale)</label>
+                          <input
+                            type="url"
+                            maxLength={500}
+                            value={socSponsorUrl}
+                            onChange={e => setSocSponsorUrl(e.target.value)}
+                            placeholder="https://..."
+                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-amber-500 outline-none transition-all mt-1"
+                          />
+                        </div>
+                      </div>
+                    )}
                     <div>
                       <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('email')}</label>
                       <input type="email" value={socEmail} onChange={e => setSocEmail(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all" />
@@ -952,14 +1138,25 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
             setUserAvatar(soc.logo || '');
             setBirthDate('');
           } : undefined}
-          onEdit={!readOnly && (currentUser?.role === 'admin' || (currentUser?.role === 'society' && currentUser?.society === selectedSociety.name)) ? (soc) => {
-            setSelectedSociety(null);
-            handleEditSociety(soc);
-          } : undefined}
+          onEdit={
+            !readOnly &&
+            (currentUser?.role === 'admin' ||
+              (currentUser?.role === 'society' &&
+                String(selectedSociety.plan || 'base').toLowerCase() === 'pro' &&
+                String(currentUser?.society || '').trim().toLowerCase() ===
+                  String(selectedSociety.name || '').trim().toLowerCase()))
+              ? (soc) => {
+                  setSelectedSociety(null);
+                  handleEditSociety(soc);
+                }
+              : undefined
+          }
           onDelete={!readOnly && currentUser?.role === 'admin' ? (id) => {
             setSelectedSociety(null);
             handleDeleteSociety(id);
           } : undefined}
+          onChangePlan={!readOnly && currentUser?.role === 'admin' ? handleChangeSocietyPlan : undefined}
+          updatingPlan={updatingPlanId === selectedSociety.id}
         />
       )}
 

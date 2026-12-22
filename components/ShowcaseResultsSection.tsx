@@ -8,6 +8,7 @@ import {
 import { useLanguage } from '../contexts/LanguageContext';
 import EventResultsManager from './EventResultsManager';
 import ShootingOrderPreview from './ShootingOrderPreview';
+import ProBadge, { isSafeHttpUrl } from './ProBadge';
 
 export interface ShowcaseResultsSectionProps {
   events: SocietyEvent[];
@@ -96,6 +97,25 @@ export const ShowcaseResultsSection: React.FC<ShowcaseResultsSectionProps> = ({
   const handleSelectEvent = (ev: SocietyEvent | null) => {
     setViewingResultEvent(ev);
     onViewingEventChange?.(ev);
+  };
+
+  const societyMetaByName = useMemo(() => {
+    const map = new Map<string, { isPro: boolean; sponsorName: string | null; sponsorUrl: string | null }>();
+    for (const s of societies || []) {
+      const key = String(s?.name || '').trim().toLowerCase();
+      if (!key) continue;
+      map.set(key, {
+        isPro: String(s?.plan || 'base').toLowerCase() === 'pro',
+        sponsorName: s?.sponsor_name ? String(s.sponsor_name).trim() : null,
+        sponsorUrl: s?.sponsor_url ? String(s.sponsor_url).trim() : null,
+      });
+    }
+    return map;
+  }, [societies]);
+
+  const getSocietyMeta = (location?: string | null) => {
+    if (!location) return null;
+    return societyMetaByName.get(String(location).trim().toLowerCase()) || null;
   };
 
   const t = useMemo(
@@ -244,12 +264,39 @@ export const ShowcaseResultsSection: React.FC<ShowcaseResultsSectionProps> = ({
                 <div className={`text-sm sm:text-base font-black truncate ${t.textPrimary}`}>
                   {viewingResultEvent.name}
                 </div>
-                <div className={`text-xs mt-0.5 ${t.textMuted} flex flex-wrap items-center gap-x-2 gap-y-0.5`}>
+                <div className={`text-xs mt-0.5 ${t.textMuted} flex flex-wrap items-center gap-x-2 gap-y-1`}>
                   <span>{formatDateRange(viewingResultEvent.start_date, viewingResultEvent.end_date, language)}</span>
                   <span>·</span>
-                  <span>{viewingResultEvent.location}</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>{viewingResultEvent.location}</span>
+                    {getSocietyMeta(viewingResultEvent.location)?.isPro && <ProBadge size="xs" />}
+                  </span>
                   <span>·</span>
                   <span>{getDisciplineAcronym(viewingResultEvent.discipline)}</span>
+                  {(() => {
+                    const meta = getSocietyMeta(viewingResultEvent.location);
+                    if (!meta?.isPro || !meta.sponsorName) return null;
+                    const label = isIt ? `Sponsor: ${meta.sponsorName}` : `Sponsor: ${meta.sponsorName}`;
+                    if (isSafeHttpUrl(meta.sponsorUrl)) {
+                      return (
+                        <a
+                          href={meta.sponsorUrl!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/40 text-amber-700 dark:text-amber-300 text-[10px] font-bold hover:underline"
+                        >
+                          <i className="fas fa-handshake text-[9px]"></i>
+                          <span>{label}</span>
+                        </a>
+                      );
+                    }
+                    return (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/40 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
+                        <i className="fas fa-handshake text-[9px]"></i>
+                        <span>{label}</span>
+                      </span>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
@@ -455,12 +502,15 @@ export const ShowcaseResultsSection: React.FC<ShowcaseResultsSectionProps> = ({
 
                     <div className={`text-sm font-bold ${t.textPrimary}`}>{ev.name}</div>
 
-                    <div className={`text-xs mt-1 ${t.textMuted} flex flex-wrap items-center gap-x-2 gap-y-0.5`}>
+                    <div className={`text-xs mt-1 ${t.textMuted} flex flex-wrap items-center gap-x-2 gap-y-1`}>
                       <span>{formatDateRange(ev.start_date, ev.end_date, language)}</span>
                       <span>·</span>
-                      <span>
-                        {ev.location}
-                        {ev.society_code ? ` (${ev.society_code})` : ''}
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>
+                          {ev.location}
+                          {ev.society_code ? ` (${ev.society_code})` : ''}
+                        </span>
+                        {getSocietyMeta(ev.location)?.isPro && <ProBadge size="xs" />}
                       </span>
                       {ev.region && (
                         <>

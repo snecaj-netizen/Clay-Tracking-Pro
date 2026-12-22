@@ -1202,6 +1202,179 @@ const sendAdminNotificationEmail = async (shooter: any) => {
   }
 };
 
+const sendAdminSocietyRequestEmail = async (requestData: {
+  society_name: string;
+  society_code?: string | null;
+  contact_name: string;
+  contact_email: string;
+  contact_phone?: string | null;
+  requested_plan: 'base' | 'pro';
+  notes?: string | null;
+}) => {
+  if (!process.env.SMTP_HOST) {
+    console.warn('⚠️ SMTP configuration missing. Admin society request email not sent.');
+    return false;
+  }
+
+  try {
+    const { rows: admins } = await pool.query("SELECT email FROM users WHERE role = 'admin' AND email IS NOT NULL AND TRIM(email) != ''");
+    if (admins.length === 0) {
+      console.warn('⚠️ No admin users found to notify for society request.');
+      return false;
+    }
+
+    const adminEmails = admins.map((a: any) => a.email);
+    const planLabel = requestData.requested_plan === 'pro' ? 'PRO (Fee annuale)' : 'BASE (Gratuito)';
+    const safeSocietyName = escapeHtml(requestData.society_name);
+    const safeSocietyCode = escapeHtml(requestData.society_code || 'N/D');
+    const safeContactName = escapeHtml(requestData.contact_name);
+    const safeContactEmail = escapeHtml(requestData.contact_email);
+    const safeContactPhone = escapeHtml(requestData.contact_phone || 'N/D');
+    const safePlanLabel = escapeHtml(planLabel);
+    const safeNotes = requestData.notes ? escapeHtml(requestData.notes).replace(/\n/g, '<br>') : 'Nessuna nota';
+    const baseUrl = (process.env.APP_URL || 'https://clay-tracking-pro-production-3fe8.up.railway.app').replace(/\/+$/, '');
+
+    const subject = `Richiesta Società [${requestData.requested_plan.toUpperCase()}]: ${requestData.society_name}`;
+
+    const mailOptions = {
+      from: getMailFrom(),
+      to: adminEmails.join(','),
+      subject,
+      html: `
+        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; background-color: #0f172a; color: #ffffff; padding: 40px; border-radius: 24px;">
+          <h1 style="color: #ea580c; text-transform: uppercase; font-weight: 900; font-size: 20px; border-bottom: 2px solid #ea580c; padding-bottom: 10px; margin-bottom: 20px;">Richiesta Accesso Società</h1>
+          <p>Ciao Admin,</p>
+          <p>Una società ha inviato una nuova richiesta dal form dedicato per il piano <strong>${safePlanLabel}</strong>.</p>
+
+          <div style="background-color: #1e293b; padding: 20px; border-radius: 12px; margin: 20px 0; line-height: 1.7;">
+            <h3 style="color: #ea580c; margin-top: 0; text-transform: uppercase; font-size: 14px;">Dettagli Richiesta</h3>
+            <strong>Società:</strong> ${safeSocietyName}<br>
+            <strong>Codice Società:</strong> ${safeSocietyCode}<br>
+            <strong>Piano Richiesto:</strong> ${safePlanLabel}<br>
+            <strong>Referente:</strong> ${safeContactName}<br>
+            <strong>Email Referente:</strong> ${safeContactEmail}<br>
+            <strong>Telefono:</strong> ${safeContactPhone}<br>
+            <strong>Note:</strong> ${safeNotes}
+          </div>
+
+          <p>Accedi alla Console Admin nella sezione <strong>Società TAV</strong> per approvare o rifiutare la richiesta e assegnare automaticamente il piano Base o Pro.</p>
+
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${baseUrl}/admin?tab=societies" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 12px; font-weight: bold;">GESTISCI RICHIESTE</a>
+          </div>
+
+          <hr style="border: none; border-top: 1px solid #1e293b; margin: 20px 0;">
+          <p style="font-size: 11px; color: #64748b;">Questa è una comunicazione automatica generata da Clay Performance.</p>
+        </div>
+      `,
+    };
+
+    await transporter.sendMail(mailOptions);
+    console.log(`✅ Admin society request email sent to ${adminEmails.length} admin(s)`);
+    return true;
+  } catch (error: any) {
+    console.error('❌ Error sending admin society request email:', error);
+    return false;
+  }
+};
+
+const normalizeSponsorFields = (
+  rawName: unknown,
+  rawUrl: unknown
+): { sponsorName: string | null; sponsorUrl: string | null; error?: string } => {
+  const sponsorName =
+    typeof rawName === 'string' && rawName.trim() ? rawName.trim().slice(0, 120) : null;
+  const rawUrlStr = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  if (!rawUrlStr) {
+    return { sponsorName, sponsorUrl: null };
+  }
+  if (rawUrlStr.length > 500) {
+    return { sponsorName, sponsorUrl: null, error: 'URL sponsor troppo lungo (max 500 caratteri).' };
+  }
+  try {
+    const parsed = new URL(rawUrlStr);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return { sponsorName, sponsorUrl: null, error: 'L\'URL sponsor deve iniziare con https:// o http://.' };
+    }
+    return { sponsorName, sponsorUrl: parsed.toString() };
+  } catch {
+    return { sponsorName, sponsorUrl: null, error: 'URL sponsor non valido. Usa un link completo https://...' };
+  }
+};
+
+const PRO_SOCIETY_SECTION_KEYS = [
+  'society_results_rte',
+  'society_teams',
+  'society_halloffame',
+  'ai_coach',
+  'public_portal',
+] as const;
+const BASE_SOCIETY_SECTION_KEYS = ['society_gare', 'society_shooters'] as const;
+
+const syncAllSocietyPlansToReleases = async () => {
+  const { rows: proRows } = await pool.query(
+    "SELECT name FROM societies WHERE LOWER(COALESCE(plan, 'base')) = 'pro' ORDER BY name ASC"
+  );
+  const proSocietyNames = Array.from(
+    new Set(proRows.map((r: any) => String(r.name || '').trim()).filter(Boolean))
+  );
+
+  const { rows: settingsRows } = await pool.query(
+    "SELECT value FROM app_settings WHERE key = 'section_releases' LIMIT 1"
+  );
+  const currentReleases =
+    settingsRows[0]?.value && typeof settingsRows[0].value === 'object'
+      ? { ...settingsRows[0].value }
+      : {};
+
+  for (const key of PRO_SOCIETY_SECTION_KEYS) {
+    const prev = currentReleases[key] && typeof currentReleases[key] === 'object' ? currentReleases[key] : {};
+    const prevTiratori = prev.tiratori && typeof prev.tiratori === 'object'
+      ? prev.tiratori
+      : { enabled: false, mode: 'all', allowedSocieties: [], allowedUserIds: [] };
+    const prevSocieta = prev.societa && typeof prev.societa === 'object' ? prev.societa : {};
+
+    currentReleases[key] = {
+      globalEnabled: true,
+      tiratori: prevTiratori,
+      societa: {
+        enabled: true,
+        mode: 'specific',
+        allowedSocieties: proSocietyNames,
+        allowedUserIds: Array.isArray(prevSocieta.allowedUserIds) ? prevSocieta.allowedUserIds : [],
+      },
+    };
+  }
+
+  for (const key of BASE_SOCIETY_SECTION_KEYS) {
+    const prev = currentReleases[key] && typeof currentReleases[key] === 'object' ? currentReleases[key] : {};
+    const prevTiratori = prev.tiratori && typeof prev.tiratori === 'object'
+      ? prev.tiratori
+      : { enabled: false, mode: 'all', allowedSocieties: [], allowedUserIds: [] };
+    const prevSocieta = prev.societa && typeof prev.societa === 'object' ? prev.societa : {};
+
+    currentReleases[key] = {
+      globalEnabled: true,
+      tiratori: prevTiratori,
+      societa: {
+        enabled: true,
+        mode: 'all',
+        allowedSocieties: Array.isArray(prevSocieta.allowedSocieties) ? prevSocieta.allowedSocieties : [],
+        allowedUserIds: Array.isArray(prevSocieta.allowedUserIds) ? prevSocieta.allowedUserIds : [],
+      },
+    };
+  }
+
+  await pool.query(
+    `INSERT INTO app_settings (key, value, updated_at)
+     VALUES ('section_releases', $1, CURRENT_TIMESTAMP)
+     ON CONFLICT (key) DO UPDATE SET value = $1, updated_at = CURRENT_TIMESTAMP`,
+    [JSON.stringify(currentReleases)]
+  );
+
+  return currentReleases;
+};
+
 const sendUserApprovedEmail = async (email: string, name: string, lang: string = 'it') => {
   if (await isBlockedForUserEmail(email)) return;
   if (!process.env.SMTP_HOST) return;
@@ -1644,6 +1817,36 @@ const initDB = async () => {
       await pool.query("ALTER TABLE societies ADD COLUMN IF NOT EXISTS lat NUMERIC");
       await pool.query("ALTER TABLE societies ADD COLUMN IF NOT EXISTS lng NUMERIC");
       await pool.query("ALTER TABLE societies ADD COLUMN IF NOT EXISTS google_maps_link TEXT");
+      await pool.query("ALTER TABLE societies ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'base'");
+      await pool.query("ALTER TABLE societies ADD COLUMN IF NOT EXISTS sponsor_name TEXT");
+      await pool.query("ALTER TABLE societies ADD COLUMN IF NOT EXISTS sponsor_url TEXT");
+
+      // One-time migration: carry over any societies previously listed as Pro in section_releases
+      try {
+        const initCheck = await pool.query("SELECT value FROM app_settings WHERE key = 'society_plans_initialized' LIMIT 1");
+        if (initCheck.rows.length === 0) {
+          const srRow = await pool.query("SELECT value FROM app_settings WHERE key = 'section_releases' LIMIT 1");
+          const rteCfg = srRow.rows[0]?.value?.society_results_rte?.societa;
+          if (rteCfg?.enabled && rteCfg?.mode === 'specific' && Array.isArray(rteCfg.allowedSocieties) && rteCfg.allowedSocieties.length > 0) {
+            for (const socName of rteCfg.allowedSocieties) {
+              if (typeof socName === 'string' && socName.trim()) {
+                await pool.query(
+                  "UPDATE societies SET plan = 'pro' WHERE LOWER(TRIM(name)) = LOWER(TRIM($1))",
+                  [socName]
+                );
+              }
+            }
+          }
+          await pool.query(
+            "INSERT INTO app_settings (key, value, updated_at) VALUES ('society_plans_initialized', $1, CURRENT_TIMESTAMP) ON CONFLICT (key) DO NOTHING",
+            [JSON.stringify({ initialized: true, at: new Date().toISOString() })]
+          );
+        }
+        // Keep society section releases in sync on startup (never touches tiratori rules)
+        await syncAllSocietyPlansToReleases();
+      } catch (migErr) {
+        console.warn('Society plans one-time migration warning:', migErr);
+      }
       
       // Create virtual society for international shooters
       await pool.query(`
@@ -9331,19 +9534,28 @@ app.get('/api/societies/:id/logo', authenticateToken, async (req: any, res) => {
 });
 
 app.post('/api/admin/societies', authenticateToken, requireAdmin, async (req, res) => {
-  const { name, code, email, address, city, region, zip_code, phone, mobile, website, contact_name, logo, opening_hours, disciplines, lat, lng, google_maps_link } = req.body;
+  const { name, code, email, address, city, region, zip_code, phone, mobile, website, contact_name, logo, opening_hours, disciplines, lat, lng, google_maps_link, plan, sponsor_name, sponsor_url } = req.body;
   
   if (!name || !code) {
     return res.status(400).json({ error: 'Nome e Codice Società sono obbligatori' });
   }
 
+  const sponsorCheck = normalizeSponsorFields(sponsor_name, sponsor_url);
+  if (sponsorCheck.error) {
+    return res.status(400).json({ error: sponsorCheck.error });
+  }
+
   const upperName = name ? name.toUpperCase().trim() : "";
+  const normalizedPlan = String(plan || 'base').trim().toLowerCase() === 'pro' ? 'pro' : 'base';
 
   try {
     const { rows } = await pool.query(
-      "INSERT INTO societies (name, code, email, address, city, region, zip_code, phone, mobile, website, contact_name, logo, opening_hours, disciplines, lat, lng, google_maps_link) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING id",
-      [upperName, code, email || null, address, city, region, zip_code, phone, mobile, website, contact_name, logo || null, opening_hours || null, normalizeSocietyDisciplinesBackend(disciplines), lat || null, lng || null, google_maps_link || null]
+      "INSERT INTO societies (name, code, email, address, city, region, zip_code, phone, mobile, website, contact_name, logo, opening_hours, disciplines, lat, lng, google_maps_link, plan, sponsor_name, sponsor_url) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20) RETURNING id, plan, sponsor_name, sponsor_url",
+      [upperName, code, email || null, address, city, region, zip_code, phone, mobile, website, contact_name, logo || null, opening_hours || null, normalizeSocietyDisciplinesBackend(disciplines), lat || null, lng || null, google_maps_link || null, normalizedPlan, sponsorCheck.sponsorName, sponsorCheck.sponsorUrl]
     );
+    if (normalizedPlan === 'pro') {
+      await syncAllSocietyPlansToReleases();
+    }
     res.json(rows[0]);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
@@ -9351,33 +9563,250 @@ app.post('/api/admin/societies', authenticateToken, requireAdmin, async (req, re
 });
 
 app.put('/api/admin/societies/:id', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
-  const { name, code, email, address, city, region, zip_code, phone, mobile, website, contact_name, logo, opening_hours, disciplines, lat, lng, google_maps_link } = req.body;
+  const { name, code, email, address, city, region, zip_code, zip, phone, mobile, website, contact_name, logo, opening_hours, disciplines, lat, lng, google_maps_link, plan, sponsor_name, sponsor_url } = req.body;
+  const resolvedZip = zip_code !== undefined ? zip_code : zip;
+  const isAdmin = req.user.role === 'admin';
   
-  if (!name || !code) {
+  if (isAdmin && (!name || !code)) {
     return res.status(400).json({ error: 'Nome e Codice Società sono obbligatori' });
   }
 
-  const upperName = name ? name.toUpperCase().trim() : "";
+  const hasPlanUpdate = isAdmin && plan !== undefined && plan !== null && String(plan).trim() !== '';
+  const normalizedPlan = hasPlanUpdate
+    ? (String(plan).trim().toLowerCase() === 'pro' ? 'pro' : 'base')
+    : null;
+  const hasSponsorUpdate = sponsor_name !== undefined || sponsor_url !== undefined;
+  let sponsorCheck: { sponsorName: string | null; sponsorUrl: string | null; error?: string } = { sponsorName: null, sponsorUrl: null };
+  if (hasSponsorUpdate) {
+    sponsorCheck = normalizeSponsorFields(sponsor_name, sponsor_url);
+    if (sponsorCheck.error) {
+      return res.status(400).json({ error: sponsorCheck.error });
+    }
+  }
 
   try {
-    if (req.user.role === 'society') {
-      const { rows } = await pool.query("SELECT name FROM societies WHERE id = $1", [req.params.id]);
-      if (rows.length === 0 || rows[0].name !== req.user.society) {
+    let effectiveName = name ? String(name).toUpperCase().trim() : '';
+    let effectiveCode = code ? String(code).trim() : '';
+    let allowSponsorUpdate = isAdmin && hasSponsorUpdate;
+
+    if (!isAdmin) {
+      const { rows } = await pool.query(
+        "SELECT name, code, COALESCE(plan, 'base') AS plan FROM societies WHERE id = $1",
+        [req.params.id]
+      );
+      if (
+        rows.length === 0 ||
+        String(rows[0].name || '').trim().toLowerCase() !== String(req.user.society || '').trim().toLowerCase()
+      ) {
         return res.status(403).json({ error: 'Access denied' });
       }
-      if (upperName !== req.user.society) {
-        return res.status(403).json({ error: 'Cannot change society name' });
+      if (String(rows[0].plan || 'base').toLowerCase() !== 'pro') {
+        return res.status(403).json({
+          error: 'La modifica della scheda società è riservata al Piano PRO. Contatta l\'amministratore per l\'upgrade.',
+        });
       }
+      // Lock official name and FITAV code for society self-edits
+      effectiveName = rows[0].name;
+      effectiveCode = rows[0].code;
+      allowSponsorUpdate = hasSponsorUpdate;
     }
 
     const isApiLogoRef = typeof logo === 'string' && logo.startsWith('/api/societies/');
     await pool.query(
-      "UPDATE societies SET name = $1, code = $2, email = $3, address = $4, city = $5, region = $6, zip_code = $7, phone = $8, mobile = $9, website = $10, contact_name = $11, logo = CASE WHEN $19 THEN logo ELSE $12 END, opening_hours = $13, disciplines = $14, lat = $15, lng = $16, google_maps_link = $17 WHERE id = $18",
-      [upperName, code, email || null, address, city, region, zip_code, phone, mobile, website, contact_name, isApiLogoRef ? null : (logo || null), opening_hours || null, normalizeSocietyDisciplinesBackend(disciplines), lat || null, lng || null, google_maps_link || null, req.params.id, isApiLogoRef]
+      "UPDATE societies SET name = $1, code = $2, email = $3, address = $4, city = $5, region = $6, zip_code = $7, phone = $8, mobile = $9, website = $10, contact_name = $11, logo = CASE WHEN $19 THEN logo ELSE $12 END, opening_hours = $13, disciplines = $14, lat = $15, lng = $16, google_maps_link = $17, plan = CASE WHEN $20 THEN $21 ELSE plan END, sponsor_name = CASE WHEN $22 THEN $23 ELSE sponsor_name END, sponsor_url = CASE WHEN $22 THEN $24 ELSE sponsor_url END WHERE id = $18",
+      [effectiveName, effectiveCode, email || null, address, city, region, resolvedZip, phone, mobile, website, contact_name, isApiLogoRef ? null : (logo || null), opening_hours || null, normalizeSocietyDisciplinesBackend(disciplines), lat || null, lng || null, google_maps_link || null, req.params.id, isApiLogoRef, hasPlanUpdate, normalizedPlan || 'base', allowSponsorUpdate, sponsorCheck.sponsorName, sponsorCheck.sponsorUrl]
     );
-    res.json({ success: true });
+    let updatedReleases: any = undefined;
+    if (hasPlanUpdate) {
+      updatedReleases = await syncAllSocietyPlansToReleases();
+    }
+    res.json({ success: true, ...(updatedReleases ? { section_releases: updatedReleases } : {}) });
   } catch (err: any) {
     res.status(400).json({ error: err.message });
+  }
+});
+
+app.put('/api/society/sponsor', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
+  const sponsorCheck = normalizeSponsorFields(req.body?.sponsor_name, req.body?.sponsor_url);
+  if (sponsorCheck.error) {
+    return res.status(400).json({ error: sponsorCheck.error });
+  }
+
+  const isAdmin = req.user.role === 'admin';
+  try {
+    let targetSoc: any = null;
+    if (isAdmin && req.body?.society_id) {
+      const socId = Number(req.body.society_id);
+      if (!Number.isInteger(socId) || socId <= 0) {
+        return res.status(400).json({ error: 'ID società non valido.' });
+      }
+      const { rows } = await pool.query(
+        "SELECT id, name, COALESCE(plan, 'base') AS plan FROM societies WHERE id = $1 LIMIT 1",
+        [socId]
+      );
+      targetSoc = rows[0] || null;
+    } else {
+      const societyName = String(req.user.society || '').trim();
+      if (!societyName) {
+        return res.status(400).json({ error: 'Società non associata all\'account.' });
+      }
+      const { rows } = await pool.query(
+        "SELECT id, name, COALESCE(plan, 'base') AS plan FROM societies WHERE LOWER(TRIM(name)) = LOWER(TRIM($1)) LIMIT 1",
+        [societyName]
+      );
+      targetSoc = rows[0] || null;
+    }
+
+    if (!targetSoc) {
+      return res.status(404).json({ error: 'Società non trovata.' });
+    }
+    if (!isAdmin && String(targetSoc.plan || 'base').toLowerCase() !== 'pro') {
+      return res.status(403).json({ error: 'Lo spazio Sponsor Ufficiale è riservato alle società con Piano PRO.' });
+    }
+
+    const { rows } = await pool.query(
+      "UPDATE societies SET sponsor_name = $1, sponsor_url = $2 WHERE id = $3 RETURNING id, name, COALESCE(plan, 'base') AS plan, sponsor_name, sponsor_url",
+      [sponsorCheck.sponsorName, sponsorCheck.sponsorUrl, targetSoc.id]
+    );
+    res.json({ success: true, society: rows[0] });
+  } catch (err: any) {
+    console.error('SOCIETY SPONSOR UPDATE ERROR:', err.message);
+    res.status(500).json({ error: 'Errore nel salvataggio dello sponsor.' });
+  }
+});
+
+app.get('/api/society/export', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
+  const isAdmin = req.user.role === 'admin';
+  const requestedSociety = isAdmin && typeof req.query?.society === 'string'
+    ? req.query.society.trim()
+    : '';
+  const targetName = (isAdmin ? (requestedSociety || String(req.user.society || '').trim()) : String(req.user.society || '').trim());
+
+  if (!targetName) {
+    return res.status(400).json({ error: 'Società non associata all\'account.' });
+  }
+
+  try {
+    const { rows: socRows } = await pool.query(
+      `SELECT id, name, code, email, address, city, region, zip_code, phone, mobile, website,
+              contact_name, opening_hours, disciplines, lat, lng, google_maps_link,
+              COALESCE(plan, 'base') AS plan, sponsor_name, sponsor_url
+       FROM societies
+       WHERE LOWER(TRIM(name)) = LOWER(TRIM($1))
+       LIMIT 1`,
+      [targetName]
+    );
+    const society = socRows[0] || null;
+    const socCode = society?.code ? String(society.code).trim() : '';
+
+    const { rows: shooters } = await pool.query(
+      `SELECT id, name, surname, email, phone, shooter_code, category, qualification, birth_date,
+              status, COALESCE(email_verified, false) AS email_verified, created_at
+       FROM users
+       WHERE LOWER(TRIM(COALESCE(society, ''))) = LOWER(TRIM($1))
+         AND role <> 'society'
+         AND role <> 'admin'
+       ORDER BY LOWER(TRIM(surname)) ASC, LOWER(TRIM(name)) ASC`,
+      [targetName]
+    );
+
+    const { rows: teams } = await pool.query(
+      `SELECT t.id, t.name, t.type, t.team_type, t.size, t.society, t.competition_name,
+              t.discipline, t.date, t.location, t.targets, t.is_sent, t.created_at,
+              COALESCE(
+                (SELECT ARRAY_AGG(TRIM(COALESCE(u.surname, '') || ' ' || COALESCE(u.name, '')) ORDER BY u.surname, u.name)
+                 FROM team_members tm
+                 JOIN users u ON u.id = tm.user_id
+                 WHERE tm.team_id = t.id),
+                ARRAY[]::TEXT[]
+              ) AS members
+       FROM teams t
+       WHERE LOWER(TRIM(COALESCE(t.society, ''))) = LOWER(TRIM($1))
+       ORDER BY t.created_at DESC, t.name ASC`,
+      [targetName]
+    );
+
+    const eventsQuery = socCode
+      ? `SELECT id, name, type, visibility, discipline, location, region, society_code, targets,
+                start_date, end_date, start_time, end_time, cost, status, ranking_logic,
+                has_society_ranking, has_team_ranking, is_management_enabled, is_public, is_odt_public, notes
+         FROM events
+         WHERE LOWER(TRIM(COALESCE(location, ''))) = LOWER(TRIM($1))
+            OR UPPER(TRIM(COALESCE(society_code, ''))) = UPPER(TRIM($2))
+         ORDER BY start_date DESC, name ASC`
+      : `SELECT id, name, type, visibility, discipline, location, region, society_code, targets,
+                start_date, end_date, start_time, end_time, cost, status, ranking_logic,
+                has_society_ranking, has_team_ranking, is_management_enabled, is_public, is_odt_public, notes
+         FROM events
+         WHERE LOWER(TRIM(COALESCE(location, ''))) = LOWER(TRIM($1))
+         ORDER BY start_date DESC, name ASC`;
+    const eventsParams = socCode ? [targetName, socCode] : [targetName];
+    const { rows: events } = await pool.query(eventsQuery, eventsParams);
+
+    const { rows: results } = await pool.query(
+      `SELECT c.id, c.name, c.date, c.enddate, c.location, c.discipline, c.level,
+              c.totalscore, c.totaltargets, c.averageperseries, c.position, c.shoot_off,
+              c.scores, c.team_name, c.category_at_time, c.qualification_at_time,
+              c.status, c.notes,
+              u.id AS shooter_id, u.name AS shooter_name, u.surname AS shooter_surname, u.shooter_code
+       FROM competitions c
+       JOIN users u ON c.user_id = u.id
+       WHERE LOWER(TRIM(COALESCE(u.society, ''))) = LOWER(TRIM($1))
+         AND u.role <> 'society'
+         AND c.totalscore > 0
+       ORDER BY c.date DESC, c.totalscore DESC`,
+      [targetName]
+    );
+
+    res.json({
+      meta: {
+        exportType: 'society_only',
+        societyName: society?.name || targetName,
+        societyCode: socCode || null,
+        exportedAt: new Date().toISOString(),
+        counts: {
+          shooters: shooters.length,
+          teams: teams.length,
+          events: events.length,
+          results: results.length,
+        },
+      },
+      society,
+      shooters,
+      teams,
+      events,
+      results,
+    });
+  } catch (err: any) {
+    console.error('SOCIETY EXPORT ERROR:', err.message);
+    res.status(500).json({ error: 'Errore durante l\'esportazione dei dati società.' });
+  }
+});
+
+app.put('/api/admin/societies/:id/plan', authenticateToken, requireAdmin, async (req: any, res) => {
+  const id = Number(req.params.id);
+  const rawPlan = String(req.body?.plan || '').trim().toLowerCase();
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'ID società non valido.' });
+  }
+  if (rawPlan !== 'base' && rawPlan !== 'pro') {
+    return res.status(400).json({ error: 'Piano non valido. Usa "base" oppure "pro".' });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      "UPDATE societies SET plan = $1 WHERE id = $2 RETURNING id, name, code, plan",
+      [rawPlan, id]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Società non trovata.' });
+    }
+    const sectionReleases = await syncAllSocietyPlansToReleases();
+    res.json({ success: true, society: rows[0], section_releases: sectionReleases });
+  } catch (err: any) {
+    console.error('ADMIN SOCIETY PLAN UPDATE ERROR:', err.message);
+    res.status(500).json({ error: 'Errore durante l\'aggiornamento del piano società.' });
   }
 });
 
@@ -13593,7 +14022,10 @@ app.get('/api/public/societies', async (_req, res) => {
          google_maps_link,
          lat,
          lng,
-         logo
+         logo,
+         COALESCE(plan, 'base') AS plan,
+         sponsor_name,
+         sponsor_url
        FROM societies
        WHERE TRIM(COALESCE(name, '')) <> ''
          AND UPPER(TRIM(name)) NOT IN ('INTERNATIONAL SHOOTERS', 'CACCIATORI', 'CACCIATORE', 'NESSUNA', 'ALTRO')
@@ -13676,7 +14108,7 @@ app.post('/api/public/society-requests', authRegisterLimiter, async (req, res) =
       [societyName, societyCode, contactName, contactEmail, contactPhone, requestedPlan, notes]
     );
 
-    // Non-blocking admin push notification
+    // Non-blocking admin push + email notifications
     void (async () => {
       try {
         const admins = await pool.query("SELECT id FROM users WHERE role = 'admin'");
@@ -13689,11 +14121,25 @@ app.post('/api/public/society-requests', authRegisterLimiter, async (req, res) =
               it: `${societyName} (${requestedPlan.toUpperCase()}) · ${contactName}`,
               en: `${societyName} (${requestedPlan.toUpperCase()}) · ${contactName}`,
             },
-            '/admin'
+            '/admin?tab=societies'
           );
         }
       } catch (notifyErr) {
         console.warn('Society request push notification failed:', notifyErr);
+      }
+
+      try {
+        await sendAdminSocietyRequestEmail({
+          society_name: societyName,
+          society_code: societyCode,
+          contact_name: contactName,
+          contact_email: contactEmail,
+          contact_phone: contactPhone,
+          requested_plan: requestedPlan,
+          notes,
+        });
+      } catch (emailErr) {
+        console.warn('Society request email notification failed:', emailErr);
       }
     })();
 
@@ -13740,6 +14186,8 @@ app.get('/api/admin/society-requests', authenticateToken, requireAdmin, async (_
 app.post('/api/admin/society-requests/:id/status', authenticateToken, requireAdmin, async (req: any, res) => {
   const id = Number(req.params.id);
   const nextStatus = String(req.body?.status || '').trim().toLowerCase();
+  const rawOverridePlan = req.body?.plan !== undefined ? String(req.body.plan || '').trim().toLowerCase() : '';
+  const applyPlan = req.body?.apply_plan !== false;
   const adminNotes =
     req.body?.admin_notes !== undefined
       ? String(req.body.admin_notes || '').trim().slice(0, 1000) || null
@@ -13750,6 +14198,9 @@ app.post('/api/admin/society-requests/:id/status', authenticateToken, requireAdm
   }
   if (!['pending', 'approved', 'rejected'].includes(nextStatus)) {
     return res.status(400).json({ error: 'Stato non valido.' });
+  }
+  if (rawOverridePlan && rawOverridePlan !== 'base' && rawOverridePlan !== 'pro') {
+    return res.status(400).json({ error: 'Piano non valido. Usa "base" oppure "pro".' });
   }
 
   try {
@@ -13766,7 +14217,53 @@ app.post('/api/admin/society-requests/:id/status', authenticateToken, requireAdm
     if (rows.length === 0) {
       return res.status(404).json({ error: 'Richiesta non trovata.' });
     }
-    res.json({ success: true, request: rows[0] });
+
+    const updatedRequest = rows[0];
+    let planApplied = false;
+    let matchedSociety: { id: number; name: string; code: string | null; plan: string } | null = null;
+    let sectionReleases: any = undefined;
+
+    if (nextStatus === 'approved' && applyPlan) {
+      const targetPlan: 'base' | 'pro' =
+        rawOverridePlan === 'pro' || rawOverridePlan === 'base'
+          ? (rawOverridePlan as 'base' | 'pro')
+          : (String(updatedRequest.requested_plan || 'base').toLowerCase() === 'pro' ? 'pro' : 'base');
+
+      const socCode = updatedRequest.society_code ? String(updatedRequest.society_code).trim() : '';
+      const socName = String(updatedRequest.society_name || '').trim();
+
+      let socLookup = { rows: [] as any[] };
+      if (socCode) {
+        socLookup = await pool.query(
+          "SELECT id, name, code FROM societies WHERE UPPER(TRIM(code)) = UPPER(TRIM($1)) LIMIT 1",
+          [socCode]
+        );
+      }
+      if (socLookup.rows.length === 0 && socName) {
+        socLookup = await pool.query(
+          "SELECT id, name, code FROM societies WHERE LOWER(TRIM(name)) = LOWER(TRIM($1)) LIMIT 1",
+          [socName]
+        );
+      }
+
+      if (socLookup.rows.length > 0) {
+        const { rows: updatedSocRows } = await pool.query(
+          "UPDATE societies SET plan = $1 WHERE id = $2 RETURNING id, name, code, plan",
+          [targetPlan, socLookup.rows[0].id]
+        );
+        matchedSociety = updatedSocRows[0] || null;
+        sectionReleases = await syncAllSocietyPlansToReleases();
+        planApplied = true;
+      }
+    }
+
+    res.json({
+      success: true,
+      request: updatedRequest,
+      planApplied,
+      matchedSociety,
+      ...(sectionReleases ? { section_releases: sectionReleases } : {}),
+    });
   } catch (err: any) {
     console.error('ADMIN SOCIETY REQUEST STATUS ERROR:', err.message);
     res.status(500).json({ error: 'Errore durante l\'aggiornamento della richiesta.' });

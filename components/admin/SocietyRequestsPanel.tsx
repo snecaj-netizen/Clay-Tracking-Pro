@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useUI } from '../../contexts/UIContext';
+import { useAdmin } from '../../contexts/AdminContext';
 
 interface SocietyAccessRequest {
   id: number;
@@ -20,14 +21,17 @@ interface SocietyAccessRequest {
 
 interface SocietyRequestsPanelProps {
   token: string;
+  onSettingsUpdate?: () => void;
 }
 
-export const SocietyRequestsPanel: React.FC<SocietyRequestsPanelProps> = ({ token }) => {
+export const SocietyRequestsPanel: React.FC<SocietyRequestsPanelProps> = ({ token, onSettingsUpdate }) => {
   const { triggerToast } = useUI();
+  const { fetchSocieties } = useAdmin();
   const [requests, setRequests] = useState<SocietyAccessRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
   const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [planChoices, setPlanChoices] = useState<Record<number, 'base' | 'pro'>>({});
 
   const loadRequests = useCallback(async () => {
     if (!token) return;
@@ -50,7 +54,7 @@ export const SocietyRequestsPanel: React.FC<SocietyRequestsPanelProps> = ({ toke
     loadRequests();
   }, [loadRequests]);
 
-  const handleUpdateStatus = async (id: number, status: 'approved' | 'rejected' | 'pending') => {
+  const handleUpdateStatus = async (id: number, status: 'approved' | 'rejected' | 'pending', chosenPlan?: 'base' | 'pro') => {
     setUpdatingId(id);
     try {
       const res = await fetch(`/api/admin/society-requests/${id}/status`, {
@@ -59,21 +63,34 @@ export const SocietyRequestsPanel: React.FC<SocietyRequestsPanelProps> = ({ toke
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({
+          status,
+          ...(status === 'approved' ? { plan: chosenPlan, apply_plan: true } : {}),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Errore aggiornamento stato');
       setRequests((prev) =>
         prev.map((req) => (req.id === id ? { ...req, status: data.request?.status || status } : req))
       );
-      triggerToast(
-        status === 'approved'
-          ? 'Richiesta approvata. Ricorda di creare o abilitare l’account società.'
-          : status === 'rejected'
-            ? 'Richiesta rifiutata.'
-            : 'Richiesta rimessa in attesa.',
-        'success'
-      );
+      if (status === 'approved' && data.planApplied) {
+        await fetchSocieties();
+        onSettingsUpdate?.();
+        const appliedLabel = String(data.matchedSociety?.plan || chosenPlan || 'base').toUpperCase();
+        triggerToast(
+          `Richiesta approvata e piano ${appliedLabel} applicato automaticamente a ${data.matchedSociety?.name || 'società'}.`,
+          'success'
+        );
+      } else {
+        triggerToast(
+          status === 'approved'
+            ? 'Richiesta approvata. Crea o verifica la società in elenco per applicare automaticamente il piano.'
+            : status === 'rejected'
+              ? 'Richiesta rifiutata.'
+              : 'Richiesta rimessa in attesa.',
+          'success'
+        );
+      }
     } catch (err: any) {
       triggerToast(err?.message || 'Errore aggiornamento stato', 'error');
     } finally {
@@ -115,7 +132,7 @@ export const SocietyRequestsPanel: React.FC<SocietyRequestsPanelProps> = ({ toke
             )}
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            Verifica manuale prima di creare o abilitare l&apos;account società e impostarne il piano Base o Pro in Rilascio Sezioni.
+            Scegli Base o Pro prima di approvare: il piano e le relative funzioni verranno applicati automaticamente alla società.
           </p>
         </div>
 
@@ -198,16 +215,44 @@ export const SocietyRequestsPanel: React.FC<SocietyRequestsPanelProps> = ({ toke
                 )}
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {req.status !== 'approved' && (
-                  <button
-                    type="button"
-                    disabled={updatingId === req.id}
-                    onClick={() => handleUpdateStatus(req.id, 'approved')}
-                    className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap disabled:opacity-50"
-                  >
-                    Approva
-                  </button>
+                  <>
+                    <div className="grid grid-cols-2 p-0.5 rounded-lg bg-slate-950 border border-slate-800">
+                      <button
+                        type="button"
+                        disabled={updatingId === req.id}
+                        onClick={() => setPlanChoices((prev) => ({ ...prev, [req.id]: 'base' }))}
+                        className={`px-2.5 py-1.5 rounded-md text-[10px] font-black uppercase transition-colors ${
+                          (planChoices[req.id] ?? req.requested_plan) === 'base'
+                            ? 'bg-slate-700 text-[#ffffff]'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        Base
+                      </button>
+                      <button
+                        type="button"
+                        disabled={updatingId === req.id}
+                        onClick={() => setPlanChoices((prev) => ({ ...prev, [req.id]: 'pro' }))}
+                        className={`px-2.5 py-1.5 rounded-md text-[10px] font-black uppercase transition-colors ${
+                          (planChoices[req.id] ?? req.requested_plan) === 'pro'
+                            ? 'bg-orange-600 text-[#ffffff]'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        Pro
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={updatingId === req.id}
+                      onClick={() => handleUpdateStatus(req.id, 'approved', planChoices[req.id] ?? req.requested_plan)}
+                      className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[#ffffff] text-xs font-bold whitespace-nowrap disabled:opacity-50"
+                    >
+                      Approva {(planChoices[req.id] ?? req.requested_plan).toUpperCase()}
+                    </button>
+                  </>
                 )}
                 {req.status !== 'rejected' && (
                   <button
