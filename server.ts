@@ -141,6 +141,12 @@ const stripLogoForList = (logo: any, societyId: number | string): string | null 
   return logo;
 };
 
+const stripSponsorLogoForList = (logo: any, societyId: number | string): string | null => {
+  if (!logo || typeof logo !== 'string') return null;
+  if (logo.startsWith('data:')) return `/api/societies/${encodeURIComponent(String(societyId))}/sponsor-logo`;
+  return logo;
+};
+
 const stripSeriesImagesForList = (rawSeriesImages: any, compId: string): (string | null)[] | undefined => {
   if (!rawSeriesImages) return undefined;
   try {
@@ -1302,6 +1308,44 @@ const normalizeSponsorFields = (
   }
 };
 
+const normalizeSponsorLogo = (
+  rawLogo: unknown
+): { keepExisting: boolean; sponsorLogo: string | null; error?: string } => {
+  if (rawLogo === undefined) {
+    return { keepExisting: true, sponsorLogo: null };
+  }
+  if (rawLogo === null) {
+    return { keepExisting: false, sponsorLogo: null };
+  }
+  if (typeof rawLogo !== 'string') {
+    return { keepExisting: true, sponsorLogo: null, error: 'Formato logo sponsor non valido.' };
+  }
+  const trimmed = rawLogo.trim();
+  if (!trimmed) {
+    return { keepExisting: false, sponsorLogo: null };
+  }
+  // Keep already-stored DB image when client passes back the API reference URL
+  if (trimmed.startsWith('/api/societies/')) {
+    return { keepExisting: true, sponsorLogo: null };
+  }
+  // Only allow safe raster data URLs (no SVG/HTML to prevent stored XSS)
+  if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(trimmed)) {
+    return {
+      keepExisting: true,
+      sponsorLogo: null,
+      error: 'Il logo sponsor deve essere un\'immagine PNG, JPG, WEBP o GIF valida.',
+    };
+  }
+  if (trimmed.length > 600_000) {
+    return {
+      keepExisting: true,
+      sponsorLogo: null,
+      error: 'Logo sponsor troppo grande (max 450 KB dopo compressione).',
+    };
+  }
+  return { keepExisting: false, sponsorLogo: trimmed };
+};
+
 const PRO_SOCIETY_SECTION_KEYS = [
   'society_results_rte',
   'society_teams',
@@ -1820,6 +1864,7 @@ const initDB = async () => {
       await pool.query("ALTER TABLE societies ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'base'");
       await pool.query("ALTER TABLE societies ADD COLUMN IF NOT EXISTS sponsor_name TEXT");
       await pool.query("ALTER TABLE societies ADD COLUMN IF NOT EXISTS sponsor_url TEXT");
+      await pool.query("ALTER TABLE societies ADD COLUMN IF NOT EXISTS sponsor_logo TEXT");
 
       // One-time migration: carry over any societies previously listed as Pro in section_releases
       try {
@@ -9514,7 +9559,8 @@ app.get('/api/societies', authenticateToken, async (req: any, res) => {
     const { rows } = await pool.query(query);
     res.json(rows.map((row: any) => ({
       ...row,
-      logo: stripLogoForList(row.logo, row.id)
+      logo: stripLogoForList(row.logo, row.id),
+      sponsor_logo: stripSponsorLogoForList(row.sponsor_logo, row.id),
     })));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -9533,8 +9579,24 @@ app.get('/api/societies/:id/logo', authenticateToken, async (req: any, res) => {
   }
 });
 
+app.get('/api/societies/:id/sponsor-logo', async (req: any, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).send('ID non valido');
+  }
+  try {
+    const { rows } = await pool.query("SELECT sponsor_logo FROM societies WHERE id = $1", [id]);
+    if (rows.length === 0 || !rows[0].sponsor_logo) {
+      return res.status(404).send('Logo sponsor non trovato');
+    }
+    return sendMediaResponse(res, rows[0].sponsor_logo, 'public, max-age=3600');
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.post('/api/admin/societies', authenticateToken, requireAdmin, async (req, res) => {
-  const { name, code, email, address, city, region, zip_code, phone, mobile, website, contact_name, logo, opening_hours, disciplines, lat, lng, google_maps_link, plan, sponsor_name, sponsor_url } = req.body;
+  const { name, code, email, address, city, region, zip_code, phone, mobile, website, contact_name, logo, opening_hours, disciplines, lat, lng, google_maps_link, plan, sponsor_name, sponsor_url, sponsor_logo } = req.body;
   
   if (!name || !code) {
     return res.status(400).json({ error: 'Nome e Codice Società sono obbligatori' });
@@ -9544,26 +9606,33 @@ app.post('/api/admin/societies', authenticateToken, requireAdmin, async (req, re
   if (sponsorCheck.error) {
     return res.status(400).json({ error: sponsorCheck.error });
   }
+  const sponsorLogoCheck = normalizeSponsorLogo(sponsor_logo);
+  if (sponsorLogoCheck.error) {
+    return res.status(400).json({ error: sponsorLogoCheck.error });
+  }
 
   const upperName = name ? name.toUpperCase().trim() : "";
   const normalizedPlan = String(plan || 'base').trim().toLowerCase() === 'pro' ? 'pro' : 'base';
 
   try {
     const { rows } = await pool.query(
-      "INSERT INTO societies (name, code, email, address, city, region, zip_code, phone, mobile, website, contact_name, logo, opening_hours, disciplines, lat, lng, google_maps_link, plan, sponsor_name, sponsor_url) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20) RETURNING id, plan, sponsor_name, sponsor_url",
-      [upperName, code, email || null, address, city, region, zip_code, phone, mobile, website, contact_name, logo || null, opening_hours || null, normalizeSocietyDisciplinesBackend(disciplines), lat || null, lng || null, google_maps_link || null, normalizedPlan, sponsorCheck.sponsorName, sponsorCheck.sponsorUrl]
+      "INSERT INTO societies (name, code, email, address, city, region, zip_code, phone, mobile, website, contact_name, logo, opening_hours, disciplines, lat, lng, google_maps_link, plan, sponsor_name, sponsor_url, sponsor_logo) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21) RETURNING id, plan, sponsor_name, sponsor_url, sponsor_logo",
+      [upperName, code, email || null, address, city, region, zip_code, phone, mobile, website, contact_name, logo || null, opening_hours || null, normalizeSocietyDisciplinesBackend(disciplines), lat || null, lng || null, google_maps_link || null, normalizedPlan, sponsorCheck.sponsorName, sponsorCheck.sponsorUrl, sponsorLogoCheck.keepExisting ? null : sponsorLogoCheck.sponsorLogo]
     );
     if (normalizedPlan === 'pro') {
       await syncAllSocietyPlansToReleases();
     }
-    res.json(rows[0]);
+    res.json({
+      ...rows[0],
+      sponsor_logo: stripSponsorLogoForList(rows[0].sponsor_logo, rows[0].id),
+    });
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
 });
 
 app.put('/api/admin/societies/:id', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
-  const { name, code, email, address, city, region, zip_code, zip, phone, mobile, website, contact_name, logo, opening_hours, disciplines, lat, lng, google_maps_link, plan, sponsor_name, sponsor_url } = req.body;
+  const { name, code, email, address, city, region, zip_code, zip, phone, mobile, website, contact_name, logo, opening_hours, disciplines, lat, lng, google_maps_link, plan, sponsor_name, sponsor_url, sponsor_logo } = req.body;
   const resolvedZip = zip_code !== undefined ? zip_code : zip;
   const isAdmin = req.user.role === 'admin';
   
@@ -9583,11 +9652,16 @@ app.put('/api/admin/societies/:id', authenticateToken, requireAdminOrSociety, as
       return res.status(400).json({ error: sponsorCheck.error });
     }
   }
+  const sponsorLogoCheck = normalizeSponsorLogo(sponsor_logo);
+  if (sponsorLogoCheck.error) {
+    return res.status(400).json({ error: sponsorLogoCheck.error });
+  }
 
   try {
     let effectiveName = name ? String(name).toUpperCase().trim() : '';
     let effectiveCode = code ? String(code).trim() : '';
     let allowSponsorUpdate = isAdmin && hasSponsorUpdate;
+    let allowSponsorLogoUpdate = isAdmin && !sponsorLogoCheck.keepExisting;
 
     if (!isAdmin) {
       const { rows } = await pool.query(
@@ -9609,12 +9683,13 @@ app.put('/api/admin/societies/:id', authenticateToken, requireAdminOrSociety, as
       effectiveName = rows[0].name;
       effectiveCode = rows[0].code;
       allowSponsorUpdate = hasSponsorUpdate;
+      allowSponsorLogoUpdate = !sponsorLogoCheck.keepExisting;
     }
 
     const isApiLogoRef = typeof logo === 'string' && logo.startsWith('/api/societies/');
     await pool.query(
-      "UPDATE societies SET name = $1, code = $2, email = $3, address = $4, city = $5, region = $6, zip_code = $7, phone = $8, mobile = $9, website = $10, contact_name = $11, logo = CASE WHEN $19 THEN logo ELSE $12 END, opening_hours = $13, disciplines = $14, lat = $15, lng = $16, google_maps_link = $17, plan = CASE WHEN $20 THEN $21 ELSE plan END, sponsor_name = CASE WHEN $22 THEN $23 ELSE sponsor_name END, sponsor_url = CASE WHEN $22 THEN $24 ELSE sponsor_url END WHERE id = $18",
-      [effectiveName, effectiveCode, email || null, address, city, region, resolvedZip, phone, mobile, website, contact_name, isApiLogoRef ? null : (logo || null), opening_hours || null, normalizeSocietyDisciplinesBackend(disciplines), lat || null, lng || null, google_maps_link || null, req.params.id, isApiLogoRef, hasPlanUpdate, normalizedPlan || 'base', allowSponsorUpdate, sponsorCheck.sponsorName, sponsorCheck.sponsorUrl]
+      "UPDATE societies SET name = $1, code = $2, email = $3, address = $4, city = $5, region = $6, zip_code = $7, phone = $8, mobile = $9, website = $10, contact_name = $11, logo = CASE WHEN $19 THEN logo ELSE $12 END, opening_hours = $13, disciplines = $14, lat = $15, lng = $16, google_maps_link = $17, plan = CASE WHEN $20 THEN $21 ELSE plan END, sponsor_name = CASE WHEN $22 THEN $23 ELSE sponsor_name END, sponsor_url = CASE WHEN $22 THEN $24 ELSE sponsor_url END, sponsor_logo = CASE WHEN $25 THEN $26 ELSE sponsor_logo END WHERE id = $18",
+      [effectiveName, effectiveCode, email || null, address, city, region, resolvedZip, phone, mobile, website, contact_name, isApiLogoRef ? null : (logo || null), opening_hours || null, normalizeSocietyDisciplinesBackend(disciplines), lat || null, lng || null, google_maps_link || null, req.params.id, isApiLogoRef, hasPlanUpdate, normalizedPlan || 'base', allowSponsorUpdate, sponsorCheck.sponsorName, sponsorCheck.sponsorUrl, allowSponsorLogoUpdate, sponsorLogoCheck.sponsorLogo]
     );
     let updatedReleases: any = undefined;
     if (hasPlanUpdate) {
@@ -9630,6 +9705,10 @@ app.put('/api/society/sponsor', authenticateToken, requireAdminOrSociety, async 
   const sponsorCheck = normalizeSponsorFields(req.body?.sponsor_name, req.body?.sponsor_url);
   if (sponsorCheck.error) {
     return res.status(400).json({ error: sponsorCheck.error });
+  }
+  const sponsorLogoCheck = normalizeSponsorLogo(req.body?.sponsor_logo);
+  if (sponsorLogoCheck.error) {
+    return res.status(400).json({ error: sponsorLogoCheck.error });
   }
 
   const isAdmin = req.user.role === 'admin';
@@ -9665,13 +9744,378 @@ app.put('/api/society/sponsor', authenticateToken, requireAdminOrSociety, async 
     }
 
     const { rows } = await pool.query(
-      "UPDATE societies SET sponsor_name = $1, sponsor_url = $2 WHERE id = $3 RETURNING id, name, COALESCE(plan, 'base') AS plan, sponsor_name, sponsor_url",
-      [sponsorCheck.sponsorName, sponsorCheck.sponsorUrl, targetSoc.id]
+      "UPDATE societies SET sponsor_name = $1, sponsor_url = $2, sponsor_logo = CASE WHEN $4 THEN $5 ELSE sponsor_logo END WHERE id = $3 RETURNING id, name, COALESCE(plan, 'base') AS plan, sponsor_name, sponsor_url, sponsor_logo",
+      [sponsorCheck.sponsorName, sponsorCheck.sponsorUrl, targetSoc.id, !sponsorLogoCheck.keepExisting, sponsorLogoCheck.sponsorLogo]
     );
-    res.json({ success: true, society: rows[0] });
+    res.json({
+      success: true,
+      society: {
+        ...rows[0],
+        sponsor_logo: stripSponsorLogoForList(rows[0].sponsor_logo, rows[0].id),
+      },
+    });
   } catch (err: any) {
     console.error('SOCIETY SPONSOR UPDATE ERROR:', err.message);
     res.status(500).json({ error: 'Errore nel salvataggio dello sponsor.' });
+  }
+});
+
+app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
+  const isAdmin = req.user.role === 'admin';
+  const requestedSociety = isAdmin && typeof req.query?.society === 'string'
+    ? req.query.society.trim()
+    : '';
+  const targetName = isAdmin
+    ? (requestedSociety || String(req.user.society || '').trim())
+    : String(req.user.society || '').trim();
+
+  if (!targetName) {
+    return res.status(400).json({ error: 'Società non associata all\'account.' });
+  }
+
+  const rawYear = typeof req.query?.year === 'string' ? req.query.year.trim() : 'ALL';
+  const selectedYear = /^\d{4}$/.test(rawYear) ? rawYear : 'ALL';
+
+  try {
+    const { rows: socRows } = await pool.query(
+      `SELECT id, name, code, COALESCE(plan, 'base') AS plan, sponsor_name
+       FROM societies
+       WHERE LOWER(TRIM(name)) = LOWER(TRIM($1))
+       LIMIT 1`,
+      [targetName]
+    );
+    const society = socRows[0] || null;
+    if (!isAdmin && String(society?.plan || 'base').toLowerCase() !== 'pro') {
+      return res.status(403).json({
+        error: 'I KPI & Analytics avanzati sono riservati alle società con Piano PRO.',
+      });
+    }
+    const socCode = society?.code ? String(society.code).trim() : '';
+
+    // 1. Club shooters (non-society/non-admin)
+    const { rows: shooters } = await pool.query(
+      `SELECT id, name, surname, category, qualification
+       FROM users
+       WHERE LOWER(TRIM(COALESCE(society, ''))) = LOWER(TRIM($1))
+         AND role <> 'society'
+         AND role <> 'admin'`,
+      [targetName]
+    );
+    const totalShooters = shooters.length;
+
+    // 2. Teams count
+    const { rows: teamCountRows } = await pool.query(
+      `SELECT COUNT(*)::INT AS cnt
+       FROM teams
+       WHERE LOWER(TRIM(COALESCE(society, ''))) = LOWER(TRIM($1))`,
+      [targetName]
+    );
+    const totalTeams = Number(teamCountRows[0]?.cnt || 0);
+
+    // 3. All competitions of shooters belonging to this club
+    const { rows: allComps } = await pool.query(
+      `SELECT c.id, c.user_id, c.name, c.date, c.discipline, c.totalscore, c.totaltargets,
+              c.position, c.scores, c.category_at_time,
+              u.name AS shooter_name, u.surname AS shooter_surname, u.category AS shooter_category
+       FROM competitions c
+       JOIN users u ON c.user_id = u.id
+       WHERE LOWER(TRIM(COALESCE(u.society, ''))) = LOWER(TRIM($1))
+         AND u.role <> 'society'
+         AND u.role <> 'admin'
+         AND c.totalscore > 0
+       ORDER BY c.date ASC`,
+      [targetName]
+    );
+
+    // 4. All hosted events for this club (with registrations & distinct participants with results)
+    const hostedEventsSql = socCode
+      ? `SELECT e.id, e.name, e.start_date, e.end_date, e.discipline, e.targets, e.status, e.is_public,
+                (SELECT COUNT(DISTINCT c.user_id)::INT
+                 FROM competitions c
+                 WHERE c.event_id = e.id AND c.totalscore > 0) AS participants_with_results,
+                (SELECT COUNT(*)::INT
+                 FROM event_registrations er
+                 WHERE er.event_id = e.id) AS registrations_count
+         FROM events e
+         WHERE LOWER(TRIM(COALESCE(e.location, ''))) = LOWER(TRIM($1))
+            OR UPPER(TRIM(COALESCE(e.society_code, ''))) = UPPER(TRIM($2))
+         ORDER BY e.start_date DESC, e.name ASC`
+      : `SELECT e.id, e.name, e.start_date, e.end_date, e.discipline, e.targets, e.status, e.is_public,
+                (SELECT COUNT(DISTINCT c.user_id)::INT
+                 FROM competitions c
+                 WHERE c.event_id = e.id AND c.totalscore > 0) AS participants_with_results,
+                (SELECT COUNT(*)::INT
+                 FROM event_registrations er
+                 WHERE er.event_id = e.id) AS registrations_count
+         FROM events e
+         WHERE LOWER(TRIM(COALESCE(e.location, ''))) = LOWER(TRIM($1))
+         ORDER BY e.start_date DESC, e.name ASC`;
+    const { rows: allHostedEvents } = await pool.query(
+      hostedEventsSql,
+      socCode ? [targetName, socCode] : [targetName]
+    );
+
+    // Available years from both shooter competitions and hosted events
+    const yearSet = new Set<string>();
+    for (const c of allComps) {
+      const m = String(c.date || '').match(/^(\d{4})/);
+      if (m) yearSet.add(m[1]);
+    }
+    for (const ev of allHostedEvents) {
+      const m = String(ev.start_date || '').match(/^(\d{4})/);
+      if (m) yearSet.add(m[1]);
+    }
+    const availableYears = Array.from(yearSet).sort((a, b) => Number(b) - Number(a));
+
+    const matchYear = (dateStr: any, y: string) =>
+      y === 'ALL' || String(dateStr || '').startsWith(y);
+
+    const comps = allComps.filter((c: any) => matchYear(c.date, selectedYear));
+    const prevYearStr = selectedYear !== 'ALL' ? String(Number(selectedYear) - 1) : null;
+    const prevComps = prevYearStr ? allComps.filter((c: any) => matchYear(c.date, prevYearStr)) : [];
+    const hostedEvents = allHostedEvents.filter((ev: any) => matchYear(ev.start_date, selectedYear));
+
+    // Compute core KPIs
+    let totalHits = 0;
+    let totalTargets = 0;
+    let podiums = 0;
+    let wins = 0;
+    const activeShooterIds = new Set<number>();
+
+    const monthLabels = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+    const monthBuckets = new Map<string, { hits: number; targets: number; count: number; label: string; sortKey: string }>();
+    const discBuckets = new Map<string, { hits: number; targets: number; count: number }>();
+    const shooterBuckets = new Map<number, { name: string; count: number; hits: number; targets: number; bestPct: number; podiums: number; wins: number }>();
+
+    let bestScore: any = null;
+    let bestSeries: any = null;
+
+    for (const c of comps) {
+      const score = Number(c.totalscore || 0);
+      const targets = Number(c.totaltargets || 0);
+      const pos = Number(c.position || 0);
+      const pct = targets > 0 ? (score / targets) * 100 : 0;
+      const shooterName = `${c.shooter_surname || ''} ${c.shooter_name || ''}`.trim() || 'Tiratore';
+
+      activeShooterIds.add(Number(c.user_id));
+      if (targets > 0) {
+        totalHits += score;
+        totalTargets += targets;
+      }
+      if (pos >= 1 && pos <= 3) podiums++;
+      if (pos === 1) wins++;
+
+      // Monthly bucket
+      const dm = String(c.date || '').match(/^(\d{4})-(\d{2})/);
+      if (dm) {
+        const y = dm[1];
+        const mIdx = Math.max(0, Math.min(11, Number(dm[2]) - 1));
+        const key = selectedYear === 'ALL' ? `${y}-${dm[2]}` : dm[2];
+        const label = selectedYear === 'ALL' ? `${monthLabels[mIdx]} ${y.slice(2)}` : monthLabels[mIdx];
+        const prev = monthBuckets.get(key) || { hits: 0, targets: 0, count: 0, label, sortKey: `${y}-${dm[2]}` };
+        prev.count++;
+        if (targets > 0) {
+          prev.hits += score;
+          prev.targets += targets;
+        }
+        monthBuckets.set(key, prev);
+      }
+
+      // Discipline bucket
+      const disc = String(c.discipline || 'Altro').trim() || 'Altro';
+      const dPrev = discBuckets.get(disc) || { hits: 0, targets: 0, count: 0 };
+      dPrev.count++;
+      if (targets > 0) {
+        dPrev.hits += score;
+        dPrev.targets += targets;
+      }
+      discBuckets.set(disc, dPrev);
+
+      // Shooter bucket
+      const sId = Number(c.user_id);
+      const sPrev = shooterBuckets.get(sId) || {
+        name: shooterName,
+        count: 0,
+        hits: 0,
+        targets: 0,
+        bestPct: 0,
+        podiums: 0,
+        wins: 0,
+      };
+      sPrev.count++;
+      if (targets > 0) {
+        sPrev.hits += score;
+        sPrev.targets += targets;
+        if (pct > sPrev.bestPct) sPrev.bestPct = pct;
+      }
+      if (pos >= 1 && pos <= 3) sPrev.podiums++;
+      if (pos === 1) sPrev.wins++;
+      shooterBuckets.set(sId, sPrev);
+
+      // Records
+      if (targets > 0 && (!bestScore || pct > bestScore.pct || (pct === bestScore.pct && score > bestScore.score))) {
+        bestScore = {
+          score,
+          targets,
+          pct: Number(pct.toFixed(1)),
+          shooterName,
+          competitionName: c.name,
+          date: c.date,
+          discipline: disc,
+        };
+      }
+
+      // Best single series (scores JSON array)
+      try {
+        const parsedScores = typeof c.scores === 'string' ? JSON.parse(c.scores) : c.scores;
+        if (Array.isArray(parsedScores)) {
+          for (const rawS of parsedScores) {
+            const val = Number(rawS);
+            if (Number.isFinite(val) && val > 0 && val <= 25 && (!bestSeries || val > bestSeries.value)) {
+              bestSeries = {
+                value: val,
+                shooterName,
+                competitionName: c.name,
+                date: c.date,
+                discipline: disc,
+              };
+            }
+          }
+        }
+      } catch {
+        // Ignore malformed scores JSON
+      }
+    }
+
+    const avgPercentage = totalTargets > 0 ? Number(((totalHits / totalTargets) * 100).toFixed(1)) : 0;
+
+    let prevYearAvgPercentage: number | null = null;
+    if (prevComps.length > 0) {
+      let ph = 0;
+      let pt = 0;
+      for (const pc of prevComps) {
+        const s = Number(pc.totalscore || 0);
+        const t = Number(pc.totaltargets || 0);
+        if (t > 0) {
+          ph += s;
+          pt += t;
+        }
+      }
+      if (pt > 0) prevYearAvgPercentage = Number(((ph / pt) * 100).toFixed(1));
+    }
+
+    const monthlyTrend =
+      selectedYear === 'ALL'
+        ? Array.from(monthBuckets.values())
+            .sort((a, b) => a.sortKey.localeCompare(b.sortKey))
+            .slice(-12)
+            .map((b) => ({
+              label: b.label,
+              avgPct: b.targets > 0 ? Number(((b.hits / b.targets) * 100).toFixed(1)) : 0,
+              competitions: b.count,
+            }))
+        : monthLabels.map((lbl, idx) => {
+            const key = String(idx + 1).padStart(2, '0');
+            const b = monthBuckets.get(key);
+            return {
+              label: lbl,
+              avgPct: b && b.targets > 0 ? Number(((b.hits / b.targets) * 100).toFixed(1)) : null,
+              competitions: b ? b.count : 0,
+            };
+          });
+
+    const byDiscipline = Array.from(discBuckets.entries())
+      .map(([discipline, d]) => ({
+        discipline,
+        count: d.count,
+        hits: d.hits,
+        targets: d.targets,
+        avgPct: d.targets > 0 ? Number(((d.hits / d.targets) * 100).toFixed(1)) : 0,
+      }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8);
+
+    const catBuckets = new Map<string, number>();
+    for (const s of shooters) {
+      const cat = String(s.category || 'N/D').trim() || 'N/D';
+      catBuckets.set(cat, (catBuckets.get(cat) || 0) + 1);
+    }
+    const byCategory = Array.from(catBuckets.entries())
+      .map(([category, count]) => ({ category, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8);
+
+    const topShooters = Array.from(shooterBuckets.values())
+      .map((s) => ({
+        name: s.name,
+        competitions: s.count,
+        avgPct: s.targets > 0 ? Number(((s.hits / s.targets) * 100).toFixed(1)) : 0,
+        bestPct: Number(s.bestPct.toFixed(1)),
+        podiums: s.podiums,
+        wins: s.wins,
+      }))
+      .sort((a, b) => b.avgPct - a.avgPct || b.competitions - a.competitions)
+      .slice(0, 5);
+
+    const eventAttendance = hostedEvents.map((ev: any) => {
+      const participantsWithResults = Number(ev.participants_with_results || 0);
+      const registrationsCount = Number(ev.registrations_count || 0);
+      return {
+        id: ev.id,
+        name: ev.name,
+        start_date: ev.start_date,
+        end_date: ev.end_date,
+        discipline: ev.discipline,
+        targets: Number(ev.targets || 0),
+        status: ev.status,
+        is_public: Boolean(ev.is_public),
+        participantsWithResults,
+        registrationsCount,
+        hasResults: participantsWithResults > 0,
+      };
+    });
+
+    const hostedEventsWithResults = eventAttendance.filter((e: any) => e.hasResults).length;
+    const hostedEventsWithoutResults = eventAttendance.length - hostedEventsWithResults;
+    const totalEventRegistrations = eventAttendance.reduce((sum: number, e: any) => sum + e.registrationsCount, 0);
+
+    res.json({
+      meta: {
+        societyName: society?.name || targetName,
+        selectedYear,
+        availableYears,
+        generatedAt: new Date().toISOString(),
+      },
+      summary: {
+        totalShooters,
+        activeShooters: activeShooterIds.size,
+        participationRate: totalShooters > 0 ? Math.round((activeShooterIds.size / totalShooters) * 100) : 0,
+        totalCompetitions: comps.length,
+        totalHits,
+        totalTargets,
+        avgPercentage,
+        prevYearAvgPercentage,
+        podiums,
+        wins,
+        totalTeams,
+        hostedEventsTotal: eventAttendance.length,
+        hostedEventsWithResults,
+        hostedEventsWithoutResults,
+        totalEventRegistrations,
+      },
+      monthlyTrend,
+      byDiscipline,
+      byCategory,
+      topShooters,
+      records: {
+        bestScore,
+        bestSeries,
+      },
+      eventAttendance,
+    });
+  } catch (err: any) {
+    console.error('SOCIETY ANALYTICS ERROR:', err.message);
+    res.status(500).json({ error: 'Errore nel calcolo dei KPI società.' });
   }
 });
 
@@ -14025,13 +14469,20 @@ app.get('/api/public/societies', async (_req, res) => {
          logo,
          COALESCE(plan, 'base') AS plan,
          sponsor_name,
-         sponsor_url
+         sponsor_url,
+         sponsor_logo
        FROM societies
        WHERE TRIM(COALESCE(name, '')) <> ''
          AND UPPER(TRIM(name)) NOT IN ('INTERNATIONAL SHOOTERS', 'CACCIATORI', 'CACCIATORE', 'NESSUNA', 'ALTRO')
        ORDER BY LOWER(TRIM(name)) ASC`
     );
-    res.json(rows);
+    res.json(
+      rows.map((row: any) => ({
+        ...row,
+        logo: stripLogoForList(row.logo, row.id),
+        sponsor_logo: stripSponsorLogoForList(row.sponsor_logo, row.id),
+      }))
+    );
   } catch (err: any) {
     console.error('PUBLIC SOCIETIES ERROR:', err.message);
     res.status(500).json({ error: 'Errore nel caricamento delle società.' });

@@ -75,19 +75,31 @@ const SocietyDetailModal: React.FC<SocietyDetailModalProps> = ({
         </div>
         
         <div className="p-6 pt-10 space-y-5 max-h-[70vh] overflow-y-auto custom-scrollbar">
-          {activePlan === 'pro' && society.sponsor_name && (
+          {activePlan === 'pro' && (society.sponsor_name || society.sponsor_logo) && (
             <div className="rounded-2xl p-3.5 border border-amber-400/50 dark:border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/20 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
-                  <i className="fas fa-handshake text-sm"></i>
-                </div>
+              <div className="flex items-center gap-3 min-w-0">
+                {society.sponsor_logo ? (
+                  <div className="h-11 w-20 rounded-xl bg-[#ffffff] border border-amber-300/60 p-1 flex items-center justify-center shrink-0">
+                    <img
+                      src={society.sponsor_logo}
+                      alt={society.sponsor_name || 'Sponsor Ufficiale'}
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <i className="fas fa-handshake text-sm"></i>
+                  </div>
+                )}
                 <div className="min-w-0">
                   <p className="text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400">
                     Sponsor Ufficiale
                   </p>
-                  <p className="text-sm font-extrabold text-neutral-900 dark:text-[#ffffff] truncate">
-                    {society.sponsor_name}
-                  </p>
+                  {society.sponsor_name && (
+                    <p className="text-sm font-extrabold text-neutral-900 dark:text-[#ffffff] truncate">
+                      {society.sponsor_name}
+                    </p>
+                  )}
                 </div>
               </div>
               {isSafeHttpUrl(society.sponsor_url) && (

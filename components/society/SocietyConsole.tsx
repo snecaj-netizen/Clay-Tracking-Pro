@@ -16,6 +16,7 @@ import ExpandingFAB from '../ExpandingFAB';
 import ProBadge, { isSafeHttpUrl } from '../ProBadge';
 
 const PRO_LOCKABLE_KEYS: SectionKey[] = [
+  'society_results_rte',
   'society_teams',
   'society_halloffame',
   'ai_coach',
@@ -31,9 +32,11 @@ const RegionalChampionships = lazy(() =>
   import('../admin/RegionalChampionships').then((m) => ({ default: m.RegionalChampionships }))
 );
 const AICoachPage = lazy(() => import('../AICoachPage'));
+const SocietyAnalytics = lazy(() => import('./SocietyAnalytics'));
 
 export type SocietyConsoleTab =
   | 'overview'
+  | 'analytics'
   | 'events'
   | 'results'
   | 'regional-championships'
@@ -58,7 +61,10 @@ interface NavGroup {
 const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Panoramica',
-    items: [{ id: 'overview', label: 'Dashboard Società', icon: 'fa-chart-line' }],
+    items: [
+      { id: 'overview', label: 'Dashboard Società', icon: 'fa-chart-line' },
+      { id: 'analytics', label: 'KPI & Analytics', icon: 'fa-chart-pie', sectionKey: 'society_results_rte' },
+    ],
   },
   {
     label: 'Gare & Competizioni',
@@ -102,6 +108,7 @@ export function normalizeSocietyConsoleTab(rawTab?: string | null): SocietyConso
     case 'regionali':
       return 'regional-championships';
     case 'overview':
+    case 'analytics':
     case 'events':
     case 'results':
     case 'regional-championships':
@@ -248,6 +255,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [sponsorName, setSponsorName] = useState('');
   const [sponsorUrl, setSponsorUrl] = useState('');
+  const [sponsorLogo, setSponsorLogo] = useState('');
   const [isSavingSponsor, setIsSavingSponsor] = useState(false);
   const [requestingPro, setRequestingPro] = useState(false);
   const [proRequested, setProRequested] = useState(false);
@@ -319,7 +327,8 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
   useEffect(() => {
     setSponsorName(mySociety?.sponsor_name || '');
     setSponsorUrl(mySociety?.sponsor_url || '');
-  }, [mySociety?.id, mySociety?.sponsor_name, mySociety?.sponsor_url]);
+    setSponsorLogo(mySociety?.sponsor_logo || '');
+  }, [mySociety?.id, mySociety?.sponsor_name, mySociety?.sponsor_url, mySociety?.sponsor_logo]);
 
   const isTabProLocked = useCallback(
     (sectionKey?: SectionKey | SectionKey[]) => {
@@ -416,6 +425,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
       const doc = await generatePortalFlyer(societyName, portalUrl, language as 'it' | 'en', {
         isPro: isMySocietyPro,
         sponsorName: isMySocietyPro ? mySociety?.sponsor_name || null : null,
+        sponsorLogoUrl: isMySocietyPro ? mySociety?.sponsor_logo || null : null,
       });
       const pdfBlob = doc.output('blob');
       const pdfUrl = URL.createObjectURL(pdfBlob);
@@ -465,6 +475,26 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
     }
   };
 
+  const handleSponsorLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
+      triggerToast('Formato non supportato. Usa un file PNG, JPG, WEBP o GIF.', 'error');
+      return;
+    }
+    try {
+      const compressed = await compressImage(file, 360, 180, 0.85);
+      if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(compressed)) {
+        triggerToast('Impossibile elaborare l\'immagine selezionata.', 'error');
+        return;
+      }
+      setSponsorLogo(compressed);
+    } catch {
+      triggerToast('Errore durante il caricamento del logo sponsor.', 'error');
+    }
+  };
+
   const handleSaveSponsor = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isMySocietyPro || isSavingSponsor) return;
@@ -479,6 +509,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
         body: JSON.stringify({
           sponsor_name: sponsorName.trim(),
           sponsor_url: sponsorUrl.trim(),
+          sponsor_logo: sponsorLogo || '',
           ...(currentUser?.role === 'admin' && mySociety?.id ? { society_id: mySociety.id } : {}),
         }),
       });
@@ -1050,14 +1081,22 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
               {/* PRO Hero / Base Upgrade Banner */}
               {isMySocietyPro ? (
                 <div className="relative overflow-hidden rounded-3xl border border-amber-400/60 dark:border-amber-500/50 bg-gradient-to-br from-amber-50 via-[#ffffff] to-orange-50 dark:from-amber-950/35 dark:via-neutral-900 dark:to-orange-950/25 p-5 sm:p-6 shadow-md shadow-amber-500/10">
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="flex flex-col gap-4">
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <ProBadge size="md" variant="official" />
-                        {mySociety?.sponsor_name && (
+                        {(mySociety?.sponsor_name || mySociety?.sponsor_logo) && (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-900/5 dark:bg-white/10 border border-neutral-300/60 dark:border-white/15 text-[10px] font-bold text-neutral-700 dark:text-neutral-200">
-                            <i className="fas fa-handshake text-amber-600 dark:text-amber-400"></i>
-                            <span>Sponsor: {mySociety.sponsor_name}</span>
+                            {mySociety?.sponsor_logo ? (
+                              <img
+                                src={mySociety.sponsor_logo}
+                                alt={mySociety.sponsor_name || 'Sponsor'}
+                                className="h-4 w-auto max-w-[56px] object-contain rounded bg-[#ffffff] px-0.5"
+                              />
+                            ) : (
+                              <i className="fas fa-handshake text-amber-600 dark:text-amber-400"></i>
+                            )}
+                            <span>Sponsor{mySociety?.sponsor_name ? `: ${mySociety.sponsor_name}` : ' Ufficiale'}</span>
                           </span>
                         )}
                       </div>
@@ -1065,13 +1104,14 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                         Circolo PRO attivo — tutti gli strumenti avanzati sono sbloccati
                       </h2>
                       <p className="text-xs text-neutral-600 dark:text-neutral-400">
-                        {mySociety?.sponsor_name
+                        {mySociety?.sponsor_name || mySociety?.sponsor_logo
                           ? 'Il tuo sponsor ufficiale appare su scheda circolo, portale risultati live e locandina QR.'
                           : 'Aggiungi il tuo Sponsor Ufficiale in Profilo & Sistema per mostrarlo su portale live e locandina QR.'}
                       </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
                       {[
+                        { label: 'KPI & Analytics', icon: 'fa-chart-pie', tab: 'analytics' as SocietyConsoleTab },
                         { label: 'Risultati & RTE', icon: 'fa-trophy', tab: 'results' as SocietyConsoleTab },
                         { label: 'Squadre', icon: 'fa-users-cog', tab: 'team' as SocietyConsoleTab },
                         { label: 'Hall of Fame', icon: 'fa-medal', tab: 'halloffame' as SocietyConsoleTab },
@@ -1350,6 +1390,26 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                 readOnly={!isMySocietyPro}
               />
             </Suspense>
+          )}
+
+          {currentTab === 'analytics' && (
+            hasSectionAccess(appSettings, 'society_results_rte', currentUser) ? (
+              <Suspense fallback={<SectionLoader />}>
+                <SocietyAnalytics token={token} currentUser={currentUser} />
+              </Suspense>
+            ) : (
+              renderProUpsellCard(
+                'KPI & Analytics Reali',
+                'Monitora in tempo reale la partecipazione alle gare della società, le medie per disciplina e categoria, i record storici e il confronto con l\'anno precedente.',
+                [
+                  'Grafico partecipanti per gara (evidenzia gare senza risultati)',
+                  'Trend mensile e confronto rispetto all\'anno precedente',
+                  'Medie per disciplina, categoria e Top 5 tiratori del circolo',
+                  'Record societari aggiornati automaticamente',
+                ],
+                'fa-chart-pie'
+              )
+            )
           )}
 
           {currentTab === 'team' && (
@@ -1734,6 +1794,48 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                             placeholder="https://www.esempio.it"
                             className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-amber-500 outline-none"
                           />
+                        </div>
+                        <div>
+                          <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
+                            Logo Sponsor (opzionale · PNG, JPG, WEBP, GIF)
+                          </label>
+                          <div className="flex items-center gap-3">
+                            {sponsorLogo ? (
+                              <div className="h-12 w-24 rounded-xl bg-[#ffffff] border border-amber-300/70 p-1.5 flex items-center justify-center shrink-0">
+                                <img
+                                  src={sponsorLogo}
+                                  alt="Anteprima logo sponsor"
+                                  className="max-h-full max-w-full object-contain"
+                                />
+                              </div>
+                            ) : (
+                              <div className="h-12 w-24 rounded-xl bg-neutral-100 dark:bg-neutral-950 border border-dashed border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-neutral-400 text-xs shrink-0">
+                                <i className="fas fa-image"></i>
+                              </div>
+                            )}
+                            <div className="flex flex-wrap items-center gap-2 min-w-0">
+                              <label className="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-800 dark:text-amber-300 text-xs font-bold cursor-pointer transition-colors">
+                                <i className="fas fa-upload mr-1.5"></i>
+                                {sponsorLogo ? 'Cambia logo' : 'Carica logo'}
+                                <input
+                                  type="file"
+                                  accept="image/png,image/jpeg,image/webp,image/gif"
+                                  onChange={handleSponsorLogoChange}
+                                  className="hidden"
+                                />
+                              </label>
+                              {sponsorLogo && (
+                                <button
+                                  type="button"
+                                  onClick={() => setSponsorLogo('')}
+                                  className="px-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-red-500/15 text-neutral-600 dark:text-neutral-300 hover:text-red-600 dark:hover:text-red-400 text-xs font-bold transition-colors"
+                                >
+                                  <i className="fas fa-trash-alt mr-1"></i>
+                                  Rimuovi
+                                </button>
+                              )}
+                            </div>
+                          </div>
                         </div>
                         {sponsorName.trim() && isSafeHttpUrl(sponsorUrl) && (
                           <div className="text-[11px] text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">

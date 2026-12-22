@@ -3,7 +3,70 @@ import QRCode from 'qrcode';
 export interface PortalFlyerOptions {
   isPro?: boolean;
   sponsorName?: string | null;
+  sponsorLogoUrl?: string | null;
 }
+
+const isAllowedSponsorLogoSrc = (src: string): boolean => {
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/api/')) return true;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed)) return true;
+  if (/^https?:\/\//i.test(trimmed)) return true;
+  return false;
+};
+
+const loadImageAsPngData = async (
+  src: string
+): Promise<{ dataUrl: string; width: number; height: number } | null> => {
+  if (!isAllowedSponsorLogoSrc(src)) return null;
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val: { dataUrl: string; width: number; height: number } | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    const timer = setTimeout(() => finish(null), 4000);
+    try {
+      const img = new Image();
+      if (/^https?:\/\//i.test(src)) {
+        img.crossOrigin = 'Anonymous';
+      }
+      img.onload = () => {
+        clearTimeout(timer);
+        try {
+          if (!img.naturalWidth || !img.naturalHeight) return finish(null);
+          const canvas = document.createElement('canvas');
+          const maxW = 480;
+          const maxH = 240;
+          const scale = Math.min(1, maxW / img.naturalWidth, maxH / img.naturalHeight);
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return finish(null);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          finish({
+            dataUrl: canvas.toDataURL('image/png'),
+            width: canvas.width,
+            height: canvas.height,
+          });
+        } catch {
+          finish(null);
+        }
+      };
+      img.onerror = () => {
+        clearTimeout(timer);
+        finish(null);
+      };
+      img.src = src;
+    } catch {
+      clearTimeout(timer);
+      finish(null);
+    }
+  });
+};
 
 export const generatePortalFlyer = async (
   societyName: string,
@@ -20,6 +83,9 @@ export const generatePortalFlyer = async (
 
   const isPro = Boolean(options?.isPro);
   const sponsorName = options?.sponsorName ? String(options.sponsorName).trim() : '';
+  const sponsorLogoUrl = options?.sponsorLogoUrl ? String(options.sponsorLogoUrl).trim() : '';
+  const loadedSponsorLogo = isPro && sponsorLogoUrl ? await loadImageAsPngData(sponsorLogoUrl) : null;
+  const showSponsorBox = isPro && (Boolean(sponsorName) || Boolean(loadedSponsorLogo));
 
   const texts = {
     it: {
@@ -113,8 +179,8 @@ export const generatePortalFlyer = async (
   doc.text(texts.realtime, 105, isPro ? 112 : 116, { align: 'center' });
 
   // QR Code box
-  const qrTop = sponsorName ? 122 : 130;
-  const qrSize = sponsorName ? 112 : 120;
+  const qrTop = showSponsorBox ? 120 : 130;
+  const qrSize = showSponsorBox ? 108 : 120;
   const qrLeft = (210 - qrSize) / 2;
 
   doc.setDrawColor(isPro ? 245 : 226, isPro ? 158 : 232, isPro ? 11 : 240);
@@ -138,19 +204,79 @@ export const generatePortalFlyer = async (
 
   let cursorY = qrTop + qrSize + 13;
 
-  if (sponsorName) {
+  if (showSponsorBox) {
+    const boxLeft = 40;
+    const boxWidth = 130;
+    const boxTop = cursorY - 7;
+    const boxHeight = loadedSponsorLogo ? 22 : 16;
+
     doc.setFillColor(254, 243, 199); // amber-100
     doc.setDrawColor(245, 158, 11); // amber-500
     doc.setLineWidth(0.4);
-    doc.roundedRect(45, cursorY - 7, 120, 16, 3, 3, 'FD');
-    doc.setTextColor(146, 64, 14); // amber-800
-    doc.setFontSize(8);
-    doc.setFont("helvetica", "bold");
-    doc.text(texts.sponsorLabel, 105, cursorY - 1.5, { align: 'center' });
-    doc.setTextColor(15, 23, 42);
-    doc.setFontSize(11.5);
-    doc.text(sponsorName.slice(0, 60), 105, cursorY + 5, { align: 'center' });
-    cursorY += 20;
+    doc.roundedRect(boxLeft, boxTop, boxWidth, boxHeight, 3, 3, 'FD');
+
+    if (loadedSponsorLogo && sponsorName) {
+      const chipX = boxLeft + 5;
+      const chipY = boxTop + 3;
+      const chipW = 34;
+      const chipH = boxHeight - 6;
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(chipX, chipY, chipW, chipH, 2, 2, 'F');
+      const pad = 1.5;
+      const ratio = Math.min((chipW - pad * 2) / loadedSponsorLogo.width, (chipH - pad * 2) / loadedSponsorLogo.height);
+      const drawW = loadedSponsorLogo.width * ratio;
+      const drawH = loadedSponsorLogo.height * ratio;
+      doc.addImage(
+        loadedSponsorLogo.dataUrl,
+        'PNG',
+        chipX + (chipW - drawW) / 2,
+        chipY + (chipH - drawH) / 2,
+        drawW,
+        drawH
+      );
+      const textCenterX = boxLeft + 42 + (boxWidth - 47) / 2;
+      doc.setTextColor(146, 64, 14); // amber-800
+      doc.setFontSize(7.5);
+      doc.setFont("helvetica", "bold");
+      doc.text(texts.sponsorLabel, textCenterX, boxTop + 8.5, { align: 'center' });
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(11.5);
+      doc.text(sponsorName.slice(0, 40), textCenterX, boxTop + 15.5, { align: 'center' });
+      cursorY += 26;
+    } else if (loadedSponsorLogo) {
+      doc.setTextColor(146, 64, 14);
+      doc.setFontSize(7.5);
+      doc.setFont("helvetica", "bold");
+      doc.text(texts.sponsorLabel, 105, boxTop + 5.5, { align: 'center' });
+      const chipW = 46;
+      const chipH = 12.5;
+      const chipX = 105 - chipW / 2;
+      const chipY = boxTop + 7.5;
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(chipX, chipY, chipW, chipH, 2, 2, 'F');
+      const pad = 1.2;
+      const ratio = Math.min((chipW - pad * 2) / loadedSponsorLogo.width, (chipH - pad * 2) / loadedSponsorLogo.height);
+      const drawW = loadedSponsorLogo.width * ratio;
+      const drawH = loadedSponsorLogo.height * ratio;
+      doc.addImage(
+        loadedSponsorLogo.dataUrl,
+        'PNG',
+        chipX + (chipW - drawW) / 2,
+        chipY + (chipH - drawH) / 2,
+        drawW,
+        drawH
+      );
+      cursorY += 26;
+    } else {
+      doc.setTextColor(146, 64, 14); // amber-800
+      doc.setFontSize(8);
+      doc.setFont("helvetica", "bold");
+      doc.text(texts.sponsorLabel, 105, cursorY - 1.5, { align: 'center' });
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(11.5);
+      doc.text(sponsorName.slice(0, 60), 105, cursorY + 5, { align: 'center' });
+      cursorY += 20;
+    }
   }
 
   doc.setTextColor(15, 23, 42);

@@ -100,7 +100,7 @@ export const ShowcaseResultsSection: React.FC<ShowcaseResultsSectionProps> = ({
   };
 
   const societyMetaByName = useMemo(() => {
-    const map = new Map<string, { isPro: boolean; sponsorName: string | null; sponsorUrl: string | null }>();
+    const map = new Map<string, { isPro: boolean; sponsorName: string | null; sponsorUrl: string | null; sponsorLogo: string | null }>();
     for (const s of societies || []) {
       const key = String(s?.name || '').trim().toLowerCase();
       if (!key) continue;
@@ -108,6 +108,7 @@ export const ShowcaseResultsSection: React.FC<ShowcaseResultsSectionProps> = ({
         isPro: String(s?.plan || 'base').toLowerCase() === 'pro',
         sponsorName: s?.sponsor_name ? String(s.sponsor_name).trim() : null,
         sponsorUrl: s?.sponsor_url ? String(s.sponsor_url).trim() : null,
+        sponsorLogo: s?.sponsor_logo ? String(s.sponsor_logo).trim() : null,
       });
     }
     return map;
@@ -275,25 +276,37 @@ export const ShowcaseResultsSection: React.FC<ShowcaseResultsSectionProps> = ({
                   <span>{getDisciplineAcronym(viewingResultEvent.discipline)}</span>
                   {(() => {
                     const meta = getSocietyMeta(viewingResultEvent.location);
-                    if (!meta?.isPro || !meta.sponsorName) return null;
-                    const label = isIt ? `Sponsor: ${meta.sponsorName}` : `Sponsor: ${meta.sponsorName}`;
+                    if (!meta?.isPro || (!meta.sponsorName && !meta.sponsorLogo)) return null;
+                    const label = meta.sponsorName ? `Sponsor: ${meta.sponsorName}` : 'Sponsor Ufficiale';
+                    const content = (
+                      <>
+                        {meta.sponsorLogo ? (
+                          <img
+                            src={meta.sponsorLogo}
+                            alt={meta.sponsorName || 'Sponsor'}
+                            className="h-5 w-auto max-w-[76px] object-contain rounded bg-[#ffffff] px-1 py-0.5 border border-amber-300/40 shrink-0"
+                          />
+                        ) : (
+                          <i className="fas fa-handshake text-[9px]"></i>
+                        )}
+                        <span>{label}</span>
+                      </>
+                    );
                     if (isSafeHttpUrl(meta.sponsorUrl)) {
                       return (
                         <a
                           href={meta.sponsorUrl!}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/40 text-amber-700 dark:text-amber-300 text-[10px] font-bold hover:underline"
+                          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/40 text-amber-700 dark:text-amber-300 text-[10px] font-bold hover:underline"
                         >
-                          <i className="fas fa-handshake text-[9px]"></i>
-                          <span>{label}</span>
+                          {content}
                         </a>
                       );
                     }
                     return (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/40 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
-                        <i className="fas fa-handshake text-[9px]"></i>
-                        <span>{label}</span>
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/40 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
+                        {content}
                       </span>
                     );
                   })()}

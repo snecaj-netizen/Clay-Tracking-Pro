@@ -176,6 +176,7 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
   const [socPlan, setSocPlan] = useState<'base' | 'pro'>('base');
   const [socSponsorName, setSocSponsorName] = useState('');
   const [socSponsorUrl, setSocSponsorUrl] = useState('');
+  const [socSponsorLogo, setSocSponsorLogo] = useState('');
   const [planFilter, setPlanFilter] = useState<'all' | 'pro' | 'base' | 'account'>('all');
   const [updatingPlanId, setUpdatingPlanId] = useState<number | null>(null);
   const [showFitavSyncModal, setShowFitavSyncModal] = useState(false);
@@ -381,9 +382,9 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
       lat: socLat ? parseFloat(socLat) : null,
       lng: socLng ? parseFloat(socLng) : null,
       ...(currentUser?.role === 'admin'
-        ? { plan: socPlan, sponsor_name: socSponsorName.trim(), sponsor_url: socSponsorUrl.trim() }
+        ? { plan: socPlan, sponsor_name: socSponsorName.trim(), sponsor_url: socSponsorUrl.trim(), sponsor_logo: socSponsorLogo || '' }
         : socPlan === 'pro'
-          ? { sponsor_name: socSponsorName.trim(), sponsor_url: socSponsorUrl.trim() }
+          ? { sponsor_name: socSponsorName.trim(), sponsor_url: socSponsorUrl.trim(), sponsor_logo: socSponsorLogo || '' }
           : {})
     };
 
@@ -436,6 +437,27 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
     setSocPlan('base');
     setSocSponsorName('');
     setSocSponsorUrl('');
+    setSocSponsorLogo('');
+  };
+
+  const handleSponsorLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
+      triggerToast?.('Formato non supportato. Usa PNG, JPG, WEBP o GIF.', 'error');
+      return;
+    }
+    try {
+      const compressed = await compressImage(file, 360, 180, 0.85);
+      if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(compressed)) {
+        triggerToast?.('Impossibile elaborare l\'immagine selezionata.', 'error');
+        return;
+      }
+      setSocSponsorLogo(compressed);
+    } catch {
+      triggerToast?.('Errore caricamento logo sponsor.', 'error');
+    }
   };
 
   const handleEditSociety = (soc: any) => {
@@ -460,6 +482,7 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
     setSocPlan(String(soc.plan || 'base').toLowerCase() === 'pro' ? 'pro' : 'base');
     setSocSponsorName(soc.sponsor_name || '');
     setSocSponsorUrl(soc.sponsor_url || '');
+    setSocSponsorLogo(soc.sponsor_logo || '');
     setShowSocietyForm(true);
   };
 
@@ -912,6 +935,38 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
                                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-amber-500 outline-none transition-all mt-1"
                               />
                             </div>
+                            <div className="sm:col-span-2 flex flex-wrap items-center gap-3 pt-1">
+                              {socSponsorLogo ? (
+                                <div className="h-10 w-20 rounded-lg bg-[#ffffff] border border-amber-400/50 p-1 flex items-center justify-center shrink-0">
+                                  <img src={socSponsorLogo} alt="Logo sponsor" className="max-h-full max-w-full object-contain" />
+                                </div>
+                              ) : (
+                                <div className="h-10 w-20 rounded-lg bg-slate-950 border border-dashed border-slate-700 flex items-center justify-center text-slate-500 text-xs shrink-0">
+                                  <i className="fas fa-image"></i>
+                                </div>
+                              )}
+                              <label className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-[11px] font-bold cursor-pointer transition-colors">
+                                <i className="fas fa-upload mr-1.5"></i>
+                                {socSponsorLogo ? 'Cambia logo sponsor' : 'Carica logo sponsor'}
+                                <input
+                                  type="file"
+                                  accept="image/png,image/jpeg,image/webp,image/gif"
+                                  onChange={handleSponsorLogoChange}
+                                  className="hidden"
+                                />
+                              </label>
+                              {socSponsorLogo && (
+                                <button
+                                  type="button"
+                                  onClick={() => setSocSponsorLogo('')}
+                                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-red-900/40 text-slate-300 hover:text-red-300 text-[11px] font-bold transition-colors"
+                                >
+                                  <i className="fas fa-trash-alt mr-1"></i>
+                                  Rimuovi
+                                </button>
+                              )}
+                              <span className="text-[10px] text-slate-400">PNG, JPG, WEBP o GIF</span>
+                            </div>
                           </div>
                         )}
                       </div>
@@ -939,6 +994,38 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
                             placeholder="https://..."
                             className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-amber-500 outline-none transition-all mt-1"
                           />
+                        </div>
+                        <div className="sm:col-span-2 flex flex-wrap items-center gap-3 pt-1">
+                          {socSponsorLogo ? (
+                            <div className="h-10 w-20 rounded-lg bg-[#ffffff] border border-amber-400/50 p-1 flex items-center justify-center shrink-0">
+                              <img src={socSponsorLogo} alt="Logo sponsor" className="max-h-full max-w-full object-contain" />
+                            </div>
+                          ) : (
+                            <div className="h-10 w-20 rounded-lg bg-slate-950 border border-dashed border-slate-700 flex items-center justify-center text-slate-500 text-xs shrink-0">
+                              <i className="fas fa-image"></i>
+                            </div>
+                          )}
+                          <label className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-[11px] font-bold cursor-pointer transition-colors">
+                            <i className="fas fa-upload mr-1.5"></i>
+                            {socSponsorLogo ? 'Cambia logo sponsor' : 'Carica logo sponsor'}
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp,image/gif"
+                              onChange={handleSponsorLogoChange}
+                              className="hidden"
+                            />
+                          </label>
+                          {socSponsorLogo && (
+                            <button
+                              type="button"
+                              onClick={() => setSocSponsorLogo('')}
+                              className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-red-900/40 text-slate-300 hover:text-red-300 text-[11px] font-bold transition-colors"
+                            >
+                              <i className="fas fa-trash-alt mr-1"></i>
+                              Rimuovi
+                            </button>
+                          )}
+                          <span className="text-[10px] text-slate-400">PNG, JPG, WEBP o GIF</span>
                         </div>
                       </div>
                     )}
