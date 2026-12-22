@@ -850,11 +850,14 @@ const App: React.FC = () => {
   }, [token, fetchData, syncOfflineData]);
 
   useEffect(() => {
-    if (user?.role === 'society' && view !== 'la-mia-societa' && view !== 'public-portal') {
+    if (user?.role === 'society' && view !== 'la-mia-societa') {
+      const nextTab = view === 'public-portal' ? 'portal' : undefined;
       setView('la-mia-societa');
-      setInitialAdminTab((prev) => prev || 'overview');
+      setInitialAdminTab((prev) => nextTab || prev || 'overview');
       try {
-        window.history.replaceState({ view: 'la-mia-societa', tab: 'overview' }, '', '/la-mia-societa');
+        const targetTab = nextTab || 'overview';
+        const nextUrl = targetTab === 'overview' ? '/la-mia-societa' : `/la-mia-societa?tab=${targetTab}`;
+        window.history.replaceState({ view: 'la-mia-societa', tab: targetTab }, '', nextUrl);
       } catch {
         // Ignore history errors
       }
@@ -1344,9 +1347,11 @@ const App: React.FC = () => {
       newView = 'le-tue-gare';
       tab = 'coach';
     }
-    // Society accounts work exclusively inside SocietyConsole (except public-portal preview)
-    if (user?.role === 'society' && newView !== 'la-mia-societa' && newView !== 'public-portal') {
-      if (newView === 'profile' || newView === 'settings') {
+    // Society accounts work exclusively inside SocietyConsole
+    if (user?.role === 'society' && newView !== 'la-mia-societa') {
+      if (newView === 'public-portal') {
+        tab = 'portal';
+      } else if (newView === 'profile' || newView === 'settings') {
         tab = 'profile';
       } else if (newView === 'gare') {
         tab = 'events';

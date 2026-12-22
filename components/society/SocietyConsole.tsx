@@ -32,6 +32,7 @@ const RegionalChampionships = lazy(() =>
 );
 const AICoachPage = lazy(() => import('../AICoachPage'));
 const SocietyAnalytics = lazy(() => import('./SocietyAnalytics'));
+const PublicPortal = lazy(() => import('../PublicPortal'));
 
 export type SocietyConsoleTab =
   | 'overview'
@@ -1489,105 +1490,60 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
           )}
 
           {currentTab === 'portal' && hasSectionAccess(appSettings, 'public_portal', currentUser) && (
-            <div className="space-y-6">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-5">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
-                      <i className="fas fa-external-link-alt"></i>
+                      <i className="fas fa-trophy"></i>
                     </div>
                     <span>Portale Risultati Live</span>
                   </h2>
                   <p className="text-slate-500 text-sm font-medium mt-1">
-                    Il portale pubblico risultati è incluso per tutte le società. Con il Piano PRO puoi generare anche la locandina PDF/QR con spazio sponsor.
+                    Portale pubblico integrato per tutte le società. Con il Piano PRO puoi generare anche la locandina PDF/QR con logo sponsor.
                   </p>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-6">
-                <div className="bg-green-500/5 border border-green-500/30 rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-lg shadow-green-500/5">
-                  <div>
-                    <h3 className="text-lg font-black text-white uppercase tracking-tight leading-tight">Apri Portale Live</h3>
-                    <p className="text-xs text-slate-500 font-medium mt-2">
-                      Visualizza le classifiche live pubbliche come appaiono ai visitatori.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate?.('public-portal')}
-                    className="w-full py-3 px-4 rounded-2xl bg-green-600 hover:bg-green-500 text-[#ffffff] text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-green-600/20"
-                  >
-                    <i className="fas fa-external-link-alt"></i>
-                    <span>Apri Portale</span>
-                  </button>
-                </div>
-
-                <div className="bg-slate-900/50 border border-slate-800 hover:border-slate-700 rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 transition-all duration-300">
-                  <div>
-                    <h3 className="text-lg font-black text-white uppercase tracking-tight leading-tight">Copia Link Pubblico</h3>
-                    <p className="text-xs text-slate-500 font-medium mt-2">
-                      Copia negli appunti l&apos;indirizzo diretto del portale risultati.
-                    </p>
-                  </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={copyPortalLink}
-                    className="w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2"
+                    className="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2"
                   >
                     <i className="fas fa-copy text-orange-500"></i>
-                    <span>Copia URL (/portal)</span>
+                    <span>Copia Link Pubblico</span>
                   </button>
-                </div>
 
-                {isMySocietyPro ? (
-                  <div className="bg-slate-900/50 border border-amber-500/40 hover:border-amber-400/60 rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 transition-all duration-300">
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <h3 className="text-lg font-black text-white uppercase tracking-tight leading-tight">Locandina PDF / QR</h3>
-                        <ProBadge size="xs" />
-                      </div>
-                      <p className="text-xs text-slate-500 font-medium mt-2">
-                        Genera la locandina brandizzata PRO{mySociety?.sponsor_name ? ` con sponsor ${mySociety.sponsor_name}` : ''} da esporre sui campi.
-                      </p>
-                    </div>
+                  {isMySocietyPro ? (
                     <button
                       type="button"
                       onClick={handlePortalPreview}
-                      className="w-full py-3 px-4 rounded-2xl bg-indigo-500/10 hover:bg-indigo-600 text-indigo-500 hover:text-[#ffffff] border border-indigo-500/30 text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2"
+                      className="px-4 py-2.5 rounded-2xl bg-indigo-500/10 hover:bg-indigo-600 text-indigo-500 hover:text-[#ffffff] border border-indigo-500/30 text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2"
                     >
                       <i className="fas fa-file-pdf"></i>
-                      <span>Genera PDF Locandina</span>
+                      <span>Locandina PDF / QR</span>
+                      <ProBadge size="xs" />
                     </button>
-                  </div>
-                ) : (
-                  <div className="bg-amber-50/60 dark:bg-amber-950/20 border border-amber-400/50 dark:border-amber-500/40 rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <h3 className="text-lg font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight leading-tight flex items-center gap-2">
-                          <i className="fas fa-lock text-amber-500 text-sm"></i>
-                          <span>Locandina PDF / QR</span>
-                        </h3>
-                        <ProBadge size="xs" />
-                      </div>
-                      <p className="text-xs text-neutral-600 dark:text-neutral-400 font-medium mt-2">
-                        Funzione PRO: genera la locandina A4 stampabile con QR Code diretto, badge Ufficiale e logo del tuo sponsor.
-                      </p>
-                    </div>
+                  ) : (
                     <button
                       type="button"
                       disabled={requestingPro || proRequested}
                       onClick={() => handleRequestProUpgrade('Locandina PDF / QR')}
-                      className={`w-full py-3 px-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
-                        proRequested
-                          ? 'bg-emerald-600 text-[#ffffff] cursor-default'
-                          : 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-[#ffffff]'
-                      }`}
+                      className="px-4 py-2.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-400/40 text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 disabled:opacity-60"
+                      title="Funzione PRO: richiedi l'upgrade per sbloccare la Locandina PDF/QR brandizzata"
                     >
-                      <i className={`fas ${proRequested ? 'fa-check' : requestingPro ? 'fa-spinner fa-spin' : 'fa-crown'}`}></i>
-                      <span>{proRequested ? 'Richiesta inviata' : requestingPro ? 'Invio...' : 'Sblocca con PRO'}</span>
+                      <i className={`fas ${proRequested ? 'fa-check' : 'fa-lock'} text-[9px]`}></i>
+                      <span>{proRequested ? 'Richiesta inviata' : 'Locandina PDF / QR'}</span>
+                      <ProBadge size="xs" />
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-3xl border border-slate-800 bg-slate-950/30 px-3 sm:px-5 pb-4">
+                <Suspense fallback={<SectionLoader />}>
+                  <PublicPortal token={token} embedded={true} />
+                </Suspense>
               </div>
             </div>
           )}

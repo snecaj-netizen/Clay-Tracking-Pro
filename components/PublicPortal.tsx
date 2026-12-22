@@ -5,6 +5,7 @@ import ShowcaseResultsSection from './ShowcaseResultsSection';
 
 interface PublicPortalProps {
   token?: string;
+  embedded?: boolean;
   onPushState?: (subState: { portalView: string; name?: string; type?: string; eventId?: string }) => void;
 }
 
@@ -14,7 +15,7 @@ const getInitialLightTheme = (): 'light' | 'dark' => {
   return 'light';
 };
 
-const PublicPortal: React.FC<PublicPortalProps> = ({ onPushState }) => {
+const PublicPortal: React.FC<PublicPortalProps> = ({ embedded = false, onPushState }) => {
   const { language, t } = useLanguage();
   const [events, setEvents] = useState<SocietyEvent[]>([]);
   const [societies, setSocieties] = useState<any[]>([]);
@@ -70,13 +71,15 @@ const PublicPortal: React.FC<PublicPortalProps> = ({ onPushState }) => {
 
   useEffect(() => {
     fetchPublicData();
+    if (embedded) return;
     if (!window.history.state || window.history.state.view !== 'public-portal' || window.history.state.portalView === undefined) {
       const idx = window.history.state?.index !== undefined ? window.history.state.index : 0;
       window.history.replaceState({ view: 'public-portal', portalView: 'home', index: idx }, '');
     }
-  }, [fetchPublicData]);
+  }, [fetchPublicData, embedded]);
 
   useEffect(() => {
+    if (embedded) return;
     const handlePopState = (e: PopStateEvent) => {
       const state = e.state;
       if (state && state.view === 'public-portal') {
@@ -100,7 +103,7 @@ const PublicPortal: React.FC<PublicPortalProps> = ({ onPushState }) => {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [events]);
+  }, [events, embedded]);
 
   useEffect(() => {
     if (pendingEventId && events.length > 0) {
@@ -114,6 +117,10 @@ const PublicPortal: React.FC<PublicPortalProps> = ({ onPushState }) => {
 
   const handleViewingEventChange = (ev: SocietyEvent | null) => {
     setViewingEvent(ev);
+    if (embedded) {
+      if (ev) window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     if (ev) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (onPushState) {
