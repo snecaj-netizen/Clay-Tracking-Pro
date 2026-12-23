@@ -80,7 +80,11 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, curren
   }
 
   if (canSeeGare) {
-    navItems.push({ id: 'gare', label: t('events'), icon: 'fa-calendar-alt' });
+    navItems.push(
+      user?.role === 'society'
+        ? { id: 'la-mia-societa', tab: 'events', label: t('events'), icon: 'fa-calendar-alt' }
+        : { id: 'gare', label: t('events'), icon: 'fa-calendar-alt' }
+    );
   }
 
   if (canSeeManageEvents) {
@@ -93,17 +97,41 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, curren
   }
 
   if (canSeeSocieties) {
-    navItems.push({ id: 'societies', label: t('societies'), icon: 'fa-building' });
+    navItems.push(
+      user?.role === 'society'
+        ? { id: 'la-mia-societa', tab: 'societies', label: t('societies'), icon: 'fa-building' }
+        : { id: 'societies', label: t('societies'), icon: 'fa-building' }
+    );
   }
 
-  navItems.push({
-    id: 'public-portal',
-    label: t('results_portal') || 'RISULTATI ONLINE',
-    icon: 'fa-trophy',
-  });
+  if (hasSectionAccess(appSettings, 'public_portal', user)) {
+    navItems.push(
+      user?.role === 'society'
+        ? {
+            id: 'la-mia-societa',
+            tab: 'portal',
+            label: t('results_portal') || 'RISULTATI ONLINE',
+            icon: 'fa-trophy',
+          }
+        : {
+            id: 'public-portal',
+            label: t('results_portal') || 'RISULTATI ONLINE',
+            icon: 'fa-trophy',
+          }
+    );
+  }
 
-  const resolvedTab = currentTab || 'overview';
-  const isResultsTab = resolvedTab === 'results' || resolvedTab === 'event-results';
+  const normalizeTab = (tab?: string | null) => {
+    if (!tab) return 'overview';
+    if (tab === 'event-results') return 'results';
+    if (tab === 'regionali') return 'regional-championships';
+    if (tab === 'settings' || tab === 'system' || tab === 'settings-tab') return 'profile';
+    return tab;
+  };
+
+  const resolvedTab = normalizeTab(currentTab);
+  const isResultsTab = resolvedTab === 'results';
+  const dedicatedSocietyTabs = new Set(['events', 'results', 'societies', 'portal']);
 
   return (
     <motion.nav 
@@ -114,9 +142,20 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, curren
     >
       <div className="flex items-center justify-around h-16 px-1 overflow-x-auto no-scrollbar scroll-shadows">
         {navItems.map((item) => {
-          const isActive = item.tab
-            ? currentView === item.id && (item.tab === 'results' ? isResultsTab : !isResultsTab)
-            : currentView === item.id;
+          let isActive = false;
+          if (user?.role === 'society' && item.id === 'la-mia-societa') {
+            if (currentView === 'la-mia-societa') {
+              if (item.tab === 'overview') {
+                isActive = !dedicatedSocietyTabs.has(resolvedTab);
+              } else {
+                isActive = resolvedTab === item.tab;
+              }
+            }
+          } else {
+            isActive = item.tab
+              ? currentView === item.id && (item.tab === 'results' ? isResultsTab : !isResultsTab)
+              : currentView === item.id;
+          }
           return (
             <button
               key={`${item.id}-${item.tab || 'default'}`}

@@ -508,7 +508,7 @@ const App: React.FC = () => {
           const tab = searchParams.get('tab');
           if (tab) {
             setInitialAdminTab(tab);
-          } else if (path === '/admin') {
+          } else {
             setInitialAdminTab('overview');
           }
         } else if (path === '/profile') {
