@@ -3998,7 +3998,7 @@ app.get('/api/user/profile', authenticateToken, async (req: any, res) => {
 
   app.put('/api/user/profile', authenticateToken, async (req: any, res) => {
   const { 
-    name, surname, email, password, category, qualification, society, shooter_code, avatar, birth_date, phone,
+    name, surname, email, password, current_password, confirm_password, category, qualification, society, shooter_code, avatar, birth_date, phone,
     nationality, international_id, original_club, language,
     shotgun_brand, shotgun_model, cartridge_brand, cartridge_model
   } = req.body;
@@ -4010,9 +4010,10 @@ app.get('/api/user/profile', authenticateToken, async (req: any, res) => {
   const upperOriginalClub = original_club ? original_club.toUpperCase().trim() : null;
 
   try {
-    const existingUserRes = await pool.query("SELECT email, email_verified FROM users WHERE id = $1", [req.user.id]);
+    const existingUserRes = await pool.query("SELECT email, email_verified, password FROM users WHERE id = $1", [req.user.id]);
     const currentEmail = existingUserRes.rows[0]?.email || '';
     const currentEmailVerified = existingUserRes.rows[0]?.email_verified || false;
+    const currentPasswordHash = existingUserRes.rows[0]?.password || '';
     const emailChanged = Boolean(email && String(email).trim().toLowerCase() !== String(currentEmail).trim().toLowerCase());
     const targetEmailVerified = emailChanged ? false : currentEmailVerified;
 
@@ -4027,6 +4028,18 @@ app.get('/api/user/profile', authenticateToken, async (req: any, res) => {
     }
 
     if (password) {
+      if (typeof current_password !== 'string' || !current_password) {
+        return res.status(400).json({ error: 'Inserisci la password attuale per modificare la password.' });
+      }
+      if (!currentPasswordHash || !bcrypt.compareSync(current_password, currentPasswordHash)) {
+        return res.status(400).json({ error: 'Password attuale non corretta.' });
+      }
+      if (typeof password !== 'string' || password.length < 6) {
+        return res.status(400).json({ error: 'La nuova password deve contenere almeno 6 caratteri.' });
+      }
+      if (confirm_password !== undefined && password !== confirm_password) {
+        return res.status(400).json({ error: 'Le nuove password non coincidono.' });
+      }
       const salt = bcrypt.genSaltSync(10);
       const hash = bcrypt.hashSync(password, salt);
       await pool.query(
@@ -4068,6 +4081,48 @@ app.get('/api/user/profile', authenticateToken, async (req: any, res) => {
     res.json({ success: true });
   } catch (_) {
     res.status(400).json({ error: 'Email already in use or other error' });
+  }
+});
+
+app.put('/api/user/password', authenticateToken, async (req: any, res) => {
+  const { current_password, new_password, confirm_password } = req.body || {};
+
+  if (typeof current_password !== 'string' || !current_password) {
+    return res.status(400).json({ error: 'Inserisci la password attuale.' });
+  }
+  if (typeof new_password !== 'string' || !new_password) {
+    return res.status(400).json({ error: 'Inserisci la nuova password.' });
+  }
+  if (typeof confirm_password !== 'string' || !confirm_password) {
+    return res.status(400).json({ error: 'Conferma la nuova password.' });
+  }
+  if (new_password.length < 6) {
+    return res.status(400).json({ error: 'La nuova password deve contenere almeno 6 caratteri.' });
+  }
+  if (new_password !== confirm_password) {
+    return res.status(400).json({ error: 'Le nuove password non coincidono.' });
+  }
+  if (new_password === current_password) {
+    return res.status(400).json({ error: 'La nuova password deve essere diversa da quella attuale.' });
+  }
+
+  try {
+    const { rows } = await pool.query('SELECT password FROM users WHERE id = $1', [req.user.id]);
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Account non trovato.' });
+    }
+    const storedHash = rows[0]?.password || '';
+    if (!storedHash || !bcrypt.compareSync(current_password, storedHash)) {
+      return res.status(400).json({ error: 'Password attuale non corretta.' });
+    }
+
+    const salt = bcrypt.genSaltSync(10);
+    const hash = bcrypt.hashSync(new_password, salt);
+    await pool.query('UPDATE users SET password = $1 WHERE id = $2', [hash, req.user.id]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Error updating password:', err);
+    res.status(500).json({ error: 'Errore durante l\'aggiornamento della password.' });
   }
 });
 
@@ -9775,6 +9830,12 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
   const rawYear = typeof req.query?.year === 'string' ? req.query.year.trim() : 'ALL';
   const selectedYear = /^\d{4}$/.test(rawYear) ? rawYear : 'ALL';
 
+  const rawDiscipline = typeof req.query?.discipline === 'string' ? req.query.discipline.trim() : 'ALL';
+  const selectedDiscipline =
+    !rawDiscipline || rawDiscipline.toUpperCase() === 'ALL'
+      ? 'ALL'
+      : normalizeDisciplineBackend(rawDiscipline);
+
   try {
     const { rows: socRows } = await pool.query(
       `SELECT id, name, code, COALESCE(plan, 'base') AS plan, sponsor_name
@@ -9793,7 +9854,7 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
 
     // 1. Club shooters (non-society/non-admin)
     const { rows: shooters } = await pool.query(
-      `SELECT id, name, surname, category, qualification
+      `SELECT id, name, surname, category, qualification, discipline_categories, is_cacciatore, is_amatore
        FROM users
        WHERE LOWER(TRIM(COALESCE(society, ''))) = LOWER(TRIM($1))
          AND role <> 'society'
@@ -9813,7 +9874,8 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
 
     // 3. All competitions of shooters belonging to this club
     const { rows: allComps } = await pool.query(
-      `SELECT c.id, c.user_id, c.name, c.date, c.discipline, c.totalscore, c.totaltargets,
+      `SELECT c.id, c.user_id, c.name, c.date, c.discipline, c.level, c.status,
+              c.totalscore, c.totaltargets, c.averageperseries,
               c.position, c.scores, c.category_at_time,
               u.name AS shooter_name, u.surname AS shooter_surname, u.category AS shooter_category
        FROM competitions c
@@ -9825,6 +9887,51 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
        ORDER BY c.date ASC`,
       [targetName]
     );
+
+    const isMakeABreakDisc = (disc: any): boolean => {
+      const raw = String(disc || '').trim().toUpperCase();
+      const norm = normalizeDisciplineBackend(disc).toUpperCase();
+      return norm === 'MB' || raw === 'MB' || raw.includes('MAKE A BREAK');
+    };
+
+    const isDCKDisc = (disc: any): boolean => {
+      const raw = String(disc || '').trim().toUpperCase();
+      const norm = normalizeDisciplineBackend(disc).toUpperCase();
+      return norm === 'DCK' || raw === 'DCK' || raw.includes('DOPPIETTO') || raw.includes('DCK');
+    };
+
+    const isTrainingComp = (level: any, disc: any): boolean => {
+      const lvl = String(level || '').trim().toLowerCase();
+      const d = String(disc || '').trim().toLowerCase();
+      return lvl === 'allenamento / pratica' || d === 'allenamento' || d === 'allenamento / pratica';
+    };
+
+    const parseScoresArray = (rawScores: any): number[] => {
+      try {
+        const parsed = typeof rawScores === 'string' ? JSON.parse(rawScores) : rawScores;
+        if (!Array.isArray(parsed)) return [];
+        return parsed.map((v: any) => Number(v)).filter((n: number) => Number.isFinite(n));
+      } catch {
+        return [];
+      }
+    };
+
+    // Normalize denominator so percentages never falsely exceed 100%:
+    // - Make a Break (MB): scores are points up to 60 per 25-target series (not hits / 25)
+    // - DCK (Doppietto Compak): 50 targets per series
+    // - Standard disciplines: 25 targets per series (covers finalists who shot an extra 5th series
+    //   while totaltargets remained set to the event's qualification target count)
+    const getEffectiveTargets = (disc: any, rawTargets: number, scoreNums: number[]): number => {
+      if (isMakeABreakDisc(disc)) {
+        const seriesCount = scoreNums.length > 0
+          ? scoreNums.length
+          : Math.max(1, Math.ceil((rawTargets || 100) / 25));
+        return seriesCount * 60;
+      }
+      const perSeries = isDCKDisc(disc) ? 50 : 25;
+      const impliedFromSeries = scoreNums.length > 0 ? scoreNums.length * perSeries : 0;
+      return Math.max(rawTargets, impliedFromSeries);
+    };
 
     // 4. All hosted events for this club (with registrations & distinct participants with results)
     const hostedEventsSql = socCode
@@ -9854,25 +9961,43 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
       socCode ? [targetName, socCode] : [targetName]
     );
 
-    // Available years from both shooter competitions and hosted events
+    // Available years & disciplines from both shooter competitions and hosted events
     const yearSet = new Set<string>();
+    const disciplineCounts = new Map<string, number>();
     for (const c of allComps) {
       const m = String(c.date || '').match(/^(\d{4})/);
       if (m) yearSet.add(m[1]);
+      const nd = normalizeDisciplineBackend(c.discipline);
+      if (nd) disciplineCounts.set(nd, (disciplineCounts.get(nd) || 0) + 1);
     }
     for (const ev of allHostedEvents) {
       const m = String(ev.start_date || '').match(/^(\d{4})/);
       if (m) yearSet.add(m[1]);
+      const nd = normalizeDisciplineBackend(ev.discipline);
+      if (nd && !disciplineCounts.has(nd)) disciplineCounts.set(nd, 0);
     }
     const availableYears = Array.from(yearSet).sort((a, b) => Number(b) - Number(a));
+    const availableDisciplines = Array.from(disciplineCounts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'it'))
+      .map(([d]) => d);
 
     const matchYear = (dateStr: any, y: string) =>
       y === 'ALL' || String(dateStr || '').startsWith(y);
+    const matchDiscipline = (discStr: any, d: string) =>
+      d === 'ALL' || normalizeDisciplineBackend(discStr) === d;
 
-    const comps = allComps.filter((c: any) => matchYear(c.date, selectedYear));
+    const comps = allComps.filter(
+      (c: any) => matchYear(c.date, selectedYear) && matchDiscipline(c.discipline, selectedDiscipline)
+    );
     const prevYearStr = selectedYear !== 'ALL' ? String(Number(selectedYear) - 1) : null;
-    const prevComps = prevYearStr ? allComps.filter((c: any) => matchYear(c.date, prevYearStr)) : [];
-    const hostedEvents = allHostedEvents.filter((ev: any) => matchYear(ev.start_date, selectedYear));
+    const prevComps = prevYearStr
+      ? allComps.filter(
+          (c: any) => matchYear(c.date, prevYearStr) && matchDiscipline(c.discipline, selectedDiscipline)
+        )
+      : [];
+    const hostedEvents = allHostedEvents.filter(
+      (ev: any) => matchYear(ev.start_date, selectedYear) && matchDiscipline(ev.discipline, selectedDiscipline)
+    );
 
     // Compute core KPIs
     let totalHits = 0;
@@ -9883,21 +10008,42 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
 
     const monthLabels = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
     const monthBuckets = new Map<string, { hits: number; targets: number; count: number; label: string; sortKey: string }>();
-    const discBuckets = new Map<string, { hits: number; targets: number; count: number }>();
-    const shooterBuckets = new Map<number, { name: string; count: number; hits: number; targets: number; bestPct: number; podiums: number; wins: number }>();
+    const discBuckets = new Map<string, { hits: number; targets: number; count: number; isPointBased: boolean }>();
+    const shooterBuckets = new Map<number, {
+      userId: number;
+      name: string;
+      count: number;
+      hits: number;
+      targets: number;
+      bestPct: number;
+      podiums: number;
+      wins: number;
+    }>();
 
-    let bestScore: any = null;
-    let bestSeries: any = null;
+    const recordCandidates: Array<{
+      score: number;
+      targets: number;
+      pct: number;
+      shooterName: string;
+      competitionName: string;
+      date: string;
+      discipline: string;
+    }> = [];
 
     for (const c of comps) {
       const score = Number(c.totalscore || 0);
-      const targets = Number(c.totaltargets || 0);
+      const rawTargets = Number(c.totaltargets || 0);
+      const scoreNums = parseScoresArray(c.scores);
+      const disc = String(c.discipline || 'Altro').trim() || 'Altro';
+      const isMB = isMakeABreakDisc(disc);
+      const targets = getEffectiveTargets(disc, rawTargets, scoreNums);
       const pos = Number(c.position || 0);
-      const pct = targets > 0 ? (score / targets) * 100 : 0;
+      const isValidRatio = targets > 0 && score <= targets;
+      const pct = isValidRatio ? (score / targets) * 100 : 0;
       const shooterName = `${c.shooter_surname || ''} ${c.shooter_name || ''}`.trim() || 'Tiratore';
 
       activeShooterIds.add(Number(c.user_id));
-      if (targets > 0) {
+      if (isValidRatio) {
         totalHits += score;
         totalTargets += targets;
       }
@@ -9913,7 +10059,7 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
         const label = selectedYear === 'ALL' ? `${monthLabels[mIdx]} ${y.slice(2)}` : monthLabels[mIdx];
         const prev = monthBuckets.get(key) || { hits: 0, targets: 0, count: 0, label, sortKey: `${y}-${dm[2]}` };
         prev.count++;
-        if (targets > 0) {
+        if (isValidRatio) {
           prev.hits += score;
           prev.targets += targets;
         }
@@ -9921,10 +10067,9 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
       }
 
       // Discipline bucket
-      const disc = String(c.discipline || 'Altro').trim() || 'Altro';
-      const dPrev = discBuckets.get(disc) || { hits: 0, targets: 0, count: 0 };
+      const dPrev = discBuckets.get(disc) || { hits: 0, targets: 0, count: 0, isPointBased: isMB };
       dPrev.count++;
-      if (targets > 0) {
+      if (isValidRatio) {
         dPrev.hits += score;
         dPrev.targets += targets;
       }
@@ -9933,6 +10078,7 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
       // Shooter bucket
       const sId = Number(c.user_id);
       const sPrev = shooterBuckets.get(sId) || {
+        userId: sId,
         name: shooterName,
         count: 0,
         hits: 0,
@@ -9942,7 +10088,7 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
         wins: 0,
       };
       sPrev.count++;
-      if (targets > 0) {
+      if (isValidRatio) {
         sPrev.hits += score;
         sPrev.targets += targets;
         if (pct > sPrev.bestPct) sPrev.bestPct = pct;
@@ -9951,9 +10097,16 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
       if (pos === 1) sPrev.wins++;
       shooterBuckets.set(sId, sPrev);
 
-      // Records
-      if (targets > 0 && (!bestScore || pct > bestScore.pct || (pct === bestScore.pct && score > bestScore.score))) {
-        bestScore = {
+      // Record candidates: official competitions (no training, no MB, no draft) with >= 100 targets,
+      // ranked by average per 100 targets (score / effectiveTargets * 100)
+      const isOfficialRecord =
+        !isTrainingComp(c.level, disc) &&
+        !isMB &&
+        String(c.status || '').toLowerCase() !== 'draft' &&
+        isValidRatio &&
+        targets >= 100;
+      if (isOfficialRecord) {
+        recordCandidates.push({
           score,
           targets,
           pct: Number(pct.toFixed(1)),
@@ -9961,29 +10114,87 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
           competitionName: c.name,
           date: c.date,
           discipline: disc,
-        };
+        });
       }
+    }
 
-      // Best single series (scores JSON array)
-      try {
-        const parsedScores = typeof c.scores === 'string' ? JSON.parse(c.scores) : c.scores;
-        if (Array.isArray(parsedScores)) {
-          for (const rawS of parsedScores) {
-            const val = Number(rawS);
-            if (Number.isFinite(val) && val > 0 && val <= 25 && (!bestSeries || val > bestSeries.value)) {
-              bestSeries = {
-                value: val,
-                shooterName,
-                competitionName: c.name,
-                date: c.date,
-                discipline: disc,
-              };
-            }
-          }
-        }
-      } catch {
-        // Ignore malformed scores JSON
+    // Compute official RTE per shooter (normalized onto /25 scale):
+    // - Exclude training ('Allenamento / Pratica', 'Allenamento'), Make a Break ('MB'), drafts, and score <= 0
+    // - Rolling last 12 months when selectedYear === 'ALL'; selected season year otherwise
+    // - Normalize DCK (Doppietto Compak) by dividing averageperseries by 2.0
+    // - Per (user_id, discipline): average of the best 5 scores
+    // - Qualified if count >= 3 in that discipline, Provisional otherwise
+    const now = new Date();
+    const twelveMonthsAgo = new Date(now);
+    twelveMonthsAgo.setFullYear(now.getFullYear() - 1);
+
+    const rteWindow = selectedYear === 'ALL' ? 'LAST_12_MONTHS' : 'SEASON_YEAR';
+    const rteSourceComps = selectedYear === 'ALL'
+      ? allComps.filter((c: any) => {
+          const dt = new Date(c.date);
+          return (
+            !Number.isNaN(dt.getTime()) &&
+            dt >= twelveMonthsAgo &&
+            matchDiscipline(c.discipline, selectedDiscipline)
+          );
+        })
+      : comps;
+
+    const rteByUserDisc = new Map<number, Map<string, number[]>>();
+    for (const c of rteSourceComps) {
+      if (isTrainingComp(c.level, c.discipline)) continue;
+      if (isMakeABreakDisc(c.discipline)) continue;
+      if (String(c.status || '').toLowerCase() === 'draft') continue;
+      const score = Number(c.totalscore || 0);
+      if (score <= 0) continue;
+
+      const scoreNums = parseScoresArray(c.scores);
+      const storedAvg = Number(c.averageperseries || 0);
+      const rawAvg = storedAvg > 0
+        ? storedAvg
+        : (scoreNums.length > 0 ? score / scoreNums.length : 0);
+      if (!Number.isFinite(rawAvg) || rawAvg <= 0) continue;
+
+      const isDCK = isDCKDisc(c.discipline);
+      const normAvg = isDCK ? rawAvg / 2.0 : rawAvg;
+      if (normAvg > 25) continue;
+
+      const uid = Number(c.user_id);
+      const discKey = normalizeDisciplineBackend(c.discipline) || String(c.discipline || 'Altro').trim();
+      let userMap = rteByUserDisc.get(uid);
+      if (!userMap) {
+        userMap = new Map<string, number[]>();
+        rteByUserDisc.set(uid, userMap);
       }
+      const list = userMap.get(discKey) || [];
+      list.push(normAvg);
+      userMap.set(discKey, list);
+    }
+
+    const bestRteByUser = new Map<number, {
+      rte: number;
+      rteCount: number;
+      rteDiscipline: string;
+      rteQualified: boolean;
+    }>();
+
+    for (const [uid, discMap] of rteByUserDisc.entries()) {
+      let best: { rte: number; rteCount: number; rteDiscipline: string; rteQualified: boolean } | null = null;
+      for (const [discKey, scoresList] of discMap.entries()) {
+        const sorted = [...scoresList].sort((a, b) => b - a);
+        const topFive = sorted.slice(0, 5);
+        const rte = topFive.reduce((sum, v) => sum + v, 0) / topFive.length;
+        const rteCount = sorted.length;
+        const rteQualified = rteCount >= 3;
+        if (
+          !best ||
+          rte > best.rte ||
+          (rte === best.rte && rteCount > best.rteCount)
+        ) {
+          best = { rte, rteCount, rteDiscipline: discKey, rteQualified };
+        }
+      }
+      if (best) bestRteByUser.set(uid, best);
     }
 
     const avgPercentage = totalTargets > 0 ? Number(((totalHits / totalTargets) * 100).toFixed(1)) : 0;
@@ -9994,8 +10205,9 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
       let pt = 0;
       for (const pc of prevComps) {
         const s = Number(pc.totalscore || 0);
-        const t = Number(pc.totaltargets || 0);
-        if (t > 0) {
+        const scoreNums = parseScoresArray(pc.scores);
+        const t = getEffectiveTargets(pc.discipline, Number(pc.totaltargets || 0), scoreNums);
+        if (t > 0 && s <= t) {
           ph += s;
           pt += t;
         }
@@ -10030,30 +10242,90 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
         hits: d.hits,
         targets: d.targets,
         avgPct: d.targets > 0 ? Number(((d.hits / d.targets) * 100).toFixed(1)) : 0,
+        isPointBased: d.isPointBased,
       }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 8);
 
+    const CATEGORY_RANK: Record<string, number> = {
+      E: 4,
+      '1*': 3,
+      '2*': 2,
+      '3*': 1,
+      Cacciatore: 0,
+    };
+    const CATEGORY_ORDER = ['E', '1*', '2*', '3*', 'Cacciatore', 'N/D'];
+
+    const getBestCategoryFromDisciplineCategories = (rawDiscCats: any): string | null => {
+      if (!rawDiscCats) return null;
+      let best: string | null = null;
+      let bestRank = -1;
+      for (const token of String(rawDiscCats).split(/[\s,]+/)) {
+        const [, rawCat] = token.split(':');
+        if (!rawCat || !rawCat.trim()) continue;
+        const normalized = normalizeCategoryBackend(rawCat);
+        const rank = CATEGORY_RANK[normalized] ?? -1;
+        if (rank > bestRank) {
+          bestRank = rank;
+          best = normalized;
+        }
+      }
+      return best;
+    };
+
+    const resolveShooterCategory = (s: any, discFilter: string): string => {
+      if (s.is_cacciatore) return 'Cacciatore';
+      if (discFilter !== 'ALL') {
+        const discCat = getCategoryForDisciplineBackend(s.discipline_categories, discFilter);
+        if (discCat) return normalizeCategoryBackend(discCat);
+      }
+      const bestFromDiscCats = getBestCategoryFromDisciplineCategories(s.discipline_categories);
+      if (bestFromDiscCats) return bestFromDiscCats;
+      const fallback = String(s.category || '').trim();
+      return fallback ? normalizeCategoryBackend(fallback) : 'N/D';
+    };
+
     const catBuckets = new Map<string, number>();
     for (const s of shooters) {
-      const cat = String(s.category || 'N/D').trim() || 'N/D';
+      const cat = resolveShooterCategory(s, selectedDiscipline);
       catBuckets.set(cat, (catBuckets.get(cat) || 0) + 1);
     }
     const byCategory = Array.from(catBuckets.entries())
       .map(([category, count]) => ({ category, count }))
-      .sort((a, b) => b.count - a.count)
+      .sort((a, b) => {
+        const ai = CATEGORY_ORDER.indexOf(a.category);
+        const bi = CATEGORY_ORDER.indexOf(b.category);
+        return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi) || b.count - a.count;
+      })
       .slice(0, 8);
 
     const topShooters = Array.from(shooterBuckets.values())
-      .map((s) => ({
-        name: s.name,
-        competitions: s.count,
-        avgPct: s.targets > 0 ? Number(((s.hits / s.targets) * 100).toFixed(1)) : 0,
-        bestPct: Number(s.bestPct.toFixed(1)),
-        podiums: s.podiums,
-        wins: s.wins,
-      }))
-      .sort((a, b) => b.avgPct - a.avgPct || b.competitions - a.competitions)
+      .map((s) => {
+        const rteInfo = bestRteByUser.get(s.userId);
+        return {
+          name: s.name,
+          competitions: s.count,
+          avgPct: s.targets > 0 ? Number(((s.hits / s.targets) * 100).toFixed(1)) : 0,
+          bestPct: Number(s.bestPct.toFixed(1)),
+          podiums: s.podiums,
+          wins: s.wins,
+          rte: rteInfo ? Number(rteInfo.rte.toFixed(2)) : null,
+          rteCount: rteInfo ? rteInfo.rteCount : 0,
+          rteDiscipline: rteInfo ? rteInfo.rteDiscipline : null,
+          rteQualified: rteInfo ? rteInfo.rteQualified : false,
+        };
+      })
+      .sort((a, b) => {
+        const qDiff = (b.rteQualified ? 1 : 0) - (a.rteQualified ? 1 : 0);
+        if (qDiff !== 0) return qDiff;
+        const hasDiff = (b.rte !== null ? 1 : 0) - (a.rte !== null ? 1 : 0);
+        if (hasDiff !== 0) return hasDiff;
+        const rteDiff = (b.rte ?? 0) - (a.rte ?? 0);
+        if (rteDiff !== 0) return rteDiff;
+        const avgDiff = b.avgPct - a.avgPct;
+        if (avgDiff !== 0) return avgDiff;
+        return b.competitions - a.competitions || a.name.localeCompare(b.name, 'it');
+      })
       .slice(0, 5);
 
     const eventAttendance = hostedEvents.map((ev: any) => {
@@ -10078,11 +10350,22 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
     const hostedEventsWithoutResults = eventAttendance.length - hostedEventsWithResults;
     const totalEventRegistrations = eventAttendance.reduce((sum: number, e: any) => sum + e.registrationsCount, 0);
 
+    const topScores = recordCandidates
+      .sort((a, b) => {
+        if (b.pct !== a.pct) return b.pct - a.pct;
+        if (b.targets !== a.targets) return b.targets - a.targets;
+        return String(b.date || '').localeCompare(String(a.date || ''));
+      })
+      .slice(0, 3);
+
     res.json({
       meta: {
         societyName: society?.name || targetName,
         selectedYear,
         availableYears,
+        selectedDiscipline,
+        availableDisciplines,
+        rteWindow,
         generatedAt: new Date().toISOString(),
       },
       summary: {
@@ -10107,8 +10390,8 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
       byCategory,
       topShooters,
       records: {
-        bestScore,
-        bestSeries,
+        bestScore: topScores[0] || null,
+        topScores,
       },
       eventAttendance,
     });

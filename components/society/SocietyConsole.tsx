@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { AdminProvider, useAdmin } from '../../contexts/AdminContext';
 import { useUI } from '../../contexts/UIContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Competition, Cartridge, CartridgeType, AppData, getDisciplineAcronym } from '../../types';
+import { Competition, Cartridge, CartridgeType, AppData, Discipline, getDisciplineAcronym } from '../../types';
 import { generatePortalFlyer } from '../../lib/pdfUtils';
 import { compressImage } from '../../lib/imageCompressor';
 import { hasSectionAccess, SectionKey } from '../../lib/sectionAccess';
@@ -14,6 +14,7 @@ import FitavScoreSheet from '../FitavScoreSheet';
 import FAQSection from '../FAQSection';
 import ExpandingFAB from '../ExpandingFAB';
 import ProBadge, { isSafeHttpUrl } from '../ProBadge';
+import ChangePasswordCard from '../ChangePasswordCard';
 
 const PRO_LOCKABLE_KEYS: SectionKey[] = [
   'society_results_rte',
@@ -146,6 +147,7 @@ interface SocietyConsoleProps {
   prefillTeam?: any;
   onPrefillTeamUsed?: () => void;
   onTabChange?: (tab: SocietyConsoleTab) => void;
+  onReplayTour?: () => void;
 }
 
 const SectionLoader = () => (
@@ -191,6 +193,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
   prefillTeam,
   onPrefillTeamUsed,
   onTabChange,
+  onReplayTour,
 }) => {
   const { triggerToast, isHeaderVisible, setIsHeaderVisible } = useUI();
   const { language, t, setLanguage } = useLanguage();
@@ -241,22 +244,29 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
     return true;
   });
 
-  // Profile State
-  const [profileName, setProfileName] = useState(currentUser?.name || '');
-  const [profileSurname, setProfileSurname] = useState(currentUser?.surname || '');
-  const [profileEmail, setProfileEmail] = useState(currentUser?.email || '');
-  const [profilePhone, setProfilePhone] = useState(currentUser?.phone || '');
-  const [profileSociety, setProfileSociety] = useState(currentUser?.society || '');
-  const [profileShooterCode, setProfileShooterCode] = useState(currentUser?.shooter_code || '');
-  const [profileAvatar, setProfileAvatar] = useState(currentUser?.avatar || '');
-  const [profileLanguage, setProfileLanguage] = useState(currentUser?.language || 'it');
-  const [profilePassword, setProfilePassword] = useState('');
-  const [showProfilePassword, setShowProfilePassword] = useState(false);
-  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  // Society Card & Account Preferences State
+  const [socCode, setSocCode] = useState('');
+  const [socEmail, setSocEmail] = useState('');
+  const [socWebsite, setSocWebsite] = useState('');
+  const [socGoogleMapsLink, setSocGoogleMapsLink] = useState('');
+  const [socContactName, setSocContactName] = useState('');
+  const [socAddress, setSocAddress] = useState('');
+  const [socCity, setSocCity] = useState('');
+  const [socRegion, setSocRegion] = useState('');
+  const [socZip, setSocZip] = useState('');
+  const [socPhone, setSocPhone] = useState('');
+  const [socMobile, setSocMobile] = useState('');
+  const [socOpeningHours, setSocOpeningHours] = useState('');
+  const [socLogo, setSocLogo] = useState('');
+  const [socDisciplines, setSocDisciplines] = useState<string[]>([]);
+  const [socLat, setSocLat] = useState('');
+  const [socLng, setSocLng] = useState('');
   const [sponsorName, setSponsorName] = useState('');
   const [sponsorUrl, setSponsorUrl] = useState('');
   const [sponsorLogo, setSponsorLogo] = useState('');
-  const [isSavingSponsor, setIsSavingSponsor] = useState(false);
+  const [isSavingSociety, setIsSavingSociety] = useState(false);
+  const [profileLanguage, setProfileLanguage] = useState(currentUser?.language || 'it');
+  const [isSavingLanguage, setIsSavingLanguage] = useState(false);
   const [requestingPro, setRequestingPro] = useState(false);
   const [proRequested, setProRequested] = useState(false);
   const [exportingSocietyData, setExportingSocietyData] = useState<'json' | 'excel' | null>(null);
@@ -297,14 +307,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
 
   useEffect(() => {
     if (currentUser) {
-      setProfileName(currentUser.name || '');
-      setProfileSurname(currentUser.surname || '');
-      setProfileEmail(currentUser.email || '');
-      setProfilePhone(currentUser.phone || '');
-      setProfileSociety(currentUser.society || '');
-      setProfileShooterCode(currentUser.shooter_code || '');
-      setProfileAvatar(currentUser.avatar || '');
-      setProfileLanguage(currentUser.language || 'it');
+      setProfileLanguage(currentUser.language === 'en' ? 'en' : 'it');
     }
   }, [currentUser]);
 
@@ -325,10 +328,38 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
     String(mySociety?.plan || 'base').toLowerCase() === 'pro';
 
   useEffect(() => {
-    setSponsorName(mySociety?.sponsor_name || '');
-    setSponsorUrl(mySociety?.sponsor_url || '');
-    setSponsorLogo(mySociety?.sponsor_logo || '');
-  }, [mySociety?.id, mySociety?.sponsor_name, mySociety?.sponsor_url, mySociety?.sponsor_logo]);
+    setProfileLanguage(currentUser?.language || 'it');
+  }, [currentUser?.language]);
+
+  useEffect(() => {
+    if (!mySociety) return;
+    setSocCode(mySociety.code || '');
+    setSocEmail(mySociety.email || '');
+    setSocWebsite(mySociety.website || '');
+    setSocGoogleMapsLink(mySociety.google_maps_link || '');
+    setSocContactName(mySociety.contact_name || '');
+    setSocAddress(mySociety.address || '');
+    setSocCity(mySociety.city || '');
+    setSocRegion(mySociety.region || '');
+    setSocZip(mySociety.zip_code || mySociety.zip || '');
+    setSocPhone(mySociety.phone || '');
+    setSocMobile(mySociety.mobile || '');
+    setSocOpeningHours(mySociety.opening_hours || '');
+    setSocLogo(mySociety.logo || '');
+    setSocDisciplines(
+      mySociety.disciplines
+        ? String(mySociety.disciplines)
+            .split(',')
+            .map((d) => d.trim())
+            .filter(Boolean)
+        : []
+    );
+    setSocLat(mySociety.lat !== null && mySociety.lat !== undefined ? String(mySociety.lat) : '');
+    setSocLng(mySociety.lng !== null && mySociety.lng !== undefined ? String(mySociety.lng) : '');
+    setSponsorName(mySociety.sponsor_name || '');
+    setSponsorUrl(mySociety.sponsor_url || '');
+    setSponsorLogo(mySociety.sponsor_logo || '');
+  }, [mySociety]);
 
   const isTabProLocked = useCallback(
     (sectionKey?: SectionKey | SectionKey[]) => {
@@ -499,34 +530,78 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
     }
   };
 
-  const handleSaveSponsor = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isMySocietyPro || isSavingSponsor) return;
-    setIsSavingSponsor(true);
+  const handleSocietyLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !isMySocietyPro) return;
+    if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
+      triggerToast('Formato non supportato. Usa un file PNG, JPG, WEBP o GIF.', 'error');
+      return;
+    }
     try {
-      const res = await fetch('/api/society/sponsor', {
+      const compressed = await compressImage(file, 300, 300, 0.8);
+      if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(compressed)) {
+        triggerToast('Impossibile elaborare l\'immagine selezionata.', 'error');
+        return;
+      }
+      setSocLogo(compressed);
+    } catch {
+      triggerToast('Errore durante il caricamento del logo società.', 'error');
+    }
+  };
+
+  const handleSaveSocietyProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mySociety?.id) {
+      triggerToast('Scheda società non trovata nell\'elenco TAV.', 'error');
+      return;
+    }
+    if (!isMySocietyPro) {
+      triggerToast('La modifica della scheda società è riservata al Piano PRO.', 'error');
+      return;
+    }
+    if (isSavingSociety) return;
+    setIsSavingSociety(true);
+    try {
+      const res = await fetch(`/api/admin/societies/${mySociety.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
+          name: mySociety.name,
+          code: mySociety.code,
+          email: socEmail,
+          website: socWebsite,
+          google_maps_link: socGoogleMapsLink,
+          contact_name: socContactName,
+          address: socAddress,
+          city: socCity,
+          region: socRegion,
+          zip_code: socZip,
+          phone: socPhone,
+          mobile: socMobile,
+          opening_hours: socOpeningHours,
+          logo: socLogo || undefined,
+          disciplines: socDisciplines.filter(Boolean).join(','),
+          lat: socLat.trim() !== '' && !Number.isNaN(parseFloat(socLat)) ? parseFloat(socLat) : null,
+          lng: socLng.trim() !== '' && !Number.isNaN(parseFloat(socLng)) ? parseFloat(socLng) : null,
           sponsor_name: sponsorName.trim(),
           sponsor_url: sponsorUrl.trim(),
           sponsor_logo: sponsorLogo || '',
-          ...(currentUser?.role === 'admin' && mySociety?.id ? { society_id: mySociety.id } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || 'Errore salvataggio sponsor.');
+        throw new Error(data.error || 'Errore durante il salvataggio della scheda società.');
       }
       await fetchSocieties();
-      triggerToast('Sponsor Ufficiale aggiornato con successo!', 'success');
+      triggerToast('Scheda società aggiornata con successo!', 'success');
     } catch (err: any) {
-      triggerToast(err.message || 'Errore salvataggio sponsor.', 'error');
+      triggerToast(err.message || 'Errore durante il salvataggio della scheda società.', 'error');
     } finally {
-      setIsSavingSponsor(false);
+      setIsSavingSociety(false);
     }
   };
 
@@ -588,18 +663,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
     </div>
   );
 
-  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const compressed = await compressImage(file, 200, 200, 0.7);
-      setProfileAvatar(compressed);
-    } catch {
-      const reader = new FileReader();
-      reader.onloadend = () => setProfileAvatar(reader.result as string);
-      reader.readAsDataURL(file);
-    }
-  };
+
 
   const sanitizeExcelCell = (value: unknown): string | number | boolean => {
     if (value === null || value === undefined) return '';
@@ -796,9 +860,11 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
     }
   };
 
-  const handleProfileUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSavingProfile(true);
+  const handleLanguageChange = async (nextLang: string) => {
+    const normalizedLang: 'it' | 'en' = nextLang === 'en' ? 'en' : 'it';
+    setProfileLanguage(normalizedLang);
+    setLanguage(normalizedLang, true);
+    setIsSavingLanguage(true);
     try {
       const res = await fetch('/api/user/profile', {
         method: 'PUT',
@@ -808,37 +874,36 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
         },
         credentials: 'include',
         body: JSON.stringify({
-          name: profileName,
-          surname: profileSurname,
-          email: profileEmail,
-          phone: profilePhone || undefined,
-          society: profileSociety,
-          shooter_code: profileShooterCode,
-          avatar: profileAvatar,
-          language: profileLanguage,
-          password: profilePassword || undefined,
+          name: currentUser?.name || '',
+          surname: currentUser?.surname || '',
+          email: currentUser?.email || '',
+          category: currentUser?.category || '',
+          qualification: currentUser?.qualification || '',
+          society: currentUser?.society || '',
+          shooter_code: currentUser?.shooter_code || '',
+          avatar: currentUser?.avatar || '',
+          birth_date: currentUser?.birth_date || undefined,
+          phone: currentUser?.phone || undefined,
+          nationality: currentUser?.nationality || undefined,
+          international_id: currentUser?.international_id || undefined,
+          original_club: currentUser?.original_club || undefined,
+          shotgun_brand: currentUser?.shotgun_brand || undefined,
+          shotgun_model: currentUser?.shotgun_model || undefined,
+          cartridge_brand: currentUser?.cartridge_brand || undefined,
+          cartridge_model: currentUser?.cartridge_model || undefined,
+          language: nextLang,
         }),
       });
-      if (!res.ok) throw new Error('Errore durante aggiornamento profilo');
-      triggerToast('Profilo società aggiornato', 'success');
-      fetchUsers(undefined, true);
+      if (!res.ok) throw new Error('Errore durante il salvataggio della lingua.');
       onUserUpdate?.({
         ...currentUser,
-        name: profileName,
-        surname: profileSurname,
-        email: profileEmail,
-        phone: profilePhone,
-        society: profileSociety,
-        shooter_code: profileShooterCode,
-        avatar: profileAvatar,
-        language: profileLanguage,
+        language: nextLang,
       });
-      setLanguage(profileLanguage, true);
-      setProfilePassword('');
+      triggerToast('Lingua aggiornata', 'success');
     } catch (err: any) {
-      triggerToast(err.message || 'Errore aggiornamento profilo', 'error');
+      triggerToast(err.message || 'Errore aggiornamento lingua', 'error');
     } finally {
-      setIsSavingProfile(false);
+      setIsSavingLanguage(false);
     }
   };
 
@@ -1283,6 +1348,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                 societies={societies}
                 appSettings={appSettings}
                 restrictToSociety={false}
+                initialViewMode="list"
                 hideManagementInSwitcher={true}
                 isSubPage={false}
                 newEventTrigger={eventsNewTrigger}
@@ -1358,6 +1424,8 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                       societies={societies}
                       appSettings={appSettings}
                       isSubPage={false}
+                      newEventTrigger={eventsNewTrigger}
+                      onToggleFAB={setHideEventsFab}
                       onRefresh={onRefresh}
                     />
                   ) : hasSectionAccess(appSettings, 'society_results_rte', currentUser) ? (
@@ -1552,157 +1620,510 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
             <div className="space-y-6">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+                  <h2 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
                       <i className="fas fa-user-cog"></i>
                     </div>
                     <span>Profilo Società &amp; Sistema</span>
                   </h2>
-                  <p className="text-slate-500 text-sm font-medium mt-1">
-                    Gestisci il profilo del circolo, notifiche, guida installazione e backup JSON.
+                  <p className="text-neutral-500 dark:text-neutral-400 text-sm font-medium mt-1">
+                    Gestisci la scheda ufficiale della tua società, la password di accesso, lingua, notifiche e backup dati.
                   </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Inline Modifica Società module */}
                 <form
-                  onSubmit={handleProfileUpdate}
-                  className="lg:col-span-2 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 space-y-5"
+                  onSubmit={handleSaveSocietyProfile}
+                  className="lg:col-span-2 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 space-y-6"
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="relative group shrink-0">
-                      <div className="w-16 h-16 rounded-2xl bg-neutral-100 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 overflow-hidden flex items-center justify-center">
-                        {profileAvatar ? (
-                          <img src={profileAvatar} alt="Avatar" className="w-full h-full object-cover" />
-                        ) : (
-                          <i className="fas fa-building text-2xl text-neutral-400 dark:text-neutral-500"></i>
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="relative group shrink-0">
+                        <div className="w-16 h-16 rounded-2xl bg-neutral-100 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 overflow-hidden flex items-center justify-center">
+                          {socLogo ? (
+                            <img src={socLogo} alt={t('club_logo_label')} className="w-full h-full object-cover" />
+                          ) : (
+                            <i className="fas fa-building text-2xl text-neutral-400 dark:text-neutral-500"></i>
+                          )}
+                        </div>
+                        {isMySocietyPro && mySociety?.id && (
+                          <label className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl cursor-pointer">
+                            <i className="fas fa-camera text-[#ffffff] text-sm"></i>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp,image/gif"
+                              className="hidden"
+                              onChange={handleSocietyLogoChange}
+                            />
+                          </label>
                         )}
                       </div>
-                      <label className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl cursor-pointer">
-                        <i className="fas fa-camera text-white text-sm"></i>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={handleAvatarChange}
-                        />
-                      </label>
-                    </div>
-                    <div>
-                      <div className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">
-                        {currentUser?.society || 'Società'}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-base font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight">
+                            Modifica Società
+                          </h3>
+                          {isMySocietyPro ? (
+                            <ProBadge size="xs" />
+                          ) : (
+                            <span className="px-2 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 text-[10px] font-black uppercase tracking-wider">
+                              BASE
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
+                          {mySociety?.name || currentUser?.society || 'Società TAV'}
+                          {isMySocietyPro && mySociety?.id ? ' · Clicca sul logo per cambiarlo (PNG, JPG, WEBP, GIF)' : ''}
+                        </p>
                       </div>
-                      <div className="text-xs text-neutral-500 dark:text-neutral-400">{currentUser?.email}</div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
-                        Nome Referente / Club
-                      </label>
-                      <input
-                        type="text"
-                        value={profileName}
-                        onChange={(e) => setProfileName(e.target.value)}
-                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none"
-                      />
+                  {!mySociety?.id && (
+                    <div className="rounded-xl border border-amber-300/70 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-950/25 p-4 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5">
+                      <i className="fas fa-exclamation-triangle mt-0.5 shrink-0"></i>
+                      <span>
+                        Nessuna scheda trovata nell&apos;elenco Società TAV per <strong>{currentUser?.society || 'questo account'}</strong>. Contatta l&apos;amministratore per verificare l&apos;abbinamento.
+                      </span>
                     </div>
-                    <div>
-                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
-                        Cognome Referente
-                      </label>
-                      <input
-                        type="text"
-                        value={profileSurname}
-                        onChange={(e) => setProfileSurname(e.target.value)}
-                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
-                        Email
-                      </label>
-                      <input
-                        type="email"
-                        value={profileEmail}
-                        onChange={(e) => setProfileEmail(e.target.value)}
-                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
-                        Telefono
-                      </label>
-                      <input
-                        type="tel"
-                        value={profilePhone}
-                        onChange={(e) => setProfilePhone(e.target.value)}
-                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
-                        Nome Società TAV
-                      </label>
-                      <input
-                        type="text"
-                        value={profileSociety}
-                        onChange={(e) => setProfileSociety(e.target.value)}
-                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
-                        Nuova Password (opzionale)
-                      </label>
-                      <div className="relative">
-                        <input
-                          type={showProfilePassword ? 'text' : 'password'}
-                          value={profilePassword}
-                          onChange={(e) => setProfilePassword(e.target.value)}
-                          placeholder="Lascia vuoto per non cambiare"
-                          className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 pr-10 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowProfilePassword((v) => !v)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]"
-                        >
-                          <i className={`fas ${showProfilePassword ? 'fa-eye-slash' : 'fa-eye'} text-xs`}></i>
-                        </button>
+                  )}
+
+                  {mySociety?.id && !isMySocietyPro && (
+                    <div className="rounded-xl border border-amber-300/80 dark:border-amber-500/40 bg-amber-50/90 dark:bg-amber-950/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+                        <i className="fas fa-lock text-amber-600 dark:text-amber-400 mt-0.5 shrink-0"></i>
+                        <span>
+                          Nel piano <strong>Base</strong> i dati della scheda campo e lo Sponsor Ufficiale sono in sola lettura. Puoi comunque cambiare la password, la lingua e le notifiche qui a lato.
+                        </span>
                       </div>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
-                        Lingua Interfaccia
-                      </label>
-                      <select
-                        value={profileLanguage}
-                        onChange={(e) => setProfileLanguage(e.target.value)}
-                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none"
+                      <button
+                        type="button"
+                        disabled={requestingPro || proRequested}
+                        onClick={() => handleRequestProUpgrade('Modifica Scheda Società')}
+                        className={`px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider shrink-0 transition-colors flex items-center justify-center gap-1.5 ${
+                          proRequested
+                            ? 'bg-emerald-600 text-[#ffffff] cursor-default'
+                            : 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-[#ffffff]'
+                        }`}
                       >
-                        <option value="it">Italiano</option>
-                        <option value="en">English</option>
-                      </select>
+                        <i className={`fas ${proRequested ? 'fa-check' : 'fa-crown'}`}></i>
+                        <span>{proRequested ? 'Richiesta inviata' : 'Passa a PRO'}</span>
+                      </button>
                     </div>
-                  </div>
+                  )}
 
-                  <div className="pt-2 flex justify-end">
-                    <button
-                      type="submit"
-                      disabled={isSavingProfile}
-                      className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 dark:hover:bg-orange-500 text-white text-xs font-bold transition-colors disabled:opacity-60"
-                    >
-                      {isSavingProfile ? 'Salvataggio...' : 'Salva Profilo'}
-                    </button>
-                  </div>
+                  {(() => {
+                    const canEditClubCard = isMySocietyPro && Boolean(mySociety?.id);
+                    const lockedInputClass =
+                      'w-full bg-neutral-100 dark:bg-neutral-950/60 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-500 dark:text-neutral-400 cursor-not-allowed outline-none';
+                    const fieldInputClass = canEditClubCard
+                      ? 'w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none transition-colors'
+                      : lockedInputClass;
+                    const labelClass =
+                      'text-[11px] font-bold text-neutral-600 dark:text-neutral-400 uppercase tracking-wide block mb-1.5';
+
+                    return (
+                      <>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {/* Always locked for society role */}
+                          <div>
+                            <label className={`${labelClass} flex items-center gap-1.5`}>
+                              <span>{t('club_name_label')}</span>
+                              <i className="fas fa-lock text-[9px] text-neutral-400" title="Non modificabile"></i>
+                            </label>
+                            <input
+                              type="text"
+                              value={mySociety?.name || currentUser?.society || ''}
+                              disabled
+                              readOnly
+                              className={lockedInputClass}
+                            />
+                            <p className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-1">
+                              Il nome ufficiale della società non è modificabile.
+                            </p>
+                          </div>
+                          <div>
+                            <label className={`${labelClass} flex items-center gap-1.5`}>
+                              <span>{t('club_code_label')}</span>
+                              <i className="fas fa-lock text-[9px] text-neutral-400" title="Non modificabile"></i>
+                            </label>
+                            <input
+                              type="text"
+                              value={socCode}
+                              disabled
+                              readOnly
+                              className={lockedInputClass}
+                            />
+                            <p className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-1">
+                              Codice FITAV assegnato dall&apos;amministratore.
+                            </p>
+                          </div>
+
+                          {/* Sponsor Ufficiale integrated inside the form */}
+                          <div
+                            className={`sm:col-span-2 rounded-2xl p-4 border space-y-3 ${
+                              isMySocietyPro
+                                ? 'bg-amber-50/70 dark:bg-amber-500/10 border-amber-300/80 dark:border-amber-500/30'
+                                : 'bg-neutral-50 dark:bg-neutral-950/50 border-neutral-200 dark:border-neutral-800'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <div className="text-xs font-black uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                                  <i className={`fas ${isMySocietyPro ? 'fa-handshake' : 'fa-lock'} text-[11px]`}></i>
+                                  <span>Sponsor Ufficiale</span>
+                                </div>
+                                <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
+                                  Mostrato sulla scheda società, nel portale risultati live e sulla locandina QR PDF.
+                                </p>
+                              </div>
+                              <ProBadge size="xs" />
+                            </div>
+
+                            {isMySocietyPro ? (
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                <div>
+                                  <label className="text-[11px] font-bold text-amber-800 dark:text-amber-300 block mb-1">
+                                    Nome Sponsor (opzionale)
+                                  </label>
+                                  <input
+                                    type="text"
+                                    maxLength={120}
+                                    value={sponsorName}
+                                    onChange={(e) => setSponsorName(e.target.value)}
+                                    disabled={!canEditClubCard}
+                                    placeholder="Es: Armeria Rossi"
+                                    className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-amber-300/80 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-amber-500 outline-none"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="text-[11px] font-bold text-amber-800 dark:text-amber-300 block mb-1">
+                                    Sito Web Sponsor (opzionale)
+                                  </label>
+                                  <input
+                                    type="url"
+                                    maxLength={500}
+                                    value={sponsorUrl}
+                                    onChange={(e) => setSponsorUrl(e.target.value)}
+                                    disabled={!canEditClubCard}
+                                    placeholder="https://www.esempio.it"
+                                    className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-amber-300/80 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-amber-500 outline-none"
+                                  />
+                                </div>
+                                <div className="sm:col-span-2 flex flex-wrap items-center gap-3 pt-1">
+                                  {sponsorLogo ? (
+                                    <div className="h-12 w-24 rounded-xl bg-[#ffffff] border border-amber-300/70 p-1.5 flex items-center justify-center shrink-0">
+                                      <img
+                                        src={sponsorLogo}
+                                        alt="Anteprima logo sponsor"
+                                        className="max-h-full max-w-full object-contain"
+                                      />
+                                    </div>
+                                  ) : (
+                                    <div className="h-12 w-24 rounded-xl bg-[#ffffff] dark:bg-neutral-950 border border-dashed border-amber-300/80 dark:border-neutral-700 flex items-center justify-center text-neutral-400 text-xs shrink-0">
+                                      <i className="fas fa-image"></i>
+                                    </div>
+                                  )}
+                                  <label className="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-800 dark:text-amber-300 text-xs font-bold cursor-pointer transition-colors">
+                                    <i className="fas fa-upload mr-1.5"></i>
+                                    {sponsorLogo ? 'Cambia logo sponsor' : 'Carica logo sponsor'}
+                                    <input
+                                      type="file"
+                                      accept="image/png,image/jpeg,image/webp,image/gif"
+                                      onChange={handleSponsorLogoChange}
+                                      className="hidden"
+                                    />
+                                  </label>
+                                  {sponsorLogo && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setSponsorLogo('')}
+                                      className="px-3 py-2 rounded-xl bg-[#ffffff] dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 hover:bg-red-500/15 text-neutral-600 dark:text-neutral-300 hover:text-red-600 dark:hover:text-red-400 text-xs font-bold transition-colors"
+                                    >
+                                      <i className="fas fa-trash-alt mr-1"></i>
+                                      Rimuovi
+                                    </button>
+                                  )}
+                                  <span className="text-[10px] text-neutral-500 dark:text-neutral-400">
+                                    PNG, JPG, WEBP o GIF
+                                  </span>
+                                </div>
+                                {sponsorName.trim() && isSafeHttpUrl(sponsorUrl) && (
+                                  <div className="sm:col-span-2 text-[11px] text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                                    <i className="fas fa-link"></i>
+                                    <a
+                                      href={sponsorUrl.trim()}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="hover:underline truncate"
+                                    >
+                                      Anteprima link: {sponsorName.trim()}
+                                    </a>
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="text-xs text-neutral-500 dark:text-neutral-400">
+                                {sponsorName ? (
+                                  <span>Sponsor attuale: <strong>{sponsorName}</strong></span>
+                                ) : (
+                                  <span>Attiva il Piano PRO per inserire il tuo sponsor ufficiale.</span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Club Details */}
+                          <div>
+                            <label className={labelClass}>{t('email')}</label>
+                            <input
+                              type="email"
+                              value={socEmail}
+                              onChange={(e) => setSocEmail(e.target.value)}
+                              disabled={!canEditClubCard}
+                              className={fieldInputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>{t('website_label')}</label>
+                            <input
+                              type="url"
+                              value={socWebsite}
+                              onChange={(e) => setSocWebsite(e.target.value)}
+                              disabled={!canEditClubCard}
+                              placeholder="https://..."
+                              className={fieldInputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>{t('maps_link_label')}</label>
+                            <input
+                              type="url"
+                              value={socGoogleMapsLink}
+                              onChange={(e) => setSocGoogleMapsLink(e.target.value)}
+                              disabled={!canEditClubCard}
+                              placeholder="https://goo.gl/maps/..."
+                              className={fieldInputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>{t('contact_name_label')}</label>
+                            <input
+                              type="text"
+                              value={socContactName}
+                              onChange={(e) => setSocContactName(e.target.value)}
+                              disabled={!canEditClubCard}
+                              className={fieldInputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>{t('address_label')}</label>
+                            <input
+                              type="text"
+                              value={socAddress}
+                              onChange={(e) => setSocAddress(e.target.value)}
+                              disabled={!canEditClubCard}
+                              className={fieldInputClass}
+                            />
+                          </div>
+                          <div className="grid grid-cols-3 gap-2">
+                            <div>
+                              <label className={labelClass}>{t('city_label')}</label>
+                              <input
+                                type="text"
+                                value={socCity}
+                                onChange={(e) => setSocCity(e.target.value)}
+                                disabled={!canEditClubCard}
+                                className={fieldInputClass}
+                              />
+                            </div>
+                            <div>
+                              <label className={labelClass}>{t('region_label')}</label>
+                              <input
+                                type="text"
+                                value={socRegion}
+                                onChange={(e) => setSocRegion(e.target.value)}
+                                disabled={!canEditClubCard}
+                                className={fieldInputClass}
+                              />
+                            </div>
+                            <div>
+                              <label className={labelClass}>{t('zip_label')}</label>
+                              <input
+                                type="text"
+                                value={socZip}
+                                onChange={(e) => setSocZip(e.target.value)}
+                                disabled={!canEditClubCard}
+                                className={fieldInputClass}
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <label className={labelClass}>{t('landline_label')}</label>
+                            <input
+                              type="tel"
+                              value={socPhone}
+                              onChange={(e) => setSocPhone(e.target.value)}
+                              disabled={!canEditClubCard}
+                              className={fieldInputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>{t('mobile_label')}</label>
+                            <input
+                              type="tel"
+                              value={socMobile}
+                              onChange={(e) => setSocMobile(e.target.value)}
+                              disabled={!canEditClubCard}
+                              className={fieldInputClass}
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <label className={labelClass}>{t('opening_hours_label')}</label>
+                            <input
+                              type="text"
+                              value={socOpeningHours}
+                              onChange={(e) => setSocOpeningHours(e.target.value)}
+                              disabled={!canEditClubCard}
+                              placeholder={t('opening_hours_placeholder')}
+                              className={fieldInputClass}
+                            />
+                          </div>
+
+                          <div className="sm:col-span-2">
+                            <label className={labelClass}>{t('available_disciplines_label')}</label>
+                            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
+                              {Object.values(Discipline)
+                                .filter((d) => d !== Discipline.TRAINING)
+                                .map((discValue) => {
+                                  const legacyKey = discValue === Discipline.SK_ISSF ? 'SK_ISSF' : discValue;
+                                  const isChecked =
+                                    socDisciplines.includes(discValue) || socDisciplines.includes(legacyKey);
+                                  return (
+                                    <label
+                                      key={discValue}
+                                      className={`flex flex-col items-center justify-center p-2 rounded-xl border transition-all ${
+                                        canEditClubCard ? 'cursor-pointer' : 'cursor-not-allowed opacity-70'
+                                      } ${
+                                        isChecked
+                                          ? 'bg-orange-600/15 border-orange-600 text-orange-600 dark:text-orange-400'
+                                          : 'bg-neutral-50 dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400'
+                                      }`}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        className="hidden"
+                                        checked={isChecked}
+                                        disabled={!canEditClubCard}
+                                        onChange={(e) => {
+                                          if (!canEditClubCard) return;
+                                          if (e.target.checked) {
+                                            setSocDisciplines([
+                                              ...socDisciplines.filter((d) => d !== legacyKey && d !== discValue),
+                                              discValue,
+                                            ]);
+                                          } else {
+                                            setSocDisciplines(
+                                              socDisciplines.filter((d) => d !== discValue && d !== legacyKey)
+                                            );
+                                          }
+                                        }}
+                                      />
+                                      <span className="text-xs font-black">{discValue}</span>
+                                    </label>
+                                  );
+                                })}
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className={labelClass}>{t('latitude_label')}</label>
+                            <input
+                              type="text"
+                              value={socLat}
+                              onChange={(e) => setSocLat(e.target.value)}
+                              disabled={!canEditClubCard}
+                              placeholder="Es: 41.9028"
+                              className={fieldInputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>{t('longitude_label')}</label>
+                            <input
+                              type="text"
+                              value={socLng}
+                              onChange={(e) => setSocLng(e.target.value)}
+                              disabled={!canEditClubCard}
+                              placeholder="Es: 12.4964"
+                              className={fieldInputClass}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 flex flex-wrap justify-end gap-3">
+                          {canEditClubCard ? (
+                            <button
+                              type="submit"
+                              disabled={isSavingSociety}
+                              className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 dark:hover:bg-orange-500 text-[#ffffff] text-xs font-bold transition-colors disabled:opacity-60 flex items-center gap-2"
+                            >
+                              <i className={`fas ${isSavingSociety ? 'fa-spinner fa-spin' : 'fa-save'}`}></i>
+                              <span>{isSavingSociety ? 'Salvataggio...' : 'Salva Modifiche Società'}</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={requestingPro || proRequested}
+                              onClick={() => handleRequestProUpgrade('Modifica Scheda Società')}
+                              className={`px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-colors flex items-center gap-2 ${
+                                proRequested
+                                  ? 'bg-emerald-600 text-[#ffffff] cursor-default'
+                                  : 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-[#ffffff]'
+                              }`}
+                            >
+                              <i className={`fas ${proRequested ? 'fa-check' : 'fa-crown'}`}></i>
+                              <span>{proRequested ? 'Richiesta inviata' : 'Richiedi Piano PRO'}</span>
+                            </button>
+                          )}
+                        </div>
+                      </>
+                    );
+                  })()}
                 </form>
 
+                {/* Right Column: Password, Language, Notifications */}
                 <div className="space-y-6 h-fit">
-                  <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 space-y-4">
+                  <ChangePasswordCard token={token} theme="console" />
+
+                  <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 space-y-3">
                     <div>
-                      <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Notifiche Personali</h3>
+                      <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff] flex items-center gap-2">
+                        <i className="fas fa-globe text-orange-500 text-sm"></i>
+                        <span>Lingua Interfaccia</span>
+                      </h3>
+                      <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+                        Scegli la lingua della console società.
+                      </p>
+                    </div>
+                    <select
+                      value={profileLanguage}
+                      disabled={isSavingLanguage}
+                      onChange={(e) => handleLanguageChange(e.target.value)}
+                      className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none disabled:opacity-60"
+                    >
+                      <option value="it">Italiano</option>
+                      <option value="en">English</option>
+                    </select>
+                  </div>
+
+                  <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 space-y-4">
+                    <div>
+                      <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff] flex items-center gap-2">
+                        <i className="fas fa-bell text-orange-500 text-sm"></i>
+                        <span>Notifiche Personali</span>
+                      </h3>
                       <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
                         Controlla la ricezione delle notifiche push sul tuo account.
                       </p>
@@ -1739,133 +2160,6 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                         />
                       </button>
                     </div>
-                  </div>
-
-                  {/* Spazio Sponsor Ufficiale (PRO) */}
-                  <div className={`rounded-2xl p-6 border space-y-4 ${
-                    isMySocietyPro
-                      ? 'bg-[#ffffff] dark:bg-neutral-900 border-amber-400/50 dark:border-amber-500/40'
-                      : 'bg-neutral-50 dark:bg-neutral-900/60 border-neutral-200 dark:border-neutral-800'
-                  }`}>
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff] flex items-center gap-2">
-                          <i className={`fas ${isMySocietyPro ? 'fa-handshake text-amber-600 dark:text-amber-400' : 'fa-lock text-amber-500'} text-sm`}></i>
-                          <span>Sponsor Ufficiale</span>
-                        </h3>
-                        <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
-                          Mostrato sulla scheda società, nel portale risultati live e sulla locandina QR PDF.
-                        </p>
-                      </div>
-                      <ProBadge size="xs" />
-                    </div>
-
-                    {isMySocietyPro ? (
-                      <form onSubmit={handleSaveSponsor} className="space-y-3">
-                        <div>
-                          <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1">
-                            Nome Sponsor
-                          </label>
-                          <input
-                            type="text"
-                            maxLength={120}
-                            value={sponsorName}
-                            onChange={(e) => setSponsorName(e.target.value)}
-                            placeholder="Es: Armeria Rossi"
-                            className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-amber-500 outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1">
-                            Sito Web Sponsor (opzionale)
-                          </label>
-                          <input
-                            type="url"
-                            maxLength={500}
-                            value={sponsorUrl}
-                            onChange={(e) => setSponsorUrl(e.target.value)}
-                            placeholder="https://www.esempio.it"
-                            className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-amber-500 outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
-                            Logo Sponsor (opzionale · PNG, JPG, WEBP, GIF)
-                          </label>
-                          <div className="flex items-center gap-3">
-                            {sponsorLogo ? (
-                              <div className="h-12 w-24 rounded-xl bg-[#ffffff] border border-amber-300/70 p-1.5 flex items-center justify-center shrink-0">
-                                <img
-                                  src={sponsorLogo}
-                                  alt="Anteprima logo sponsor"
-                                  className="max-h-full max-w-full object-contain"
-                                />
-                              </div>
-                            ) : (
-                              <div className="h-12 w-24 rounded-xl bg-neutral-100 dark:bg-neutral-950 border border-dashed border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-neutral-400 text-xs shrink-0">
-                                <i className="fas fa-image"></i>
-                              </div>
-                            )}
-                            <div className="flex flex-wrap items-center gap-2 min-w-0">
-                              <label className="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-800 dark:text-amber-300 text-xs font-bold cursor-pointer transition-colors">
-                                <i className="fas fa-upload mr-1.5"></i>
-                                {sponsorLogo ? 'Cambia logo' : 'Carica logo'}
-                                <input
-                                  type="file"
-                                  accept="image/png,image/jpeg,image/webp,image/gif"
-                                  onChange={handleSponsorLogoChange}
-                                  className="hidden"
-                                />
-                              </label>
-                              {sponsorLogo && (
-                                <button
-                                  type="button"
-                                  onClick={() => setSponsorLogo('')}
-                                  className="px-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-red-500/15 text-neutral-600 dark:text-neutral-300 hover:text-red-600 dark:hover:text-red-400 text-xs font-bold transition-colors"
-                                >
-                                  <i className="fas fa-trash-alt mr-1"></i>
-                                  Rimuovi
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        {sponsorName.trim() && isSafeHttpUrl(sponsorUrl) && (
-                          <div className="text-[11px] text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                            <i className="fas fa-link"></i>
-                            <a href={sponsorUrl.trim()} target="_blank" rel="noopener noreferrer" className="hover:underline truncate">
-                              Anteprima: {sponsorName.trim()}
-                            </a>
-                          </div>
-                        )}
-                        <button
-                          type="submit"
-                          disabled={isSavingSponsor}
-                          className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-[#ffffff] text-xs font-bold transition-colors disabled:opacity-60"
-                        >
-                          {isSavingSponsor ? 'Salvataggio...' : 'Salva Sponsor Ufficiale'}
-                        </button>
-                      </form>
-                    ) : (
-                      <div className="space-y-3">
-                        <p className="text-xs text-neutral-600 dark:text-neutral-400">
-                          Attiva il Piano PRO per inserire il tuo sponsor ufficiale e valorizzare i partner del circolo su ogni gara live.
-                        </p>
-                        <button
-                          type="button"
-                          disabled={requestingPro || proRequested}
-                          onClick={() => handleRequestProUpgrade('Spazio Sponsor Ufficiale')}
-                          className={`w-full py-2.5 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
-                            proRequested
-                              ? 'bg-emerald-600 text-[#ffffff] cursor-default'
-                              : 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-[#ffffff]'
-                          }`}
-                        >
-                          <i className={`fas ${proRequested ? 'fa-check' : 'fa-crown'}`}></i>
-                          <span>{proRequested ? 'Richiesta inviata' : 'Richiedi Piano PRO'}</span>
-                        </button>
-                      </div>
-                    )}
                   </div>
                 </div>
               </div>
@@ -1922,7 +2216,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
 
               {/* FAQ & Installation Guide */}
               <div className="pt-4">
-                <FAQSection role="society" />
+                <FAQSection role="society" theme="console" onReplayTour={onReplayTour} />
               </div>
             </div>
           )}
@@ -1957,7 +2251,11 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
           document.body
         )}
       <ExpandingFAB
-        show={currentTab === 'events' && hasSectionAccess(appSettings, 'society_gare', currentUser) && !hideEventsFab}
+        show={
+          (currentTab === 'events' || (currentTab === 'results' && resultsMode === 'events')) &&
+          hasSectionAccess(appSettings, 'society_gare', currentUser) &&
+          !hideEventsFab
+        }
         label={t('new_event') || 'Nuovo Evento'}
         onClick={() => setEventsNewTrigger((prev) => prev + 1)}
       />

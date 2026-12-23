@@ -38,6 +38,9 @@ interface SocietyAnalyticsData {
     societyName: string;
     selectedYear: string;
     availableYears: string[];
+    selectedDiscipline?: string;
+    availableDisciplines?: string[];
+    rteWindow?: 'LAST_12_MONTHS' | 'SEASON_YEAR';
     generatedAt: string;
   };
   summary: {
@@ -58,7 +61,7 @@ interface SocietyAnalyticsData {
     totalEventRegistrations: number;
   };
   monthlyTrend: Array<{ label: string; avgPct: number | null; competitions: number }>;
-  byDiscipline: Array<{ discipline: string; count: number; hits: number; targets: number; avgPct: number }>;
+  byDiscipline: Array<{ discipline: string; count: number; hits: number; targets: number; avgPct: number; isPointBased?: boolean }>;
   byCategory: Array<{ category: string; count: number }>;
   topShooters: Array<{
     name: string;
@@ -67,6 +70,10 @@ interface SocietyAnalyticsData {
     bestPct: number;
     podiums: number;
     wins: number;
+    rte: number | null;
+    rteCount: number;
+    rteDiscipline: string | null;
+    rteQualified: boolean;
   }>;
   records: {
     bestScore: {
@@ -78,13 +85,15 @@ interface SocietyAnalyticsData {
       date: string;
       discipline: string;
     } | null;
-    bestSeries: {
-      value: number;
+    topScores?: Array<{
+      score: number;
+      targets: number;
+      pct: number;
       shooterName: string;
       competitionName: string;
       date: string;
       discipline: string;
-    } | null;
+    }>;
   };
   eventAttendance: AnalyticsEventRow[];
 }
@@ -105,8 +114,27 @@ const shortEventLabel = (name: string, maxLen = 22) => {
   return `${trimmed.slice(0, maxLen - 1)}…`;
 };
 
+const DISCIPLINE_LABELS: Record<string, string> = {
+  CK: 'CK · Compak Sporting',
+  DCK: 'DCK · Doppietto Compak',
+  SP: 'SP · Sporting',
+  ES: 'ES · English Sporting',
+  PC: 'PC · Percorso / Club Cup',
+  SK: 'SK · Skeet',
+  'SK ISSF': 'SK ISSF · Skeet ISSF',
+  FO: 'FO · Fossa Olimpica',
+  FU: 'FU · Fossa Universale',
+  TR1: 'TR1 · Trap 1',
+  DT: 'DT · Double Trap',
+  TC: 'TC · Tiro Combinato',
+  EL: 'EL · Elica',
+  MB: 'MB · Make a Break',
+  Allenamento: 'Allenamento',
+};
+
 const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser }) => {
   const [selectedYear, setSelectedYear] = useState<string>('ALL');
+  const [selectedDiscipline, setSelectedDiscipline] = useState<string>('ALL');
   const [data, setData] = useState<SocietyAnalyticsData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
@@ -119,6 +147,7 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
       try {
         const params = new URLSearchParams();
         if (selectedYear !== 'ALL') params.set('year', selectedYear);
+        if (selectedDiscipline !== 'ALL') params.set('discipline', selectedDiscipline);
         if (currentUser?.role === 'admin' && currentUser?.society) {
           params.set('society', currentUser.society);
         }
@@ -141,7 +170,7 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
     return () => {
       cancelled = true;
     };
-  }, [token, selectedYear, currentUser?.role, currentUser?.society]);
+  }, [token, selectedYear, selectedDiscipline, currentUser?.role, currentUser?.society]);
 
   const eventsWithResults = useMemo(() => {
     if (!data?.eventAttendance) return [];
@@ -214,23 +243,56 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
           </h2>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
           {loading && <i className="fas fa-circle-notch fa-spin text-amber-500 text-sm"></i>}
-          <label className="text-[10px] font-black uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-            Periodo:
-          </label>
-          <select
-            value={selectedYear}
-            onChange={(e) => setSelectedYear(e.target.value)}
-            className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2 text-xs font-bold text-neutral-900 dark:text-[#ffffff] focus:border-amber-500 outline-none"
-          >
-            <option value="ALL">Tutti gli anni</option>
-            {data.meta.availableYears.map((y) => (
-              <option key={y} value={y}>
-                Stagione {y}
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center gap-2">
+            <label className="text-[10px] font-black uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+              Disciplina:
+            </label>
+            <select
+              value={selectedDiscipline}
+              onChange={(e) => setSelectedDiscipline(e.target.value)}
+              className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2 text-xs font-bold text-neutral-900 dark:text-[#ffffff] focus:border-amber-500 outline-none"
+            >
+              <option value="ALL">Tutte le discipline</option>
+              {(data.meta.availableDisciplines || []).map((d) => (
+                <option key={d} value={d}>
+                  {DISCIPLINE_LABELS[d] || getDisciplineAcronym(d) || d}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-[10px] font-black uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+              Periodo:
+            </label>
+            <select
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(e.target.value)}
+              className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2 text-xs font-bold text-neutral-900 dark:text-[#ffffff] focus:border-amber-500 outline-none"
+            >
+              <option value="ALL">Tutti gli anni</option>
+              {data.meta.availableYears.map((y) => (
+                <option key={y} value={y}>
+                  Stagione {y}
+                </option>
+              ))}
+            </select>
+          </div>
+          {(selectedDiscipline !== 'ALL' || selectedYear !== 'ALL') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedDiscipline('ALL');
+                setSelectedYear('ALL');
+              }}
+              className="px-2.5 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 text-[10px] font-black uppercase tracking-wider text-neutral-700 dark:text-neutral-200 hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
+              title="Reimposta filtri"
+            >
+              <i className="fas fa-undo mr-1"></i>
+              Reset
+            </button>
+          )}
         </div>
       </div>
 
@@ -517,7 +579,9 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
                       fontSize: '12px',
                     }}
                     formatter={(value: any, _n: any, props: any) => [
-                      `${value}% (${props.payload.count} gare)`,
+                      props.payload.isPointBased
+                        ? `${value}% su max punti (${props.payload.count} gare)`
+                        : `${value}% (${props.payload.count} gare)`,
                       props.payload.discipline,
                     ]}
                   />
@@ -537,10 +601,17 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
         </div>
 
         <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-3xl p-5 sm:p-6 space-y-4">
-          <h3 className="text-base font-black text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">
-            <i className="fas fa-layer-group text-sky-500"></i>
-            <span>Tiratori per Categoria</span>
-          </h3>
+          <div>
+            <h3 className="text-base font-black text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">
+              <i className="fas fa-layer-group text-sky-500"></i>
+              <span>Tiratori per Categoria</span>
+            </h3>
+            <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+              {selectedDiscipline !== 'ALL'
+                ? `Categoria per ${getDisciplineAcronym(selectedDiscipline)} da Discipline Categories.`
+                : 'Categoria più alta posseduta da Discipline Categories.'}
+            </p>
+          </div>
           {data.byCategory.length > 0 ? (
             <div className="h-[240px] w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -573,10 +644,17 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
       {/* Top 5 Shooters & Club Records */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-3xl p-5 sm:p-6 space-y-4">
-          <h3 className="text-base font-black text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">
-            <i className="fas fa-medal text-amber-500"></i>
-            <span>Top 5 Tiratori in Forma</span>
-          </h3>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base font-black text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">
+                <i className="fas fa-medal text-amber-500"></i>
+                <span>Top 5 Tiratori in Forma</span>
+              </h3>
+              <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+                Ordinati per indice RTE (migliori 5 gare {data.meta.rteWindow === 'SEASON_YEAR' ? `del ${data.meta.selectedYear}` : 'degli ultimi 12 mesi'}, min. 3 per qualifica · esclusi allenamenti e Make a Break · DCK normalizzato su 25).
+              </p>
+            </div>
+          </div>
           {data.topShooters.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -584,6 +662,7 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
                   <tr className="border-b border-neutral-200 dark:border-neutral-800 text-[10px] font-black uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                     <th className="py-2.5 pr-3">#</th>
                     <th className="py-2.5 pr-3">Tiratore</th>
+                    <th className="py-2.5 pr-3 text-right">RTE</th>
                     <th className="py-2.5 pr-3 text-right">Gare</th>
                     <th className="py-2.5 pr-3 text-right">Media %</th>
                     <th className="py-2.5 pr-3 text-right">Best %</th>
@@ -597,10 +676,28 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
                         {idx + 1}
                       </td>
                       <td className="py-3 pr-3 font-bold text-neutral-900 dark:text-[#ffffff]">{s.name}</td>
+                      <td className="py-3 pr-3 text-right tabular-nums">
+                        {s.rte !== null ? (
+                          <div className="inline-flex flex-col items-end gap-0.5">
+                            <span className={`font-black ${s.rteQualified ? 'text-amber-600 dark:text-amber-400' : 'text-neutral-500 dark:text-neutral-400'}`}>
+                              {s.rte.toFixed(2)}
+                              <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 ml-0.5">/25</span>
+                            </span>
+                            <span className="text-[9px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                              {s.rteDiscipline ? getDisciplineAcronym(s.rteDiscipline) : ''}{s.rteDiscipline ? ' · ' : ''}
+                              <span className={s.rteQualified ? 'text-emerald-600 dark:text-emerald-400' : 'text-neutral-500 dark:text-neutral-400'}>
+                                {s.rteQualified ? 'Qual.' : `Provv. (${s.rteCount}/3)`}
+                              </span>
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-neutral-400 dark:text-neutral-500 font-semibold">—</span>
+                        )}
+                      </td>
                       <td className="py-3 pr-3 text-right text-neutral-600 dark:text-neutral-400 tabular-nums">
                         {s.competitions}
                       </td>
-                      <td className="py-3 pr-3 text-right font-black text-neutral-900 dark:text-[#ffffff] tabular-nums">
+                      <td className="py-3 pr-3 text-right font-bold text-neutral-900 dark:text-[#ffffff] tabular-nums">
                         {s.avgPct.toFixed(1)}%
                       </td>
                       <td className="py-3 pr-3 text-right text-emerald-600 dark:text-emerald-400 font-bold tabular-nums">
@@ -621,53 +718,68 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
           )}
         </div>
 
-        <div className="space-y-4">
-          <div className="rounded-3xl border border-amber-400/60 dark:border-amber-500/40 bg-gradient-to-br from-amber-50 to-[#ffffff] dark:from-amber-950/30 dark:to-neutral-900 p-5 space-y-2">
+        <div className="rounded-3xl border border-amber-400/60 dark:border-amber-500/40 bg-gradient-to-br from-amber-50 to-[#ffffff] dark:from-amber-950/30 dark:to-neutral-900 p-5 sm:p-6 space-y-4">
+          <div>
             <div className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
               <i className="fas fa-crown"></i>
-              <span>Record Risultato</span>
+              <span>Record Risultato · Top 3</span>
             </div>
-            {records.bestScore ? (
-              <>
-                <div className="text-2xl font-black text-neutral-900 dark:text-[#ffffff] tabular-nums">
-                  {records.bestScore.score} / {records.bestScore.targets}
-                  <span className="text-sm font-bold text-amber-600 dark:text-amber-400 ml-2">
-                    ({records.bestScore.pct}%)
-                  </span>
-                </div>
-                <div className="text-xs font-bold text-neutral-800 dark:text-neutral-200">
-                  {records.bestScore.shooterName}
-                </div>
-                <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                  {records.bestScore.competitionName} · {formatDateIt(records.bestScore.date)}
-                </div>
-              </>
-            ) : (
-              <div className="text-xs text-neutral-500 dark:text-neutral-400">Nessun record disponibile.</div>
-            )}
+            <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+              Media sui 100 piattelli (gare ufficiali da almeno 100 piattelli · esclusi allenamenti e Make a Break).
+            </p>
           </div>
-
-          <div className="rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-900 p-5 space-y-2">
-            <div className="text-[10px] font-black uppercase tracking-wider text-orange-600 dark:text-orange-400 flex items-center gap-1.5">
-              <i className="fas fa-fire"></i>
-              <span>Miglior Serie</span>
-            </div>
-            {records.bestSeries ? (
-              <>
-                <div className="text-2xl font-black text-neutral-900 dark:text-[#ffffff] tabular-nums">
-                  {records.bestSeries.value} / 25
+          {(() => {
+            const topRecords = records.topScores && records.topScores.length > 0
+              ? records.topScores
+              : (records.bestScore ? [records.bestScore] : []);
+            if (topRecords.length === 0) {
+              return (
+                <div className="text-xs text-neutral-500 dark:text-neutral-400 py-4 text-center">
+                  Nessuna gara ufficiale da almeno 100 piattelli nel periodo selezionato.
                 </div>
-                <div className="text-xs font-bold text-neutral-800 dark:text-neutral-200">
-                  {records.bestSeries.shooterName}
-                </div>
-                <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                  {records.bestSeries.competitionName} · {formatDateIt(records.bestSeries.date)}
-                </div>
-              </>
-            ) : (
-              <div className="text-xs text-neutral-500 dark:text-neutral-400">Nessuna serie registrata.</div>
-            )}
-          </div>
+              );
+            }
+            const rankStyles = [
+              'bg-amber-500 text-[#ffffff] border-amber-400',
+              'bg-neutral-500 text-[#ffffff] border-neutral-400',
+              'bg-orange-700 text-[#ffffff] border-orange-500',
+            ];
+            return (
+              <div className="space-y-3">
+                {topRecords.map((rec, idx) => (
+                  <div
+                    key={`${rec.shooterName}-${rec.date}-${rec.score}-${idx}`}
+                    className="flex items-start gap-3 rounded-2xl bg-[#ffffff]/80 dark:bg-neutral-950/50 border border-amber-200/70 dark:border-neutral-800 p-3"
+                  >
+                    <div
+                      className={`w-7 h-7 rounded-xl border flex items-center justify-center text-xs font-black shrink-0 tabular-nums ${rankStyles[idx] || rankStyles[2]}`}
+                    >
+                      {idx + 1}
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-xs font-black text-neutral-900 dark:text-[#ffffff] truncate">
+                          {rec.shooterName}
+                        </span>
+                        <span className="text-sm font-black text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
+                          {rec.pct.toFixed(1)}%
+                        </span>
+                      </div>
+                      <div className="text-[11px] font-bold text-neutral-700 dark:text-neutral-300 tabular-nums">
+                        {rec.score} / {rec.targets}
+                        <span className="text-neutral-400 dark:text-neutral-500 font-semibold ml-1.5">
+                          · {getDisciplineAcronym(rec.discipline)}
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-neutral-500 dark:text-neutral-400 truncate">
+                        {rec.competitionName} · {formatDateIt(rec.date)}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>

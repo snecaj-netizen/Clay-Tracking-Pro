@@ -39,23 +39,23 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
     {
       tag: "INIZIA IL TUO PERCORSO",
       title: "Benvenuto su Clay Performance!",
-      description: "L'applicazione completa pensata per il tiratore a volo moderno. Monitora le tue prestazioni, analizza le tue medie, gestisci le tue cartucce e connettiti con la community e i TAV italiani.",
+      description: "L'app completa per il tiratore a volo moderno. Monitora le tue prestazioni, analizza le medie, gestisci le cartucce e resta connesso con i TAV e il Portale Risultati Live.",
       highlights: [
         "Calcolo e aggiornamento automatico della media",
         "Supporto per tutte le discipline (Trap, Skeet, Compak, Make a Break, DCK)",
-        "Sincronizzazione in cloud sicura sui tuoi dispositivi"
+        "Sincronizzazione in cloud sicura e installazione come app (PWA)"
       ],
       icon: "fa-bullseye",
       color: "orange"
     },
     {
       tag: "I TUOI NUMERI A PORTATA DI MANO",
-      title: "Dashboard & Report AI Coach",
-      description: "Analizza il tuo rendimento con grafici dinamici e statistiche avanzate. Ottieni consigli tattici con il Report AI e il Gemini Coach dedicati al miglioramento dei tuoi piattelli.",
+      title: "Dashboard & AI Coach",
+      description: "Analizza il tuo rendimento con grafici dinamici e statistiche avanzate. Ottieni consigli tattici dal Report AI Coach basato sui tuoi ultimi risultati.",
       highlights: [
         "Medie dettagliate su 25 piattelli e punteggi speciali (60 pt Make a Break)",
         "Report strategico AI personalizzato sui tuoi ultimi risultati",
-        "Suggerimenti del Gemini Coach per affinare la tua tecnica di tiro"
+        "Suggerimenti tecnici mirati per affinare prima e seconda canna"
       ],
       icon: "fa-chart-line",
       color: "emerald"
@@ -63,23 +63,23 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
     {
       tag: "PIANIFICA E CONDIVIDI",
       title: "Le Mie Gare & Schede 25/25 e 60/60",
-      description: "Conserva lo storico completo delle tue competizioni e allenamenti. Consulta i piattelli per piattello, visualizza le statistiche e genera le grafiche delle tue serie perfette per i social.",
+      description: "Conserva lo storico completo delle tue competizioni e allenamenti. Consulta ogni serie piattello per piattello e genera le grafiche delle tue serie perfette per i social.",
       highlights: [
-        "Analisi analitica di ogni serie e piattello prima/seconda canna",
-        "Generazione automatica immagini 25/25 e 60/60 per Instagram/WhatsApp",
+        "Analisi dettagliata di ogni serie e piattello prima/seconda canna",
+        "Generazione automatica schede 25/25 e 60/60 per Instagram e WhatsApp",
         "Filtri per stagione, disciplina e livello agonistico"
       ],
       icon: "fa-trophy",
       color: "amber"
     },
     {
-      tag: "ENTRA IN PEDANA",
-      title: "Iscrizione Gare ed Ordini di Tiro",
-      description: "Esplora i trofei e le gare organizzate dai TAV in tutta Italia. Iscriviti con un tocco, scegli la giornata e visualizza gli orari di chiamata e la composizione delle batterie in tempo reale.",
+      tag: "GARE E RISULTATI LIVE",
+      title: "Eventi, Iscrizioni & Portale Risultati Live",
+      description: "Esplora le gare dei TAV in tutta Italia e iscriviti online. Nel Portale Risultati Live trovi le gare raggruppate in ordine alfabetico per Regione → Società/TAV → Gare.",
       highlights: [
-        "Calendario nazionale eventi con filtri per regione e disciplina",
-        "Iscrizione online diretta con conferma immediata",
-        "Consultazione delle batterie e dell'ordine di tiro live"
+        "Iscrizione online diretta con scelta della giornata e turno",
+        "Schede Regione e Società/TAV in ordine alfabetico con ODT e classifiche",
+        "Evidenza del badge PRO e dello Sponsor Ufficiale del circolo"
       ],
       icon: "fa-calendar-check",
       color: "sky"
@@ -87,10 +87,10 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
     {
       tag: "CONTROLLO ATTREZZATURA",
       title: "Magazzino Cartucce & Strozzatori",
-      description: "Non rimanere mai senza colpi. Carica il tuo magazzino e l'app scalerà automaticamente i bossoli sparati ad ogni serie, aiutandoti a tracciare il rendimento con ogni cartuccia e strozzatore.",
+      description: "Non rimanere mai senza colpi. Carica il tuo magazzino e l'app scarica automaticamente le cartucce ad ogni serie, aiutandoti a tracciare il rendimento di ogni abbinamento.",
       highlights: [
         "Scarico automatico munizioni al salvataggio della serie",
-        "Avviso scorta minima per non rimanere mai sprovvisto",
+        "Avviso scorta minima e costo medio al piattello",
         "Correlazione tra tipo cartuccia, piombo, strozzatura e punteggi"
       ],
       icon: "fa-boxes-stacked",
@@ -109,13 +109,13 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
       color: "rose"
     },
     {
-      tag: "TROVA IL TUO CAMPO",
-      title: "Network Società TAV & Mappa",
-      description: "Trova facilmente tutti i campi da tiro del network nazionale. Consulta orari, recapiti, numero di campi, discipline praticabili e ottieni le indicazioni stradali GPS.",
+      tag: "CAMPI & SICUREZZA ACCOUNT",
+      title: "Mappa Campi TAV & Profilo Sicuro",
+      description: "Trova i campi del network nazionale con orari, contatti e navigazione Google Maps. Nel tuo Profilo gestisci attrezzatura, lingua e Cambio Password verificato.",
       highlights: [
-        "Mappa interattiva con geolocalizzazione dei campi TAV",
-        "Schede dettagliate con numero impianti, contatti e servizi",
-        "Pianificazione percorsi e trasferte di gara"
+        "Mappa interattiva dei TAV con badge PRO, Sponsor e indicazioni GPS",
+        "Scheda profilo con armi, cartucce preferite e preferenze notifiche",
+        "Cambio Password sicuro con password attuale e doppia conferma"
       ],
       icon: "fa-map-location-dot",
       color: "blue"
@@ -124,23 +124,23 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
     {
       tag: "START YOUR JOURNEY",
       title: "Welcome to Clay Performance!",
-      description: "The complete platform designed for the modern clay shooter. Track your scores, analyze averages, manage cartridge supplies, and connect with clubs across Italy.",
+      description: "The complete platform for the modern clay shooter. Track your scores, analyze averages, manage cartridge supplies, and follow TAV clubs and the Live Results Portal.",
       highlights: [
         "Automatic score calculation & average tracking",
         "Support for all disciplines (Trap, Skeet, Compak, Make a Break, DCK)",
-        "Secure cloud synchronization across all your devices"
+        "Secure cloud synchronization and installable web app (PWA)"
       ],
       icon: "fa-bullseye",
       color: "orange"
     },
     {
       tag: "YOUR STATS AT A GLANCE",
-      title: "Dashboard & AI Coach Report",
-      description: "Analyze your shooting metrics with dynamic charts and advanced analytics. Get tactical guidance with AI Reports and the Gemini Coach.",
+      title: "Dashboard & AI Coach",
+      description: "Analyze your shooting metrics with dynamic charts and advanced analytics. Get tactical guidance from the AI Coach report based on your recent matches.",
       highlights: [
         "Detailed averages for 25 targets and special points (60 pt Make a Break)",
         "Personalized strategic AI report on your recent matches",
-        "Gemini Coach tips to refine your second barrel shooting"
+        "Targeted tips to sharpen first and second barrel shooting"
       ],
       icon: "fa-chart-line",
       color: "emerald"
@@ -151,20 +151,20 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
       description: "Keep a complete history of all your competitions and practices. Review target-by-target details and generate social share cards for perfect series.",
       highlights: [
         "Target-by-target analytical breakdown (first vs second barrel)",
-        "Auto-generation of 25/25 and 60/60 share graphics for Instagram/WhatsApp",
+        "Auto-generation of 25/25 and 60/60 share graphics for Instagram & WhatsApp",
         "Filters by season, discipline, and competitive level"
       ],
       icon: "fa-trophy",
       color: "amber"
     },
     {
-      tag: "STEP INTO THE STAND",
-      title: "Event Registration & Live Squads",
-      description: "Explore tournaments organized by shooting clubs. Register in one click, choose your preferred day, and check live squad call times.",
+      tag: "EVENTS & LIVE RESULTS",
+      title: "Registration & Live Results Portal",
+      description: "Explore tournaments organized by clubs nationwide and sign up online. In the Live Results Portal, events are grouped alphabetically by Region → Club/TAV → Events.",
       highlights: [
-        "National event calendar filtered by region and discipline",
-        "Direct online registration with instant confirmation",
-        "Real-time access to squad orders and stand schedules"
+        "Direct online registration with preferred day and slot",
+        "Alphabetical Region & Club cards with ODT and official rankings",
+        "PRO badge and Official Sponsor visibility for partner clubs"
       ],
       icon: "fa-calendar-check",
       color: "sky"
@@ -175,7 +175,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
       description: "Never run out of ammunition. Load your virtual stock and the app automatically deducts shots fired after each series.",
       highlights: [
         "Automatic ammo deduction when saving a series",
-        "Low stock notifications to keep you supplied",
+        "Low stock alerts and average cost per clay",
         "Performance correlation between cartridge brands, chokes, and scores"
       ],
       icon: "fa-boxes-stacked",
@@ -194,13 +194,13 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
       color: "rose"
     },
     {
-      tag: "FIND YOUR RANGE",
-      title: "Shooting Clubs Network & Map",
-      description: "Locate shooting ranges in the national network. View opening hours, contact details, available disciplines, and GPS navigation routes.",
+      tag: "RANGES & ACCOUNT SECURITY",
+      title: "TAV Map & Secure Profile",
+      description: "Locate shooting ranges nationwide with opening hours, contacts, and Google Maps navigation. Manage equipment, language, and verified password changes in your Profile.",
       highlights: [
-        "Interactive map with GPS location of shooting ranges",
-        "Detailed club cards with layout count, contacts, and amenities",
-        "Route planning for competition road trips"
+        "Interactive range map with PRO badge, Sponsor, and GPS directions",
+        "Profile card with shotgun, cartridges, and notification settings",
+        "Secure Password Change requiring current password and double entry"
       ],
       icon: "fa-map-location-dot",
       color: "blue"
@@ -210,173 +210,197 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
   // STEPS FOR SOCIETIES (SOCIETÀ TAV)
   const societySteps: TourStep[] = isItalian ? [
     {
-      tag: "GESTIONE TAV DIGITALE",
+      tag: "CONSOLE SOCIETÀ & PIANI",
       title: `Benvenuto, ${displaySocietyName}!`,
-      description: `Il portale gestionale professionale per le Società di Tiro a Volo. Semplifica la gestione delle tue gare, raccogli le iscrizioni online e comunica in tempo reale con i tuoi tiratori.`,
+      description: "Tutta la gestione del tuo circolo è riunita in un'unica Console Società dedicata. Parti gratis con il Piano Base oppure attiva il Piano PRO per gli strumenti avanzati e lo Sponsor Ufficiale.",
       highlights: [
-        "Gestione digitale integrata per gare sociali, provinciali, regionali e nazionali",
-        "Iscrizioni online veloci e prive di cartaceo",
-        "Pubblicazione immediata delle classifiche e ordini di tiro"
+        "Piano Base gratuito: gare, caricamento risultati, Portale Risultati Live e tiratori",
+        "Piano PRO: KPI & Analytics, RTE, Squadre, Hall of Fame, AI Coach, QR e Sponsor",
+        "Navigazione completa da PC e menu mobile sempre sincronizzato"
       ],
       icon: "fa-building-columns",
       color: "orange"
     },
     {
-      tag: "ORGANIZZA ED EVENTI",
-      title: "Crea e Promuovi i Tuoi Eventi",
-      description: "Pubblica i tuoi trofei nel calendario nazionale. Carica le locandine ufficiali, imposta il montepremi, le quote d'iscrizione, i campi disponibili e attiva la ricezione delle iscrizioni online.",
+      tag: "GARE & CALENDARIO",
+      title: "Vista Lista & Tasto + Nuovo Evento",
+      description: "Crea e pubblica i tuoi trofei in pochi secondi. Sia in «Gare & Calendario» che in «Gestisci Gare» trovi di default la vista Lista e il tasto flottante «+ Nuovo Evento» in basso a destra.",
       highlights: [
-        "Caricamento locandine e dettagli di gara con anteprima pubblica",
-        "Configurazione della gara per tiri su 25, 50, 75 o 100+ piattelli",
-        "Gestione iscrizioni aperte/chiuse con limite partecipanti"
+        "Vista Lista predefinita più ordinata su PC e smartphone",
+        "Tasto flottante «+ Nuovo Evento» in entrambe le sezioni gare",
+        "Locandina, discipline, numero di piattelli e iscrizioni online"
       ],
       icon: "fa-calendar-plus",
       color: "emerald"
     },
     {
-      tag: "GESTIONE PEDANE",
-      title: "Composizione Batterie & Orari",
-      description: "Componi le squadre (batterie) in modo automatico o manuale. Assegna orari e campi di tiro, stampa i fogli di gara ufficiali e crea i pettorali dei tiratori in pochi secondi.",
+      tag: "PEDANE, STAMPE & SQUADRE",
+      title: "Batterie, Fogli Campo & Squadre PRO",
+      description: "Organizza i turni di tiro e stampa i documenti ufficiali con il logo del club. Con il Piano PRO gestisci anche le Squadre societarie (Squadra A/B) collegate automaticamente ai punteggi.",
       highlights: [
-        "Generazione automatica batterie bilanciate per campo e fascia oraria",
-        "Stampa immediata dei fogli di pedana e pettorali di gara",
-        "Blocco e modifica rapida dei turni per le esigenze dell'ultimo minuto"
+        "Stampa immediata di Fogli Campo e Pettorali ad alta risoluzione",
+        "Gestione rapida delle iscrizioni e dei turni di pedana",
+        "Squadre societarie collegate alle classifiche (Piano PRO)"
       ],
       icon: "fa-users-gear",
       color: "sky"
     },
     {
-      tag: "INSERIMENTO LIVE",
-      title: "Punteggi In Tempo Reale & Convalida",
-      description: "Inserisci o importa i punteggi direttamente dal tablet o PC di segreteria. Il sistema aggiorna istantaneamente le classifiche pubbliche e calcola i dati delle serie.",
+      tag: "GESTISCI GARE (PIANO BASE)",
+      title: "Punteggi Live, Convalida & Pubblica Portal",
+      description: "Inserisci i piattelli serie per serie in «Gestisci Gare» già nel Piano Base. Con un clic su «Pubblica Portal» rendi subito visibili risultati e ODT (e li rimuovi quando vuoi con «Togli Portal»).",
       highlights: [
-        "Inserimento rapido tastiera o griglia piattello per piattello",
-        "Importazione automatica file Excel / CSV dei risultati",
-        "Convalida e blocco dei punteggi per la chiusura ufficiale della gara"
+        "Inserimento e aggiornamento rapido dei punteggi in tempo reale",
+        "Convalida ufficiale delle classifiche generali e di categoria",
+        "Pubblicazione/rimozione dal Portale Risultati Live con un clic"
       ],
       icon: "fa-list-check",
       color: "purple"
     },
     {
-      tag: "STAMPE UFFICIALI",
-      title: "Classifiche Ufficiali & Export PDF",
-      description: "Genera al volo le classifiche divise per Categoria (Eccellenza, 1ª, 2ª, 3ª), Qualifica (Veterani, Master, Lady, Settore Giovanile) e Squadre Societarie. Esporta in PDF con un clic.",
+      tag: "PORTALE RISULTATI LIVE & QR",
+      title: "Portale Integrato & Locandina PDF/QR PRO",
+      description: "Il Portale Risultati Live è aperto a tutti (Base e PRO) e si apre direttamente dentro la Console Società, raggruppato in ordine alfabetico per Regione → Società/TAV → Gare. Con PRO generi anche la Locandina QR PDF.",
       highlights: [
-        "Classifiche generali, per categoria, qualifica e a squadre",
-        "Export in PDF stampabile ad alta risoluzione ed Excel",
-        "Gestione automatica spareggi e conteggi piattelli di recupero"
+        "Apertura integrata nella Console Società senza cambiare area",
+        "Schede ordinate alfabeticamente: Regione → Società/TAV → Gare",
+        "Locandina PDF con QR Code e logo Sponsor Ufficiale (Piano PRO)"
       ],
-      icon: "fa-file-pdf",
+      icon: "fa-qrcode",
       color: "rose"
     },
     {
-      tag: "ANALISI DEL CLUB",
-      title: "Dashboard Società & Tesserati",
-      description: "Controlla l'affluenza ai tuoi eventi, analizza i dati di partecipazione, monitora le prestazioni dei tiratori tesserati con la tua società e gestisci il registro dei soci.",
+      tag: "ANALISI & STRUMENTI PRO",
+      title: "KPI & Analytics, RTE, Hall of Fame & AI Coach",
+      description: "In «Tiratori Società» (Base) consulti l'elenco completo dei soci. Passando al Piano PRO sblocchi grafici avanzati KPI & Analytics, Risultati Tiratori & RTE, Hall of Fame societaria e AI Coach.",
       highlights: [
-        "Grafici d'affluenza e riepilogo incassi gare",
-        "Anagrafica tesserati e storico presenze al campo",
-        "Analisi delle prestazioni della squadra societaria nei campionati"
+        "Anagrafica completa «Tiratori Società» sempre disponibile",
+        "KPI & Analytics con affluenza, trend stagionali e medie del club (PRO)",
+        "Indice RTE, Hall of Fame e AI Coach per seguire i tuoi atleti (PRO)"
       ],
       icon: "fa-chart-pie",
       color: "amber"
     },
     {
-      tag: "VISIBILITÀ NAZIONALE",
-      title: "Presenza Mappa & Profilo Pubblico",
-      description: "Rendi unico il profilo della tua Società TAV. Aggiungi le foto dei tuoi impianti, orari d'apertura, contatti e servizi (ristorante, armeria, parcheggio) per farti trovare da tiratori di tutta Italia.",
+      tag: "PROFILO & SISTEMA",
+      title: "Modifica Società & Sponsor Ufficiale",
+      description: "In «Profilo & Sistema» trovi il modulo completo «Modifica Società». Nome ufficiale e codice FITAV restano sempre bloccati. Con il Piano PRO modifichi tutti i dati del campo, logo e Sponsor Ufficiale.",
       highlights: [
-        "Scheda aziendale geolocalizzata sulla mappa nazionale",
-        "Integrazione contatti WhatsApp, telefono ed email di segreteria",
-        "Vetrina dei campi disponibili (Fossa Olimpica, Universal, Compak, Skeet)"
+        "Nome società e codice FITAV protetti (modificabili solo dall'Admin)",
+        "Piano Base: scheda campo e Sponsor in sola lettura",
+        "Piano PRO: contatti, orari, GPS, discipline, logo e Sponsor (con logo)"
       ],
-      icon: "fa-map-marked-alt",
+      icon: "fa-handshake",
       color: "blue"
+    },
+    {
+      tag: "SICUREZZA & BACKUP",
+      title: "Cambio Password & Export Dati Società",
+      description: "Proteggi l'account del circolo con il nuovo modulo «Cambio Password» verificato e scarica in qualsiasi momento i soli dati della tua società in formato Excel (5 fogli) o JSON.",
+      highlights: [
+        "Cambio Password sicuro: password attuale + nuova password due volte",
+        "Scelta lingua interfaccia (IT/EN) e notifiche personali",
+        "Export Excel a 5 fogli e JSON esclusivi della tua società"
+      ],
+      icon: "fa-shield-halved",
+      color: "emerald"
     }
   ] : [
     {
-      tag: "DIGITAL CLUB MANAGEMENT",
+      tag: "SOCIETY CONSOLE & PLANS",
       title: `Welcome, ${displaySocietyName}!`,
-      description: "The professional management portal for Clay Shooting Clubs. Simplify event organizing, collect online registrations, and communicate with shooters in real time.",
+      description: "Everything your club needs lives inside a single dedicated Society Console. Start free with the Base Plan or unlock advanced analytics and Official Sponsor tools with PRO.",
       highlights: [
-        "Integrated digital management for club, regional, and national matches",
-        "Fast paperless online registrations",
-        "Instant publishing of rankings and live squad call sheets"
+        "Free Base Plan: events, score entry, Live Results Portal, and Club Shooters",
+        "PRO Plan: KPI & Analytics, RTE, Squads, Hall of Fame, AI Coach, QR & Sponsor",
+        "Full desktop workspace and synchronized mobile navigation bar"
       ],
       icon: "fa-building-columns",
       color: "orange"
     },
     {
-      tag: "ORGANIZE & PROMOTE",
-      title: "Create and Promote Events",
-      description: "Publish your tournaments on the national calendar. Upload official posters, set prize purses, entry fees, available fields, and activate online sign-ups.",
+      tag: "EVENTS & CALENDAR",
+      title: "List View & + New Event Button",
+      description: "Create and publish your trophies in seconds. Both «Events & Calendar» and «Manage Events» default to List view and include the floating «+ New Event» button.",
       highlights: [
-        "Poster upload & event details with public preview",
-        "Flexible match setup for 25, 50, 75, or 100+ target formats",
-        "Registration limit settings and instant confirmation"
+        "Clean default List view on desktop and mobile",
+        "Floating «+ New Event» button available in both event sections",
+        "Flyer upload, disciplines, target count, and online registrations"
       ],
       icon: "fa-calendar-plus",
       color: "emerald"
     },
     {
-      tag: "STAND MANAGEMENT",
-      title: "Squad Composition & Schedules",
-      description: "Assemble squads automatically or manually. Assign field times, print official score sheets, and generate shooter bib numbers in seconds.",
+      tag: "STANDS, PRINTS & SQUADS",
+      title: "Field Sheets, Bibs & PRO Squads",
+      description: "Organize shooting slots and print official sheets featuring your club logo. On the PRO Plan, build club squads (Team A/B) linked automatically to scores.",
       highlights: [
-        "Automated squad creation balanced by field and time slots",
-        "One-click print for stand sheets and shooter bibs",
-        "Quick squad adjustments for last-minute changes"
+        "Instant high-resolution Field Sheets and Bib Numbers printing",
+        "Fast management of online registrations and stand turns",
+        "Club teams automatically linked to standings (PRO Plan)"
       ],
       icon: "fa-users-gear",
       color: "sky"
     },
     {
-      tag: "LIVE SCORE ENTRY",
-      title: "Real-Time Scores & Validation",
-      description: "Enter or import scores directly from desk tablets or PCs. The system instantly updates public leaderboards and series stats.",
+      tag: "MANAGE EVENTS (BASE PLAN)",
+      title: "Live Scoring, Validation & Portal Toggle",
+      description: "Enter targets series by series inside «Manage Events» right on the Base Plan. Click «Pubblica Portal» to publish live results and ODT instantly (or «Togli Portal» anytime).",
       highlights: [
-        "Fast keypad or target-by-target grid entry",
-        "Automatic import of Excel / CSV score files",
-        "Score validation and locking for official race completion"
+        "Fast real-time score entry and updates",
+        "Official validation for overall and category rankings",
+        "One-click publish/unpublish on the Live Results Portal"
       ],
       icon: "fa-list-check",
       color: "purple"
     },
     {
-      tag: "OFFICIAL PRINTS",
-      title: "Official Leaderboards & PDF Export",
-      description: "Generate instant rankings by Category (Excellence, 1st, 2nd, 3rd), Category/Class, and Club Teams. Export to PDF with a single click.",
+      tag: "LIVE PORTAL & QR FLYER",
+      title: "Embedded Portal & PRO QR PDF Flyer",
+      description: "The Live Results Portal is open to all clubs (Base and PRO) and opens directly inside the Society Console, grouped alphabetically by Region → Club/TAV → Events. PRO also unlocks the QR PDF Flyer.",
       highlights: [
-        "General, category, qualification, and team standings",
-        "High-resolution printable PDF export and Excel files",
-        "Automated shoot-off handling and tie-break calculations"
+        "Embedded right inside the Society Console",
+        "Alphabetical cards: Region → Club/TAV → Events",
+        "Custom QR Code PDF Flyer with Official Sponsor logo (PRO Plan)"
       ],
-      icon: "fa-file-pdf",
+      icon: "fa-qrcode",
       color: "rose"
     },
     {
-      tag: "CLUB ANALYTICS",
-      title: "Club Dashboard & Shooter Roster",
-      description: "Track event turnout, analyze participation metrics, monitor member shooters' performances, and manage your club registry.",
+      tag: "ANALYTICS & PRO TOOLS",
+      title: "KPI & Analytics, RTE, Hall of Fame & AI Coach",
+      description: "Browse «Club Shooters» on the Base Plan. Upgrading to PRO unlocks KPI & Analytics charts, Shooter Results & RTE rating, Club Hall of Fame, and AI Coach.",
       highlights: [
-        "Attendance charts and tournament revenue summaries",
-        "Member registry and range attendance records",
-        "Team performance analysis in regional championships"
+        "Complete «Club Shooters» roster always available",
+        "KPI & Analytics with turnout, seasonal trends, and averages (PRO)",
+        "RTE rating, Hall of Fame, and AI Coach for your athletes (PRO)"
       ],
       icon: "fa-chart-pie",
       color: "amber"
     },
     {
-      tag: "NATIONAL VISIBILITY",
-      title: "Map Presence & Public Profile",
-      description: "Showcase your shooting club. Add photos of your layouts, opening hours, contact details, and amenities (restaurant, gun shop, parking) to attract shooters nationwide.",
+      tag: "PROFILE & SYSTEM",
+      title: "Edit Club & Official Sponsor",
+      description: "In «Profile & System», use the full inline «Edit Club» form. Official club name and FITAV code are always locked. On PRO, edit all club details, logo, and Official Sponsor.",
       highlights: [
-        "Geolocated club profile on the national map",
-        "Integrated WhatsApp, phone, and secretary email contacts",
-        "Showcase of available layouts (Olympic Trap, Universal, Compak, Skeet)"
+        "Club name and FITAV code locked (Admin only)",
+        "Base Plan: club card and Sponsor are read-only",
+        "PRO Plan: contacts, hours, GPS, disciplines, logo & Sponsor (with logo)"
       ],
-      icon: "fa-map-marked-alt",
+      icon: "fa-handshake",
       color: "blue"
+    },
+    {
+      tag: "SECURITY & BACKUP",
+      title: "Password Change & Club Data Export",
+      description: "Protect your club account with the verified «Change Password» card and export exclusively your club's data as Excel (5 sheets) or JSON anytime.",
+      highlights: [
+        "Secure Password Change: current password + new password twice",
+        "Interface language switcher (IT/EN) and personal notifications",
+        "5-sheet Excel workbook and JSON backup for your club only"
+      ],
+      icon: "fa-shield-halved",
+      color: "emerald"
     }
   ];
 
@@ -526,52 +550,49 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
               </div>
             </div>
           );
-        case 4: // Official Print PDF
+        case 4: // Live Portal embedded + PRO QR PDF
           return (
             <div className="bg-slate-950 border border-slate-700/80 rounded-2xl p-4 shadow-2xl text-left space-y-3">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span className="text-xs font-black text-rose-300 flex items-center gap-1.5 uppercase">
-                  <i className="fas fa-file-pdf"></i> Classifica Ufficiale PDF
+                  <i className="fas fa-qrcode"></i> Portale Risultati Live
                 </span>
-                <span className="text-[10px] bg-rose-500/20 text-rose-200 border border-rose-500/30 px-2 py-0.5 rounded font-mono font-bold">STAMPA PRONTA</span>
+                <span className="text-[10px] bg-emerald-500/20 text-emerald-200 border border-emerald-500/40 px-2 py-0.5 rounded font-bold">BASE &amp; PRO</span>
               </div>
               <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
-                <div className="text-[11px] font-black text-white uppercase border-b border-slate-800 pb-1 flex justify-between">
-                  <span>Categoria 1ª - Fossa Olimpica</span>
-                  <span>50 Piat.</span>
+                <div className="text-[11px] font-black text-[#ffffff] uppercase border-b border-slate-800 pb-1 flex items-center justify-between">
+                  <span><i className="fas fa-map-marker-alt text-orange-400 mr-1.5"></i>Lazio</span>
+                  <span className="text-slate-400 font-bold">A–Z</span>
                 </div>
-                <div className="space-y-1 text-xs font-mono">
-                  <div className="flex justify-between text-amber-200 font-bold bg-amber-500/20 border border-amber-500/30 p-1.5 rounded">
-                    <span>1. Rossi M.</span>
-                    <span>48/50 +2</span>
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between bg-slate-800/80 border border-slate-700 p-2 rounded-lg">
+                    <span className="text-[#ffffff] font-bold truncate">{displaySocietyName}</span>
+                    <span className="text-[10px] text-amber-300 font-black uppercase">PRO</span>
                   </div>
-                  <div className="flex justify-between text-slate-200 p-1">
-                    <span>2. Bianchi L.</span>
-                    <span>48/50 +1</span>
-                  </div>
-                  <div className="flex justify-between text-slate-300 p-1">
-                    <span>3. Verdi G.</span>
-                    <span>47/50</span>
+                  <div className="flex items-center justify-between text-slate-300 px-2 py-1 text-[11px]">
+                    <span>4° Trofeo Estivo</span>
+                    <span className="text-emerald-300 font-bold">ODT · Classifica</span>
                   </div>
                 </div>
               </div>
-              <button className="w-full bg-rose-600 hover:bg-rose-500 text-white font-black text-xs py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-rose-600/30">
-                <i className="fas fa-download"></i> Scarica PDF Completo
-              </button>
+              <div className="bg-amber-500/15 border border-amber-400/40 text-amber-200 font-bold text-xs py-2 px-3 rounded-xl flex items-center justify-between">
+                <span><i className="fas fa-file-pdf mr-1.5"></i>Locandina QR + Sponsor</span>
+                <span className="text-[10px] font-black uppercase">PRO</span>
+              </div>
             </div>
           );
-        case 5: // Dashboard Society
+        case 5: // KPI & Analytics, RTE, Hall of Fame, AI Coach
           return (
             <div className="bg-slate-950 border border-slate-700/80 rounded-2xl p-4 shadow-2xl text-left space-y-3">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span className="text-xs font-black text-amber-300 flex items-center gap-1.5 uppercase">
-                  <i className="fas fa-chart-pie"></i> Affluenza e Statistiche
+                  <i className="fas fa-chart-pie"></i> KPI &amp; Analytics
                 </span>
-                <span className="text-[10px] text-slate-300 font-bold">Stagione 2026</span>
+                <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-400/40 px-2 py-0.5 rounded font-black uppercase">PRO</span>
               </div>
               <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
-                <div className="text-xs text-slate-200 font-bold">Tiratori Partecipanti per Mese</div>
-                <div className="flex items-end justify-between h-16 gap-2 pt-2 border-b border-slate-800 pb-1">
+                <div className="text-xs text-slate-200 font-bold">Affluenza &amp; Rendimento Club</div>
+                <div className="flex items-end justify-between h-14 gap-2 pt-1 border-b border-slate-800 pb-1">
                   {[
                     { m: "MAG", val: "60%" },
                     { m: "GIU", val: "85%" },
@@ -585,35 +606,64 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
                   ))}
                 </div>
               </div>
-              <div className="flex justify-between items-center text-xs text-slate-200">
-                <span>Media Tiratori per Gara: <strong className="text-white">68</strong></span>
-                <span className="text-emerald-300 font-black">+18% vs 2025</span>
+              <div className="flex justify-between items-center text-[11px] text-slate-200">
+                <span><i className="fas fa-medal text-amber-400 mr-1"></i>RTE &amp; Hall of Fame</span>
+                <span className="text-emerald-300 font-bold"><i className="fas fa-robot mr-1"></i>AI Coach</span>
               </div>
             </div>
           );
-        case 6: // Map & Public Profile
+        case 6: // Modifica Società & Sponsor Ufficiale
           return (
-            <div className="bg-slate-950 border border-slate-700/80 rounded-2xl p-4 shadow-2xl text-left space-y-3 relative overflow-hidden">
+            <div className="bg-slate-950 border border-slate-700/80 rounded-2xl p-4 shadow-2xl text-left space-y-3">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span className="text-xs font-black text-blue-300 flex items-center gap-1.5 uppercase">
-                  <i className="fas fa-map-location-dot"></i> Mappa Nazionale TAV
+                  <i className="fas fa-building"></i> Modifica Società
                 </span>
-                <span className="text-[10px] bg-blue-500/20 text-blue-200 border border-blue-500/30 px-2 py-0.5 rounded font-bold">GPS Verified</span>
+                <span className="text-[10px] bg-blue-500/20 text-blue-200 border border-blue-500/30 px-2 py-0.5 rounded font-bold">Profilo &amp; Sistema</span>
               </div>
-              <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2.5">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-blue-600/30 border border-blue-500/40 text-blue-300 flex items-center justify-center font-bold">
-                    <i className="fas fa-location-dot text-base animate-bounce"></i>
-                  </div>
-                  <div>
-                    <div className="text-xs font-black text-white">{displaySocietyName}</div>
-                    <div className="text-[11px] text-slate-300">Sede & Impianti Verificati • 6 Impianti</div>
-                  </div>
+              <div className="space-y-2 text-xs">
+                <div className="bg-slate-900 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between">
+                  <span className="text-slate-300 font-bold truncate">{displaySocietyName}</span>
+                  <span className="text-[10px] text-slate-400 font-bold flex items-center gap-1 shrink-0">
+                    <i className="fas fa-lock"></i> Bloccato
+                  </span>
                 </div>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  <span className="bg-slate-800 text-slate-200 border border-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded"><i className="fas fa-utensils text-orange-400 mr-1"></i>Ristorante</span>
-                  <span className="bg-slate-800 text-slate-200 border border-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded"><i className="fas fa-gun text-sky-400 mr-1"></i>Armeria</span>
-                  <span className="bg-slate-800 text-slate-200 border border-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded"><i className="fas fa-square-parking text-emerald-400 mr-1"></i>Parcheggio</span>
+                <div className="bg-amber-500/10 border border-amber-400/40 rounded-xl p-2.5 flex items-center justify-between">
+                  <span className="text-amber-200 font-bold flex items-center gap-1.5">
+                    <i className="fas fa-handshake"></i> Sponsor Ufficiale + Logo
+                  </span>
+                  <span className="text-[10px] text-amber-300 font-black uppercase">PRO</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  <span className="bg-slate-800 text-slate-200 border border-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded">Contatti &amp; Orari</span>
+                  <span className="bg-slate-800 text-slate-200 border border-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded">Discipline</span>
+                  <span className="bg-slate-800 text-slate-200 border border-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded">GPS</span>
+                </div>
+              </div>
+            </div>
+          );
+        case 7: // Cambio Password & Export Dati
+          return (
+            <div className="bg-slate-950 border border-slate-700/80 rounded-2xl p-4 shadow-2xl text-left space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span className="text-xs font-black text-emerald-300 flex items-center gap-1.5 uppercase">
+                  <i className="fas fa-shield-halved"></i> Sicurezza &amp; Export
+                </span>
+                <span className="text-[10px] bg-emerald-500/20 text-emerald-200 border border-emerald-500/40 px-2 py-0.5 rounded font-bold">BASE &amp; PRO</span>
+              </div>
+              <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1.5 text-[11px]">
+                <div className="text-[#ffffff] font-bold flex items-center gap-1.5 mb-1">
+                  <i className="fas fa-key text-orange-400"></i> Cambio Password
+                </div>
+                <div className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-400">• Password attuale</div>
+                <div className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-400">• Nuova password (×2)</div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="bg-emerald-600/25 border border-emerald-500/40 text-emerald-200 font-bold py-2 px-2 rounded-xl text-center">
+                  <i className="fas fa-file-excel mr-1"></i> Excel (5 fogli)
+                </div>
+                <div className="bg-slate-800 border border-slate-700 text-slate-200 font-bold py-2 px-2 rounded-xl text-center">
+                  <i className="fas fa-file-code mr-1 text-orange-400"></i> JSON Club
                 </div>
               </div>
             </div>
@@ -682,7 +732,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
               </div>
               <div className="bg-emerald-950/60 border border-emerald-500/40 rounded-xl p-3 text-xs text-emerald-100 space-y-1">
                 <div className="font-bold flex items-center gap-1.5 text-emerald-300">
-                  <i className="fas fa-robot text-sm"></i> Report Gemini AI Coach:
+                  <i className="fas fa-robot text-sm"></i> Report AI Coach:
                 </div>
                 <p className="text-[11px] text-emerald-100/90 leading-relaxed">
                   "Ottima costanza sulle prime canne. Mantieni la stessa fluidità nei piattelli sinistri."
@@ -718,24 +768,24 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
               </button>
             </div>
           );
-        case 3: // Event Registration & Live Squads
+        case 3: // Event Registration & Live Portal
           return (
             <div className="bg-slate-950 border border-slate-700/80 rounded-2xl p-4 shadow-2xl text-left space-y-3">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span className="text-xs font-black text-sky-300 flex items-center gap-1.5 uppercase">
-                  <i className="fas fa-calendar-check"></i> Iscrizione Gara Online
+                  <i className="fas fa-calendar-check"></i> Portale Risultati Live
                 </span>
-                <span className="text-[10px] bg-sky-600 text-white font-black border border-sky-400 px-2.5 py-0.5 rounded-full shadow-sm">Iscritto</span>
+                <span className="text-[10px] bg-sky-600 text-[#ffffff] font-black border border-sky-400 px-2.5 py-0.5 rounded-full shadow-sm">A–Z Live</span>
               </div>
               <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2.5">
-                <div className="text-xs font-black text-white">Gran Premio di Primavera TAV Lazio</div>
+                <div className="text-xs font-black text-[#ffffff]">Lazio → TAV → Gare</div>
                 <div className="flex items-center justify-between text-xs text-slate-300">
-                  <span><i className="far fa-calendar mr-1 text-slate-400"></i>Domenica 15 Maggio</span>
-                  <span className="text-sky-300 font-bold"><i className="fas fa-crosshairs mr-1"></i>Trap 50 Piat.</span>
+                  <span><i className="far fa-calendar mr-1 text-slate-400"></i>Gran Premio Primavera</span>
+                  <span className="text-amber-300 font-black text-[10px] uppercase">PRO</span>
                 </div>
                 <div className="bg-sky-950/60 border border-sky-500/40 rounded-lg p-2.5 text-xs text-sky-100 flex items-center justify-between font-medium">
-                  <span>Batteria 2 • Campo 1</span>
-                  <span className="font-mono font-black text-white bg-sky-600 px-2.5 py-0.5 rounded">Ore 10:15</span>
+                  <span>ODT &amp; Classifica Ufficiale</span>
+                  <span className="font-mono font-black text-[#ffffff] bg-sky-600 px-2.5 py-0.5 rounded">Live</span>
                 </div>
               </div>
             </div>
@@ -799,14 +849,14 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
               </div>
             </div>
           );
-        case 6: // Shooting Clubs Network Map
+        case 6: // Shooting Clubs Network Map & Password Security
           return (
             <div className="bg-slate-950 border border-slate-700/80 rounded-2xl p-4 shadow-2xl text-left space-y-3">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span className="text-xs font-black text-blue-300 flex items-center gap-1.5 uppercase">
-                  <i className="fas fa-map-location-dot"></i> Network Campi TAV
+                  <i className="fas fa-map-location-dot"></i> Campi TAV &amp; Profilo
                 </span>
-                <span className="text-[10px] bg-blue-600 text-white font-black border border-blue-400 px-2.5 py-0.5 rounded-md shadow-sm">GPS Map</span>
+                <span className="text-[10px] bg-blue-600 text-[#ffffff] font-black border border-blue-400 px-2.5 py-0.5 rounded-md shadow-sm">GPS &amp; Sicuro</span>
               </div>
               <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2.5">
                 <div className="flex items-start gap-3">
@@ -814,13 +864,14 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
                     <i className="fas fa-location-dot text-base"></i>
                   </div>
                   <div>
-                    <div className="text-xs font-black text-white">TAV Bottaccia • Roma</div>
-                    <div className="text-[11px] text-slate-300">Distante 12.4 km • 4 Campi Fossa Olimpica</div>
+                    <div className="text-xs font-black text-[#ffffff]">TAV Bottaccia • Roma</div>
+                    <div className="text-[11px] text-slate-300">Badge PRO • Sponsor • Google Maps</div>
                   </div>
                 </div>
-                <button className="w-full bg-blue-600 hover:bg-blue-500 text-white border border-blue-400/30 text-xs py-2 rounded-xl transition-all font-black flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30">
-                  <i className="fas fa-route"></i> Ottieni Indicazioni Mappa
-                </button>
+                <div className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-[11px] text-emerald-300 font-bold flex items-center gap-2">
+                  <i className="fas fa-key text-orange-400"></i>
+                  <span>Cambio Password verificato (attuale + ×2)</span>
+                </div>
               </div>
             </div>
           );
@@ -919,7 +970,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
                     <span>{step.tag}</span>
                   </div>
 
-                  <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-white uppercase tracking-tight leading-tight mb-3">
+                  <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-[#ffffff] uppercase tracking-tight leading-tight mb-3">
                     {step.title}
                   </h2>
 
@@ -976,7 +1027,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
 
             <button
               onClick={handleNext}
-              className="bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-black py-2.5 px-6 sm:px-8 rounded-xl transition-all active:scale-95 text-xs uppercase tracking-wider shadow-lg shadow-orange-600/25 flex items-center gap-2"
+              className="bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-[#ffffff] font-black py-2.5 px-6 sm:px-8 rounded-xl transition-all active:scale-95 text-xs uppercase tracking-wider shadow-lg shadow-orange-600/25 flex items-center gap-2"
             >
               <span>{currentStep === steps.length - 1 ? t('start_now') : t('stepper_next')}</span>
               <i className={`fas ${currentStep === steps.length - 1 ? 'fa-rocket' : 'fa-arrow-right'}`}></i>

@@ -69,6 +69,18 @@ export default function NotificationBell({ token, onToggle }: NotificationBellPr
     fetchNotificationSettings();
   }, [token]);
 
+  const isTransientNetworkError = (err: unknown): boolean => {
+    if (!err || typeof err !== 'object') return false;
+    const e = err as { name?: string; message?: string };
+    if (e.name === 'AbortError') return true;
+    const msg = String(e.message || '');
+    return (
+      msg === 'Failed to fetch' ||
+      msg === 'Load failed' ||
+      msg.includes('NetworkError')
+    );
+  };
+
   const fetchNotifications = async () => {
     try {
       const res = await fetch('/api/notifications', {
@@ -79,7 +91,7 @@ export default function NotificationBell({ token, onToggle }: NotificationBellPr
         setNotifications(data);
       }
     } catch (err) {
-      if (err instanceof Error && err.message !== 'Failed to fetch') {
+      if (!isTransientNetworkError(err)) {
         console.error('Error fetching notifications:', err);
       }
     }
@@ -95,7 +107,7 @@ export default function NotificationBell({ token, onToggle }: NotificationBellPr
         setGlobalNotificationEnabled(data.global_enabled);
       }
     } catch (err) {
-      if (err instanceof Error && err.message !== 'Failed to fetch') {
+      if (!isTransientNetworkError(err)) {
         console.error('Error fetching settings:', err);
       }
     }
@@ -185,7 +197,7 @@ export default function NotificationBell({ token, onToggle }: NotificationBellPr
         setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
       }
     } catch (err) {
-      if (err instanceof Error && err.message !== 'Failed to fetch') {
+      if (!isTransientNetworkError(err)) {
         console.error('Error marking notification as read:', err);
       }
     }

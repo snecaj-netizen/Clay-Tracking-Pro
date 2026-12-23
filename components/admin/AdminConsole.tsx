@@ -17,6 +17,7 @@ import ShareCard from '../ShareCard';
 import FitavScoreSheet from '../FitavScoreSheet';
 import SocietySearch from '../SocietySearch';
 import ExpandingFAB from '../ExpandingFAB';
+import ChangePasswordCard from '../ChangePasswordCard';
 
 const EventsManager = lazy(() => import('../EventsManager'));
 const UserManagement = lazy(() => import('./UserManagement'));
@@ -279,8 +280,6 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
   const [profileShooterCode, setProfileShooterCode] = useState(currentUser?.shooter_code || '');
   const [profileAvatar, setProfileAvatar] = useState(currentUser?.avatar || '');
   const [profileLanguage, setProfileLanguage] = useState(currentUser?.language || 'it');
-  const [profilePassword, setProfilePassword] = useState('');
-  const [showProfilePassword, setShowProfilePassword] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   useEffect(() => {
@@ -471,7 +470,6 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
           shooter_code: profileShooterCode,
           avatar: profileAvatar,
           language: profileLanguage,
-          password: profilePassword || undefined,
         }),
       });
       if (!res.ok) throw new Error('Errore durante aggiornamento profilo');
@@ -489,7 +487,6 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
         language: profileLanguage,
       });
       setLanguage(profileLanguage, true);
-      setProfilePassword('');
     } catch (err: any) {
       triggerToast(err.message || 'Errore aggiornamento profilo', 'error');
     } finally {
@@ -915,6 +912,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 societies={societies}
                 appSettings={appSettings}
                 restrictToSociety={false}
+                initialViewMode="list"
                 hideManagementInSwitcher={true}
                 isSubPage={false}
                 fullWidthMobile={true}
@@ -993,6 +991,8 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                     appSettings={appSettings}
                     isSubPage={false}
                     fullWidthMobile={true}
+                    newEventTrigger={eventsNewTrigger}
+                    onToggleFAB={setHideEventsFab}
                     onRefresh={onRefresh}
                   />
                 ) : (
@@ -1290,28 +1290,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                         className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] uppercase focus:border-orange-600 outline-none"
                       />
                     </div>
-                    <div>
-                      <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
-                        Nuova Password (opzionale)
-                      </label>
-                      <div className="relative">
-                        <input
-                          type={showProfilePassword ? 'text' : 'password'}
-                          value={profilePassword}
-                          onChange={(e) => setProfilePassword(e.target.value)}
-                          placeholder="Lascia vuoto per non cambiare"
-                          className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 pr-10 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowProfilePassword((v) => !v)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]"
-                        >
-                          <i className={`fas ${showProfilePassword ? 'fa-eye-slash' : 'fa-eye'} text-xs`}></i>
-                        </button>
-                      </div>
-                    </div>
-                    <div>
+                    <div className="sm:col-span-2">
                       <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5">
                         Lingua Interfaccia
                       </label>
@@ -1337,45 +1316,49 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                   </div>
                 </form>
 
-                <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-6 space-y-4 h-fit">
-                  <div>
-                    <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Notifiche Personali</h3>
-                    <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
-                      Controlla la ricezione delle notifiche push sul tuo account.
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 p-4 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl">
+                <div className="space-y-6 h-fit">
+                  <ChangePasswordCard token={token} theme="console" />
+
+                  <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-6 space-y-4">
                     <div>
-                      <div className="text-xs font-bold text-neutral-900 dark:text-[#ffffff]">Notifiche Globali</div>
-                      <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
-                        {personalNotificationSettings.global_enabled ? 'Attive' : 'Disattivate'}
-                      </div>
+                      <h3 className="text-base font-bold text-neutral-900 dark:text-[#ffffff]">Notifiche Personali</h3>
+                      <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+                        Controlla la ricezione delle notifiche push sul tuo account.
+                      </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const next = {
-                          ...personalNotificationSettings,
-                          global_enabled: !personalNotificationSettings.global_enabled,
-                        };
-                        try {
-                          await updatePersonalNotificationSettings(next);
-                          setPersonalNotificationSettings(next);
-                          triggerToast('Preferenze notifiche aggiornate', 'success');
-                        } catch {
-                          triggerToast('Errore aggiornamento notifiche', 'error');
-                        }
-                      }}
-                      className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${
-                        personalNotificationSettings.global_enabled ? 'bg-emerald-600' : 'bg-neutral-300 dark:bg-neutral-700'
-                      }`}
-                    >
-                      <span
-                        className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${
-                          personalNotificationSettings.global_enabled ? 'left-7' : 'left-1'
+                    <div className="flex items-center justify-between gap-3 p-4 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl">
+                      <div>
+                        <div className="text-xs font-bold text-neutral-900 dark:text-[#ffffff]">Notifiche Globali</div>
+                        <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+                          {personalNotificationSettings.global_enabled ? 'Attive' : 'Disattivate'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const next = {
+                            ...personalNotificationSettings,
+                            global_enabled: !personalNotificationSettings.global_enabled,
+                          };
+                          try {
+                            await updatePersonalNotificationSettings(next);
+                            setPersonalNotificationSettings(next);
+                            triggerToast('Preferenze notifiche aggiornate', 'success');
+                          } catch {
+                            triggerToast('Errore aggiornamento notifiche', 'error');
+                          }
+                        }}
+                        className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${
+                          personalNotificationSettings.global_enabled ? 'bg-emerald-600' : 'bg-neutral-300 dark:bg-neutral-700'
                         }`}
-                      />
-                    </button>
+                      >
+                        <span
+                          className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${
+                            personalNotificationSettings.global_enabled ? 'left-7' : 'left-1'
+                          }`}
+                        />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1485,7 +1468,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
           document.body
         )}
       <ExpandingFAB
-        show={currentTab === 'events' && !hideEventsFab}
+        show={(currentTab === 'events' || (currentTab === 'results' && resultsMode === 'events')) && !hideEventsFab}
         label={t('new_event') || 'Nuovo Evento'}
         onClick={() => setEventsNewTrigger((prev) => prev + 1)}
       />

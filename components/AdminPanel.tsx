@@ -8,6 +8,7 @@ import { EventControlManager } from './EventControlManager';
 import ShareCard from './ShareCard';
 import FAQSection from './FAQSection';
 import ExpandingFAB from './ExpandingFAB';
+import ChangePasswordCard from './ChangePasswordCard';
 const EventsManager = lazy(() => import('./EventsManager'));
 const UserManagement = lazy(() => import('./admin/UserManagement'));
 const ResultsManagement = lazy(() => import('./admin/ResultsManagement'));
@@ -96,7 +97,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
     events,
     fetchAllResults,
     error, setError, handleRetry,
-    showUserForm, setShowUserForm, editingUser, setEditingUser, showProfilePassword, setShowProfilePassword, profileSubTab, setProfileSubTab, showSocietyForm, setShowSocietyForm, setEditingSociety, selectedTeamForSheet, setSelectedTeamForSheet, selectedTeamSheetAction, setSelectedTeamSheetAction, showTeamForm, setShowTeamForm, shareData, setShareData,
+    showUserForm, setShowUserForm, editingUser, setEditingUser, profileSubTab, setProfileSubTab, showSocietyForm, setShowSocietyForm, setEditingSociety, selectedTeamForSheet, setSelectedTeamForSheet, selectedTeamSheetAction, setSelectedTeamSheetAction, showTeamForm, setShowTeamForm, shareData, setShareData,
     personalNotificationSettings, setPersonalNotificationSettings, updatePersonalNotificationSettings,
     setRole, setSociety,
     setSocName, setSocCode, setSocEmail, setSocAddress, setSocCity, setSocRegion, setSocZip, setSocPhone, setSocMobile, setSocWebsite, setSocContactName, setSocLogo, setSocOpeningHours, setSocGoogleMapsLink,
@@ -207,7 +208,6 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
   const [profileShotgunModel, setProfileShotgunModel] = useState(currentUser?.shotgun_model || '');
   const [profileCartridgeBrand, setProfileCartridgeBrand] = useState(currentUser?.cartridge_brand || '');
   const [profileCartridgeModel, setProfileCartridgeModel] = useState(currentUser?.cartridge_model || '');
-  const [profilePassword, setProfilePassword] = useState('');
   const [profileSuccess, setProfileSuccess] = useState('');
 
   useEffect(() => {
@@ -281,7 +281,6 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
           original_club: profileOriginalClub || undefined,
           email_verified: profileEmailVerified,
           language: profileLanguage,
-          password: profilePassword || undefined,
           shotgun_brand: profileShotgunBrand,
           shotgun_model: profileShotgunModel,
           cartridge_brand: profileCartridgeBrand,
@@ -340,7 +339,6 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
       setLanguage(profileLanguage, true); // true to mark as manual selection
       
       setProfileSuccess(t('profile_success_msg'));
-      setProfilePassword('');
     } catch (err: any) {
       setError(err.message);
     }
@@ -784,25 +782,6 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                     <input type="tel" value={profilePhone} onChange={e => setProfilePhone(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0" />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('password_optional')}</label>
-                    <div className="relative">
-                      <input 
-                        type={showProfilePassword ? "text" : "password"} 
-                        value={profilePassword} 
-                        onChange={e => setProfilePassword(e.target.value)} 
-                        placeholder={t('password_placeholder')} 
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 pr-12 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0" 
-                      />
-                      <button 
-                        type="button"
-                        onClick={() => setShowProfilePassword(!showProfilePassword)}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
-                      >
-                        <i className={`fas ${showProfilePassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
-                      </button>
-                    </div>
-                  </div>
-                  <div>
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('club')}</label>
                     <SocietySearch 
                       value={profileSociety}
@@ -979,6 +958,10 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                   {t('update_profile')}
                 </button>
               </form>
+
+              <div className="mt-6">
+                <ChangePasswordCard token={token} theme="slate" />
+              </div>
             </div>
           ) : profileSubTab === 'notifications' ? (
             <div className="animate-in fade-in slide-in-from-right-4 duration-300">

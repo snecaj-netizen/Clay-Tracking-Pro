@@ -1,18 +1,38 @@
 import React, { useState, useEffect, useCallback, lazy as reactLazy, Suspense, useMemo } from 'react';
 import { Discipline, Competition, CompetitionLevel, Cartridge, CartridgeType, AppData } from '../types';
 
+const isTransientNetworkError = (err: unknown): boolean => {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { name?: string; message?: string };
+  if (e.name === 'AbortError') return true;
+  const msg = String(e.message || '');
+  return (
+    msg === 'Failed to fetch' ||
+    msg === 'Load failed' ||
+    msg.includes('NetworkError')
+  );
+};
+
 // Wrapper to handle dynamic import chunk load/fetch errors automatically
 const lazy = <T extends React.ComponentType<any>>(importFunc: () => Promise<{ default: T } | { default: React.ComponentType<any> }>) => {
   return reactLazy(() =>
-    importFunc().catch((error) => {
-      console.error("Dynamic import failed, reloading page...", error);
-      const lastReload = sessionStorage.getItem('last-chunk-reload');
-      const now = Date.now();
-      if (!lastReload || now - parseInt(lastReload, 10) > 10000) {
-        sessionStorage.setItem('last-chunk-reload', now.toString());
-        window.location.reload();
+    importFunc().catch(async (firstError) => {
+      // Retry once briefly before reloading (handles momentary dev-server restarts or blips)
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      try {
+        return await importFunc();
+      } catch (error) {
+        const lastReload = sessionStorage.getItem('last-chunk-reload');
+        const now = Date.now();
+        if (!lastReload || now - parseInt(lastReload, 10) > 10000) {
+          sessionStorage.setItem('last-chunk-reload', now.toString());
+          console.warn("Dynamic import failed, reloading page...", error || firstError);
+          window.location.reload();
+          // Keep Suspense pending while browser reloads to avoid noisy uncaught render errors
+          return new Promise<never>(() => {});
+        }
+        throw error;
       }
-      throw error;
     }) as Promise<{ default: T }>
   );
 };
@@ -340,7 +360,7 @@ const App: React.FC = () => {
     }
   }, [token, user]);
 
-  const fetchSettings = useCallback(async () => {
+  const fetchSettings = useCallback(async (attempt = 0) => {
     try {
       const res = await fetch('/api/settings');
       if (res.ok) {
@@ -348,9 +368,15 @@ const App: React.FC = () => {
         setAppSettings(data);
       }
     } catch (err) {
-      if (err instanceof Error && err.message !== 'Failed to fetch') {
-        console.error('Error fetching settings:', err);
+      if (isTransientNetworkError(err)) {
+        if (attempt < 1) {
+          setTimeout(() => {
+            void fetchSettings(attempt + 1);
+          }, 1000);
+        }
+        return;
       }
+      console.error('Error fetching settings:', err);
     }
   }, []);
 
@@ -1692,6 +1718,7 @@ const App: React.FC = () => {
             onRefresh={fetchData}
             prefillTeam={prefillTeamData || undefined}
             onPrefillTeamUsed={() => setPrefillTeamData(null)}
+            onReplayTour={() => setShowTour(true)}
           />
         </Suspense>
       ) : (
