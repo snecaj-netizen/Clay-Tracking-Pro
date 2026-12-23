@@ -135,6 +135,62 @@ export const GlobalSelectMenu: React.FC = () => {
   }, [closeMenu]);
 
   useEffect(() => {
+    let touchStartInfo: { el: HTMLSelectElement; x: number; y: number; moved: boolean } | null = null;
+
+    const markSuppressClick = (el: HTMLSelectElement) => {
+      suppressNextClickRef.current = el;
+      window.setTimeout(() => {
+        if (suppressNextClickRef.current === el) {
+          suppressNextClickRef.current = null;
+        }
+      }, 450);
+    };
+
+    const toggleForSelect = (el: HTMLSelectElement) => {
+      const current = menuStateRef.current;
+      if (current && current.selectEl === el) {
+        closeMenu(false);
+      } else {
+        openForSelect(el);
+      }
+    };
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (menuRef.current && e.target instanceof Node && menuRef.current.contains(e.target)) {
+        return;
+      }
+      if (shouldInterceptSelect(e.target)) {
+        const t = e.touches[0];
+        if (t) {
+          touchStartInfo = { el: e.target, x: t.clientX, y: t.clientY, moved: false };
+        }
+      } else {
+        touchStartInfo = null;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!touchStartInfo) return;
+      const t = e.touches[0];
+      if (!t) return;
+      if (Math.hypot(t.clientX - touchStartInfo.x, t.clientY - touchStartInfo.y) > 10) {
+        touchStartInfo.moved = true;
+      }
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (!touchStartInfo) return;
+      const { el, moved } = touchStartInfo;
+      touchStartInfo = null;
+      if (moved) return;
+      if (shouldInterceptSelect(e.target) && e.target === el) {
+        e.preventDefault();
+        e.stopPropagation();
+        markSuppressClick(el);
+        toggleForSelect(el);
+      }
+    };
+
     const handlePointerDown = (e: PointerEvent) => {
       const target = e.target;
       if (menuRef.current && target instanceof Node && menuRef.current.contains(target)) {
@@ -142,22 +198,13 @@ export const GlobalSelectMenu: React.FC = () => {
       }
 
       if (shouldInterceptSelect(target)) {
+        // Touch taps are handled in touchend so page scrolling still works
+        if (e.pointerType === 'touch') return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         e.preventDefault();
-        suppressNextClickRef.current = target;
-        window.setTimeout(() => {
-          if (suppressNextClickRef.current === target) {
-            suppressNextClickRef.current = null;
-          }
-        }, 400);
-
-        const current = menuStateRef.current;
-        if (current && current.selectEl === target) {
-          closeMenu(true);
-        } else {
-          target.focus({ preventScroll: true });
-          openForSelect(target);
-        }
+        e.stopPropagation();
+        markSuppressClick(target);
+        toggleForSelect(target);
         return;
       }
 
@@ -170,23 +217,19 @@ export const GlobalSelectMenu: React.FC = () => {
       if (shouldInterceptSelect(e.target)) {
         if (e.button !== 0) return;
         e.preventDefault();
+        e.stopPropagation();
       }
     };
 
     const handleClick = (e: MouseEvent) => {
       if (shouldInterceptSelect(e.target)) {
         e.preventDefault();
+        e.stopPropagation();
         if (suppressNextClickRef.current === e.target) {
           suppressNextClickRef.current = null;
           return;
         }
-        const current = menuStateRef.current;
-        if (current && current.selectEl === e.target) {
-          closeMenu(true);
-        } else {
-          (e.target as HTMLSelectElement).focus({ preventScroll: true });
-          openForSelect(e.target as HTMLSelectElement);
-        }
+        toggleForSelect(e.target);
       }
     };
 
@@ -285,14 +328,20 @@ export const GlobalSelectMenu: React.FC = () => {
       if (menuStateRef.current) closeMenu(false);
     };
 
-    document.addEventListener('pointerdown', handlePointerDown, true);
-    document.addEventListener('mousedown', handleMouseDown, true);
-    document.addEventListener('click', handleClick, true);
+    document.addEventListener('touchstart', handleTouchStart, { capture: true, passive: true });
+    document.addEventListener('touchmove', handleTouchMove, { capture: true, passive: true });
+    document.addEventListener('touchend', handleTouchEnd, { capture: true, passive: false });
+    document.addEventListener('pointerdown', handlePointerDown, { capture: true, passive: false });
+    document.addEventListener('mousedown', handleMouseDown, { capture: true, passive: false });
+    document.addEventListener('click', handleClick, { capture: true, passive: false });
     document.addEventListener('keydown', handleKeyDown, true);
     window.addEventListener('scroll', handleScroll, true);
     window.addEventListener('resize', handleResize);
 
     return () => {
+      document.removeEventListener('touchstart', handleTouchStart, true);
+      document.removeEventListener('touchmove', handleTouchMove, true);
+      document.removeEventListener('touchend', handleTouchEnd, true);
       document.removeEventListener('pointerdown', handlePointerDown, true);
       document.removeEventListener('mousedown', handleMouseDown, true);
       document.removeEventListener('click', handleClick, true);

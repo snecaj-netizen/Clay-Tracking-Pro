@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -132,6 +132,100 @@ const DISCIPLINE_LABELS: Record<string, string> = {
   Allenamento: 'Allenamento',
 };
 
+interface FilterDropdownOption {
+  value: string;
+  label: string;
+}
+
+const FilterDropdown: React.FC<{
+  value: string;
+  options: FilterDropdownOption[];
+  onChange: (value: string) => void;
+  ariaLabel: string;
+}> = ({ value, options, onChange, ariaLabel }) => {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (containerRef.current && e.target instanceof Node && !containerRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [open]);
+
+  const currentLabel = options.find((o) => o.value === value)?.label || options[0]?.label || '';
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className={`flex items-center justify-between gap-2.5 min-w-[168px] bg-[#ffffff] dark:bg-neutral-900 border rounded-xl px-3.5 py-2 text-xs font-bold text-neutral-900 dark:text-[#ffffff] transition-colors outline-none ${
+          open
+            ? 'border-amber-500 ring-2 ring-amber-500/20'
+            : 'border-neutral-300 dark:border-neutral-800 hover:border-neutral-400 dark:hover:border-neutral-700'
+        }`}
+      >
+        <span className="truncate">{currentLabel}</span>
+        <i
+          className={`fas fa-chevron-down text-[10px] text-neutral-500 dark:text-neutral-400 transition-transform duration-150 ${
+            open ? 'rotate-180 text-amber-500' : ''
+          }`}
+        ></i>
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 min-w-full w-max max-w-[260px] max-h-[300px] overflow-y-auto custom-scrollbar z-50 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-900 p-1.5 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.28)] dark:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.75)]"
+        >
+          {options.map((opt) => {
+            const isSelected = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-3 transition-colors ${
+                  isSelected
+                    ? 'bg-orange-50 dark:bg-orange-600/20 text-[#c2410c] dark:text-orange-400'
+                    : 'text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-[#ffffff]'
+                }`}
+              >
+                <span className="truncate">{opt.label}</span>
+                {isSelected && (
+                  <i className="fas fa-check text-[10px] shrink-0 text-[#c2410c] dark:text-orange-400"></i>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser }) => {
   const [selectedYear, setSelectedYear] = useState<string>('ALL');
   const [selectedDiscipline, setSelectedDiscipline] = useState<string>('ALL');
@@ -246,38 +340,38 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
           {loading && <i className="fas fa-circle-notch fa-spin text-amber-500 text-sm"></i>}
           <div className="flex items-center gap-2">
-            <label className="text-[10px] font-black uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+            <span className="text-[10px] font-black uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
               Disciplina:
-            </label>
-            <select
+            </span>
+            <FilterDropdown
+              ariaLabel="Filtra per disciplina"
               value={selectedDiscipline}
-              onChange={(e) => setSelectedDiscipline(e.target.value)}
-              className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2 text-xs font-bold text-neutral-900 dark:text-[#ffffff] focus:border-amber-500 outline-none"
-            >
-              <option value="ALL">Tutte le discipline</option>
-              {(data.meta.availableDisciplines || []).map((d) => (
-                <option key={d} value={d}>
-                  {DISCIPLINE_LABELS[d] || getDisciplineAcronym(d) || d}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedDiscipline}
+              options={[
+                { value: 'ALL', label: 'Tutte le discipline' },
+                ...(data.meta.availableDisciplines || []).map((d) => ({
+                  value: d,
+                  label: DISCIPLINE_LABELS[d] || getDisciplineAcronym(d) || d,
+                })),
+              ]}
+            />
           </div>
           <div className="flex items-center gap-2">
-            <label className="text-[10px] font-black uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+            <span className="text-[10px] font-black uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
               Periodo:
-            </label>
-            <select
+            </span>
+            <FilterDropdown
+              ariaLabel="Filtra per periodo"
               value={selectedYear}
-              onChange={(e) => setSelectedYear(e.target.value)}
-              className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2 text-xs font-bold text-neutral-900 dark:text-[#ffffff] focus:border-amber-500 outline-none"
-            >
-              <option value="ALL">Tutti gli anni</option>
-              {data.meta.availableYears.map((y) => (
-                <option key={y} value={y}>
-                  Stagione {y}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedYear}
+              options={[
+                { value: 'ALL', label: 'Tutti gli anni' },
+                ...data.meta.availableYears.map((y) => ({
+                  value: y,
+                  label: `Stagione ${y}`,
+                })),
+              ]}
+            />
           </div>
           {(selectedDiscipline !== 'ALL' || selectedYear !== 'ALL') && (
             <button
