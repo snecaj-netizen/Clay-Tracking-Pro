@@ -179,6 +179,47 @@ export const shortenCategoryName = (name: string): string => {
   return upper; // Default to upper case for codes
 };
 
+const DOMESTIC_TO_INTL: Record<string, string> = {
+  SE: 'SEN',
+  SENIOR: 'SEN',
+  VE: 'VET',
+  VETERANI: 'VET',
+  MA: 'MAS',
+  MASTER: 'MAS',
+  JU: 'JUN',
+  JUNIOR: 'JUN',
+  LA: 'LAD',
+  LADY: 'LAD',
+};
+
+/**
+ * Formats a qualification string for display:
+ * - On International events: returns international code (SEN, VET, MAS, JUN, LAD, MAN).
+ * - On Domestic events: maps international codes to domestic short codes (SE, VE, MA, JU, LA),
+ *   and hides MAN unless explicitly registered per qualifica (`includeManInQualMode`).
+ */
+export const formatQualificationDisplay = (
+  val: string | null | undefined,
+  eventType?: string | null,
+  includeManInQualMode = false
+): string => {
+  if (!val) return '';
+  const upper = String(val).trim().toUpperCase();
+  if (!upper || upper === '-' || upper === 'N/D' || upper === 'ND') return '';
+
+  if (eventType === 'Internazionale') {
+    return DOMESTIC_TO_INTL[upper] || upper;
+  }
+
+  if (INTL_TO_DOMESTIC[upper]) {
+    return INTL_TO_DOMESTIC[upper];
+  }
+  if (upper === 'MAN') {
+    return includeManInQualMode ? 'MAN' : '';
+  }
+  return shortenCategoryName(upper);
+};
+
 export const getDisplayCategory = (cat: string, qual: string, eventType: string): string => {
   const isInternational = eventType === 'Internazionale';
   

@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { X, Save, Phone, Calendar, Target, Shield, Info, Users } from 'lucide-react';
 import { User, SocietyEvent, EventRegistration, Discipline } from '../types';
 import { isMakeABreak } from '../lib/makeABreak';
-import { resolveCategoryForDiscipline } from '../ratingUtils';
+import { resolveCategoryForDiscipline, formatQualificationDisplay } from '../ratingUtils';
 import ShooterSearch from './ShooterSearch';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -496,7 +496,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                 </label>
                 <p className="text-white font-bold">
                   {isQualificationReg
-                    ? (selectedShooter?.qualification || 'N/D')
+                    ? (formatQualificationDisplay(selectedShooter?.qualification, event.type, true) || 'N/D')
                     : (selectedShooter ? resolveCategoryForDiscipline(selectedShooter, event.discipline) : 'N/D')}
                 </p>
               </div>
@@ -570,6 +570,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                     shooters={shooters}
                     useId={true}
                     discipline={event.discipline}
+                    eventType={event.type}
                     displayMode={isQualificationReg ? 'qualification' : 'category'}
                     className="w-full"
                   />
@@ -594,7 +595,9 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                   {isQualificationReg ? 'Qualifica *' : 'Categoria *'}
                 </label>
                 {isQualificationReg ? (
-                  <p className="font-bold text-white">{selectedShooter?.qualification || (selectedShooter ? 'N/D' : '-')}</p>
+                  <p className="font-bold text-white">
+                    {selectedShooter ? (formatQualificationDisplay(selectedShooter.qualification, event.type, true) || 'N/D') : '-'}
+                  </p>
                 ) : (
                   (() => {
                     const resolvedCat = selectedShooter ? resolveCategoryForDiscipline(selectedShooter, event.discipline) : '-';
@@ -821,6 +824,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                       useId={true}
                       multiple={true}
                       discipline={event.discipline}
+                      eventType={event.type}
                       displayMode={isQualificationReg ? 'qualification' : 'category'}
                       placeholder={language === 'it' ? "Cerca e aggiungi un compagno..." : "Search and add a teammate..."}
                     />

@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { SocietyEvent } from '../types';
+import { formatQualificationDisplay } from '../ratingUtils';
 
 interface FitavScoreSheetProps {
   teams: {
@@ -38,15 +39,16 @@ const FitavScoreSheet: React.FC<FitavScoreSheetProps> = ({ teams, event, onClose
     }
   }, [autoAction]);
 
-  const INTERNATIONAL_CODES = ['MAN', 'LAD', 'JUN', 'SEN', 'VET', 'MAS'];
-  const shouldShowInternational = event?.type === 'Internazionale';
+  const QUAL_CODES = ['MAN', 'LAD', 'LADY', 'JUN', 'SEN', 'VET', 'MAS', 'SNR', 'JUM', 'JUW', 'SE', 'VE', 'MA', 'JU', 'LA', 'SENIOR', 'VETERANI', 'MASTER', 'JUNIOR'];
 
   const formatDisplayValue = (val: string | null | undefined) => {
     if (!val) return '';
-    if (!shouldShowInternational && INTERNATIONAL_CODES.includes(val.toUpperCase())) {
-      return '';
+    const trimmed = String(val).trim();
+    if (!trimmed) return '';
+    if (QUAL_CODES.includes(trimmed.toUpperCase())) {
+      return formatQualificationDisplay(trimmed, event?.type, true);
     }
-    return val;
+    return trimmed;
   };
 
   const handlePrint = () => {

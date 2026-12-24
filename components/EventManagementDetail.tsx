@@ -13,7 +13,7 @@ import { EventRegistrationModal } from './EventRegistrationModal';
 import { BibPrintModal } from './BibPrintModal';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { resolveCategoryForDiscipline } from '../ratingUtils';
+import { resolveCategoryForDiscipline, formatQualificationDisplay, INTERNATIONAL_CODES as SHARED_INTL_CODES } from '../ratingUtils';
 
 interface EventManagementDetailProps {
   event: SocietyEvent;
@@ -421,12 +421,18 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
   const [showTimes, setShowTimes] = useState(true);
   const [editingRegistration, setEditingRegistration] = useState<EventRegistration | null>(null);
 
-  const INTERNATIONAL_CODES = ['MAN', 'LAD', 'JUN', 'SEN', 'VET', 'MAS'];
   const shouldShowInternational = event.type === 'Internazionale';
 
-  const formatDisplayValue = (val: string | null | undefined) => {
+  const formatDisplayValue = (
+    val: string | null | undefined,
+    mode: 'category' | 'qualification' = 'category',
+    isQualReg = false
+  ) => {
     if (!val) return '';
-    if (!shouldShowInternational && INTERNATIONAL_CODES.includes(val.toUpperCase())) {
+    if (mode === 'qualification') {
+      return formatQualificationDisplay(val, event.type, isQualReg);
+    }
+    if (!shouldShowInternational && SHARED_INTL_CODES.includes(val.toUpperCase())) {
       return '';
     }
     return val;
@@ -436,21 +442,24 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
     // Preparazione dati Batterie
     const squadRows = squads.flatMap(squad => {
       const sqNum = squadNumberMap.get(squad.id) || squad.squad_number;
-      return squad.members.map(m => ({
-        'Giorno': formatDateDisplay(squad.squad_day) || 'ALL',
-        'Batteria': `B${sqNum}`,
-        'Orario': squad.start_time || '--:--',
-        'Serie': squad.round_number || 1,
-        'Campo': squad.field_number,
-        'Posizione': m.position,
-        'Pettorale': m.bib_number || '',
-        'Nome': m.first_name,
-        'Cognome': m.last_name,
-        'Codice Tiratore': m.shooter_code || '',
-        'Società': m.society || '',
-        'Categoria': formatDisplayValue(m.category),
-        'Qualifica': formatDisplayValue(m.qualification)
-      }));
+      return squad.members.map(m => {
+        const isQual = /qualif/i.test((m as any).registration_type || '');
+        return {
+          'Giorno': formatDateDisplay(squad.squad_day) || 'ALL',
+          'Batteria': `B${sqNum}`,
+          'Orario': squad.start_time || '--:--',
+          'Serie': squad.round_number || 1,
+          'Campo': squad.field_number,
+          'Posizione': m.position,
+          'Pettorale': m.bib_number || '',
+          'Nome': m.first_name,
+          'Cognome': m.last_name,
+          'Codice Tiratore': m.shooter_code || '',
+          'Società': m.society || '',
+          'Categoria': formatDisplayValue(m.category, 'category'),
+          'Qualifica': formatDisplayValue(m.qualification, 'qualification', isQual)
+        };
+      });
     });
 
     // Ordinamento: Giorno, Serie, Batteria, Posizione
@@ -466,18 +475,21 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
     });
 
     // Preparazione dati Iscritti
-    const regRows = registrations.map(r => ({
-      'Pettorale': r.bib_number || '',
-      'Cognome': r.last_name,
-      'Nome': r.first_name,
-      'Codice Tiratore': r.shooter_code || '',
-      'Società': r.society || '',
-      'Categoria': formatDisplayValue(r.category) || '',
-      'Qualifica': formatDisplayValue(r.qualification) || '',
-      'Email': r.email || '',
-      'Telefono': r.phone || '',
-      'Note': r.notes || ''
-    }));
+    const regRows = registrations.map(r => {
+      const isQual = /qualif/i.test(r.registration_type || '');
+      return {
+        'Pettorale': r.bib_number || '',
+        'Cognome': r.last_name,
+        'Nome': r.first_name,
+        'Codice Tiratore': r.shooter_code || '',
+        'Società': r.society || '',
+        'Categoria': formatDisplayValue(r.category, 'category') || '',
+        'Qualifica': formatDisplayValue(r.qualification, 'qualification', isQual) || '',
+        'Email': r.email || '',
+        'Telefono': r.phone || '',
+        'Note': r.notes || ''
+      };
+    });
 
     const workbook = XLSX.utils.book_new();
     
@@ -931,35 +943,39 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-bottom border-slate-800 bg-slate-900/50">
-                      <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">Pett.</th>
-                      <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Tiratore</th>
-                      <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Codice</th>
-                      <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Società</th>
-                      <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Dettagli</th>
-                      <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Contatti</th>
-                      <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right">Azioni</th>
+                      <th className="px-4 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">Pett.</th>
+                      <th className="px-4 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest">Tiratore</th>
+                      <th className="px-4 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest">Codice</th>
+                      <th className="px-4 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest">Società</th>
+                      <th className="px-4 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest">Dettagli</th>
+                      <th className="px-4 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest">Contatti</th>
+                      <th className="px-4 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right">Azioni</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/50">
-                    {filteredRegistrations.map((reg) => (
+                    {filteredRegistrations.map((reg) => {
+                      const isQualReg = /qualif/i.test(reg.registration_type || '');
+                      const catDisplay = formatDisplayValue(reg.category, 'category');
+                      const qualDisplay = formatDisplayValue(reg.qualification, 'qualification', isQualReg);
+                      return (
                       <tr key={reg.id} className="hover:bg-slate-800/20 transition-colors">
-                        <td className="px-6 py-4 text-center">
+                        <td className="px-4 py-3 text-center">
                           {reg.bib_number ? (
-                            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-orange-600 text-[10px] font-black text-white shadow-lg shadow-orange-600/20">
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-orange-600 text-[10px] font-black text-white shadow-lg shadow-orange-600/20">
                               {reg.bib_number}
                             </span>
                           ) : (
                             <span className="text-slate-700 text-[10px] font-black uppercase tracking-widest">—</span>
                           )}
                         </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-orange-500/10 flex items-center justify-center text-orange-500">
-                              <User className="w-5 h-5" />
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-full bg-orange-500/10 flex items-center justify-center text-orange-500 shrink-0">
+                              <User className="w-4 h-4" />
                             </div>
-                            <div>
-                              <p className="font-bold text-white uppercase tracking-tight">{reg.last_name} {reg.first_name}</p>
-                              <p className="text-[10px] text-slate-500 uppercase font-black tracking-widest">
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-bold text-white uppercase tracking-tight whitespace-nowrap">{reg.last_name} {reg.first_name}</p>
+                              <p className="text-[10px] text-slate-500 uppercase font-black tracking-widest whitespace-nowrap">
                                 {formatDateDisplay(reg.registration_day)}
                                 {reg.original_registration_day && reg.original_registration_day !== reg.registration_day && (
                                   <span className="text-slate-600 font-normal"> ({formatDateDisplay(reg.original_registration_day)})</span>
@@ -983,35 +999,29 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3 whitespace-nowrap">
                           <span className="font-mono text-xs text-slate-400">{reg.shooter_code || 'N/D'}</span>
                         </td>
-                        <td className="px-6 py-4">
-                          <span className="text-xs font-bold text-slate-300 uppercase">{reg.society || 'N/D'}</span>
+                        <td className="px-4 py-3">
+                          <span className="text-[11px] font-bold text-slate-300 uppercase">{reg.society || 'N/D'}</span>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              {/qualif/i.test(reg.registration_type || '') ? (
-                                formatDisplayValue(reg.qualification) ? (
-                                  <span className="px-1.5 py-0.5 rounded bg-orange-500/10 text-[9px] font-black text-orange-500 uppercase tracking-widest">
-                                    {formatDisplayValue(reg.qualification)}
-                                  </span>
-                                ) : (
-                                  <span className="px-1.5 py-0.5 rounded bg-orange-500/10 text-[9px] font-black text-orange-500 uppercase tracking-widest">
-                                    N/D
-                                  </span>
-                                )
+                              {isQualReg ? (
+                                <span className="px-1.5 py-0.5 rounded bg-orange-500/10 text-[9px] font-black text-orange-500 uppercase tracking-widest">
+                                  {qualDisplay || 'N/D'}
+                                </span>
                               ) : (
                                 <>
-                                  {formatDisplayValue(reg.category) && (
+                                  {catDisplay && (
                                     <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[9px] font-black text-slate-400 uppercase tracking-widest">
-                                      {formatDisplayValue(reg.category)}
+                                      {catDisplay}
                                     </span>
                                   )}
-                                  {formatDisplayValue(reg.qualification) && (
+                                  {qualDisplay && (
                                     <span className="px-1.5 py-0.5 rounded bg-orange-500/10 text-[9px] font-black text-orange-500 uppercase tracking-widest">
-                                      {formatDisplayValue(reg.qualification)}
+                                      {qualDisplay}
                                     </span>
                                   )}
                                 </>
@@ -1022,23 +1032,23 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                             </p>
                           </div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3">
                           <div className="flex flex-col gap-1">
                             {reg.email && (
                               <div className="flex items-center gap-1.5 text-slate-500 hover:text-orange-500 transition-colors">
-                                <Mail className="w-3 h-3" />
-                                <span className="text-[10px] font-medium">{reg.email}</span>
+                                <Mail className="w-3 h-3 shrink-0" />
+                                <span className="text-[10px] font-medium whitespace-nowrap">{reg.email}</span>
                               </div>
                             )}
                             {reg.phone && (
                               <div className="flex items-center gap-1.5 text-slate-500 hover:text-orange-500 transition-colors">
-                                <Phone className="w-3 h-3" />
-                                <span className="text-[10px] font-medium">{reg.phone}</span>
+                                <Phone className="w-3 h-3 shrink-0" />
+                                <span className="text-[10px] font-medium whitespace-nowrap">{reg.phone}</span>
                               </div>
                             )}
                           </div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3">
                           <div className="flex items-center justify-end gap-2">
                             <button 
                               onClick={() => handleEditRegistration(reg)}
@@ -1057,7 +1067,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                           </div>
                         </td>
                       </tr>
-                    ))}
+                    );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1238,13 +1249,18 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                           .map(s => ({
                           id: String(s.id),
                           name: `${squadNumberMap.get(s.id) || s.squad_number}`,
-                          members: s.members.map(m => ({
-                            id: String(m.registration_id),
-                            name: m.first_name,
-                            surname: m.last_name,
-                            category: [formatDisplayValue(m.category), formatDisplayValue(m.qualification)].filter(Boolean).join(' - '),
-                            bib_number: m.bib_number
-                          })),
+                          members: s.members.map(m => {
+                            const isQual = /qualif/i.test((m as any).registration_type || '');
+                            return {
+                              id: String(m.registration_id),
+                              name: m.first_name,
+                              surname: m.last_name,
+                              category: isQual
+                                ? (formatDisplayValue(m.qualification, 'qualification', true) || 'N/D')
+                                : [formatDisplayValue(m.category, 'category'), formatDisplayValue(m.qualification, 'qualification')].filter(Boolean).join(' - '),
+                              bib_number: m.bib_number
+                            };
+                          }),
                           competition_name: event.name,
                           society: event.location,
                           date: s.squad_day || event.start_date,
@@ -1308,9 +1324,10 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                         <span className="text-xs font-bold text-slate-200 uppercase tracking-tight">
                           {reg.last_name} {reg.first_name}
                           {(() => {
-                            const label = /qualif/i.test(reg.registration_type || '')
-                              ? formatDisplayValue(reg.qualification) || 'N/D'
-                              : [formatDisplayValue(reg.category), formatDisplayValue(reg.qualification)].filter(Boolean).join(' - ');
+                            const isQual = /qualif/i.test(reg.registration_type || '');
+                            const label = isQual
+                              ? (formatDisplayValue(reg.qualification, 'qualification', true) || 'N/D')
+                              : [formatDisplayValue(reg.category, 'category'), formatDisplayValue(reg.qualification, 'qualification')].filter(Boolean).join(' - ');
                             return label ? (
                               <span className="ml-2 text-[10px] text-slate-500 font-medium">({label})</span>
                             ) : null;
@@ -1702,13 +1719,18 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                               const teamData = {
                                                 id: String(squad.id),
                                                 name: `${squadNumberMap.get(squad.id) || squad.squad_number}`,
-                                                members: squad.members.map(m => ({
-                                                  id: String(m.registration_id),
-                                                  name: m.first_name,
-                                                  surname: m.last_name,
-                                                  category: [formatDisplayValue(m.category), formatDisplayValue(m.qualification)].filter(Boolean).join(' - '),
-                                                  bib_number: m.bib_number
-                                                })),
+                                                members: squad.members.map(m => {
+                                                  const isQual = /qualif/i.test((m as any).registration_type || '');
+                                                  return {
+                                                    id: String(m.registration_id),
+                                                    name: m.first_name,
+                                                    surname: m.last_name,
+                                                    category: isQual
+                                                      ? (formatDisplayValue(m.qualification, 'qualification', true) || 'N/D')
+                                                      : [formatDisplayValue(m.category, 'category'), formatDisplayValue(m.qualification, 'qualification')].filter(Boolean).join(' - '),
+                                                    bib_number: m.bib_number
+                                                  };
+                                                }),
                                                 competition_name: event.name,
                                                 society: event.location,
                                                 date: squad.squad_day || event.start_date,
@@ -1763,8 +1785,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                                   {(() => {
                                                     const isQual = /qualif/i.test((member as any).registration_type || '');
                                                     const label = isQual
-                                                      ? (formatDisplayValue(member.qualification) || 'N/D')
-                                                      : [formatDisplayValue(member.category), formatDisplayValue(member.qualification)].filter(Boolean).join(' - ');
+                                                      ? (formatDisplayValue(member.qualification, 'qualification', true) || 'N/D')
+                                                      : [formatDisplayValue(member.category, 'category'), formatDisplayValue(member.qualification, 'qualification')].filter(Boolean).join(' - ');
                                                     return label ? (
                                                       <p className="text-[9px] font-medium text-slate-500 uppercase tracking-widest mt-0.5 truncate">
                                                         {label}

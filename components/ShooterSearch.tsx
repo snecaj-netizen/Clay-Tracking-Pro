@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { shortenCategoryName, resolveCategoryForDiscipline } from '../ratingUtils';
+import { shortenCategoryName, resolveCategoryForDiscipline, formatQualificationDisplay } from '../ratingUtils';
 
 interface ShooterSearchProps {
   value: any; // Can be string, number, or array of them
@@ -12,6 +12,7 @@ interface ShooterSearchProps {
   useId?: boolean;
   multiple?: boolean;
   discipline?: string;
+  eventType?: string;
   displayMode?: 'category' | 'qualification';
 }
 
@@ -26,11 +27,12 @@ const ShooterSearch: React.FC<ShooterSearchProps> = ({
   useId = false,
   multiple = false,
   discipline,
+  eventType,
   displayMode = 'category'
 }) => {
   const getShooterBadge = (s: any) => {
     if (displayMode === 'qualification') {
-      return s.qualification ? shortenCategoryName(s.qualification) : 'N/D';
+      return formatQualificationDisplay(s.qualification, eventType, true) || 'N/D';
     }
     const cat = discipline ? resolveCategoryForDiscipline(s, discipline) : s.category;
     const raw = (cat && cat !== 'N/D') ? cat : s.qualification;

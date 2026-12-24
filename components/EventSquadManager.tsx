@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Users, RefreshCw, Save, Clock, Target, ArrowRight } from 'lucide-react';
 import { SocietyEvent, EventSquad } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
-import { shortenCategoryName, INTERNATIONAL_CODES } from '../ratingUtils';
+import { shortenCategoryName, INTERNATIONAL_CODES, formatQualificationDisplay } from '../ratingUtils';
 
 interface EventSquadManagerProps {
   event: SocietyEvent;
@@ -129,8 +129,11 @@ export const EventSquadManager: React.FC<EventSquadManagerProps> = ({
 
   const shouldShowInternational = event.type === 'Internazionale';
 
-  const formatDisplayValue = (val: string | null | undefined) => {
+  const formatDisplayValue = (val: string | null | undefined, mode: 'category' | 'qualification' = 'category', isQualReg = false) => {
     if (!val) return '';
+    if (mode === 'qualification') {
+      return formatQualificationDisplay(val, event.type, isQualReg);
+    }
     const isIntCode = INTERNATIONAL_CODES.includes(val.toUpperCase());
     if (shouldShowInternational) {
       return isIntCode ? val : '';
@@ -271,7 +274,13 @@ export const EventSquadManager: React.FC<EventSquadManagerProps> = ({
                               </p>
                             </div>
                             <p className="text-[9px] font-bold text-slate-500 truncate uppercase tracking-widest">
-                              {formatDisplayValue(member.category)} {formatDisplayValue(member.category) && member.society ? '•' : ''} {member.society}
+                              {(() => {
+                                const isQual = /qualif/i.test((member as any).registration_type || '');
+                                const disp = isQual
+                                  ? (formatDisplayValue(member.qualification, 'qualification', true) || 'N/D')
+                                  : ([formatDisplayValue(member.category, 'category'), formatDisplayValue(member.qualification, 'qualification')].filter(Boolean).join(' - ') || formatDisplayValue(member.category, 'category'));
+                                return `${disp}${disp && member.society ? ' • ' : ''}${member.society || ''}`;
+                              })()}
                             </p>
                           </div>
                           <div className="flex items-center gap-1 opacity-0 group-hover/member:opacity-100 transition-opacity">
