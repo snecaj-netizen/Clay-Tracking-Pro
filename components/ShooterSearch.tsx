@@ -12,6 +12,7 @@ interface ShooterSearchProps {
   useId?: boolean;
   multiple?: boolean;
   discipline?: string;
+  displayMode?: 'category' | 'qualification';
 }
 
 const ShooterSearch: React.FC<ShooterSearchProps> = ({ 
@@ -24,9 +25,13 @@ const ShooterSearch: React.FC<ShooterSearchProps> = ({
   disabled = false,
   useId = false,
   multiple = false,
-  discipline
+  discipline,
+  displayMode = 'category'
 }) => {
   const getShooterBadge = (s: any) => {
+    if (displayMode === 'qualification') {
+      return s.qualification ? shortenCategoryName(s.qualification) : 'N/D';
+    }
     const cat = discipline ? resolveCategoryForDiscipline(s, discipline) : s.category;
     const raw = (cat && cat !== 'N/D') ? cat : s.qualification;
     return raw ? shortenCategoryName(raw) : (discipline && cat === 'N/D' ? 'N/D' : '');

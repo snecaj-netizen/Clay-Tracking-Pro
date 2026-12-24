@@ -992,15 +992,29 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                         <td className="px-6 py-4">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              {formatDisplayValue(reg.category) && (
-                                <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[9px] font-black text-slate-400 uppercase tracking-widest">
-                                  {formatDisplayValue(reg.category)}
-                                </span>
-                              )}
-                              {formatDisplayValue(reg.qualification) && (
-                                <span className="px-1.5 py-0.5 rounded bg-orange-500/10 text-[9px] font-black text-orange-500 uppercase tracking-widest">
-                                  {formatDisplayValue(reg.qualification)}
-                                </span>
+                              {/qualif/i.test(reg.registration_type || '') ? (
+                                formatDisplayValue(reg.qualification) ? (
+                                  <span className="px-1.5 py-0.5 rounded bg-orange-500/10 text-[9px] font-black text-orange-500 uppercase tracking-widest">
+                                    {formatDisplayValue(reg.qualification)}
+                                  </span>
+                                ) : (
+                                  <span className="px-1.5 py-0.5 rounded bg-orange-500/10 text-[9px] font-black text-orange-500 uppercase tracking-widest">
+                                    N/D
+                                  </span>
+                                )
+                              ) : (
+                                <>
+                                  {formatDisplayValue(reg.category) && (
+                                    <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                                      {formatDisplayValue(reg.category)}
+                                    </span>
+                                  )}
+                                  {formatDisplayValue(reg.qualification) && (
+                                    <span className="px-1.5 py-0.5 rounded bg-orange-500/10 text-[9px] font-black text-orange-500 uppercase tracking-widest">
+                                      {formatDisplayValue(reg.qualification)}
+                                    </span>
+                                  )}
+                                </>
                               )}
                             </div>
                             <p className="text-[10px] text-slate-500 italic truncate max-w-[150px]">
@@ -1293,11 +1307,14 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                       <div className="flex items-center gap-3">
                         <span className="text-xs font-bold text-slate-200 uppercase tracking-tight">
                           {reg.last_name} {reg.first_name}
-                          {(formatDisplayValue(reg.category) || formatDisplayValue(reg.qualification)) && (
-                            <span className="ml-2 text-[10px] text-slate-500 font-medium">
-                              ({[formatDisplayValue(reg.category), formatDisplayValue(reg.qualification)].filter(Boolean).join(' - ')})
-                            </span>
-                          )}
+                          {(() => {
+                            const label = /qualif/i.test(reg.registration_type || '')
+                              ? formatDisplayValue(reg.qualification) || 'N/D'
+                              : [formatDisplayValue(reg.category), formatDisplayValue(reg.qualification)].filter(Boolean).join(' - ');
+                            return label ? (
+                              <span className="ml-2 text-[10px] text-slate-500 font-medium">({label})</span>
+                            ) : null;
+                          })()}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
@@ -1743,11 +1760,17 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                                   <p className="text-xs font-bold text-white truncate group-hover/member:text-orange-400 transition-colors">
                                                     #{member.bib_number} {member.last_name} {member.first_name}
                                                   </p>
-                                                  {(formatDisplayValue(member.category) || formatDisplayValue(member.qualification)) && (
-                                                    <p className="text-[9px] font-medium text-slate-500 uppercase tracking-widest mt-0.5 truncate">
-                                                      {[formatDisplayValue(member.category), formatDisplayValue(member.qualification)].filter(Boolean).join(' - ')}
-                                                    </p>
-                                                  )}
+                                                  {(() => {
+                                                    const isQual = /qualif/i.test((member as any).registration_type || '');
+                                                    const label = isQual
+                                                      ? (formatDisplayValue(member.qualification) || 'N/D')
+                                                      : [formatDisplayValue(member.category), formatDisplayValue(member.qualification)].filter(Boolean).join(' - ');
+                                                    return label ? (
+                                                      <p className="text-[9px] font-medium text-slate-500 uppercase tracking-widest mt-0.5 truncate">
+                                                        {label}
+                                                      </p>
+                                                    ) : null;
+                                                  })()}
                                                 </div>
                                               ) : (
                                                 <span className="text-[9px] font-black text-slate-800 uppercase tracking-widest italic text-slate-700">Vuoto</span>

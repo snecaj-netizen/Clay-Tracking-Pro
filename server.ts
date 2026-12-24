@@ -5180,7 +5180,7 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
     const isLite = req.query.lite === 'true';
     
     let query = isLite
-      ? "SELECT id, name, surname, email, role, category, qualification, society, shooter_code, birth_date, phone, status, is_international, is_cacciatore, is_amatore, nationality, international_id, original_club, discipline_categories FROM users"
+      ? "SELECT id, name, surname, email, role, category, qualification, society, shooter_code, birth_date, phone, status, is_international, is_cacciatore, is_amatore, nationality, international_id, original_club, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories FROM users"
       : "SELECT id, name, surname, email, role, category, qualification, society, shooter_code, avatar, birth_date, phone, status, claim_status, pending_claim_email, pending_claim_requested_at, login_count, last_login, created_at, email_verified, is_international, is_cacciatore, is_amatore, nationality, international_id, original_club, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories FROM users";
     let countQuery = "SELECT COUNT(*) FROM users";
     let params: any[] = [];
@@ -11440,12 +11440,12 @@ app.get('/api/shooters-list', authenticateToken, async (req: any, res) => {
   try {
     if (req.user.role === 'admin' || req.user.role === 'society') {
       const { rows } = await pool.query(
-        "SELECT id, name, surname, category, qualification, society, shooter_code, email, discipline_categories, is_cacciatore, is_amatore FROM users WHERE role != 'society' ORDER BY surname, name"
+        "SELECT id, name, surname, category, qualification, society, shooter_code, email, phone, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories, is_cacciatore, is_amatore FROM users WHERE role != 'society' ORDER BY surname, name"
       );
       return res.json(rows);
     }
     const { rows } = await pool.query(
-      "SELECT id, name, surname, category, qualification, society, discipline_categories, is_cacciatore, is_amatore, CASE WHEN id = $1 THEN shooter_code ELSE NULL END as shooter_code FROM users WHERE role != 'society' ORDER BY surname, name",
+      "SELECT id, name, surname, category, qualification, society, discipline_categories, is_cacciatore, is_amatore, CASE WHEN id = $1 THEN shooter_code ELSE NULL END as shooter_code, CASE WHEN id = $1 THEN shotgun_brand ELSE NULL END as shotgun_brand, CASE WHEN id = $1 THEN shotgun_model ELSE NULL END as shotgun_model, CASE WHEN id = $1 THEN cartridge_brand ELSE NULL END as cartridge_brand, CASE WHEN id = $1 THEN cartridge_model ELSE NULL END as cartridge_model FROM users WHERE role != 'society' ORDER BY surname, name",
       [req.user.id]
     );
     res.json(rows);
@@ -12534,9 +12534,9 @@ app.put('/api/events/:id/teams/:teamId', authenticateToken, async (req: any, res
 
           for (const u of addedUsersRes.rows) {
             const phone = u.phone || '';
-            const shotgun_brand = u.shotgun_brand || 'Beretta';
+            const shotgun_brand = u.shotgun_brand || '';
             const shotgun_model = u.shotgun_model || '';
-            const cartridge_brand = u.cartridge_brand || 'Fiocchi';
+            const cartridge_brand = u.cartridge_brand || '';
             const cartridge_model = u.cartridge_model || '';
 
             await client.query(`
@@ -12686,9 +12686,9 @@ app.post('/api/events/:id/teams/:teamId/send', authenticateToken, async (req: an
       if (!m.user_id) continue;
       
       const phone = m.phone || '';
-      const shotgun_brand = m.shotgun_brand || 'Beretta';
+      const shotgun_brand = m.shotgun_brand || '';
       const shotgun_model = m.shotgun_model || '';
-      const cartridge_brand = m.cartridge_brand || 'Fiocchi';
+      const cartridge_brand = m.cartridge_brand || '';
       const cartridge_model = m.cartridge_model || '';
       
       const regRes = await client.query('SELECT id FROM event_registrations WHERE event_id = $1 AND user_id = $2', [eventId, m.user_id]);
@@ -13097,6 +13097,9 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
     const registeredRegIds: number[] = [];
     let primaryRegId: number | null = null;
 
+    const isQualReg = /qualif/i.test(String(registration_type || ''));
+    const rankingPref = isQualReg ? 'qualifica' : 'categoria';
+
     const missingCategoryUsers: string[] = [];
 
     for (const currentUid of allUserIdsToRegister) {
@@ -13169,7 +13172,9 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
             cat = normalizeCategoryBackend(discCat);
           } else {
             cat = 'N/D';
-            missingCategoryUsers.push(`${uRow?.surname || ''} ${uRow?.name || ''}`.trim() || `#${currentUid}`);
+            if (!isQualReg) {
+              missingCategoryUsers.push(`${uRow?.surname || ''} ${uRow?.name || ''}`.trim() || `#${currentUid}`);
+            }
           }
         }
         
@@ -13180,39 +13185,42 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
           `INSERT INTO competitions (
             id, user_id, name, date, enddate, location, discipline, level, 
             totalscore, totaltargets, averageperseries, scores, event_id,
-            category_at_time, qualification_at_time, society_at_time, hidden_from_user
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, FALSE)
+            category_at_time, qualification_at_time, society_at_time, ranking_preference, hidden_from_user
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, FALSE)
           ON CONFLICT (id) DO UPDATE SET 
             name = EXCLUDED.name, date = EXCLUDED.date, enddate = EXCLUDED.enddate, 
             location = EXCLUDED.location, discipline = EXCLUDED.discipline, level = EXCLUDED.level,
             totaltargets = EXCLUDED.totaltargets, event_id = EXCLUDED.event_id,
+            ranking_preference = EXCLUDED.ranking_preference,
             hidden_from_user = FALSE`,
           [
             compId, currentUid, eventObj.name, eventObj.start_date, eventObj.end_date || null, 
             eventObj.location, normalizeDisciplineBackend(eventObj.discipline), eventObj.type || 'Regionale',
             0, eventObj.targets || 100, 0, JSON.stringify(emptyScores), id,
-            cat, qual, soc
+            cat, qual, soc, rankingPref
           ]
         );
       } catch (compErr) {
         console.error('Error creating linked competition record:', compErr);
       }
 
-      // Update user phone and equipment if provided
-      if (phone && currentUid === targetUserId) {
-        await pool.query('UPDATE users SET phone = $1 WHERE id = $2', [phone, currentUid]);
-      }
-      if (shotgun_brand) {
-        await pool.query('UPDATE users SET shotgun_brand = $1 WHERE id = $2', [shotgun_brand, currentUid]);
-      }
-      if (shotgun_model) {
-        await pool.query('UPDATE users SET shotgun_model = $1 WHERE id = $2', [shotgun_model, currentUid]);
-      }
-      if (cartridge_brand) {
-        await pool.query('UPDATE users SET cartridge_brand = $1 WHERE id = $2', [cartridge_brand, currentUid]);
-      }
-      if (cartridge_model) {
-        await pool.query('UPDATE users SET cartridge_model = $1 WHERE id = $2', [cartridge_model, currentUid]);
+      // Only fill target user's profile fields if currently empty (never overwrite saved equipment or teammates)
+      if (currentUid === targetUserId) {
+        if (phone) {
+          await pool.query("UPDATE users SET phone = $1 WHERE id = $2 AND NULLIF(TRIM(COALESCE(phone, '')), '') IS NULL", [phone, currentUid]);
+        }
+        if (shotgun_brand) {
+          await pool.query("UPDATE users SET shotgun_brand = $1 WHERE id = $2 AND NULLIF(TRIM(COALESCE(shotgun_brand, '')), '') IS NULL", [shotgun_brand, currentUid]);
+        }
+        if (shotgun_model) {
+          await pool.query("UPDATE users SET shotgun_model = $1 WHERE id = $2 AND NULLIF(TRIM(COALESCE(shotgun_model, '')), '') IS NULL", [shotgun_model, currentUid]);
+        }
+        if (cartridge_brand) {
+          await pool.query("UPDATE users SET cartridge_brand = $1 WHERE id = $2 AND NULLIF(TRIM(COALESCE(cartridge_brand, '')), '') IS NULL", [cartridge_brand, currentUid]);
+        }
+        if (cartridge_model) {
+          await pool.query("UPDATE users SET cartridge_model = $1 WHERE id = $2 AND NULLIF(TRIM(COALESCE(cartridge_model, '')), '') IS NULL", [cartridge_model, currentUid]);
+        }
       }
     }
 
@@ -13492,6 +13500,17 @@ app.put('/api/events/:eventId/registrations/:registrationId', authenticateToken,
 
     if (updateResult.rows.length === 0) {
       return res.status(404).json({ error: 'Registrazione non trovata' });
+    }
+
+    // Keep linked competition ranking_preference in sync with registration_type
+    try {
+      const updatedRankingPref = /qualif/i.test(String(registration_type || '')) ? 'qualifica' : 'categoria';
+      await pool.query(
+        'UPDATE competitions SET ranking_preference = $1 WHERE event_id = $2 AND user_id = $3',
+        [updatedRankingPref, eventId, regCheck.rows[0].user_id]
+      );
+    } catch (syncPrefErr) {
+      console.error('Error syncing ranking_preference on registration update:', syncPrefErr);
     }
 
     // Check if squad reassignment logic is needed
@@ -14171,7 +14190,7 @@ app.get('/api/events/:id/squads', authenticateToken, async (req: any, res) => {
 
     for (const squad of squads) {
       const membersResult = await pool.query(
-        `SELECT m.position, m.bib_number, r.id as registration_id, u.name as first_name, u.surname as last_name, u.shooter_code, u.society, u.category, u.discipline_categories, u.is_cacciatore, u.is_amatore, u.qualification
+        `SELECT m.position, m.bib_number, r.id as registration_id, r.registration_type, u.name as first_name, u.surname as last_name, u.shooter_code, u.society, u.category, u.discipline_categories, u.is_cacciatore, u.is_amatore, u.qualification
          FROM event_squad_members m
          JOIN event_registrations r ON m.registration_id = r.id
          JOIN users u ON r.user_id = u.id
@@ -14951,7 +14970,7 @@ app.get('/api/public/events/:id/squads', async (req, res) => {
 
     for (const squad of squads) {
       const membersResult = await pool.query(
-        `SELECT m.position, m.bib_number, r.id as registration_id, u.name as first_name, u.surname as last_name, u.society, u.category, u.discipline_categories, u.is_cacciatore, u.is_amatore, u.qualification
+        `SELECT m.position, m.bib_number, r.id as registration_id, r.registration_type, u.name as first_name, u.surname as last_name, u.society, u.category, u.discipline_categories, u.is_cacciatore, u.is_amatore, u.qualification
          FROM event_squad_members m
          JOIN event_registrations r ON m.registration_id = r.id
          JOIN users u ON r.user_id = u.id

@@ -27,6 +27,13 @@ const CARTRIDGE_BRANDS = [
   'Nobel Sport', 'RC', 'Trust', 'Winchester', 'Altro'
 ];
 
+const matchBrandOption = (raw: string | null | undefined, options: string[]): string => {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  const match = options.find((opt) => opt.toLowerCase() === trimmed.toLowerCase());
+  return match || trimmed;
+};
+
 export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
   event,
   user,
@@ -67,23 +74,28 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
     user_id: initialData?.user_id || (isAdminOrSociety ? '' : user.id),
     registration_day: initialData?.registration_day || '',
     registration_type: initialData?.registration_type || t('cat_reg'),
-    shotgun_brand: initialData?.shotgun_brand || (initialData ? '' : (isAdminOrSociety ? 'Beretta' : (user.shotgun_brand || 'Beretta'))),
-    cartridge_brand: initialData?.cartridge_brand || (initialData ? '' : (isAdminOrSociety ? 'Fiocchi' : (user.cartridge_brand || 'Fiocchi'))),
+    shotgun_brand: initialData?.shotgun_brand
+      ? matchBrandOption(initialData.shotgun_brand, SHOTGUN_BRANDS)
+      : (initialData ? '' : (isAdminOrSociety ? '' : matchBrandOption(user.shotgun_brand, SHOTGUN_BRANDS))),
+    cartridge_brand: initialData?.cartridge_brand
+      ? matchBrandOption(initialData.cartridge_brand, CARTRIDGE_BRANDS)
+      : (initialData ? '' : (isAdminOrSociety ? '' : matchBrandOption(user.cartridge_brand, CARTRIDGE_BRANDS))),
     shooting_session: initialData?.shooting_session || 'morning',
     notes: initialData?.notes || '',
     phone: initialData?.phone || (isAdminOrSociety ? '' : (user.phone || ''))
   });
 
+  const isQualificationReg = /qualif/i.test(formData.registration_type || '');
+
   // Keep formData in sync with initialData if it changes
   useEffect(() => {
     if (initialData) {
-      console.log("EventRegistrationModal: Syncing initialData to formData", initialData);
       setFormData({
         user_id: initialData.user_id,
         registration_day: initialData.registration_day || '',
         registration_type: initialData.registration_type || t('cat_reg'),
-        shotgun_brand: initialData.shotgun_brand || user.shotgun_brand || 'Beretta',
-        cartridge_brand: initialData.cartridge_brand || user.cartridge_brand || 'Fiocchi',
+        shotgun_brand: matchBrandOption(initialData.shotgun_brand, SHOTGUN_BRANDS),
+        cartridge_brand: matchBrandOption(initialData.cartridge_brand, CARTRIDGE_BRANDS),
         shooting_session: initialData.shooting_session || 'morning',
         notes: initialData.notes || '',
         phone: initialData.phone || user.phone || ''
@@ -378,8 +390,8 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
         ...prev,
         user_id: shooter.id,
         phone: shooter.phone || '',
-        shotgun_brand: shooter.shotgun_brand || prev.shotgun_brand,
-        cartridge_brand: shooter.cartridge_brand || prev.cartridge_brand
+        shotgun_brand: matchBrandOption(shooter.shotgun_brand, SHOTGUN_BRANDS),
+        cartridge_brand: matchBrandOption(shooter.cartridge_brand, CARTRIDGE_BRANDS)
       }));
     }
   };
@@ -479,6 +491,22 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">
+                  {isQualificationReg ? 'Qualifica' : 'Categoria'}
+                </label>
+                <p className="text-white font-bold">
+                  {isQualificationReg
+                    ? (selectedShooter?.qualification || 'N/D')
+                    : (selectedShooter ? resolveCategoryForDiscipline(selectedShooter, event.discipline) : 'N/D')}
+                </p>
+              </div>
+              <div>
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">{t('registration_type_label')}</label>
+                <p className="text-white font-bold text-xs">{formData.registration_type}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">{t('day_label') || 'Giorno'}</label>
                 <p className="text-white font-bold">{formData.registration_day}</p>
               </div>
@@ -542,6 +570,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                     shooters={shooters}
                     useId={true}
                     discipline={event.discipline}
+                    displayMode={isQualificationReg ? 'qualification' : 'category'}
                     className="w-full"
                   />
                 </div>
@@ -561,22 +590,28 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                 <p className="font-bold text-white">{selectedShooter?.society || '-'}</p>
               </div>
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{t('cat_qua')} *</label>
-                {(() => {
-                  const resolvedCat = selectedShooter ? resolveCategoryForDiscipline(selectedShooter, event.discipline) : '-';
-                  return (
-                    <>
-                      <p className="font-bold text-white">{resolvedCat} / {selectedShooter?.qualification || '-'}</p>
-                      {selectedShooter && resolvedCat === 'N/D' && (
-                        <p className="text-[10px] font-bold text-amber-400 mt-1 leading-snug">
-                          {language === 'it'
-                            ? `Categoria per ${event.discipline} non presente in Discipline Categories. Aggiorna dalla Banca Dati FITAV (se non trovato resterà N/D).`
-                            : `Category for ${event.discipline} missing in Discipline Categories. Update from FITAV database (otherwise N/D).`}
-                        </p>
-                      )}
-                    </>
-                  );
-                })()}
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                  {isQualificationReg ? 'Qualifica *' : 'Categoria *'}
+                </label>
+                {isQualificationReg ? (
+                  <p className="font-bold text-white">{selectedShooter?.qualification || (selectedShooter ? 'N/D' : '-')}</p>
+                ) : (
+                  (() => {
+                    const resolvedCat = selectedShooter ? resolveCategoryForDiscipline(selectedShooter, event.discipline) : '-';
+                    return (
+                      <>
+                        <p className="font-bold text-white">{resolvedCat}</p>
+                        {selectedShooter && resolvedCat === 'N/D' && (
+                          <p className="text-[10px] font-bold text-amber-400 mt-1 leading-snug">
+                            {language === 'it'
+                              ? `Categoria per ${event.discipline} non presente in Discipline Categories. Aggiorna dalla Banca Dati FITAV (se non trovato resterà N/D).`
+                              : `Category for ${event.discipline} missing in Discipline Categories. Update from FITAV database (otherwise N/D).`}
+                          </p>
+                        )}
+                      </>
+                    );
+                  })()
+                )}
               </div>
             </div>
 
@@ -670,6 +705,9 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                     className="w-full px-4 py-3 bg-slate-950 border border-slate-800 text-white rounded-xl focus:border-orange-600 outline-none transition-all appearance-none"
                   >
                     <option value="">{t('select_dot')}</option>
+                    {formData.shotgun_brand && !SHOTGUN_BRANDS.includes(formData.shotgun_brand) && (
+                      <option value={formData.shotgun_brand}>{formData.shotgun_brand}</option>
+                    )}
                     {SHOTGUN_BRANDS.map(brand => (
                       <option key={brand} value={brand}>{brand === 'Altro' ? (language === 'it' ? 'Altro' : 'Other') : brand}</option>
                     ))}
@@ -689,6 +727,9 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                     className="w-full px-4 py-3 bg-slate-950 border border-slate-800 text-white rounded-xl focus:border-orange-600 outline-none transition-all appearance-none"
                   >
                     <option value="">{t('select_dot')}</option>
+                    {formData.cartridge_brand && !CARTRIDGE_BRANDS.includes(formData.cartridge_brand) && (
+                      <option value={formData.cartridge_brand}>{formData.cartridge_brand}</option>
+                    )}
                     {CARTRIDGE_BRANDS.map(brand => (
                       <option key={brand} value={brand}>{brand === 'Altro' ? (language === 'it' ? 'Altro' : 'Other') : brand}</option>
                     ))}
@@ -780,6 +821,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                       useId={true}
                       multiple={true}
                       discipline={event.discipline}
+                      displayMode={isQualificationReg ? 'qualification' : 'category'}
                       placeholder={language === 'it' ? "Cerca e aggiungi un compagno..." : "Search and add a teammate..."}
                     />
                   </div>
