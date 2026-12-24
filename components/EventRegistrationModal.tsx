@@ -377,10 +377,12 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent, addToSquadFlag = false) => {
     e.preventDefault();
     
     if (!formData.user_id) return;
+
+    const addToSquad = addToSquadFlag;
 
     triggerConfirm(
       initialData ? (language === 'it' ? 'Conferma Modifica' : 'Confirm Edit') : t('confirm_reg'),
@@ -390,8 +392,6 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
       async () => {
         setIsSubmitting(true);
         setError(null);
-
-        const addToSquad = (e.currentTarget as any)?._addToSquad || false;
 
         try {
           const url = initialData 
@@ -792,9 +792,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                   type="button"
                   disabled={isSubmitting || !formData.user_id || !/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(formData.shooting_session)}
                   onClick={(e) => {
-                    // We need a way to tell the submit handler to also add to squad
-                    (e.currentTarget as any)._addToSquad = true;
-                    handleSubmit(e as any);
+                    handleSubmit(e as any, true);
                   }}
                   className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-blue-600 text-white hover:bg-blue-500 shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 disabled:opacity-50"
                   title={!/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(formData.shooting_session) ? "Seleziona un orario preciso per questa funzione" : ""}

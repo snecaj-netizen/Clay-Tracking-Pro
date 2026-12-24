@@ -13123,7 +13123,7 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
 
         if (!squadId) {
           // Create new squad
-          const maxSquadNumRes = await pool.query('SELECT MAX(squad_number) as max_num FROM event_squads WHERE event_id = $1 AND squad_day = $2', [id, registration_day]);
+          const maxSquadNumRes = await pool.query('SELECT MAX(squad_number) as max_num FROM event_squads WHERE event_id = $1 AND (squad_day = $2 OR squad_day = $3)', [id, registration_day, altDay]);
           const nextSquadNum = (maxSquadNumRes.rows[0].max_num || 0) + 1;
           
           const newSquad = await pool.query(
@@ -13136,7 +13136,7 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
         // Add all registeredRegIds to squad
         for (const rId of registeredRegIds) {
           // Check if already in squad
-          const inSquadCheck = await pool.query('SELECT id FROM event_squad_members WHERE squad_id = $1 AND registration_id = $2', [squadId, rId]);
+          const inSquadCheck = await pool.query('SELECT 1 FROM event_squad_members WHERE squad_id = $1 AND registration_id = $2', [squadId, rId]);
           if (inSquadCheck.rows.length === 0) {
             const maxBibResult = await pool.query('SELECT MAX(bib_number) as max_bib FROM event_squad_members sm JOIN event_squads s ON sm.squad_id = s.id WHERE s.event_id = $1', [id]);
             const nextBib = (maxBibResult.rows[0].max_bib || 0) + 1;

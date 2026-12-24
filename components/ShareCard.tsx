@@ -106,19 +106,19 @@ const ShareCard: React.FC<ShareCardProps> = ({ competition, societies, user, onC
             {/* Header */}
             <div className="mb-10 flex flex-col items-center">
               <div className="flex items-center justify-center gap-4 mb-3">
-                <div className="relative">
+                <div className="relative shrink-0">
                   {/* Decorative Circles */}
-                  <div className="absolute inset-0 -m-2 border-2 border-orange-600/10 rounded-2xl animate-pulse"></div>
+                  <div className="absolute inset-0 -m-2 border-2 border-orange-600/10 rounded-2xl"></div>
                   <div className="absolute inset-0 -m-4 border border-orange-600/5 rounded-[1.5rem]"></div>
                   <div className="absolute inset-0 -m-6 border border-orange-600/5 rounded-[2rem]"></div>
                   
-                  <img src="/icon.svg" alt="Clay Performance" className="w-14 h-14 rounded-2xl shadow-xl shadow-orange-600/30 relative z-10 shrink-0" />
+                  <img src="/icon.svg" alt="Clay Performance" className="w-14 h-14 rounded-2xl shadow-xl shadow-orange-600/30 relative z-10 shrink-0 block" />
                 </div>
-                <span className="text-2xl font-black tracking-tighter text-slate-900 pb-1">
-                  Clay <span className="text-orange-600">Performance</span>
+                <span className="text-2xl font-black tracking-tighter text-slate-900 leading-none inline-flex items-center">
+                  Clay <span className="text-orange-600 ml-1.5">Performance</span>
                 </span>
               </div>
-              <div className="h-1.5 w-16 bg-orange-600/20 rounded-full"></div>
+              <div className="h-1.5 w-16 bg-orange-600/20 rounded-full mx-auto"></div>
             </div>
 
             {/* User Section */}
@@ -162,7 +162,7 @@ const ShareCard: React.FC<ShareCardProps> = ({ competition, societies, user, onC
                     <div className="relative">
                       {/* Crown icon above first place if it is the user */}
                       {competition.position === 1 && (
-                        <div className="absolute -top-4 left-1/2 -translate-x-1/2 text-yellow-500 animate-bounce">
+                        <div className="absolute -top-4 left-1/2 -translate-x-1/2 text-yellow-500">
                           👑
                         </div>
                       )}
@@ -230,10 +230,13 @@ const ShareCard: React.FC<ShareCardProps> = ({ competition, societies, user, onC
                 </div>
               )}
               
-              <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight leading-tight pb-1">
+              <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight leading-tight">
                 {user.name} {user.surname}
               </h2>
-              <div className="text-[10px] font-black text-orange-600 uppercase tracking-[0.5em] mt-2 bg-orange-50 px-3 py-1.5 rounded-full leading-normal">
+              <div
+                className="text-[10px] font-black text-orange-600 uppercase tracking-[0.22em] mt-2.5 bg-orange-50 px-4 py-1.5 rounded-full inline-flex items-center justify-center leading-none"
+                style={{ textIndent: '0.22em' }}
+              >
                 Tiratore {user.category ? `• ${user.category}` : ''}
               </div>
             </div>

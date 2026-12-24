@@ -308,13 +308,124 @@ const sanitizeClonedDocumentColors = (clonedDoc: Document, clonedEl: HTMLElement
   }
 };
 
-// html2canvas internally calls window.getComputedStyle(clonedElement, null) on the *main* window.
-// Temporarily wrap window.getComputedStyle while captures are in flight so html2canvas can NEVER
-// receive oklch / oklab / lch / lab / color-mix / `in oklab` on any browser or element.
+const HTML2CANVAS_PROBE_IMG_SRC =
+  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+const parseObjectPositionAxis = (token: string | undefined, axis: 'x' | 'y'): number => {
+  if (!token) return 0.5;
+  const t = token.trim().toLowerCase();
+  if (axis === 'x') {
+    if (t === 'left') return 0;
+    if (t === 'right') return 1;
+    if (t === 'center') return 0.5;
+  } else {
+    if (t === 'top') return 0;
+    if (t === 'bottom') return 1;
+    if (t === 'center') return 0.5;
+  }
+  if (t.endsWith('%')) {
+    const n = parseFloat(t.slice(0, -1));
+    return Number.isFinite(n) ? clamp01(n / 100) : 0.5;
+  }
+  return 0.5;
+};
+
+/**
+ * html2canvas does not support CSS object-fit: cover on <img> elements and stretches
+ * non-matching aspect ratios to fill the box. Emulate cover cropping using an overflow-hidden
+ * wrapper and explicit absolute positioning — works even for cross-origin images without
+ * touching canvas.toDataURL.
+ */
+const emulateObjectFitCover = (
+  origRoot: HTMLElement,
+  clonedDoc: Document,
+  clonedRoot: HTMLElement,
+  realGetComputedStyle: typeof window.getComputedStyle
+) => {
+  const origImgs = Array.from(origRoot.querySelectorAll('img'));
+  const clonedImgs = Array.from(clonedRoot.querySelectorAll('img'));
+  const count = Math.min(origImgs.length, clonedImgs.length);
+
+  for (let i = 0; i < count; i++) {
+    const origImg = origImgs[i];
+    const clonedImg = clonedImgs[i];
+    if (!origImg.complete || origImg.naturalWidth <= 0 || origImg.naturalHeight <= 0) continue;
+
+    let origComputed: CSSStyleDeclaration;
+    try {
+      origComputed = realGetComputedStyle.call(window, origImg);
+    } catch {
+      continue;
+    }
+
+    if (origComputed.objectFit !== 'cover') continue;
+
+    const boxW = origImg.clientWidth || origImg.getBoundingClientRect().width;
+    const boxH = origImg.clientHeight || origImg.getBoundingClientRect().height;
+    if (boxW <= 0 || boxH <= 0) continue;
+
+    const natRatio = origImg.naturalWidth / origImg.naturalHeight;
+    const boxRatio = boxW / boxH;
+    if (Math.abs(natRatio - boxRatio) < 0.01) continue;
+
+    const posParts = (origComputed.objectPosition || '50% 50%').trim().split(/\s+/);
+    const posX = parseObjectPositionAxis(posParts[0], 'x');
+    const posY = parseObjectPositionAxis(posParts[1] ?? posParts[0], 'y');
+
+    let drawW: number;
+    let drawH: number;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    if (natRatio > boxRatio) {
+      drawH = boxH;
+      drawW = boxH * natRatio;
+      offsetX = (boxW - drawW) * posX;
+    } else {
+      drawW = boxW;
+      drawH = boxW / natRatio;
+      offsetY = (boxH - drawH) * posY;
+    }
+
+    const wrapper = clonedDoc.createElement('div');
+    wrapper.style.setProperty('position', 'relative', 'important');
+    wrapper.style.setProperty('display', 'block', 'important');
+    wrapper.style.setProperty('width', `${boxW}px`, 'important');
+    wrapper.style.setProperty('height', `${boxH}px`, 'important');
+    wrapper.style.setProperty('overflow', 'hidden', 'important');
+    wrapper.style.setProperty('flex-shrink', '0', 'important');
+    wrapper.style.setProperty('border-radius', origComputed.borderRadius || '0px', 'important');
+
+    const parent = clonedImg.parentNode;
+    if (!parent) continue;
+    parent.insertBefore(wrapper, clonedImg);
+    wrapper.appendChild(clonedImg);
+
+    clonedImg.style.setProperty('position', 'absolute', 'important');
+    clonedImg.style.setProperty('left', `${offsetX}px`, 'important');
+    clonedImg.style.setProperty('top', `${offsetY}px`, 'important');
+    clonedImg.style.setProperty('width', `${drawW}px`, 'important');
+    clonedImg.style.setProperty('height', `${drawH}px`, 'important');
+    clonedImg.style.setProperty('max-width', 'none', 'important');
+    clonedImg.style.setProperty('max-height', 'none', 'important');
+    clonedImg.style.setProperty('min-width', '0', 'important');
+    clonedImg.style.setProperty('min-height', '0', 'important');
+    clonedImg.style.setProperty('margin', '0', 'important');
+    clonedImg.style.setProperty('padding', '0', 'important');
+    clonedImg.style.setProperty('object-fit', 'fill', 'important');
+    clonedImg.style.setProperty('display', 'block', 'important');
+  }
+};
+
+// html2canvas internally calls window.getComputedStyle(clonedElement, null) on the *main* window,
+// and instantiates `new FontMetrics(document)` on the *main* document where Tailwind Preflight's
+// `img { display: block; }` breaks the hidden 1x1 baseline probe image and shifts all text downward.
+// Temporarily patch both while captures are in flight.
 let activeCaptures = 0;
 let originalMainGetComputedStyle: typeof window.getComputedStyle | null = null;
+let fontMetricsFixStyleEl: HTMLStyleElement | null = null;
 
-const acquireGetComputedStylePatch = () => {
+const acquireCapturePatches = () => {
   if (typeof window === 'undefined') return;
   if (activeCaptures === 0) {
     originalMainGetComputedStyle = window.getComputedStyle;
@@ -323,41 +434,81 @@ const acquireGetComputedStylePatch = () => {
       const cs = orig.call(window, el, pseudo);
       return wrapStyleDeclaration(cs);
     }) as typeof window.getComputedStyle;
+
+    fontMetricsFixStyleEl = document.createElement('style');
+    fontMetricsFixStyleEl.setAttribute('data-html2canvas-metrics-fix', 'true');
+    fontMetricsFixStyleEl.textContent = `
+      body > div > img[src="${HTML2CANVAS_PROBE_IMG_SRC}"] {
+        display: inline !important;
+        vertical-align: baseline !important;
+      }
+    `;
+    document.head.appendChild(fontMetricsFixStyleEl);
   }
   activeCaptures++;
 };
 
-const releaseGetComputedStylePatch = () => {
+const releaseCapturePatches = () => {
   if (typeof window === 'undefined') return;
   activeCaptures = Math.max(0, activeCaptures - 1);
-  if (activeCaptures === 0 && originalMainGetComputedStyle) {
-    window.getComputedStyle = originalMainGetComputedStyle;
-    originalMainGetComputedStyle = null;
+  if (activeCaptures === 0) {
+    if (originalMainGetComputedStyle) {
+      window.getComputedStyle = originalMainGetComputedStyle;
+      originalMainGetComputedStyle = null;
+    }
+    if (fontMetricsFixStyleEl) {
+      fontMetricsFixStyleEl.remove();
+      fontMetricsFixStyleEl = null;
+    }
   }
 };
 
 /**
- * Wrapper around html2canvas that converts Tailwind v4 oklch/oklab/color-mix colors
- * and gradient interpolation hints to rgb()/rgba() inside both the cloned document
- * and html2canvas's getComputedStyle reads.
+ * Wrapper around html2canvas that:
+ * 1. Converts Tailwind v4 oklch/oklab/color-mix colors to rgb()/rgba()
+ * 2. Fixes Tailwind Preflight's img { display: block } baseline bug in html2canvas FontMetrics
+ * 3. Emulates CSS object-fit: cover on <img> elements without CORS canvas tainting
+ * 4. Freezes CSS animations inside the cloned subtree
  */
 export const captureElementToCanvas = async (
   element: HTMLElement,
   options: Partial<Options> = {}
 ): Promise<HTMLCanvasElement> => {
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await Promise.race([
+      document.fonts.ready,
+      new Promise<void>((resolve) => setTimeout(resolve, 600)),
+    ]);
+  }
+
   const { default: html2canvas } = await import('html2canvas');
   const userOnClone = options.onclone;
 
-  acquireGetComputedStylePatch();
+  acquireCapturePatches();
+  const realGetComputedStyle = originalMainGetComputedStyle || window.getComputedStyle;
   try {
     return await html2canvas(element, {
       ...options,
       onclone: (clonedDoc, clonedEl) => {
+        const freezeStyle = clonedDoc.createElement('style');
+        freezeStyle.textContent = `
+          *, *::before, *::after {
+            animation: none !important;
+            transition: none !important;
+          }
+          body > div > img[src="${HTML2CANVAS_PROBE_IMG_SRC}"] {
+            display: inline !important;
+            vertical-align: baseline !important;
+          }
+        `;
+        clonedDoc.head.appendChild(freezeStyle);
+
         sanitizeClonedDocumentColors(clonedDoc, clonedEl);
+        emulateObjectFitCover(element, clonedDoc, clonedEl, realGetComputedStyle);
         userOnClone?.(clonedDoc, clonedEl);
       },
     });
   } finally {
-    releaseGetComputedStylePatch();
+    releaseCapturePatches();
   }
 };

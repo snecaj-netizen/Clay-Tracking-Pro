@@ -179,7 +179,7 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
 
             {/* Poster / Thumbnail if available inside the card */}
             {event.poster_url && !event.poster_url.startsWith('data:application/pdf') && !event.poster_url.includes('type=pdf') && (
-              <div className="w-full max-h-[160px] rounded-3xl overflow-hidden mb-6 border border-white shadow-md">
+              <div className="w-full h-[160px] rounded-3xl overflow-hidden mb-6 border border-white shadow-md">
                 <img src={event.poster_url} alt="Locandina" className="w-full h-full object-cover" crossOrigin="anonymous" />
               </div>
             )}
@@ -188,7 +188,10 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
             <div className="w-full flex flex-col items-center flex-1">
               {/* Discipline Badge (Type has been removed per user instruction) */}
               <div className="flex gap-2 mb-3.5">
-                <span className="text-[10px] font-black px-3 py-1 bg-orange-600 text-white border border-orange-500/20 rounded-full uppercase tracking-wider shadow-sm">
+                <span
+                  className="text-[10px] font-black px-3.5 py-1.5 bg-orange-600 text-white border border-orange-500/20 rounded-full uppercase tracking-[0.15em] shadow-sm inline-flex items-center justify-center leading-none"
+                  style={{ textIndent: '0.15em' }}
+                >
                   {getDisciplineAcronym(event.discipline)}
                 </span>
               </div>
