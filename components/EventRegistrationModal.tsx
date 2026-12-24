@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { X, Save, Phone, Calendar, Target, Shield, Info, Users } from 'lucide-react';
 import { User, SocietyEvent, EventRegistration, Discipline } from '../types';
 import { isMakeABreak } from '../lib/makeABreak';
+import { resolveCategoryForDiscipline } from '../ratingUtils';
 import ShooterSearch from './ShooterSearch';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -284,7 +285,10 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
         surname: initialData.last_name || (initialData.user_id === user.id ? user.surname : ''),
         shooter_code: initialData.shooter_code || (initialData.user_id === user.id ? user.shooter_code : ''),
         society: initialData.society || (initialData.user_id === user.id ? user.society : ''),
-        category: initialData.category || (initialData.user_id === user.id ? user.category : ''),
+        category: initialData.category || '',
+        discipline_categories: (initialData as any).discipline_categories || (initialData.user_id === user.id ? user.discipline_categories : undefined),
+        is_cacciatore: (initialData as any).is_cacciatore ?? (initialData.user_id === user.id ? user.is_cacciatore : false),
+        is_amatore: (initialData as any).is_amatore ?? (initialData.user_id === user.id ? user.is_amatore : false),
         qualification: initialData.qualification || (initialData.user_id === user.id ? user.qualification : '')
       };
     }
@@ -303,6 +307,9 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
           shooter_code: fullShooter.shooter_code || prev.shooter_code,
           society: fullShooter.society || prev.society,
           category: fullShooter.category || prev.category,
+          discipline_categories: fullShooter.discipline_categories ?? prev.discipline_categories,
+          is_cacciatore: fullShooter.is_cacciatore ?? prev.is_cacciatore,
+          is_amatore: fullShooter.is_amatore ?? prev.is_amatore,
           qualification: fullShooter.qualification || prev.qualification
         }));
       }
@@ -417,6 +424,11 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
             throw new Error(errorData.error || 'Errore durante l\'operazione');
           }
 
+          const responseData = await response.json().catch(() => null);
+          if (responseData?.category_warning) {
+            triggerToast?.(responseData.category_warning, 'info');
+          }
+
           if (!initialData) {
             setShowSuccessDetail(true);
           } else {
@@ -529,6 +541,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                     onChange={handleShooterSelect}
                     shooters={shooters}
                     useId={true}
+                    discipline={event.discipline}
                     className="w-full"
                   />
                 </div>
@@ -549,7 +562,21 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
               </div>
               <div>
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{t('cat_qua')} *</label>
-                <p className="font-bold text-white">{selectedShooter?.category || '-'} / {selectedShooter?.qualification || '-'}</p>
+                {(() => {
+                  const resolvedCat = selectedShooter ? resolveCategoryForDiscipline(selectedShooter, event.discipline) : '-';
+                  return (
+                    <>
+                      <p className="font-bold text-white">{resolvedCat} / {selectedShooter?.qualification || '-'}</p>
+                      {selectedShooter && resolvedCat === 'N/D' && (
+                        <p className="text-[10px] font-bold text-amber-400 mt-1 leading-snug">
+                          {language === 'it'
+                            ? `Categoria per ${event.discipline} non presente in Discipline Categories. Aggiorna dalla Banca Dati FITAV (se non trovato resterà N/D).`
+                            : `Category for ${event.discipline} missing in Discipline Categories. Update from FITAV database (otherwise N/D).`}
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             </div>
 
@@ -752,6 +779,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                       shooters={shooters.filter(s => s.id !== (formData.user_id ? Number(formData.user_id) : user.id))}
                       useId={true}
                       multiple={true}
+                      discipline={event.discipline}
                       placeholder={language === 'it' ? "Cerca e aggiungi un compagno..." : "Search and add a teammate..."}
                     />
                   </div>

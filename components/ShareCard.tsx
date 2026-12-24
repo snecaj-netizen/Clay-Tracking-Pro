@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Competition, User, getDisciplineAcronym } from '../types';
 import { isMakeABreak } from '../lib/makeABreak';
+import { resolveCategoryForDiscipline } from '../ratingUtils';
 
 interface ShareCardProps {
   competition: Competition;
@@ -237,7 +238,13 @@ const ShareCard: React.FC<ShareCardProps> = ({ competition, societies, user, onC
                 className="text-[10px] font-black text-orange-600 uppercase tracking-[0.22em] mt-2.5 bg-orange-50 px-4 py-1.5 rounded-full inline-flex items-center justify-center leading-none"
                 style={{ textIndent: '0.22em' }}
               >
-                Tiratore {user.category ? `• ${user.category}` : ''}
+                {(() => {
+                  const snapshotCat = (competition as any).category_at_time;
+                  const cat = (snapshotCat && snapshotCat !== 'N/D')
+                    ? snapshotCat
+                    : resolveCategoryForDiscipline(user, competition.discipline);
+                  return `Tiratore${cat ? ` • ${cat}` : ''}`;
+                })()}
               </div>
             </div>
 

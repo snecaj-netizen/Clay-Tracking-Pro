@@ -13,6 +13,7 @@ import { EventRegistrationModal } from './EventRegistrationModal';
 import { BibPrintModal } from './BibPrintModal';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { resolveCategoryForDiscipline } from '../ratingUtils';
 
 interface EventManagementDetailProps {
   event: SocietyEvent;
@@ -1896,7 +1897,11 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                     const teamMember = (team.members || []).find((m: any) => String(m.id) === String(mId));
                                     
                                     const displayName = u ? `${u.last_name} ${u.first_name}` : (teamMember ? `${teamMember.last_name || ''} ${teamMember.first_name || ''}`.trim() : 'Tiratore non trovato');
-                                    const displayCat = u?.category || teamMember?.category;
+                                    const sourceUser = u || teamMember;
+                                    const hasDiscSource = sourceUser && (sourceUser.is_cacciatore || sourceUser.is_amatore || (sourceUser as any).discipline_categories !== undefined);
+                                    const displayCat = hasDiscSource
+                                      ? resolveCategoryForDiscipline(sourceUser as any, event.discipline)
+                                      : (u?.category || teamMember?.category || 'N/D');
                                     const displayQual = u?.qualification || teamMember?.qualification;
 
                                     return (

@@ -1,39 +1,80 @@
 import { Competition, Discipline, User, DISCIPLINE_TO_ACRONYM, normalizeDiscipline } from './types';
 import { isMakeABreak } from './lib/makeABreak';
 
-export const getCategoryForDiscipline = (user: User | undefined | null, discipline: Discipline | string): string | undefined => {
-  if (!user || user.is_cacciatore) return undefined;
+const normalizeDisciplineCategoryValue = (catStr: string | null | undefined): string => {
+  if (!catStr) return 'N/D';
+  const upper = String(catStr).toUpperCase().trim();
+  if (!upper || upper === 'N/D' || upper === 'ND' || upper === '-') return 'N/D';
+  if (upper === 'CACCIATORE' || upper === 'CACC' || upper === 'CA' || upper.startsWith('CACC')) return 'Cacciatore';
+  if (upper === 'AMATORE' || upper === 'AM') return 'Amatore';
+  if (upper === 'ECCELLENZA' || upper === 'E') return 'E';
+  if (upper.includes('PRIMA') || upper === '1' || upper === '1^' || upper === '1*' || upper === '1ª' || upper === '1°') return '1*';
+  if (upper.includes('SECONDA') || upper === '2' || upper === '2^' || upper === '2*' || upper === '2ª' || upper === '2°') return '2*';
+  if (upper.includes('TERZA') || upper === '3' || upper === '3^' || upper === '3*' || upper === '3ª' || upper === '3°') return '3*';
+  return upper;
+};
+
+export const getCategoryForDiscipline = (user: Pick<User, 'discipline_categories' | 'is_cacciatore' | 'is_amatore'> | undefined | null, discipline: Discipline | string): string | undefined => {
+  if (!user || user.is_cacciatore || user.is_amatore) return undefined;
   if (!user.discipline_categories) return undefined;
 
   const normDisc = normalizeDiscipline(discipline);
   let targetAcronyms: string[] = [];
   const discStr = String(normDisc || discipline).toUpperCase();
-  if (normDisc === Discipline.DCK || discStr.includes('DCK') || discStr.includes('DOPPIETTO')) {
-    targetAcronyms = ['PC', 'CK'];
+  if (normDisc === Discipline.DCK || discStr === 'DCK' || discStr.includes('DOPPIETTO')) {
+    targetAcronyms = ['CK', 'CS', 'PC'];
+  } else if (discStr === 'CK' || discStr === 'CS' || discStr === 'PC') {
+    targetAcronyms = ['CK', 'CS', 'PC'];
+  } else if (discStr === 'SP' || discStr === 'ES' || discStr === 'PV') {
+    targetAcronyms = ['SP', 'PV', 'ES'];
   } else if (normDisc === Discipline.TR1 || discStr === 'TR1' || discStr === 'TA' || discStr === 'T1') {
     targetAcronyms = ['TR1', 'TA', 'T1'];
   } else if (normDisc === Discipline.SK_ISSF || discStr === 'SK ISSF' || discStr === 'SK_ISSF') {
     targetAcronyms = ['SK ISSF', 'SK_ISSF', 'SK'];
+  } else if (discStr === 'SK') {
+    targetAcronyms = ['SK', 'SK_ISSF', 'SK ISSF'];
   } else {
     const acronym = DISCIPLINE_TO_ACRONYM[normDisc as Discipline] || normDisc;
     if (!acronym) return undefined;
-    targetAcronyms = [acronym.toUpperCase()];
-    if (acronym.toUpperCase() === 'PC') {
-      targetAcronyms = ['PC', 'CK'];
+    const upperAcr = acronym.toUpperCase();
+    if (upperAcr === 'PC' || upperAcr === 'CK' || upperAcr === 'CS') {
+      targetAcronyms = ['PC', 'CK', 'CS'];
+    } else if (upperAcr === 'SP' || upperAcr === 'ES' || upperAcr === 'PV') {
+      targetAcronyms = ['SP', 'PV', 'ES'];
+    } else {
+      targetAcronyms = [upperAcr];
     }
   }
 
   // Format: DT:3 EL:3 FO:3 FU:3 PC:3 SK:3 SP:3 TA:3 TC:3
-  const parts = user.discipline_categories.split(' ');
+  const parts = String(user.discipline_categories).trim().split(/[\s,]+/);
   for (const part of parts) {
     const [d, cat] = part.split(':');
-    if (d && cat) {
+    if (d && cat && cat.trim()) {
       if (targetAcronyms.includes(d.toUpperCase())) {
-        return cat;
+        return cat.trim();
       }
     }
   }
   return undefined;
+};
+
+/**
+ * Resolves a shooter's effective category for a specific competition discipline:
+ * - Cacciatore / Amatore stay unchanged (their single applied category).
+ * - Otherwise extracts from `discipline_categories` matching `discipline`.
+ * - If missing, returns 'N/D' (never falls back to the hidden legacy `category` field).
+ */
+export const resolveCategoryForDiscipline = (
+  user: Partial<Pick<User, 'discipline_categories' | 'is_cacciatore' | 'is_amatore'>> | undefined | null,
+  discipline: Discipline | string | null | undefined
+): string => {
+  if (!user) return 'N/D';
+  if (user.is_cacciatore) return 'Cacciatore';
+  if (user.is_amatore) return 'Amatore';
+  if (!discipline) return 'N/D';
+  const raw = getCategoryForDiscipline(user as any, discipline);
+  return raw ? normalizeDisciplineCategoryValue(raw) : 'N/D';
 };
 
 export interface RTERating {

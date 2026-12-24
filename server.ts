@@ -241,14 +241,16 @@ const authResendLimiter = createRateLimiter('auth_resend', 5, 15 * 60 * 1000);
 const settingsUnlockLimiter = createRateLimiter('settings_unlock', 10, 15 * 60 * 1000);
 
 const normalizeCategoryBackend = (catStr: any): string => {
-  if (!catStr) return '2*';
+  if (!catStr) return 'N/D';
   const upper = catStr.toString().toUpperCase().trim();
+  if (!upper || upper === 'N/D' || upper === 'ND' || upper === '-') return 'N/D';
   if (upper === 'CACCIATORE' || upper === 'CACC' || upper === 'CA' || upper.startsWith('CACC')) return 'Cacciatore';
+  if (upper === 'AMATORE' || upper === 'AM') return 'Amatore';
   if (upper === 'ECCELLENZA' || upper === 'E') return 'E';
   if (upper.includes('PRIMA') || upper === '1' || upper === '1^' || upper === '1*' || upper === '1ª' || upper === '1°') return '1*';
   if (upper.includes('SECONDA') || upper === '2' || upper === '2^' || upper === '2*' || upper === '2ª' || upper === '2°') return '2*';
   if (upper.includes('TERZA') || upper === '3' || upper === '3^' || upper === '3*' || upper === '3ª' || upper === '3°') return '3*';
-  return '2*';
+  return upper;
 };
 
 const normalizeDisciplineBackend = (disc: any): string => {
@@ -407,16 +409,34 @@ function getCategoryForDisciplineBackend(disciplineCategories: string | null | u
     acronyms = [upperDisc];
   }
 
-  const parts = disciplineCategories.split(' ');
+  const parts = String(disciplineCategories).trim().split(/[\s,]+/);
   for (const part of parts) {
     const [d, cat] = part.split(':');
-    if (d && cat) {
+    if (d && cat && cat.trim()) {
       if (acronyms.includes(d.toUpperCase())) {
-        return cat;
+        return cat.trim();
       }
     }
   }
   return null;
+}
+
+/**
+ * Resolves a shooter's effective category strictly from `discipline_categories`
+ * based on the competition/event discipline.
+ * - Cacciatore / Amatore stay unchanged (their single applied category).
+ * - Never falls back to the hidden legacy `users.category` field.
+ * - Returns 'N/D' when the discipline is missing.
+ */
+function resolveCategoryForDisciplineBackend(
+  userOrRow: any,
+  disciplineStr: string | null | undefined
+): string {
+  if (!userOrRow) return 'N/D';
+  if (userOrRow.is_cacciatore) return 'Cacciatore';
+  if (userOrRow.is_amatore) return 'Amatore';
+  const discCat = getCategoryForDisciplineBackend(userOrRow.discipline_categories, disciplineStr);
+  return discCat ? normalizeCategoryBackend(discCat) : 'N/D';
 }
 
 
@@ -5857,14 +5877,13 @@ const resolveHistoricalUserCategory = async (
     }
   }
 
-  let resolved = effectiveCat;
   if (effectiveDiscCats) {
     const discCat = getCategoryForDisciplineBackend(effectiveDiscCats, discipline);
     if (discCat) {
-      resolved = normalizeCategoryBackend(discCat);
+      return normalizeCategoryBackend(discCat);
     }
   }
-  return resolved;
+  return 'N/D';
 };
 
 app.post('/api/admin/users/parse-categories-pdf', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
@@ -6712,6 +6731,53 @@ const getFitavDirectoryCache = async (forceRefresh = false): Promise<FitavDirect
   });
 
   return fitavDirectoryInFlight;
+};
+
+/**
+ * Looks up a shooter in the cached FITAV directory and updates `users.discipline_categories`
+ * when the discipline for an event/competition is missing locally.
+ * Never throws: returns null if FITAV is unavailable or the shooter is not found.
+ */
+const syncUserDisciplineCategoriesFromFitav = async (
+  userId: number,
+  shooterCode: string | null | undefined,
+  name: string | null | undefined,
+  surname: string | null | undefined,
+  birthDate: string | Date | null | undefined
+): Promise<string | null> => {
+  try {
+    const fitavDir = await getFitavDirectoryCache(false);
+    const code = String(shooterCode || '').trim().toUpperCase();
+    const surnameName = normalizeFitavPersonName(`${surname || ''} ${name || ''}`);
+    const nameSurname = normalizeFitavPersonName(`${name || ''} ${surname || ''}`);
+    const normDob = normalizeBirthDateFitavBackend(birthDate);
+
+    let match: FitavShooterEntry | undefined;
+    if (code) {
+      match = fitavDir.byCode.get(code);
+    }
+    if (!match && surnameName) {
+      let candidates = fitavDir.byName.get(surnameName) || [];
+      if (candidates.length === 0 && nameSurname && nameSurname !== surnameName) {
+        candidates = fitavDir.byName.get(nameSurname) || [];
+      }
+      if (candidates.length === 1) {
+        match = candidates[0];
+      } else if (candidates.length > 1 && normDob) {
+        const byDob = candidates.filter((c) => normalizeBirthDateFitavBackend(c.birthDate) === normDob);
+        if (byDob.length === 1) match = byDob[0];
+      }
+    }
+
+    const rawDiscCats = String(match?.disciplineCategories || '').replace(/\s+/g, ' ').trim().toUpperCase();
+    if (!rawDiscCats) return null;
+
+    await pool.query('UPDATE users SET discipline_categories = $1 WHERE id = $2', [rawDiscCats, userId]);
+    return rawDiscCats;
+  } catch (err) {
+    console.warn('FITAV discipline_categories auto-sync skipped:', err instanceof Error ? err.message : err);
+    return null;
+  }
 };
 
 const ITALIAN_SURNAME_PARTICLES = new Set([
@@ -10394,14 +10460,13 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
 
     const resolveShooterCategory = (s: any, discFilter: string): string => {
       if (s.is_cacciatore) return 'Cacciatore';
+      if (s.is_amatore) return 'Amatore';
       if (discFilter !== 'ALL') {
         const discCat = getCategoryForDisciplineBackend(s.discipline_categories, discFilter);
-        if (discCat) return normalizeCategoryBackend(discCat);
+        return discCat ? normalizeCategoryBackend(discCat) : 'N/D';
       }
       const bestFromDiscCats = getBestCategoryFromDisciplineCategories(s.discipline_categories);
-      if (bestFromDiscCats) return bestFromDiscCats;
-      const fallback = String(s.category || '').trim();
-      return fallback ? normalizeCategoryBackend(fallback) : 'N/D';
+      return bestFromDiscCats || 'N/D';
     };
 
     const catBuckets = new Map<string, number>();
@@ -11375,12 +11440,12 @@ app.get('/api/shooters-list', authenticateToken, async (req: any, res) => {
   try {
     if (req.user.role === 'admin' || req.user.role === 'society') {
       const { rows } = await pool.query(
-        "SELECT id, name, surname, category, qualification, society, shooter_code, email FROM users WHERE role != 'society' ORDER BY surname, name"
+        "SELECT id, name, surname, category, qualification, society, shooter_code, email, discipline_categories, is_cacciatore, is_amatore FROM users WHERE role != 'society' ORDER BY surname, name"
       );
       return res.json(rows);
     }
     const { rows } = await pool.query(
-      "SELECT id, name, surname, category, qualification, society, CASE WHEN id = $1 THEN shooter_code ELSE NULL END as shooter_code FROM users WHERE role != 'society' ORDER BY surname, name",
+      "SELECT id, name, surname, category, qualification, society, discipline_categories, is_cacciatore, is_amatore, CASE WHEN id = $1 THEN shooter_code ELSE NULL END as shooter_code FROM users WHERE role != 'society' ORDER BY surname, name",
       [req.user.id]
     );
     res.json(rows);
@@ -11534,8 +11599,8 @@ app.get('/api/challenges/:id/ranking', authenticateToken, async (req, res) => {
         c.id, c.user_id, c.name, c.date, c.enddate, c.location, c.discipline, c.level, 
         c.totalscore, c.totaltargets, c.averageperseries, c.position, c.cost, c.win, 
         c.notes, c.weather, c.scores, c.detailedscores, c.usedcartridges, c.chokes, 
-        c.event_id, c.shoot_off,
-        u.name as user_name, u.surname as user_surname, u.category, u.qualification
+        c.event_id, c.shoot_off, c.category_at_time,
+        u.name as user_name, u.surname as user_surname, u.category, u.qualification, u.discipline_categories, u.is_cacciatore, u.is_amatore
       FROM competitions c
       JOIN users u ON c.user_id = u.id
       WHERE c.discipline = $1 
@@ -11548,11 +11613,12 @@ app.get('/api/challenges/:id/ranking', authenticateToken, async (req, res) => {
 
     compRows.forEach(c => {
       if (!shooterStats[c.user_id]) {
+        const resolvedCat = resolveCategoryForDisciplineBackend(c, challenge.discipline);
         shooterStats[c.user_id] = {
           userId: c.user_id,
           userName: c.user_name,
           userSurname: c.user_surname,
-          category: c.category || 'N/D',
+          category: (c.category_at_time && c.category_at_time !== 'N/D') ? c.category_at_time : resolvedCat,
           qualification: c.qualification || 'N/D',
           scores: [], // total scores per competition
           allSeriesScores: [], // individual series scores
@@ -11706,6 +11772,10 @@ app.get('/api/teams', authenticateToken, requireAdminOrSociety, async (req: any,
                'name', u.name, 
                'surname', u.surname,
                'category', u.category,
+               'discipline_categories', u.discipline_categories,
+               'is_cacciatore', u.is_cacciatore,
+               'is_amatore', u.is_amatore,
+               'category_at_time', c.category_at_time,
                'qualification', u.qualification,
                'rte_score', (
                  SELECT AVG(
@@ -11744,7 +11814,21 @@ app.get('/api/teams', authenticateToken, requireAdminOrSociety, async (req: any,
     query += " GROUP BY t.id ORDER BY t.created_at DESC ";
 
     const { rows } = await pool.query(query, params);
-    res.json(rows);
+    const normalizedRows = rows.map((t: any) => ({
+      ...t,
+      members: Array.isArray(t.members)
+        ? t.members
+            .filter((m: any) => m && m.id != null)
+            .map((m: any) => {
+              const discCat = resolveCategoryForDisciplineBackend(m, t.discipline);
+              return {
+                ...m,
+                category: (m.category_at_time && m.category_at_time !== 'N/D') ? m.category_at_time : discCat,
+              };
+            })
+        : [],
+    }));
+    res.json(normalizedRows);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -12218,10 +12302,11 @@ app.get('/api/events/:id/poster', authenticateToken, async (req: any, res) => {
 app.get('/api/events/:id/teams', authenticateToken, async (req: any, res) => {
   try {
     const eventId = req.params.id;
-    // Get event name
-    const eventRes = await pool.query('SELECT name FROM events WHERE id = $1', [eventId]);
+    // Get event name and discipline
+    const eventRes = await pool.query('SELECT name, discipline FROM events WHERE id = $1', [eventId]);
     if (eventRes.rows.length === 0) return res.status(404).json({ error: 'Event not found' });
     const eventName = eventRes.rows[0].name;
+    const eventDiscipline = eventRes.rows[0].discipline;
 
     // Fetch teams from `teams` table where competition_name matches eventName
     const teams = await pool.query(`
@@ -12232,6 +12317,9 @@ app.get('/api/events/:id/teams', authenticateToken, async (req: any, res) => {
                  'first_name', u.name,
                  'last_name', u.surname,
                  'category', u.category,
+                 'discipline_categories', u.discipline_categories,
+                 'is_cacciatore', u.is_cacciatore,
+                 'is_amatore', u.is_amatore,
                  'qualification', u.qualification
                )
              ) FILTER (WHERE tm.user_id IS NOT NULL), '[]') as members,
@@ -12243,7 +12331,16 @@ app.get('/api/events/:id/teams', authenticateToken, async (req: any, res) => {
       GROUP BY t.id
       ORDER BY t.created_at ASC
     `, [eventName]);
-    res.json(teams.rows);
+    const normalizedTeams = teams.rows.map((t: any) => ({
+      ...t,
+      members: Array.isArray(t.members)
+        ? t.members.map((m: any) => ({
+            ...m,
+            category: resolveCategoryForDisciplineBackend(m, t.discipline || eventDiscipline)
+          }))
+        : []
+    }));
+    res.json(normalizedTeams);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Errore nel recupero delle squadre' });
@@ -12791,8 +12888,9 @@ app.delete('/api/events/:id/teams/:teamId', authenticateToken, async (req: any, 
 app.get('/api/events/:id/results', authenticateToken, async (req: any, res) => {
   try {
     const eventId = req.params.id;
-    const evRes = await pool.query('SELECT location, created_by FROM events WHERE id = $1', [eventId]);
+    const evRes = await pool.query('SELECT location, created_by, discipline FROM events WHERE id = $1', [eventId]);
     const evRow = evRes.rows[0];
+    const eventDiscipline = evRow?.discipline || '';
     const isManager = req.user.role === 'admin' || (req.user.role === 'society' && evRow && (evRow.location === req.user.society || evRow.created_by === req.user.id));
 
     // Include all registered shooters, even if they don't have a result yet
@@ -12803,6 +12901,9 @@ app.get('/api/events/:id/results', authenticateToken, async (req: any, res) => {
         u.name as user_name, 
         u.surname as user_surname, 
         u.category, 
+        u.discipline_categories,
+        u.is_cacciatore,
+        u.is_amatore,
         u.qualification, 
         u.society, 
         u.shooter_code,
@@ -12832,8 +12933,11 @@ app.get('/api/events/:id/results', authenticateToken, async (req: any, res) => {
     // Parse JSON fields and redact sensitive PII for non-manager users
     const parsedResults = results.rows.map(r => {
       const isSelf = r.user_id === req.user.id;
+      const discCat = resolveCategoryForDisciplineBackend(r, r.discipline || eventDiscipline);
+      const effectiveCat = (r.category_at_time && r.category_at_time !== 'N/D') ? r.category_at_time : discCat;
       return {
         ...r,
+        category: effectiveCat,
         shooter_code: (isManager || isSelf) ? r.shooter_code : null,
         registration_notes: (isManager || isSelf) ? r.registration_notes : null,
         registration_phone: (isManager || isSelf) ? r.registration_phone : null,
@@ -12993,6 +13097,8 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
     const registeredRegIds: number[] = [];
     let primaryRegId: number | null = null;
 
+    const missingCategoryUsers: string[] = [];
+
     for (const currentUid of allUserIdsToRegister) {
       // Check if user is already registered
       const existingReg = await pool.query(
@@ -13028,18 +13134,42 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
       // Create a competition record for the shooter (Le Tue Gare)
       try {
         const compId = `evt_${id}_${currentUid}`;
-        const userDetails = await pool.query('SELECT category, qualification, society, discipline_categories, is_cacciatore, is_amatore FROM users WHERE id = $1', [currentUid]);
-        const isCacciatore = userDetails.rows[0]?.is_cacciatore || false;
-        const isAmatore = userDetails.rows[0]?.is_amatore || false;
-        let cat = userDetails.rows[0]?.category || null;
-        const qual = userDetails.rows[0]?.qualification || null;
-        const soc = userDetails.rows[0]?.society || null;
-        const discCats = userDetails.rows[0]?.discipline_categories || null;
+        const userDetails = await pool.query(
+          'SELECT name, surname, shooter_code, birth_date, category, qualification, society, discipline_categories, is_cacciatore, is_amatore FROM users WHERE id = $1',
+          [currentUid]
+        );
+        const uRow = userDetails.rows[0];
+        const isCacciatore = uRow?.is_cacciatore || false;
+        const isAmatore = uRow?.is_amatore || false;
+        const qual = uRow?.qualification || null;
+        const soc = uRow?.society || null;
+        let discCats = uRow?.discipline_categories || null;
+        let cat: string = 'N/D';
 
-        if (!isCacciatore && !isAmatore && discCats) {
-          const discCat = getCategoryForDisciplineBackend(discCats, eventObj.discipline);
+        if (isCacciatore) {
+          cat = 'Cacciatore';
+        } else if (isAmatore) {
+          cat = 'Amatore';
+        } else {
+          let discCat = getCategoryForDisciplineBackend(discCats, eventObj.discipline);
+          if (!discCat) {
+            const syncedDiscCats = await syncUserDisciplineCategoriesFromFitav(
+              currentUid,
+              uRow?.shooter_code,
+              uRow?.name,
+              uRow?.surname,
+              uRow?.birth_date
+            );
+            if (syncedDiscCats) {
+              discCats = syncedDiscCats;
+              discCat = getCategoryForDisciplineBackend(discCats, eventObj.discipline);
+            }
+          }
           if (discCat) {
             cat = normalizeCategoryBackend(discCat);
+          } else {
+            cat = 'N/D';
+            missingCategoryUsers.push(`${uRow?.surname || ''} ${uRow?.name || ''}`.trim() || `#${currentUid}`);
           }
         }
         
@@ -13158,12 +13288,25 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
         r.id, r.event_id, r.user_id, r.registration_day, r.registration_type, 
         r.shotgun_brand, r.shotgun_model, r.cartridge_brand, r.cartridge_model, 
         r.shooting_session, r.notes, r.phone, r.created_at,
-        u.name as first_name, u.surname as last_name, u.shooter_code, u.society, u.category, u.qualification, u.email
+        u.name as first_name, u.surname as last_name, u.shooter_code, u.society, u.category, u.discipline_categories, u.is_cacciatore, u.is_amatore, u.qualification, u.email
        FROM event_registrations r
        JOIN users u ON r.user_id = u.id
        WHERE r.id = $1`,
       [primaryRegId]
     );
+
+    const responseRow = finalResult.rows[0]
+      ? {
+          ...finalResult.rows[0],
+          category: resolveCategoryForDisciplineBackend(finalResult.rows[0], eventObj.discipline),
+          ...(missingCategoryUsers.length > 0
+            ? {
+                category_warning: `Categoria non trovata in "Discipline Categories" per la disciplina ${eventObj.discipline} (${missingCategoryUsers.join(', ')}). Aggiorna dalla Banca Dati FITAV; nel frattempo è stato impostato N/D.`,
+                missing_category_discipline: eventObj.discipline,
+              }
+            : {}),
+        }
+      : null;
 
     // Fetch target user for email notification
     const targetUserRes = await pool.query('SELECT name, surname, email, email_verified, language FROM users WHERE id = $1', [targetUserId]);
@@ -13191,7 +13334,7 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
       ).catch(err => console.error('Error in sendRegistrationEmail background call:', err));
     }
 
-    res.json(finalResult.rows[0]);
+    res.json(responseRow);
   } catch (error) {
     console.error('Error registering for event:', {
       eventId: id,
@@ -13214,7 +13357,7 @@ app.get('/api/user/registrations', authenticateToken, async (req: any, res) => {
         r.id, r.event_id, r.user_id, r.registration_day, r.registration_type, 
         r.shotgun_brand, r.shotgun_model, r.cartridge_brand, r.cartridge_model, 
         r.shooting_session, r.notes, r.phone, r.created_at,
-        u.name as first_name, u.surname as last_name, u.shooter_code, u.society, u.category, u.qualification,
+        u.name as first_name, u.surname as last_name, u.shooter_code, u.society, u.category, u.discipline_categories, u.is_cacciatore, u.is_amatore, u.qualification,
         e.name as event_name, e.start_date, e.end_date, e.location as event_location, e.discipline as event_discipline, e.poster_url as event_poster_url
        FROM event_registrations r
        JOIN events e ON r.event_id = e.id
@@ -13225,6 +13368,7 @@ app.get('/api/user/registrations', authenticateToken, async (req: any, res) => {
     );
     res.json(result.rows.map((row: any) => ({
       ...row,
+      category: resolveCategoryForDisciplineBackend(row, row.event_discipline),
       event_poster_url: stripPosterForList(row.event_poster_url, `/api/events/${encodeURIComponent(row.event_id)}/poster`)
     })));
   } catch (error: any) {
@@ -13237,8 +13381,9 @@ app.get('/api/user/registrations', authenticateToken, async (req: any, res) => {
 app.get('/api/events/:id/registrations', authenticateToken, async (req: any, res) => {
   const { id } = req.params;
   try {
-    const evRes = await pool.query('SELECT location, created_by FROM events WHERE id = $1', [id]);
+    const evRes = await pool.query('SELECT location, created_by, discipline FROM events WHERE id = $1', [id]);
     const evRow = evRes.rows[0];
+    const eventDiscipline = evRow?.discipline || '';
     const isManager = req.user.role === 'admin' || (req.user.role === 'society' && evRow && (evRow.location === req.user.society || evRow.created_by === req.user.id));
 
     const result = await pool.query(
@@ -13246,7 +13391,7 @@ app.get('/api/events/:id/registrations', authenticateToken, async (req: any, res
         r.id, r.event_id, r.user_id, r.registration_day, r.registration_type, 
         r.shotgun_brand, r.shotgun_model, r.cartridge_brand, r.cartridge_model, 
         r.shooting_session, r.notes, r.phone, r.created_at,
-        u.name as first_name, u.surname as last_name, u.shooter_code, u.society, u.category, u.qualification, u.email,
+        u.name as first_name, u.surname as last_name, u.shooter_code, u.society, u.category, u.discipline_categories, u.is_cacciatore, u.is_amatore, u.qualification, u.email,
         r.original_registration_day, r.original_shooting_session,
         (SELECT bib_number FROM event_squad_members sm JOIN event_squads s ON sm.squad_id = s.id WHERE sm.registration_id = r.id AND s.event_id = r.event_id LIMIT 1) as bib_number
        FROM event_registrations r
@@ -13257,9 +13402,13 @@ app.get('/api/events/:id/registrations', authenticateToken, async (req: any, res
 
     const safeRows = result.rows.map(r => {
       const isSelf = r.user_id === req.user.id;
-      if (isManager || isSelf) return r;
-      return {
+      const withCategory = {
         ...r,
+        category: resolveCategoryForDisciplineBackend(r, eventDiscipline),
+      };
+      if (isManager || isSelf) return withCategory;
+      return {
+        ...withCategory,
         phone: null,
         email: null,
         notes: null,
@@ -13293,7 +13442,7 @@ app.put('/api/events/:eventId/registrations/:registrationId', authenticateToken,
     const regCheck = await pool.query('SELECT user_id, event_id FROM event_registrations WHERE id = $1 AND event_id = $2', [registrationId, eventId]);
     if (regCheck.rows.length === 0) return res.status(404).json({ error: 'Registrazione non trovata' });
 
-    const eventCheck = await pool.query('SELECT location, start_date, name, end_date FROM events WHERE id = $1', [eventId]);
+    const eventCheck = await pool.query('SELECT location, start_date, name, end_date, discipline FROM events WHERE id = $1', [eventId]);
     const eventObj = eventCheck.rows[0];
     const isOwner = regCheck.rows[0].user_id === req.user.id;
     const isAdmin = req.user.role === 'admin';
@@ -13358,12 +13507,15 @@ app.put('/api/events/:eventId/registrations/:registrationId', authenticateToken,
         r.id, r.event_id, r.user_id, r.registration_day, r.registration_type, 
         r.shotgun_brand, r.shotgun_model, r.cartridge_brand, r.cartridge_model, 
         r.shooting_session, r.notes, r.phone, r.created_at,
-        u.name as first_name, u.surname as last_name, u.shooter_code, u.society, u.category, u.qualification, u.email
+        u.name as first_name, u.surname as last_name, u.shooter_code, u.society, u.category, u.discipline_categories, u.is_cacciatore, u.is_amatore, u.qualification, u.email
        FROM event_registrations r
        JOIN users u ON r.user_id = u.id
        WHERE r.id = $1`,
       [registrationId]
     );
+    if (finalResult.rows[0]) {
+      finalResult.rows[0].category = resolveCategoryForDisciplineBackend(finalResult.rows[0], eventObj?.discipline);
+    }
 
     // Send email if email exists and verified
     if (targetUser && targetUser.email && targetUser.email_verified) {
@@ -14009,6 +14161,8 @@ app.post('/api/events/:id/squads/duplicate-rounds', authenticateToken, async (re
 app.get('/api/events/:id/squads', authenticateToken, async (req: any, res) => {
   const { id } = req.params;
   try {
+    const evRes = await pool.query('SELECT discipline FROM events WHERE id = $1', [id]);
+    const eventDiscipline = evRes.rows[0]?.discipline || '';
     const squadsResult = await pool.query(
       'SELECT * FROM event_squads WHERE event_id = $1 ORDER BY squad_number',
       [id]
@@ -14017,7 +14171,7 @@ app.get('/api/events/:id/squads', authenticateToken, async (req: any, res) => {
 
     for (const squad of squads) {
       const membersResult = await pool.query(
-        `SELECT m.position, m.bib_number, r.id as registration_id, u.name as first_name, u.surname as last_name, u.shooter_code, u.society, u.category, u.qualification
+        `SELECT m.position, m.bib_number, r.id as registration_id, u.name as first_name, u.surname as last_name, u.shooter_code, u.society, u.category, u.discipline_categories, u.is_cacciatore, u.is_amatore, u.qualification
          FROM event_squad_members m
          JOIN event_registrations r ON m.registration_id = r.id
          JOIN users u ON r.user_id = u.id
@@ -14025,7 +14179,10 @@ app.get('/api/events/:id/squads', authenticateToken, async (req: any, res) => {
          ORDER BY m.position`,
         [squad.id]
       );
-      squad.members = membersResult.rows;
+      squad.members = membersResult.rows.map((m: any) => ({
+        ...m,
+        category: resolveCategoryForDisciplineBackend(m, eventDiscipline),
+      }));
     }
 
     res.json(squads);
@@ -14780,10 +14937,11 @@ app.get('/api/public/events/:id/results', async (req, res) => {
 app.get('/api/public/events/:id/squads', async (req, res) => {
   const { id } = req.params;
   try {
-    const evCheck = await pool.query('SELECT is_public, is_odt_public FROM events WHERE id = $1', [id]);
+    const evCheck = await pool.query('SELECT is_public, is_odt_public, discipline FROM events WHERE id = $1', [id]);
     if (evCheck.rows.length === 0 || !evCheck.rows[0].is_public || !evCheck.rows[0].is_odt_public) {
       return res.status(404).json({ error: 'Ordine di tiro non pubblico o evento non trovato.' });
     }
+    const eventDiscipline = evCheck.rows[0].discipline || '';
 
     const squadsResult = await pool.query(
       'SELECT * FROM event_squads WHERE event_id = $1 ORDER BY squad_number',
@@ -14793,7 +14951,7 @@ app.get('/api/public/events/:id/squads', async (req, res) => {
 
     for (const squad of squads) {
       const membersResult = await pool.query(
-        `SELECT m.position, m.bib_number, r.id as registration_id, u.name as first_name, u.surname as last_name, u.society, u.category, u.qualification
+        `SELECT m.position, m.bib_number, r.id as registration_id, u.name as first_name, u.surname as last_name, u.society, u.category, u.discipline_categories, u.is_cacciatore, u.is_amatore, u.qualification
          FROM event_squad_members m
          JOIN event_registrations r ON m.registration_id = r.id
          JOIN users u ON r.user_id = u.id
@@ -14801,7 +14959,10 @@ app.get('/api/public/events/:id/squads', async (req, res) => {
          ORDER BY m.position`,
         [squad.id]
       );
-      squad.members = membersResult.rows;
+      squad.members = membersResult.rows.map((m: any) => ({
+        ...m,
+        category: resolveCategoryForDisciplineBackend(m, eventDiscipline),
+      }));
     }
 
     res.json(squads);
@@ -14815,10 +14976,11 @@ app.get('/api/public/events/:id/teams', async (req, res) => {
   try {
     const eventId = req.params.id;
     // Check event is public
-    const eventRes = await pool.query('SELECT is_public FROM events WHERE id = $1', [eventId]);
+    const eventRes = await pool.query('SELECT is_public, discipline FROM events WHERE id = $1', [eventId]);
     if (eventRes.rows.length === 0 || !eventRes.rows[0].is_public) {
       return res.status(404).json({ error: 'Event not found or not public' });
     }
+    const eventDiscipline = eventRes.rows[0].discipline || '';
 
     const { rows: teams } = await pool.query(
       `SELECT t.*, 
@@ -14829,6 +14991,9 @@ app.get('/api/public/events/:id/teams', async (req, res) => {
                     'first_name', u.name,
                     'last_name', u.surname,
                     'category', u.category,
+                    'discipline_categories', u.discipline_categories,
+                    'is_cacciatore', u.is_cacciatore,
+                    'is_amatore', u.is_amatore,
                     'qualification', u.qualification
                   )
                 ) FILTER (WHERE u.id IS NOT NULL), 
@@ -14843,7 +15008,16 @@ app.get('/api/public/events/:id/teams', async (req, res) => {
        GROUP BY t.id`,
       [eventId]
     );
-    res.json(teams);
+    const normalizedTeams = teams.map((t: any) => ({
+      ...t,
+      members: Array.isArray(t.members)
+        ? t.members.map((m: any) => ({
+            ...m,
+            category: resolveCategoryForDisciplineBackend(m, t.discipline || eventDiscipline)
+          }))
+        : []
+    }));
+    res.json(normalizedTeams);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -15262,32 +15436,47 @@ app.post('/api/competitions', authenticateToken, async (req: any, res) => {
 
   try {
     // Fetch user details for snapshot (preserving date-historical category if an update occurred after competition date)
-    const userDetails = await pool.query('SELECT category, qualification, society, discipline_categories, is_cacciatore, is_amatore FROM users WHERE id = $1', [targetUserId]);
-    const isCacciatore = userDetails.rows[0]?.is_cacciatore || false;
-    const isAmatore = userDetails.rows[0]?.is_amatore || false;
-    let cat = userDetails.rows[0]?.category || null;
-    const qual = userDetails.rows[0]?.qualification || null;
-    const soc = userDetails.rows[0]?.society || null;
-    const discCats = userDetails.rows[0]?.discipline_categories || null;
+    const userDetails = await pool.query('SELECT name, surname, shooter_code, birth_date, category, qualification, society, discipline_categories, is_cacciatore, is_amatore FROM users WHERE id = $1', [targetUserId]);
+    const uRow = userDetails.rows[0];
+    const isCacciatore = uRow?.is_cacciatore || false;
+    const isAmatore = uRow?.is_amatore || false;
+    let cat: string = 'N/D';
+    const qual = uRow?.qualification || null;
+    const soc = uRow?.society || null;
+    let discCats = uRow?.discipline_categories || null;
 
     const explicitCategoryAtTime = c.categoryAtTime || c.category_at_time;
     if (explicitCategoryAtTime) {
       cat = normalizeCategoryBackend(explicitCategoryAtTime);
-    } else if (!isCacciatore && !isAmatore) {
-      const resolvedHistorical = await resolveHistoricalUserCategory(
-        targetUserId,
-        cat,
-        discCats,
-        c.discipline,
-        c.date
-      );
-      if (resolvedHistorical) {
-        cat = resolvedHistorical;
-      }
     } else if (isCacciatore) {
       cat = 'Cacciatore';
     } else if (isAmatore) {
       cat = 'Amatore';
+    } else {
+      let resolvedHistorical = await resolveHistoricalUserCategory(
+        targetUserId,
+        null,
+        discCats,
+        c.discipline,
+        c.date
+      );
+      if (!resolvedHistorical || resolvedHistorical === 'N/D') {
+        const syncedDiscCats = await syncUserDisciplineCategoriesFromFitav(
+          targetUserId,
+          uRow?.shooter_code,
+          uRow?.name,
+          uRow?.surname,
+          uRow?.birth_date
+        );
+        if (syncedDiscCats) {
+          discCats = syncedDiscCats;
+          resolvedHistorical = resolveCategoryForDisciplineBackend(
+            { discipline_categories: discCats, is_cacciatore: false, is_amatore: false },
+            c.discipline
+          );
+        }
+      }
+      cat = resolvedHistorical || 'N/D';
     }
 
     let finalId = c.id;
@@ -15972,7 +16161,7 @@ app.get('/api/regional-championships/:id/ranking', authenticateToken, async (req
 
     // Fetch ALL users and join their society to check their region
     let shootersQuery = `
-      SELECT u.id, u.name, u.surname, u.shooter_code, u.category, u.qualification, u.society, s.region as society_region
+      SELECT u.id, u.name, u.surname, u.shooter_code, u.category, u.discipline_categories, u.is_cacciatore, u.is_amatore, u.qualification, u.society, s.region as society_region
       FROM users u
       LEFT JOIN societies s ON LOWER(TRIM(u.society)) = LOWER(TRIM(s.name)) OR LOWER(TRIM(u.society)) = LOWER(TRIM(s.code))
       WHERE u.role != 'society'
@@ -16140,8 +16329,9 @@ app.get('/api/regional-championships/:id/ranking', authenticateToken, async (req
     const shooterClassification = new Map();
     shooters.forEach((s: any) => {
       const tr = shooterTrials.get(s.id);
+      const disciplineCat = resolveCategoryForDisciplineBackend(s, rc.discipline);
       let mode: 'categoria' | 'qualifica' = 'categoria';
-      let value: string = s.category || 'Terza';
+      let value: string = disciplineCat;
 
       if (tr && tr.firstComp) {
         const pref = tr.firstComp.ranking_preference || tr.firstComp.ranking_preference_override || 'categoria';
@@ -16150,11 +16340,13 @@ app.get('/api/regional-championships/:id/ranking', authenticateToken, async (req
           value = tr.firstComp.qualification_at_time || s.qualification || 'Senior';
         } else {
           mode = 'categoria';
-          value = tr.firstComp.category_at_time || s.category || 'Terza';
+          value = (tr.firstComp.category_at_time && tr.firstComp.category_at_time !== 'N/D')
+            ? tr.firstComp.category_at_time
+            : disciplineCat;
         }
       } else {
         mode = 'categoria';
-        value = s.category || 'Terza';
+        value = disciplineCat;
       }
       shooterClassification.set(s.id, { mode, value });
     });

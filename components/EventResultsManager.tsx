@@ -165,7 +165,13 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
         const society = row.society || (foundUser ? (foundUser.society || '') : '') || '';
         const catFromDiscipline = getCategoryForDiscipline(foundUser, event.discipline as Discipline);
-        const category = catFromDiscipline ? normalizeCategory(catFromDiscipline) : normalizeCategory(row.category || (foundUser ? foundUser.category : '2*'));
+        const category = foundUser?.is_cacciatore
+          ? 'Cacciatore'
+          : foundUser?.is_amatore
+            ? 'Amatore'
+            : catFromDiscipline
+              ? normalizeCategory(catFromDiscipline)
+              : (row.category ? normalizeCategory(row.category) : 'N/D');
         const qualification = row.qualification || normalizeQualification(foundUser ? (foundUser.qualification || '') : '');
 
         if (!surname) updatedErrors.push("Cognome mancante");
@@ -675,7 +681,13 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             const society = rawSociety || (foundUser ? foundUser.society : '') || '';
             
             const catFromDiscipline = getCategoryForDiscipline(foundUser, event.discipline as Discipline);
-            const category = catFromDiscipline ? normalizeCategory(catFromDiscipline) : normalizeCategory(rawCategory || (foundUser ? foundUser.category : '2*'));
+            const category = foundUser?.is_cacciatore
+              ? 'Cacciatore'
+              : foundUser?.is_amatore
+                ? 'Amatore'
+                : catFromDiscipline
+                  ? normalizeCategory(catFromDiscipline)
+                  : (rawCategory ? normalizeCategory(rawCategory) : 'N/D');
             const qualification = normalizeQualification(rawQualification || (foundUser ? foundUser.qualification : ''));
 
             const errors: string[] = [];
@@ -1258,7 +1270,13 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
           const society = (rawSociety || (foundUser ? foundUser.society : '') || '').toUpperCase().trim();
           const catFromDiscipline = getCategoryForDiscipline(foundUser, event.discipline as Discipline);
-          const category = catFromDiscipline ? normalizeCategory(catFromDiscipline) : normalizeCategory(rawCategory || (foundUser ? foundUser.category : '2*'));
+          const category = foundUser?.is_cacciatore
+            ? 'Cacciatore'
+            : foundUser?.is_amatore
+              ? 'Amatore'
+              : catFromDiscipline
+                ? normalizeCategory(catFromDiscipline)
+                : (rawCategory ? normalizeCategory(rawCategory) : 'N/D');
           const qualification = normalizeQualification(rawQualification || (foundUser ? foundUser.qualification : ''));
 
           const errors: string[] = [];
@@ -1632,7 +1650,14 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           }
 
           const shooterSociety = (rawShooterSociety || (foundUser ? foundUser.society : '') || '').toUpperCase().trim();
-          const category = normalizeCategory(rawCategory || (foundUser ? foundUser.category : '2*'));
+          const catFromDiscipline = getCategoryForDiscipline(foundUser, event.discipline as Discipline);
+          const category = foundUser?.is_cacciatore
+            ? 'Cacciatore'
+            : foundUser?.is_amatore
+              ? 'Amatore'
+              : catFromDiscipline
+                ? normalizeCategory(catFromDiscipline)
+                : (rawCategory ? normalizeCategory(rawCategory) : 'N/D');
           const qualification = normalizeQualification(rawQualification || (foundUser ? foundUser.qualification : ''));
 
           const shooterObj = {

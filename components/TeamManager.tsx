@@ -4,6 +4,7 @@ import SocietySearch from './SocietySearch';
 import ShooterSearch from './ShooterSearch';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { resolveCategoryForDiscipline } from '../ratingUtils';
 
 interface TeamManagerProps {
   event: SocietyEvent;
@@ -239,7 +240,10 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
     
     const getCat = (m: any) => {
       const userResult = results.find(r => String(r.user_id) === String(m.id));
-      return (userResult?.category_at_time || m.category || '').toLowerCase().trim();
+      const cat = (userResult?.category_at_time && userResult.category_at_time !== 'N/D')
+        ? userResult.category_at_time
+        : resolveCategoryForDiscipline(m, event.discipline);
+      return (cat || '').toLowerCase().trim();
     };
     const getQual = (m: any) => {
       const userResult = results.find(r => String(r.user_id) === String(m.id));
@@ -480,6 +484,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
               shooters={mappedShooters}
               useId={true}
               multiple={true}
+              discipline={event.discipline}
               placeholder={t('search_select_shooters_placeholder')}
               className="w-full"
             />
@@ -595,7 +600,11 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
                       user_name: result?.user_name || user?.name || teamMember?.first_name || 'Sconosciuto',
                       user_surname: result?.user_surname || user?.surname || teamMember?.last_name || '',
                       society: result?.society_at_time || result?.society || user?.society || '',
-                      category: result?.category_at_time || user?.category || teamMember?.category || '',
+                      category: (result?.category_at_time && result.category_at_time !== 'N/D')
+                        ? result.category_at_time
+                        : ((user || teamMember)
+                          ? resolveCategoryForDiscipline(user || teamMember, event.discipline)
+                          : (teamMember?.category || 'N/D')),
                       qualification: result?.qualification_at_time || user?.qualification || teamMember?.qualification || '',
                       shooter_code: result?.shooter_code || user?.shooter_code || '',
                       totalscore: result?.totalscore || 0,

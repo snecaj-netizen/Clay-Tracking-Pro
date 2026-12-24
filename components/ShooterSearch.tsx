@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { shortenCategoryName } from '../ratingUtils';
+import { shortenCategoryName, resolveCategoryForDiscipline } from '../ratingUtils';
 
 interface ShooterSearchProps {
   value: any; // Can be string, number, or array of them
@@ -11,6 +11,7 @@ interface ShooterSearchProps {
   disabled?: boolean;
   useId?: boolean;
   multiple?: boolean;
+  discipline?: string;
 }
 
 const ShooterSearch: React.FC<ShooterSearchProps> = ({ 
@@ -22,8 +23,14 @@ const ShooterSearch: React.FC<ShooterSearchProps> = ({
   required = false,
   disabled = false,
   useId = false,
-  multiple = false
+  multiple = false,
+  discipline
 }) => {
+  const getShooterBadge = (s: any) => {
+    const cat = discipline ? resolveCategoryForDiscipline(s, discipline) : s.category;
+    const raw = (cat && cat !== 'N/D') ? cat : s.qualification;
+    return raw ? shortenCategoryName(raw) : (discipline && cat === 'N/D' ? 'N/D' : '');
+  };
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -111,8 +118,9 @@ const ShooterSearch: React.FC<ShooterSearchProps> = ({
           <div className="flex flex-wrap gap-2 mb-2">
             {value.map((v, idx) => {
               const shooter = useId ? shooters.find(s => s.id === v) : null;
+              const badge = shooter ? getShooterBadge(shooter) : '';
               const label = shooter 
-                ? `${shooter.surname} ${shooter.name}${shooter.category || shooter.qualification ? ` (${shortenCategoryName(shooter.category || shooter.qualification)})` : ''}` 
+                ? `${shooter.surname} ${shooter.name}${badge ? ` (${badge})` : ''}` 
                 : v;
               return (
                 <span key={idx} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-600/20 text-orange-500 text-[10px] font-black uppercase tracking-widest border border-orange-500/30">
@@ -179,11 +187,14 @@ const ShooterSearch: React.FC<ShooterSearchProps> = ({
                     <div>
                       <span className="block font-bold">
                         {s.surname} {s.name}
-                        {(s.category || s.qualification) && (
-                          <span className="ml-2 text-[10px] font-black text-orange-500 uppercase tracking-tighter bg-orange-600/10 px-1.5 py-0.5 rounded">
-                            {shortenCategoryName(s.category || s.qualification)}
-                          </span>
-                        )}
+                        {(() => {
+                          const badge = getShooterBadge(s);
+                          return badge ? (
+                            <span className="ml-2 text-[10px] font-black text-orange-500 uppercase tracking-tighter bg-orange-600/10 px-1.5 py-0.5 rounded">
+                              {badge}
+                            </span>
+                          ) : null;
+                        })()}
                       </span>
                       <div className="flex items-center gap-2 mt-0.5">
                         {s.email && !String(s.email).endsWith('@noemail.fitav.local') && <span className="text-[10px] opacity-50">{s.email}</span>}
