@@ -3557,11 +3557,42 @@ app.post('/api/auth/register', authRegisterLimiter, async (req, res) => {
 
     // Check shooter_code uniqueness instead of email
     const { rows: existingByShooterCode } = await pool.query(
-      "SELECT id FROM users WHERE LOWER(shooter_code) = LOWER($1)", 
+      `SELECT id, status, email, password, shooter_code, role, claim_status
+       FROM users
+       WHERE LOWER(TRIM(shooter_code)) = LOWER(TRIM($1))
+       ORDER BY (role = 'user') DESC, id ASC
+       LIMIT 1`,
       [finalShooterCode]
     );
     if (existingByShooterCode.length > 0) {
-      return res.status(400).json({ error: 'Un account con questo codice tiratore esiste già.' });
+      const existing = existingByShooterCode[0];
+      const existingCode = existing.shooter_code ? String(existing.shooter_code).trim().toUpperCase() : finalShooterCode.toUpperCase();
+      const hasPlaceholderMail = isPlaceholderEmail(existing.email);
+      const hasBcryptHash = typeof existing.password === 'string' && existing.password.startsWith('$2');
+      const usesCodePassword =
+        hasBcryptHash && existing.shooter_code
+          ? bcrypt.compareSync(existingCode, existing.password) ||
+            bcrypt.compareSync(existingCode.toLowerCase(), existing.password)
+          : false;
+
+      if (existing.role === 'user' && (existing.status === 'preloaded' || hasPlaceholderMail || usesCodePassword)) {
+        if (existing.claim_status === 'pending') {
+          return res.status(409).json({
+            code: 'ACTIVATION_PENDING',
+            error: 'La richiesta di attivazione per questo codice tiratore è già stata inviata ed è in attesa di approvazione.',
+          });
+        }
+        return res.status(409).json({
+          code: 'ACCOUNT_PRELOADED',
+          shooter_code: existingCode,
+          error: 'Questo codice tiratore è già presente in archivio. Non serve creare un nuovo account: attiva il tuo profilo esistente.',
+        });
+      }
+
+      return res.status(409).json({
+        code: 'SHOOTER_CODE_EXISTS',
+        error: 'Un account attivo con questo codice tiratore esiste già. Accedi con la tua email o recupera l’email associata.',
+      });
     }
 
     const salt = bcrypt.genSaltSync(10);
@@ -3818,6 +3849,88 @@ app.post('/api/auth/request-activation', authRegisterLimiter, async (req, res) =
   }
 });
 
+const maskEmailForRecovery = (rawEmail: string): string => {
+  const clean = String(rawEmail || '').trim().toLowerCase();
+  const atIdx = clean.indexOf('@');
+  if (atIdx <= 0) return '***';
+  const local = clean.slice(0, atIdx);
+  const domain = clean.slice(atIdx + 1);
+  if (local.length <= 2) {
+    return `${local[0]}***@${domain}`;
+  }
+  const head = local.slice(0, local.length >= 5 ? 2 : 1);
+  const tail = local.slice(-1);
+  return `${head}***${tail}@${domain}`;
+};
+
+app.post('/api/auth/recover-email', authLoginLimiter, async (req, res) => {
+  try {
+    const shooterCodeRaw = String(req.body?.shooter_code || '').trim().toUpperCase();
+    const birthDateRaw = String(req.body?.birth_date || '').trim();
+
+    if (!shooterCodeRaw) {
+      return res.status(400).json({ error: 'Inserisci il codice tiratore.' });
+    }
+    const normBirthDate = normalizeBirthDateFitavBackend(birthDateRaw);
+    if (!normBirthDate) {
+      return res.status(400).json({ error: 'Inserisci una data di nascita valida (GG/MM/AAAA).' });
+    }
+
+    const { rows } = await pool.query(
+      `SELECT id, email, password, role, shooter_code, birth_date, status, claim_status
+       FROM users
+       WHERE LOWER(TRIM(shooter_code)) = LOWER($1)
+       ORDER BY (role = 'user') DESC, id ASC
+       LIMIT 1`,
+      [shooterCodeRaw]
+    );
+    if (rows.length === 0 || rows[0].role !== 'user') {
+      return res.status(404).json({
+        error: 'Nessun profilo trovato con questi dati. Verifica codice tiratore e data di nascita.',
+      });
+    }
+
+    const target = rows[0];
+    const dbBirthDate = normalizeBirthDateFitavBackend(target.birth_date || '');
+    if (!dbBirthDate || dbBirthDate !== normBirthDate) {
+      return res.status(404).json({
+        error: 'Nessun profilo trovato con questi dati. Verifica codice tiratore e data di nascita.',
+      });
+    }
+
+    const hasPlaceholderMail = isPlaceholderEmail(target.email);
+    const hasBcryptHash = typeof target.password === 'string' && target.password.startsWith('$2');
+    const usesShooterCodePassword =
+      hasBcryptHash && target.shooter_code
+        ? (await bcrypt.compare(shooterCodeRaw, target.password)) ||
+          (await bcrypt.compare(shooterCodeRaw.toLowerCase(), target.password))
+        : false;
+
+    if (target.status === 'preloaded' || hasPlaceholderMail || usesShooterCodePassword) {
+      if (target.claim_status === 'pending') {
+        return res.json({
+          status: 'activation_pending',
+          message: 'La tua richiesta di attivazione è già in attesa di approvazione da parte dell’amministratore.',
+        });
+      }
+      return res.json({
+        status: 'needs_activation',
+        shooter_code: shooterCodeRaw,
+        message: 'Il tuo profilo non è ancora stato attivato con un’email personale. Completa ora l’attivazione del profilo.',
+      });
+    }
+
+    return res.json({
+      status: 'found',
+      masked_email: maskEmailForRecovery(target.email),
+      message: 'Abbiamo trovato l’email associata al tuo profilo.',
+    });
+  } catch (err: any) {
+    console.error('Recover email error:', err);
+    return res.status(500).json({ error: 'Errore durante il recupero dell’email.' });
+  }
+});
+
 app.post('/api/auth/login', authLoginLimiter, async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) {
@@ -3860,10 +3973,15 @@ app.post('/api/auth/login', authLoginLimiter, async (req, res) => {
           message: 'La tua richiesta di attivazione è già stata inviata ed è in attesa di approvazione da parte dell\'amministratore.',
         });
       }
+      const suppliedMatchesCode =
+        Boolean(user.shooter_code) &&
+        (String(password).trim().toUpperCase() === String(user.shooter_code).trim().toUpperCase() ||
+          loginIdentifier.toUpperCase() === String(user.shooter_code).trim().toUpperCase());
       return res.status(403).json({
         code: 'ACCOUNT_PRELOADED',
         error: 'Profilo non ancora attivato',
-        message: 'Il tuo profilo è presente in archivio ma non ancora attivato. Usa "Attiva profilo" con codice tiratore, data di nascita, email personale e nuova password.',
+        message: 'Il tuo profilo è presente in archivio ma non ancora attivato. Completa l’attivazione con codice tiratore, data di nascita, email personale e nuova password.',
+        ...(suppliedMatchesCode ? { shooter_code: String(user.shooter_code).trim().toUpperCase() } : {}),
       });
     }
 
@@ -3887,7 +4005,8 @@ app.post('/api/auth/login', authLoginLimiter, async (req, res) => {
       return res.status(403).json({
         code: 'ACCOUNT_REQUIRES_ACTIVATION',
         error: 'Attivazione profilo richiesta',
-        message: 'Per motivi di sicurezza non è più possibile accedere utilizzando il codice tiratore come password. Usa "Attiva profilo" inserendo codice tiratore, data di nascita, email personale e una nuova password.',
+        message: 'Per motivi di sicurezza non è più possibile accedere utilizzando il codice tiratore come password. Completa l’attivazione inserendo codice tiratore, data di nascita, email personale e una nuova password.',
+        shooter_code: String(user.shooter_code).trim().toUpperCase(),
       });
     }
 

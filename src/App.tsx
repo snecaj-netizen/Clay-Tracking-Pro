@@ -1570,7 +1570,20 @@ const App: React.FC = () => {
           <PublicShowcase
             isPreview={false}
             isReleaseEnabled={true}
-            initialSection={view === 'public-portal' ? 'results' : 'home'}
+            initialSection={(() => {
+              const p = window.location.pathname.toLowerCase().replace(/\/$/, '');
+              const h = window.location.hash.toLowerCase();
+              return (
+                p === '/portal' ||
+                p === '/public-portal' ||
+                p === '/risultati' ||
+                h === '#portal' ||
+                h === '#risultati' ||
+                p.endsWith('/portal')
+              )
+                ? 'results'
+                : 'home';
+            })()}
             onLogin={handleLogin}
           />
         </Suspense>

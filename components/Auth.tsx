@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
+import heroClayRange from '../src/assets/images/hero_clay_range_1797793548420.jpg';
 
 const COUNTRIES = [
   "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan",
@@ -58,6 +59,7 @@ interface AuthProps {
   initialMode?: 'login' | 'register' | 'activate';
   initialRole?: 'shooter' | 'society';
   onRequestSocietyAccess?: () => void;
+  theme?: 'light' | 'dark';
 }
 
 const Auth: React.FC<AuthProps> = ({
@@ -68,15 +70,115 @@ const Auth: React.FC<AuthProps> = ({
   initialMode = 'login',
   initialRole = 'shooter',
   onRequestSocietyAccess,
+  theme,
 }) => {
   const { language, t } = useLanguage();
-  const [authMode, setAuthMode] = useState<'login' | 'register' | 'activate'>(
+  const [activeRole, setActiveRole] = useState<'shooter' | 'society'>(initialRole);
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'activate' | 'recover-email'>(
     initialRole === 'society' ? 'login' : initialMode
   );
+  const [docLight, setDocLight] = useState<boolean>(() => {
+    if (typeof document === 'undefined') return false;
+    return document.documentElement.classList.contains('light-theme');
+  });
+
+  useEffect(() => {
+    if (theme) return;
+    if (typeof document === 'undefined') return;
+    const sync = () => {
+      setDocLight(document.documentElement.classList.contains('light-theme'));
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, [theme]);
+
+  const isLight = theme ? theme === 'light' : docLight;
+
+  // Showcase-aligned neutral palette (immune to global html.light-theme !important overrides)
+  const s = useMemo(
+    () =>
+      isLight
+        ? {
+            backdrop: 'bg-neutral-950/45 backdrop-blur-md',
+            pageBg: 'bg-neutral-50 text-neutral-900',
+            card: 'bg-[#ffffff] border-neutral-200 text-neutral-900',
+            divider: 'border-neutral-200',
+            dividerLine: 'bg-neutral-200',
+            textPrimary: 'text-neutral-900',
+            textSecondary: 'text-neutral-600',
+            textMuted: 'text-neutral-500',
+            label: 'text-neutral-700',
+            input:
+              'bg-[#ffffff] border-neutral-300 text-neutral-900 placeholder:text-neutral-400 focus:border-orange-600 focus:ring-2 focus:ring-orange-600/15',
+            accentText: 'text-[#c2410c]',
+            accentBtn: 'bg-orange-600 hover:bg-orange-700 text-[#ffffff]',
+            ghostBtn:
+              'bg-[#ffffff] border-neutral-200 text-neutral-700 hover:bg-neutral-50 hover:border-neutral-300 hover:text-neutral-900',
+            softAccentBtn:
+              'bg-orange-50/70 border-orange-200 text-neutral-800 hover:bg-orange-50 hover:border-orange-300',
+            subtleSurface: 'bg-neutral-50 border-neutral-200 text-neutral-600',
+            closeBtn:
+              'bg-neutral-100 border-neutral-200 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/80',
+            eyeBtn: 'text-neutral-400 hover:text-neutral-800',
+            errorBox: 'bg-red-50 border-red-200 text-red-800',
+            successBox: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+            successIcon: 'bg-emerald-50 border-emerald-200 text-emerald-700',
+            toggleOff: 'bg-neutral-300',
+            warningNote: 'text-[#b45309]',
+            linkHover: 'hover:text-neutral-900',
+          }
+        : {
+            backdrop: 'bg-black/75 backdrop-blur-md',
+            pageBg: 'bg-neutral-950 text-neutral-100',
+            card: 'bg-neutral-900 border-neutral-800 text-[#ffffff]',
+            divider: 'border-neutral-800',
+            dividerLine: 'bg-neutral-800',
+            textPrimary: 'text-[#ffffff]',
+            textSecondary: 'text-neutral-300',
+            textMuted: 'text-neutral-400',
+            label: 'text-neutral-300',
+            input:
+              'bg-neutral-950 border-neutral-700 text-[#ffffff] placeholder:text-neutral-500 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20',
+            accentText: 'text-[#fb923c]',
+            accentBtn: 'bg-orange-600 hover:bg-orange-500 text-[#ffffff]',
+            ghostBtn:
+              'bg-neutral-950/60 border-neutral-800 text-neutral-200 hover:bg-neutral-800/80 hover:border-neutral-700 hover:text-[#ffffff]',
+            softAccentBtn:
+              'bg-orange-950/25 border-orange-500/35 text-neutral-200 hover:bg-orange-950/40 hover:border-orange-500/50',
+            subtleSurface: 'bg-neutral-950/60 border-neutral-800 text-neutral-300',
+            closeBtn:
+              'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-[#ffffff] hover:bg-neutral-800',
+            eyeBtn: 'text-neutral-500 hover:text-neutral-200',
+            errorBox: 'bg-red-950/45 border-red-800/60 text-red-200',
+            successBox: 'bg-emerald-950/45 border-emerald-700/50 text-emerald-200',
+            successIcon: 'bg-emerald-950/60 border-emerald-700/40 text-emerald-300',
+            toggleOff: 'bg-neutral-700',
+            warningNote: 'text-amber-300',
+            linkHover: 'hover:text-[#ffffff]',
+          },
+    [isLight]
+  );
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [needsActivationHint, setNeedsActivationHint] = useState(false);
-  
+  const [duplicateExistsHint, setDuplicateExistsHint] = useState(false);
+  const [redirectNotice, setRedirectNotice] = useState('');
+  const [showInlineSocRequest, setShowInlineSocRequest] = useState(false);
+  const [socReqForm, setSocReqForm] = useState({
+    society_name: '',
+    society_code: '',
+    contact_name: '',
+    contact_email: '',
+    contact_phone: '',
+    notes: '',
+  });
+  const [socReqSubmitting, setSocReqSubmitting] = useState(false);
+  const [socReqError, setSocReqError] = useState('');
+  const [socReqSuccess, setSocReqSuccess] = useState(false);
+
   // Registration fields
   const [regData, setRegData] = useState({
     name: '',
@@ -109,11 +211,20 @@ const Auth: React.FC<AuthProps> = ({
     confirmPassword: '',
   });
   const [activateBirthDateDisplay, setActivateBirthDateDisplay] = useState('');
+  const [recoverData, setRecoverData] = useState({ shooter_code: '', birth_date: '' });
+  const [recoverBirthDateDisplay, setRecoverBirthDateDisplay] = useState('');
+  const [recoverResult, setRecoverResult] = useState<{
+    status: 'found' | 'needs_activation' | 'activation_pending';
+    masked_email?: string;
+    shooter_code?: string;
+    message: string;
+  } | null>(null);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    setActiveRole(initialRole);
     setAuthMode(initialRole === 'society' ? 'login' : initialMode);
   }, [initialMode, initialRole]);
 
@@ -122,7 +233,42 @@ const Auth: React.FC<AuthProps> = ({
     setSuccessMsg('');
     setBirthDateDisplay('');
     setNeedsActivationHint(false);
-  }, [authMode]);
+    setDuplicateExistsHint(false);
+    if (authMode !== 'activate') {
+      setRedirectNotice('');
+    }
+    if (authMode !== 'recover-email') {
+      setRecoverResult(null);
+      setRecoverBirthDateDisplay('');
+    }
+  }, [authMode, activeRole]);
+
+  const handleInlineSocRequestSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSocReqError('');
+    setSocReqSubmitting(true);
+    try {
+      const res = await fetch('/api/public/society-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...socReqForm, requested_plan: 'base' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          data.error ||
+            (language === 'it' ? 'Errore durante l’invio della richiesta.' : 'Error submitting request.')
+        );
+      }
+      setSocReqSuccess(true);
+    } catch (err: any) {
+      setSocReqError(
+        err?.message || (language === 'it' ? 'Impossibile inviare la richiesta.' : 'Unable to send request.')
+      );
+    } finally {
+      setSocReqSubmitting(false);
+    }
+  };
 
   const handleActivateBirthDateChange = (val: string) => {
     const clean = val.replace(/\D/g, '').slice(0, 8);
@@ -141,6 +287,26 @@ const Auth: React.FC<AuthProps> = ({
       setActivateData((prev) => ({ ...prev, birth_date: `${year}-${month}-${day}` }));
     } else {
       setActivateData((prev) => ({ ...prev, birth_date: '' }));
+    }
+  };
+
+  const handleRecoverBirthDateChange = (val: string) => {
+    const clean = val.replace(/\D/g, '').slice(0, 8);
+    let formatted = clean;
+    if (clean.length > 2) {
+      formatted = clean.slice(0, 2) + '/' + clean.slice(2);
+    }
+    if (clean.length > 4) {
+      formatted = clean.slice(0, 2) + '/' + clean.slice(2, 4) + '/' + clean.slice(4);
+    }
+    setRecoverBirthDateDisplay(formatted);
+    if (clean.length === 8) {
+      const day = clean.slice(0, 2);
+      const month = clean.slice(2, 4);
+      const year = clean.slice(4, 8);
+      setRecoverData((prev) => ({ ...prev, birth_date: `${year}-${month}-${day}` }));
+    } else {
+      setRecoverData((prev) => ({ ...prev, birth_date: '' }));
     }
   };
 
@@ -165,6 +331,8 @@ const Auth: React.FC<AuthProps> = ({
     }
   };
 
+  const displayLang = (authMode === 'register' && regData.is_international) ? 'en' : language;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -184,7 +352,6 @@ const Auth: React.FC<AuthProps> = ({
         try {
           data = JSON.parse(text);
         } catch {
-          // If not JSON, use the raw text if short, otherwise use status
           if (text.length > 0 && text.length < 100) {
             throw new Error(text);
           }
@@ -193,13 +360,28 @@ const Auth: React.FC<AuthProps> = ({
 
         if (!res.ok) {
           if (data?.code === 'ACCOUNT_PRELOADED' || data?.code === 'ACCOUNT_REQUIRES_ACTIVATION') {
-            setNeedsActivationHint(true);
-            setError(data.message || 'Attivazione profilo richiesta.');
+            const candidate = email.trim();
+            const returnedCode =
+              typeof data?.shooter_code === 'string' && data.shooter_code.trim()
+                ? data.shooter_code.trim().toUpperCase()
+                : candidate && !candidate.includes('@')
+                  ? candidate.toUpperCase()
+                  : '';
+            setActivateData((prev) => ({
+              ...prev,
+              shooter_code: returnedCode || prev.shooter_code,
+            }));
+            setRedirectNotice(
+              data.message ||
+                (displayLang === 'it'
+                  ? 'Per motivi di sicurezza il tuo profilo va attivato con la tua email personale e una nuova password.'
+                  : 'For security reasons, please activate your profile with your personal email and a new password.')
+            );
+            setAuthMode('activate');
             return;
           }
           if ((res.status === 403 || res.status === 401) && (data as any).message) {
             setError((data as any).message);
-            // Allow resending verification
             return;
           }
           throw new Error((data as any).error || (data as any).message || `Errore di autenticazione (${res.status})`);
@@ -263,14 +445,14 @@ const Auth: React.FC<AuthProps> = ({
         setPassword('');
         setActivateData({ shooter_code: '', birth_date: '', email: '', password: '', confirmPassword: '' });
         setActivateBirthDateDisplay('');
+        setRedirectNotice('');
         setSuccessMsg(
           data.message ||
             (displayLang === 'it'
               ? 'Richiesta di attivazione inviata! Un amministratore verificherà i tuoi dati e attiverà il tuo account.'
               : 'Activation request sent! An administrator will verify your details and activate your account.')
         );
-      } else {
-        // Registration
+      } else if (authMode === 'register') {
         if (!regData.password || regData.password.length < 8) {
           throw new Error(displayLang === 'it' ? 'La password deve contenere almeno 8 caratteri.' : 'Password must be at least 8 characters long.');
         }
@@ -278,7 +460,6 @@ const Auth: React.FC<AuthProps> = ({
           throw new Error(displayLang === 'it' ? 'Le password non coincidono.' : 'Passwords do not match.');
         }
 
-        // Validate birth date
         if (!regData.birth_date) {
           throw new Error(displayLang === 'it'
             ? 'Inserisci una data di nascita valida nel formato GG/MM/AAAA (es. 14/07/1985).'
@@ -298,12 +479,11 @@ const Auth: React.FC<AuthProps> = ({
           }
         }
 
-        // Validate shooter code format: 3 letters + 2 numbers + 2 letters + 2 numbers
         if (!regData.is_international && !regData.is_cacciatore && regData.shooter_code) {
           const shooterCodeRegex = /^[A-Z]{3}\d{2}[A-Z]{2}\d{2}$/;
           const cleanCode = regData.shooter_code.toUpperCase().trim();
           if (!shooterCodeRegex.test(cleanCode)) {
-            throw new Error(displayLang === 'it' 
+            throw new Error(displayLang === 'it'
               ? 'Formato Codice Tiratore non valido. Deve essere di 9 caratteri (es. ABC12DE34).'
               : 'Invalid Shooter Code format. Must be 9 characters (e.g. ABC12DE34).'
             );
@@ -325,18 +505,77 @@ const Auth: React.FC<AuthProps> = ({
         try {
           data = await res.json();
         } catch {
-          throw new Error(displayLang === 'it' 
-            ? `Errore del server (${res.status}). Riprova più tardi.` 
+          throw new Error(displayLang === 'it'
+            ? `Errore del server (${res.status}). Riprova più tardi.`
             : `Server error (${res.status}). Please try again later.`);
         }
-        if (!res.ok) throw new Error(data.error || (displayLang === 'it' ? 'Errore durante la registrazione.' : 'Error during registration.'));
+        if (!res.ok) {
+          if (data?.code === 'ACCOUNT_PRELOADED') {
+            const prefillCode =
+              typeof data?.shooter_code === 'string' && data.shooter_code.trim()
+                ? data.shooter_code.trim().toUpperCase()
+                : regData.shooter_code.trim().toUpperCase();
+            setActivateData((prev) => ({
+              ...prev,
+              shooter_code: prefillCode || prev.shooter_code,
+              birth_date: regData.birth_date || prev.birth_date,
+              email: regData.email || prev.email,
+            }));
+            if (birthDateDisplay) {
+              setActivateBirthDateDisplay(birthDateDisplay);
+            }
+            setRedirectNotice(
+              data.error ||
+                (displayLang === 'it'
+                  ? 'Questo codice tiratore è già presente in archivio. Non serve registrarsi di nuovo: attiva il tuo profilo.'
+                  : 'This shooter code is already in our archive. No need to register again: please activate your profile.')
+            );
+            setAuthMode('activate');
+            return;
+          }
+          if (data?.code === 'SHOOTER_CODE_EXISTS') {
+            setDuplicateExistsHint(true);
+            setRecoverData((prev) => ({
+              ...prev,
+              shooter_code: regData.shooter_code.trim().toUpperCase(),
+            }));
+          }
+          throw new Error(data.error || (displayLang === 'it' ? 'Errore durante la registrazione.' : 'Error during registration.'));
+        }
 
-        setSuccessMsg(displayLang === 'it' 
-          ? 'Registrazione completata! Ti abbiamo inviato un\'email di verifica. Controlla la tua casella di posta per attivare l\'account.' 
+        setSuccessMsg(displayLang === 'it'
+          ? 'Registrazione completata! Ti abbiamo inviato un\'email di verifica. Controlla la tua casella di posta per attivare l\'account.'
           : 'Registration completed! We have sent you a verification email. Check your inbox to activate your account.'
         );
         setAuthMode('login');
         setEmail(regData.email);
+      }
+      if (authMode === 'recover-email') {
+        const cleanCode = recoverData.shooter_code.trim().toUpperCase();
+        if (!cleanCode) {
+          throw new Error(displayLang === 'it' ? 'Inserisci il codice tiratore.' : 'Please enter your shooter code.');
+        }
+        if (!recoverData.birth_date) {
+          throw new Error(displayLang === 'it' ? 'Inserisci una data di nascita valida nel formato GG/MM/AAAA.' : 'Please enter a valid birth date in DD/MM/YYYY format.');
+        }
+        const res = await fetch('/api/auth/recover-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            shooter_code: cleanCode,
+            birth_date: recoverData.birth_date,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(
+            data.error ||
+              (displayLang === 'it'
+                ? 'Nessun profilo trovato con questi dati.'
+                : 'No profile found with these details.')
+          );
+        }
+        setRecoverResult(data);
       }
     } catch (err: any) {
       setError(err.message);
@@ -369,38 +608,82 @@ const Auth: React.FC<AuthProps> = ({
     setSuccessMsg('');
   };
 
-  const displayLang = (authMode === 'register' && regData.is_international) ? 'en' : language;
+  const inputCls = `w-full min-h-[44px] border rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all ${s.input}`;
+  const labelCls = `block text-xs font-semibold mb-1.5 ${s.label}`;
 
-  const content = (
-    <div className="bg-neutral-900 [.light-theme_&]:bg-[#ffffff] border border-neutral-800 [.light-theme_&]:border-neutral-200 rounded-2xl p-6 sm:p-8 w-full max-w-lg shadow-xl relative animate-in zoom-in-95 duration-300 transition-colors overflow-y-auto max-h-[90vh] no-scrollbar" onClick={e => e.stopPropagation()}>
-      {isModal && onClose && (
-        <button 
-          onClick={onClose}
-          className="absolute top-5 right-5 w-9 h-9 rounded-xl bg-neutral-950 [.light-theme_&]:bg-neutral-100 border border-neutral-800 [.light-theme_&]:border-neutral-200 flex items-center justify-center text-neutral-500 hover:text-white [.light-theme_&]:hover:text-neutral-900 transition-all active:scale-95 z-10"
-        >
-          <i className="fas fa-times"></i>
-        </button>
-      )}
-      
-      <div className="text-center mb-7">
-        <img src="/icon.svg" alt="Clay Performance" className="w-16 h-16 mx-auto mb-4 rounded-2xl shadow-sm" />
-        <h1 className="text-2xl font-black text-white [.light-theme_&]:text-neutral-900 tracking-tight">
-          Clay <span className="text-[#c2410c] dark:text-[#fb923c]">Performance</span>
+  const eyebrowLabel =
+    activeRole === 'society'
+      ? (displayLang === 'it' ? 'Area Società' : 'Club Area')
+      : authMode === 'activate'
+        ? (displayLang === 'it' ? 'Attivazione Profilo' : 'Profile Activation')
+        : authMode === 'recover-email'
+          ? (displayLang === 'it' ? 'Recupero Accesso' : 'Account Recovery')
+          : authMode === 'register'
+            ? (displayLang === 'it' ? 'Nuovo Profilo' : 'New Profile')
+            : (displayLang === 'it' ? 'Area Tiratore' : 'Shooter Area');
+
+  const headingText =
+    activeRole === 'society'
+      ? (displayLang === 'it' ? 'Accesso Società' : 'Club Sign In')
+      : authMode === 'login'
+        ? (displayLang === 'it' ? 'Bentornato' : 'Welcome back')
+        : authMode === 'activate'
+          ? (displayLang === 'it' ? 'Attiva il tuo profilo' : 'Activate your profile')
+          : authMode === 'recover-email'
+            ? (displayLang === 'it' ? 'Recupera la tua email' : 'Recover your email')
+            : (displayLang === 'it' ? 'Crea il tuo profilo' : 'Create your profile');
+
+  const subtitleText =
+    activeRole === 'society'
+      ? (displayLang === 'it'
+          ? 'Accedi alla console gestionale della tua società.'
+          : 'Sign in to your club management console.')
+      : authMode === 'login'
+        ? (displayLang === 'it'
+            ? 'Accedi con la tua email e password.'
+            : 'Sign in with your email and password.')
+        : authMode === 'activate'
+          ? (displayLang === 'it'
+              ? 'Collega la tua email personale al profilo già presente in archivio.'
+              : 'Link your personal email to your existing profile.')
+          : authMode === 'recover-email'
+            ? (displayLang === 'it'
+                ? 'Inserisci codice tiratore e data di nascita per scoprire quale email è associata al tuo account.'
+                : 'Enter your shooter code and birth date to check which email is linked to your account.')
+            : (displayLang === 'it'
+                ? 'Registrati gratuitamente per tracciare gare, serie e statistiche.'
+                : 'Register for free to track competitions, series, and statistics.');
+
+  const formInner = (
+    <>
+      {/* Header */}
+      <div className={`${isModal ? 'mb-6 pr-10' : 'mb-7'}`}>
+        <div className={`flex items-center gap-2.5 mb-4 ${isModal ? '' : 'lg:hidden'}`}>
+          <img
+            src="/icon.svg"
+            alt="Clay Performance"
+            className={`w-9 h-9 rounded-xl border ${s.divider} shrink-0`}
+          />
+          <span className={`text-sm font-black tracking-tight ${s.textPrimary}`}>
+            Clay <span className={s.accentText}>Performance</span>
+          </span>
+        </div>
+
+        <div className={`text-xs font-semibold ${s.accentText} mb-1`}>
+          {eyebrowLabel}
+        </div>
+        <h1 className={`text-2xl sm:text-[26px] font-black tracking-tight leading-tight ${s.textPrimary}`}>
+          {headingText}
         </h1>
-        <p className="text-neutral-400 [.light-theme_&]:text-neutral-500 text-sm mt-1.5">
-          {initialRole === 'society'
-            ? (displayLang === 'it' ? 'Accesso riservato Area Società' : 'Club Area Sign In')
-            : authMode === 'login'
-              ? (displayLang === 'it' ? 'Accedi al tuo account' : 'Sign in to your account')
-              : authMode === 'activate'
-                ? (displayLang === 'it' ? 'Attiva il tuo profilo' : 'Activate your profile')
-                : (displayLang === 'it' ? 'Crea il tuo profilo' : 'Create your profile')}
+        <p className={`text-sm mt-1.5 leading-relaxed ${s.textMuted}`}>
+          {subtitleText}
         </p>
       </div>
 
+      {/* Alerts */}
       {error && (
-        <div className="bg-red-950/50 border border-red-900/50 text-red-400 p-4 rounded-xl text-sm mb-6 text-center animate-in slide-in-from-top-2 space-y-2">
-          <div>{error}</div>
+        <div className={`border p-3.5 rounded-xl text-xs sm:text-sm mb-5 animate-in slide-in-from-top-2 space-y-2.5 ${s.errorBox}`}>
+          <div className="leading-relaxed">{error}</div>
           {needsActivationHint && (
             <button
               type="button"
@@ -413,88 +696,261 @@ const Auth: React.FC<AuthProps> = ({
                 }));
                 setAuthMode('activate');
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-black uppercase tracking-wider cursor-pointer"
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${s.accentBtn}`}
             >
               <i className="fas fa-user-check"></i>
-              {displayLang === 'it' ? 'Attiva profilo' : 'Activate profile'}
+              <span>{displayLang === 'it' ? 'Attiva il tuo profilo' : 'Activate your profile'}</span>
             </button>
           )}
+          {duplicateExistsHint && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setAuthMode('login')}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${s.accentBtn}`}
+              >
+                {displayLang === 'it' ? 'Vai al login' : 'Go to sign in'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthMode('recover-email')}
+                className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${s.ghostBtn}`}
+              >
+                {displayLang === 'it' ? 'Recupera email' : 'Recover email'}
+              </button>
+            </div>
+          )}
           {(error.toLowerCase().includes('verificata') || error.toLowerCase().includes('verificare')) && (
-            <button 
+            <button
               type="button"
               onClick={handleResendVerification}
-              className="block mx-auto mt-2 text-orange-500 font-bold hover:underline"
+              className={`block text-xs font-bold underline underline-offset-2 ${s.accentText}`}
             >
               {displayLang === 'it' ? 'Reinvia email di verifica' : 'Resend verification email'}
             </button>
           )}
         </div>
       )}
+
       {successMsg && (
-        <div className="bg-green-950/50 border border-green-900/50 text-green-500 p-4 rounded-xl text-sm mb-6 text-center animate-in slide-in-from-top-2">
+        <div className={`border p-3.5 rounded-xl text-xs sm:text-sm mb-5 leading-relaxed animate-in slide-in-from-top-2 ${s.successBox}`}>
           {successMsg}
         </div>
       )}
 
+      {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-4">
         {authMode === 'login' ? (
           <>
             <div>
-              <label className="text-[10px] font-black text-slate-500 [.light-theme_&]:text-slate-400 uppercase tracking-widest ml-1">
-                {initialRole === 'society'
-                  ? (displayLang === 'it' ? 'Email Società' : 'Club Email')
-                  : (displayLang === 'it' ? 'Email o Codice Tiratore' : 'Email or Shooter Code')}
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className={`text-xs font-semibold ${s.label}`}>
+                  {activeRole === 'society'
+                    ? (displayLang === 'it' ? 'Email società' : 'Club email')
+                    : 'Email'}
+                </label>
+                {activeRole === 'shooter' && (
+                  <button
+                    type="button"
+                    onClick={() => setAuthMode('recover-email')}
+                    className={`text-xs font-medium transition-colors ${s.textMuted} ${s.linkHover}`}
+                  >
+                    {displayLang === 'it' ? 'Email dimenticata?' : 'Forgot email?'}
+                  </button>
+                )}
+              </div>
               <input
-                type={initialRole === 'society' ? 'email' : 'text'}
-                autoComplete="username"
+                type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 placeholder={
-                  initialRole === 'society'
+                  activeRole === 'society'
                     ? (displayLang === 'it' ? 'segreteria@tuasocieta.it' : 'club@example.com')
-                    : (displayLang === 'it' ? 'La tua email o codice tiratore' : 'Your email or shooter code')
+                    : (displayLang === 'it' ? 'nome@dominio.it' : 'name@domain.com')
                 }
-                className="w-full bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 rounded-xl px-4 py-3 text-white [.light-theme_&]:text-slate-900 text-sm focus:border-orange-600 outline-none transition-all"
+                className={inputCls}
               />
             </div>
-            
+
             <div>
-              <label className="text-[10px] font-black text-slate-500 [.light-theme_&]:text-slate-400 uppercase tracking-widest ml-1">Password</label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className={`text-xs font-semibold ${s.label}`}>Password</label>
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  className={`text-xs font-medium transition-colors ${s.textMuted} ${s.linkHover}`}
+                >
+                  {displayLang === 'it' ? 'Password dimenticata?' : 'Forgot password?'}
+                </button>
+              </div>
               <div className="relative">
-                <input 
-                  type={showPassword ? "text" : "password"} 
-                  required 
-                  value={password} 
-                  onChange={e => setPassword(e.target.value)} 
-                  className="w-full bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 rounded-xl px-4 py-3 pr-12 text-white [.light-theme_&]:text-slate-900 text-sm focus:border-orange-600 outline-none transition-all" 
+                <input
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className={`${inputCls} pr-11`}
                 />
-                <button 
+                <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 [.light-theme_&]:hover:text-slate-900 transition-colors"
+                  aria-label={showPassword ? 'Nascondi password' : 'Mostra password'}
+                  className={`absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors ${s.eyeBtn}`}
                 >
-                  <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                  <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'} text-sm`}></i>
                 </button>
               </div>
             </div>
 
-            <button type="submit" disabled={loading} className="w-full bg-orange-600 hover:bg-orange-500 text-white font-black py-4 rounded-xl transition-all active:scale-95 disabled:opacity-50 mt-4 flex items-center justify-center gap-2">
-              {loading ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-sign-in-alt"></i>}
-              {displayLang === 'it' ? 'ACCEDI' : 'SIGN IN'}
+            <button
+              type="submit"
+              disabled={loading}
+              className={`w-full min-h-[46px] rounded-xl text-sm font-bold transition-colors active:scale-[0.99] disabled:opacity-50 mt-2 flex items-center justify-center gap-2 ${s.accentBtn}`}
+            >
+              {loading && <i className="fas fa-spinner fa-spin"></i>}
+              <span>{displayLang === 'it' ? 'Accedi' : 'Sign in'}</span>
             </button>
           </>
+        ) : authMode === 'recover-email' ? (
+          <div className="space-y-4">
+            {recoverResult ? (
+              <div className={`border rounded-2xl p-5 text-center space-y-3.5 ${s.subtleSurface}`}>
+                {recoverResult.status === 'found' ? (
+                  <>
+                    <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center mx-auto ${s.successIcon}`}>
+                      <i className="fas fa-envelope-circle-check text-base"></i>
+                    </div>
+                    <div className={`text-sm font-bold ${s.textPrimary}`}>
+                      {displayLang === 'it' ? 'Email associata al profilo' : 'Email linked to your profile'}
+                    </div>
+                    <div className={`text-base font-mono font-bold tracking-tight ${s.accentText}`}>
+                      {recoverResult.masked_email}
+                    </div>
+                    <p className={`text-xs leading-relaxed ${s.textMuted}`}>
+                      {displayLang === 'it'
+                        ? 'Per tutelare la tua privacy mostriamo l’indirizzo parzialmente oscurato.'
+                        : 'For your privacy we show the email address partially masked.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setAuthMode('login')}
+                      className={`w-full min-h-[44px] rounded-xl text-sm font-bold transition-colors ${s.accentBtn}`}
+                    >
+                      {displayLang === 'it' ? 'Torna al login' : 'Back to sign in'}
+                    </button>
+                  </>
+                ) : recoverResult.status === 'needs_activation' ? (
+                  <>
+                    <div className={`text-sm font-bold ${s.textPrimary}`}>
+                      {displayLang === 'it' ? 'Profilo da attivare' : 'Profile needs activation'}
+                    </div>
+                    <p className={`text-xs leading-relaxed ${s.textMuted}`}>
+                      {recoverResult.message}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActivateData((prev) => ({
+                          ...prev,
+                          shooter_code: recoverResult.shooter_code || recoverData.shooter_code.trim().toUpperCase(),
+                          birth_date: recoverData.birth_date || prev.birth_date,
+                        }));
+                        if (recoverBirthDateDisplay) {
+                          setActivateBirthDateDisplay(recoverBirthDateDisplay);
+                        }
+                        setRedirectNotice(recoverResult.message);
+                        setAuthMode('activate');
+                      }}
+                      className={`w-full min-h-[44px] rounded-xl text-sm font-bold transition-colors ${s.accentBtn}`}
+                    >
+                      {displayLang === 'it' ? 'Attiva il tuo profilo' : 'Activate your profile'}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <div className={`text-sm font-bold ${s.textPrimary}`}>
+                      {displayLang === 'it' ? 'Attivazione in attesa' : 'Activation pending'}
+                    </div>
+                    <p className={`text-xs leading-relaxed ${s.textMuted}`}>
+                      {recoverResult.message}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setAuthMode('login')}
+                      className={`w-full min-h-[44px] rounded-xl border text-xs font-semibold transition-colors ${s.ghostBtn}`}
+                    >
+                      {displayLang === 'it' ? 'Torna al login' : 'Back to sign in'}
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : (
+              <>
+                <div>
+                  <label className={labelCls}>
+                    {displayLang === 'it' ? 'Codice tiratore *' : 'Shooter code *'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="AAA12BB34"
+                    value={recoverData.shooter_code}
+                    onChange={(e) =>
+                      setRecoverData((prev) => ({
+                        ...prev,
+                        shooter_code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''),
+                      }))
+                    }
+                    className={`${inputCls} font-mono uppercase`}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>
+                    {displayLang === 'it' ? 'Data di nascita *' : 'Birth date *'}
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    placeholder="GG/MM/AAAA"
+                    value={recoverBirthDateDisplay}
+                    onChange={(e) => handleRecoverBirthDateChange(e.target.value)}
+                    className={inputCls}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className={`w-full min-h-[46px] rounded-xl text-sm font-bold transition-colors active:scale-[0.99] disabled:opacity-50 mt-2 flex items-center justify-center gap-2 ${s.accentBtn}`}
+                >
+                  {loading && <i className="fas fa-spinner fa-spin"></i>}
+                  <span>{displayLang === 'it' ? 'Trova email associata' : 'Find linked email'}</span>
+                </button>
+              </>
+            )}
+          </div>
         ) : authMode === 'activate' ? (
           <div className="space-y-4">
-            <div className="bg-cyan-950/40 [.light-theme_&]:bg-cyan-50 border border-cyan-500/30 [.light-theme_&]:border-cyan-200 rounded-2xl p-3.5 text-xs text-cyan-100 [.light-theme_&]:text-slate-800 leading-relaxed font-medium">
+            {redirectNotice && (
+              <div className={`border rounded-xl p-3.5 text-xs leading-relaxed ${s.softAccentBtn}`}>
+                <div className={`font-semibold mb-0.5 ${s.accentText}`}>
+                  {displayLang === 'it' ? 'Attivazione necessaria' : 'Activation required'}
+                </div>
+                <div className={s.textSecondary}>{redirectNotice}</div>
+              </div>
+            )}
+            <div className={`border rounded-xl p-3.5 text-xs leading-relaxed ${s.subtleSurface}`}>
               {displayLang === 'it'
-                ? 'Se il tuo profilo è già presente in archivio (oppure accedevi col codice tiratore), inserisci qui i tuoi dati per richiedere l\'attivazione con la tua email personale.'
-                : 'If your profile is already in the archive, enter your details below to request activation with your personal email.'}
+                ? 'Inserisci codice tiratore e data di nascita registrati in archivio per collegare la tua email personale e scegliere una nuova password.'
+                : 'Enter the shooter code and birth date stored in the archive to link your personal email and set a new password.'}
             </div>
             <div>
-              <label className="text-[10px] font-black text-slate-500 [.light-theme_&]:text-slate-600 uppercase tracking-widest ml-1">
-                {displayLang === 'it' ? 'Codice Tiratore *' : 'Shooter Code *'}
+              <label className={labelCls}>
+                {displayLang === 'it' ? 'Codice tiratore *' : 'Shooter code *'}
               </label>
               <input
                 type="text"
@@ -507,12 +963,12 @@ const Auth: React.FC<AuthProps> = ({
                     shooter_code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''),
                   }))
                 }
-                className="w-full bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 rounded-xl px-4 py-3 text-white [.light-theme_&]:text-slate-900 text-sm font-mono uppercase focus:border-orange-600 outline-none transition-all placeholder-slate-700 [.light-theme_&]:placeholder-slate-400"
+                className={`${inputCls} font-mono uppercase`}
               />
             </div>
             <div>
-              <label className="text-[10px] font-black text-slate-500 [.light-theme_&]:text-slate-600 uppercase tracking-widest ml-1">
-                {displayLang === 'it' ? 'Data di Nascita *' : 'Birth Date *'}
+              <label className={labelCls}>
+                {displayLang === 'it' ? 'Data di nascita *' : 'Birth date *'}
               </label>
               <input
                 type="text"
@@ -521,17 +977,17 @@ const Auth: React.FC<AuthProps> = ({
                 placeholder="GG/MM/AAAA"
                 value={activateBirthDateDisplay}
                 onChange={(e) => handleActivateBirthDateChange(e.target.value)}
-                className="w-full bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 rounded-xl px-4 py-3 text-white [.light-theme_&]:text-slate-900 text-sm focus:border-orange-600 outline-none transition-all placeholder-slate-700 [.light-theme_&]:placeholder-slate-400"
+                className={inputCls}
               />
-              <p className="text-[11px] text-amber-300/90 [.light-theme_&]:text-amber-700 mt-1.5 ml-1 leading-snug font-medium">
+              <p className={`text-xs mt-1.5 leading-snug ${s.warningNote}`}>
                 {displayLang === 'it'
-                  ? 'Nota: deve corrispondere alla data di nascita registrata sul tuo profilo.'
-                  : 'Note: must match the birth date registered on your shooter profile.'}
+                  ? 'Deve corrispondere alla data di nascita registrata sul tuo profilo.'
+                  : 'Must match the birth date registered on your shooter profile.'}
               </p>
             </div>
             <div>
-              <label className="text-[10px] font-black text-slate-500 [.light-theme_&]:text-slate-600 uppercase tracking-widest ml-1">
-                {displayLang === 'it' ? 'Email Personale *' : 'Personal Email *'}
+              <label className={labelCls}>
+                {displayLang === 'it' ? 'Email personale *' : 'Personal email *'}
               </label>
               <input
                 type="email"
@@ -539,13 +995,13 @@ const Auth: React.FC<AuthProps> = ({
                 placeholder="nome.cognome@dominio.it"
                 value={activateData.email}
                 onChange={(e) => setActivateData((prev) => ({ ...prev, email: e.target.value }))}
-                className="w-full bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 rounded-xl px-4 py-3 text-white [.light-theme_&]:text-slate-900 text-sm focus:border-orange-600 outline-none transition-all placeholder-slate-700 [.light-theme_&]:placeholder-slate-400"
+                className={inputCls}
               />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
-                  {displayLang === 'it' ? 'Nuova Password *' : 'New Password *'}
+                <label className={labelCls}>
+                  {displayLang === 'it' ? 'Nuova password *' : 'New password *'}
                 </label>
                 <div className="relative">
                   <input
@@ -554,20 +1010,20 @@ const Auth: React.FC<AuthProps> = ({
                     minLength={8}
                     value={activateData.password}
                     onChange={(e) => setActivateData((prev) => ({ ...prev, password: e.target.value }))}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 pr-12 text-white text-sm focus:border-orange-600 outline-none transition-all"
+                    className={`${inputCls} pr-11`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowRegPassword(!showRegPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+                    className={`absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors ${s.eyeBtn}`}
                   >
-                    <i className={`fas ${showRegPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                    <i className={`fas ${showRegPassword ? 'fa-eye-slash' : 'fa-eye'} text-sm`}></i>
                   </button>
                 </div>
               </div>
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
-                  {displayLang === 'it' ? 'Conferma Password *' : 'Confirm Password *'}
+                <label className={labelCls}>
+                  {displayLang === 'it' ? 'Conferma password *' : 'Confirm password *'}
                 </label>
                 <div className="relative">
                   <input
@@ -576,14 +1032,14 @@ const Auth: React.FC<AuthProps> = ({
                     minLength={8}
                     value={activateData.confirmPassword}
                     onChange={(e) => setActivateData((prev) => ({ ...prev, confirmPassword: e.target.value }))}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 pr-12 text-white text-sm focus:border-orange-600 outline-none transition-all"
+                    className={`${inputCls} pr-11`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowRegConfirmPassword(!showRegConfirmPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+                    className={`absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors ${s.eyeBtn}`}
                   >
-                    <i className={`fas ${showRegConfirmPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                    <i className={`fas ${showRegConfirmPassword ? 'fa-eye-slash' : 'fa-eye'} text-sm`}></i>
                   </button>
                 </div>
               </div>
@@ -591,136 +1047,214 @@ const Auth: React.FC<AuthProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-orange-600 hover:bg-orange-500 text-white font-black py-4 rounded-xl transition-all active:scale-95 disabled:opacity-50 mt-2 flex items-center justify-center gap-2 uppercase text-xs tracking-wider"
+              className={`w-full min-h-[46px] rounded-xl text-sm font-bold transition-colors active:scale-[0.99] disabled:opacity-50 mt-2 flex items-center justify-center gap-2 ${s.accentBtn}`}
             >
-              {loading ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-paper-plane"></i>}
-              {displayLang === 'it' ? 'INVIA RICHIESTA DI ATTIVAZIONE' : 'REQUEST ACTIVATION'}
+              {loading && <i className="fas fa-spinner fa-spin"></i>}
+              <span>{displayLang === 'it' ? 'Invia richiesta di attivazione' : 'Submit activation request'}</span>
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="flex items-center gap-4 bg-slate-950/50 p-4 rounded-2xl border border-slate-800/50">
-                  <div className="flex-1">
-                    <h4 className="text-xs font-black text-white uppercase">{displayLang === 'it' ? 'Tiratore Internazionale?' : 'International Shooter?'}</h4>
-                    <p className="text-[10px] text-slate-500">{displayLang === 'it' ? 'Se risiedi all\'estero' : 'If you live abroad'}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border ${s.subtleSurface}`}>
+                <div className="min-w-0">
+                  <div className={`text-xs font-bold ${s.textPrimary}`}>
+                    {displayLang === 'it' ? 'Tiratore internazionale' : 'International shooter'}
                   </div>
-                  <button 
-                    type="button"
-                    onClick={() => setRegData({
-                      ...regData, 
+                  <div className={`text-[11px] ${s.textMuted}`}>
+                    {displayLang === 'it' ? 'Se risiedi all\'estero' : 'If you live abroad'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setRegData({
+                      ...regData,
                       is_international: !regData.is_international,
-                      is_cacciatore: false
-                    })}
-                    className={`w-12 h-6 rounded-full transition-all relative ${regData.is_international ? 'bg-orange-600' : 'bg-slate-800'}`}
-                  >
-                    <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${regData.is_international ? 'right-1' : 'left-1'}`} />
-                  </button>
-                </div>
+                      is_cacciatore: false,
+                    })
+                  }
+                  aria-pressed={regData.is_international}
+                  className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${
+                    regData.is_international ? 'bg-orange-600' : s.toggleOff
+                  }`}
+                >
+                  <div
+                    className={`absolute top-1 w-4 h-4 rounded-full bg-[#ffffff] shadow-sm transition-transform ${
+                      regData.is_international ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
 
-                <div className="flex items-center gap-4 bg-slate-950/50 p-4 rounded-2xl border border-slate-800/50">
-                  <div className="flex-1">
-                    <h4 className="text-xs font-black text-white uppercase">{displayLang === 'it' ? 'Sei un Cacciatore?' : 'Are you a Hunter?'}</h4>
-                    <p className="text-[10px] text-slate-500">{displayLang === 'it' ? 'Senza codice tiratore, categoria CA' : 'Without shooter code, category CA'}</p>
+              <div className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border ${s.subtleSurface}`}>
+                <div className="min-w-0">
+                  <div className={`text-xs font-bold ${s.textPrimary}`}>
+                    {displayLang === 'it' ? 'Cacciatore (CA)' : 'Hunter (CA)'}
                   </div>
-                  <button 
-                    type="button"
-                    onClick={() => setRegData({
-                      ...regData, 
-                      is_cacciatore: !regData.is_cacciatore,
-                      is_international: false
-                    })}
-                    className={`w-12 h-6 rounded-full transition-all relative ${regData.is_cacciatore ? 'bg-orange-600' : 'bg-slate-800'}`}
-                  >
-                    <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${regData.is_cacciatore ? 'right-1' : 'left-1'}`} />
-                  </button>
+                  <div className={`text-[11px] ${s.textMuted}`}>
+                    {displayLang === 'it' ? 'Senza codice tiratore' : 'No shooter code'}
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setRegData({
+                      ...regData,
+                      is_cacciatore: !regData.is_cacciatore,
+                      is_international: false,
+                    })
+                  }
+                  aria-pressed={regData.is_cacciatore}
+                  className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${
+                    regData.is_cacciatore ? 'bg-orange-600' : s.toggleOff
+                  }`}
+                >
+                  <div
+                    className={`absolute top-1 w-4 h-4 rounded-full bg-[#ffffff] shadow-sm transition-transform ${
+                      regData.is_cacciatore ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
               </div>
             </div>
 
             <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{displayLang === 'it' ? 'Nome *' : 'First Name *'}</label>
-              <input type="text" required value={regData.name} onChange={e => setRegData({...regData, name: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
-            </div>
-            <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{displayLang === 'it' ? 'Cognome *' : 'Last Name *'}</label>
-              <input type="text" required value={regData.surname} onChange={e => setRegData({...regData, surname: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
-            </div>
-            
-            <div className="sm:col-span-2">
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{displayLang === 'it' ? 'Email *' : 'Email *'}</label>
-              <input type="email" required value={regData.email} onChange={e => setRegData({...regData, email: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
-            </div>
-
-            <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{displayLang === 'it' ? 'Data di Nascita *' : 'Birth Date *'}</label>
-              <input 
-                type="text" 
-                inputMode="numeric"
-                required 
-                placeholder="GG/MM/AAAA"
-                value={birthDateDisplay} 
-                onChange={e => handleBirthDateChange(e.target.value)} 
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all placeholder-slate-700" 
+              <label className={labelCls}>{displayLang === 'it' ? 'Nome *' : 'First name *'}</label>
+              <input
+                type="text"
+                required
+                value={regData.name}
+                onChange={e => setRegData({ ...regData, name: e.target.value })}
+                className={inputCls}
               />
             </div>
             <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{displayLang === 'it' ? 'Telefono *' : 'Phone *'}</label>
-              <input type="tel" required value={regData.phone} onChange={e => setRegData({...regData, phone: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+              <label className={labelCls}>{displayLang === 'it' ? 'Cognome *' : 'Last name *'}</label>
+              <input
+                type="text"
+                required
+                value={regData.surname}
+                onChange={e => setRegData({ ...regData, surname: e.target.value })}
+                className={inputCls}
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Email *</label>
+              <input
+                type="email"
+                required
+                value={regData.email}
+                onChange={e => setRegData({ ...regData, email: e.target.value })}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>{displayLang === 'it' ? 'Data di nascita *' : 'Birth date *'}</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                required
+                placeholder="GG/MM/AAAA"
+                value={birthDateDisplay}
+                onChange={e => handleBirthDateChange(e.target.value)}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>{displayLang === 'it' ? 'Telefono *' : 'Phone *'}</label>
+              <input
+                type="tel"
+                required
+                value={regData.phone}
+                onChange={e => setRegData({ ...regData, phone: e.target.value })}
+                className={inputCls}
+              />
             </div>
 
             {regData.is_international ? (
               <>
                 <div className="sm:col-span-2">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{displayLang === 'it' ? 'Nazionalità *' : 'Nationality *'}</label>
-                  <select required value={regData.nationality} onChange={e => setRegData({...regData, nationality: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all no-scrollbar">
-                    <option value="">{displayLang === 'it' ? 'Seleziona Paese *' : 'Select Country *'}</option>
-                    {COUNTRIES.map(c => <option key={c} value={c}>{c}</option>)}
+                  <label className={labelCls}>{displayLang === 'it' ? 'Nazionalità *' : 'Nationality *'}</label>
+                  <select
+                    required
+                    value={regData.nationality}
+                    onChange={e => setRegData({ ...regData, nationality: e.target.value })}
+                    className={inputCls}
+                  >
+                    <option value="">{displayLang === 'it' ? 'Seleziona paese' : 'Select country'}</option>
+                    {COUNTRIES.map(c => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
                   </select>
                 </div>
                 <div>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{displayLang === 'it' ? 'ID Internazionale (es. ISSF) *' : 'International ID (e.g. ISSF) *'}</label>
-                  <input type="text" required value={regData.international_id} onChange={e => setRegData({...regData, international_id: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                  <label className={labelCls}>{displayLang === 'it' ? 'ID internazionale (ISSF) *' : 'International ID *'}</label>
+                  <input
+                    type="text"
+                    required
+                    value={regData.international_id}
+                    onChange={e => setRegData({ ...regData, international_id: e.target.value })}
+                    className={inputCls}
+                  />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{displayLang === 'it' ? 'Club Originale *' : 'Original Club *'}</label>
-                  <input type="text" required value={regData.original_club} onChange={e => setRegData({...regData, original_club: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                  <label className={labelCls}>{displayLang === 'it' ? 'Club originale *' : 'Original club *'}</label>
+                  <input
+                    type="text"
+                    required
+                    value={regData.original_club}
+                    onChange={e => setRegData({ ...regData, original_club: e.target.value })}
+                    className={inputCls}
+                  />
                 </div>
               </>
             ) : regData.is_cacciatore ? (
-              <div className="sm:col-span-2 bg-slate-950/40 border border-slate-800 rounded-2xl p-4 text-center">
-                <i className="fas fa-crosshairs text-orange-500 text-lg mb-1 block"></i>
-                <span className="text-[11px] font-black uppercase text-slate-400 block tracking-wider">
+              <div className={`sm:col-span-2 border rounded-xl p-4 text-center ${s.subtleSurface}`}>
+                <div className={`text-xs font-bold ${s.textPrimary}`}>
                   {displayLang === 'it' ? 'Registrazione come Tiratore Cacciatore (CA)' : 'Registering as Hunter (CA)'}
-                </span>
-                <span className="text-[10px] text-slate-500 block">
-                  {displayLang === 'it' 
-                    ? 'Nessun codice tiratore o club richiesto. Sarai inserito automaticamente sotto "Cacciatori" con categoria CA.' 
-                    : 'No shooter code or club required. You will be automatically categorized under CA.'}
-                </span>
+                </div>
+                <p className={`text-xs mt-1 leading-relaxed ${s.textMuted}`}>
+                  {displayLang === 'it'
+                    ? 'Nessun codice tiratore o società richiesto. Sarai inserito automaticamente in categoria CA.'
+                    : 'No shooter code or club required. You will be assigned automatically to category CA.'}
+                </p>
               </div>
             ) : (
               <>
                 <div>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{displayLang === 'it' ? 'Società *' : 'Club *'}</label>
-                  <input type="text" required value={regData.society} onChange={e => setRegData({...regData, society: e.target.value})} placeholder="Es: Tav Roma" className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                  <label className={labelCls}>{displayLang === 'it' ? 'Società *' : 'Club *'}</label>
+                  <input
+                    type="text"
+                    required
+                    value={regData.society}
+                    onChange={e => setRegData({ ...regData, society: e.target.value })}
+                    placeholder="Es. Tav Roma"
+                    className={inputCls}
+                  />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{displayLang === 'it' ? 'Codice Tiratore *' : 'Shooter Code *'}</label>
-                  <input 
-                    type="text" 
-                    required 
+                  <label className={labelCls}>{displayLang === 'it' ? 'Codice tiratore *' : 'Shooter code *'}</label>
+                  <input
+                    type="text"
+                    required
                     maxLength={9}
                     placeholder="AAA12BB34"
-                    value={regData.shooter_code} 
-                    onChange={e => setRegData({...regData, shooter_code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')})} 
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all uppercase placeholder-slate-700" 
+                    value={regData.shooter_code}
+                    onChange={e =>
+                      setRegData({
+                        ...regData,
+                        shooter_code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''),
+                      })
+                    }
+                    className={`${inputCls} font-mono uppercase`}
                   />
-                  <span className="text-[10px] text-slate-500 block mt-1 leading-normal">
-                    {displayLang === 'it' 
-                      ? 'Formato: 3 lettere, 2 numeri, 2 lettere, 2 numeri (es: ABC12DE34)' 
-                      : 'Format: 3 letters, 2 numbers, 2 letters, 2 numbers (e.g. ABC12DE34)'}
+                  <span className={`text-[11px] block mt-1 ${s.textMuted}`}>
+                    {displayLang === 'it'
+                      ? '9 caratteri, es. ABC12DE34'
+                      : '9 characters, e.g. ABC12DE34'}
                   </span>
                 </div>
               </>
@@ -728,16 +1262,14 @@ const Auth: React.FC<AuthProps> = ({
 
             {!regData.is_international && !regData.is_cacciatore && (
               <div className="sm:col-span-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
-                  {displayLang === 'it' ? 'Categoria *' : 'Category *'}
-                </label>
-                <select 
-                  required 
-                  value={regData.category} 
-                  onChange={e => setRegData({...regData, category: e.target.value})} 
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all"
+                <label className={labelCls}>{displayLang === 'it' ? 'Categoria *' : 'Category *'}</label>
+                <select
+                  required
+                  value={regData.category}
+                  onChange={e => setRegData({ ...regData, category: e.target.value })}
+                  className={inputCls}
                 >
-                  <option value="">{displayLang === 'it' ? 'Seleziona Categoria' : 'Select Category'}</option>
+                  <option value="">{displayLang === 'it' ? 'Seleziona categoria' : 'Select category'}</option>
                   {CATEGORIES.map(cat => (
                     <option key={cat} value={cat}>{cat}</option>
                   ))}
@@ -747,9 +1279,17 @@ const Auth: React.FC<AuthProps> = ({
 
             {!regData.is_cacciatore && (
               <div className="sm:col-span-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{displayLang === 'it' ? 'Qualifica (FITASC)' : 'Qualification (FITASC)'}</label>
-                <select value={regData.qualification} onChange={e => setRegData({...regData, qualification: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all">
-                  <option value="">{displayLang === 'it' ? 'Seleziona Qualifica (Opzionale)' : 'Select Qualification (Optional)'}</option>
+                <label className={labelCls}>
+                  {displayLang === 'it' ? 'Qualifica FITASC (opzionale)' : 'FITASC qualification (optional)'}
+                </label>
+                <select
+                  value={regData.qualification}
+                  onChange={e => setRegData({ ...regData, qualification: e.target.value })}
+                  className={inputCls}
+                >
+                  <option value="">
+                    {displayLang === 'it' ? 'Seleziona qualifica' : 'Select qualification'}
+                  </option>
                   {FITASC_QUALS.map(q => {
                     let localizedLabel = q.label;
                     if (displayLang === 'it') {
@@ -758,13 +1298,6 @@ const Auth: React.FC<AuthProps> = ({
                       else if (q.id === 'JUN') localizedLabel = 'JUN (Junior / Settore Giovanile)';
                       else if (q.id === 'SEN') localizedLabel = 'SEN (Senior)';
                       else if (q.id === 'VET') localizedLabel = 'VET (Veterani)';
-                      else if (q.id === 'MAS') localizedLabel = 'MAS (Master)';
-                    } else {
-                      if (q.id === 'MAN') localizedLabel = 'MAN (Man)';
-                      else if (q.id === 'LAD') localizedLabel = 'LAD (Lady)';
-                      else if (q.id === 'JUN') localizedLabel = 'JUN (Junior)';
-                      else if (q.id === 'SEN') localizedLabel = 'SEN (Senior)';
-                      else if (q.id === 'VET') localizedLabel = 'VET (Veteran)';
                       else if (q.id === 'MAS') localizedLabel = 'MAS (Master)';
                     }
                     return (
@@ -778,158 +1311,445 @@ const Auth: React.FC<AuthProps> = ({
             )}
 
             <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{displayLang === 'it' ? 'Password *' : 'Password *'}</label>
+              <label className={labelCls}>Password *</label>
               <div className="relative">
-                <input 
-                  type={showRegPassword ? "text" : "password"} 
-                  required 
-                  value={regData.password} 
-                  onChange={e => setRegData({...regData, password: e.target.value})} 
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 pr-12 text-white text-sm focus:border-orange-600 outline-none transition-all" 
+                <input
+                  type={showRegPassword ? "text" : "password"}
+                  required
+                  value={regData.password}
+                  onChange={e => setRegData({ ...regData, password: e.target.value })}
+                  className={`${inputCls} pr-11`}
                 />
-                <button 
+                <button
                   type="button"
                   onClick={() => setShowRegPassword(!showRegPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+                  className={`absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors ${s.eyeBtn}`}
                 >
-                  <i className={`fas ${showRegPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                  <i className={`fas ${showRegPassword ? 'fa-eye-slash' : 'fa-eye'} text-sm`}></i>
                 </button>
               </div>
             </div>
             <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{displayLang === 'it' ? 'Conferma Password *' : 'Confirm Password *'}</label>
+              <label className={labelCls}>{displayLang === 'it' ? 'Conferma password *' : 'Confirm password *'}</label>
               <div className="relative">
-                <input 
-                  type={showRegConfirmPassword ? "text" : "password"} 
-                  required 
-                  value={regData.confirmPassword} 
-                  onChange={e => setRegData({...regData, confirmPassword: e.target.value})} 
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 pr-12 text-white text-sm focus:border-orange-600 outline-none transition-all" 
+                <input
+                  type={showRegConfirmPassword ? "text" : "password"}
+                  required
+                  value={regData.confirmPassword}
+                  onChange={e => setRegData({ ...regData, confirmPassword: e.target.value })}
+                  className={`${inputCls} pr-11`}
                 />
-                <button 
+                <button
                   type="button"
                   onClick={() => setShowRegConfirmPassword(!showRegConfirmPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+                  className={`absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors ${s.eyeBtn}`}
                 >
-                  <i className={`fas ${showRegConfirmPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                  <i className={`fas ${showRegConfirmPassword ? 'fa-eye-slash' : 'fa-eye'} text-sm`}></i>
                 </button>
               </div>
             </div>
 
-            <div className="sm:col-span-2 mt-4">
-              <button type="submit" disabled={loading} className="w-full bg-orange-600 hover:bg-orange-500 text-white font-black py-4 rounded-xl transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2">
-                {loading ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-user-plus"></i>}
-                {displayLang === 'it' ? 'REGISTRATI' : 'REGISTER'}
+            <div className="sm:col-span-2 pt-2">
+              <button
+                type="submit"
+                disabled={loading}
+                className={`w-full min-h-[46px] rounded-xl text-sm font-bold transition-colors active:scale-[0.99] disabled:opacity-50 flex items-center justify-center gap-2 ${s.accentBtn}`}
+              >
+                {loading && <i className="fas fa-spinner fa-spin"></i>}
+                <span>{displayLang === 'it' ? 'Registrati' : 'Register'}</span>
               </button>
             </div>
           </div>
         )}
       </form>
 
-      <div className="mt-6 text-center space-y-4">
+      {/* Secondary Actions */}
+      <div className="mt-6 space-y-4">
         {authMode === 'login' ? (
-          <>
-            {initialRole === 'society' ? (
-              <div className="space-y-3">
-                <p className="text-xs text-slate-400 [.light-theme_&]:text-slate-600 leading-relaxed">
+          activeRole === 'society' ? (
+            <div className={`pt-5 border-t ${s.divider} space-y-3`}>
+              <p className={`text-xs leading-relaxed text-center ${s.textMuted}`}>
+                {displayLang === 'it'
+                  ? 'Gli account società vengono verificati e abilitati manualmente dall’amministratore (Piano Base gratuito).'
+                  : 'Club accounts are manually verified and enabled by the administrator (free Base plan).'}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (onRequestSocietyAccess) {
+                    onRequestSocietyAccess();
+                  } else {
+                    setSocReqError('');
+                    setSocReqSuccess(false);
+                    setShowInlineSocRequest(true);
+                  }
+                }}
+                className={`w-full min-h-[44px] px-4 rounded-xl border text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-2 ${s.softAccentBtn}`}
+              >
+                <span className={s.accentText}>
                   {displayLang === 'it'
-                    ? 'Gli account società vengono verificati e abilitati manualmente dall’amministratore.'
-                    : 'Club accounts are manually verified and enabled by the administrator.'}
-                </p>
-                {onRequestSocietyAccess && (
-                  <button
-                    type="button"
-                    onClick={onRequestSocietyAccess}
-                    className="w-full py-3 px-4 rounded-xl bg-orange-950/40 hover:bg-orange-900/50 [.light-theme_&]:bg-orange-50 [.light-theme_&]:hover:bg-orange-100 border border-orange-500/40 [.light-theme_&]:border-orange-300 text-orange-200 [.light-theme_&]:text-orange-900 text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
-                  >
-                    <i className="fas fa-shield-halved text-orange-400 [.light-theme_&]:text-orange-600"></i>
-                    <span>
-                      {displayLang === 'it'
-                        ? 'Non sei ancora abilitato? Richiedi l’attivazione gratuita'
-                        : 'Not enabled yet? Request free activation'}
-                    </span>
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2.5">
+                    ? 'Non sei ancora abilitato? Richiedi l’attivazione gratuita'
+                    : 'Not enabled yet? Request free activation'}
+                </span>
+              </button>
+              <div className="text-center pt-1">
                 <button
                   type="button"
-                  onClick={() => setAuthMode('activate')}
-                  className="w-full py-3 px-4 rounded-xl bg-cyan-950/40 hover:bg-cyan-900/50 [.light-theme_&]:bg-cyan-50 [.light-theme_&]:hover:bg-cyan-100 border border-cyan-500/40 [.light-theme_&]:border-cyan-300 text-cyan-200 [.light-theme_&]:text-cyan-900 text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                  onClick={() => setActiveRole('shooter')}
+                  className={`text-xs font-semibold transition-colors ${s.textMuted} ${s.linkHover}`}
                 >
-                  <i className="fas fa-user-check text-cyan-400 [.light-theme_&]:text-cyan-700"></i>
-                  <span>
-                    {displayLang === 'it' ? 'Sei già in archivio? ' : 'Already in the archive? '}
-                    <span className="underline decoration-2 underline-offset-2 font-black text-cyan-300 [.light-theme_&]:text-cyan-700">
-                      {displayLang === 'it' ? 'Attiva il tuo profilo' : 'Activate your profile'}
-                    </span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAuthMode('register')}
-                  className="w-full py-3 px-4 rounded-xl bg-orange-950/40 hover:bg-orange-900/50 [.light-theme_&]:bg-orange-50 [.light-theme_&]:hover:bg-orange-100 border border-orange-500/40 [.light-theme_&]:border-orange-300 text-orange-200 [.light-theme_&]:text-orange-900 text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
-                >
-                  <i className="fas fa-user-plus text-orange-400 [.light-theme_&]:text-orange-600"></i>
-                  <span>
-                    {displayLang === 'it' ? 'Non hai un account? ' : 'Don\'t have an account? '}
-                    <span className="underline decoration-2 underline-offset-2 font-black text-orange-400 [.light-theme_&]:text-orange-600">
-                      {displayLang === 'it' ? 'Registrati ora' : 'Register now'}
-                    </span>
-                  </span>
+                  {displayLang === 'it'
+                    ? 'Sei un tiratore? Torna al login tiratori'
+                    : 'Are you a shooter? Back to shooter login'}
                 </button>
               </div>
-            )}
-            <div>
-              <button type="button" onClick={handleForgotPassword} className="text-slate-400 [.light-theme_&]:text-slate-500 hover:text-white [.light-theme_&]:hover:text-slate-900 text-xs transition-colors">
-                {displayLang === 'it' ? 'Hai dimenticato la password?' : 'Forgot your password?'}
+            </div>
+          ) : (
+            <div className={`pt-5 border-t ${s.divider} space-y-2.5`}>
+              <button
+                type="button"
+                onClick={() => setAuthMode('activate')}
+                className={`w-full min-h-[44px] px-4 rounded-xl border text-xs sm:text-sm transition-colors flex items-center justify-between gap-3 ${s.ghostBtn}`}
+              >
+                <span className="truncate">
+                  <span className={s.textSecondary}>
+                    {displayLang === 'it' ? 'Sei un Tiratore? ' : 'Are you a Shooter? '}
+                  </span>
+                  <span className={`font-semibold underline underline-offset-2 ${s.accentText}`}>
+                    {displayLang === 'it' ? 'Attiva il tuo profilo' : 'Activate your profile'}
+                  </span>
+                </span>
+                <i className={`fas fa-chevron-right text-[11px] shrink-0 ${s.textMuted}`}></i>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveRole('society')}
+                className={`w-full min-h-[44px] px-4 rounded-xl border text-xs sm:text-sm transition-colors flex items-center justify-between gap-3 ${s.ghostBtn}`}
+              >
+                <span className="truncate">
+                  <span className={s.textSecondary}>
+                    {displayLang === 'it' ? 'Sei una Società? ' : 'Are you a Club? '}
+                  </span>
+                  <span className={`font-semibold underline underline-offset-2 ${s.accentText}`}>
+                    {displayLang === 'it' ? 'Attiva il tuo profilo' : 'Activate your profile'}
+                  </span>
+                </span>
+                <i className={`fas fa-chevron-right text-[11px] shrink-0 ${s.textMuted}`}></i>
+              </button>
+
+              <div className="flex items-center gap-3 py-1">
+                <div className={`h-px flex-1 ${s.dividerLine}`}></div>
+                <span className={`text-xs font-medium ${s.textMuted}`}>
+                  {displayLang === 'it' ? 'Oppure' : 'Or'}
+                </span>
+                <div className={`h-px flex-1 ${s.dividerLine}`}></div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setAuthMode('register')}
+                className={`w-full min-h-[44px] px-4 rounded-xl border text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5 ${s.softAccentBtn}`}
+              >
+                <span className={s.textSecondary}>
+                  {displayLang === 'it' ? 'Non hai un account? ' : "Don't have an account? "}
+                </span>
+                <span className={`font-bold underline underline-offset-2 ${s.accentText}`}>
+                  {displayLang === 'it' ? 'Registrati ora' : 'Register now'}
+                </span>
               </button>
             </div>
-          </>
+          )
         ) : (
-          <button type="button" onClick={() => setAuthMode('login')} className="text-slate-400 [.light-theme_&]:text-slate-600 hover:text-white [.light-theme_&]:hover:text-slate-900 text-xs font-bold transition-colors">
-            {displayLang === 'it' ? 'Hai già un account? Torna al login' : 'Already have an account? Back to login'}
-          </button>
-        )}
-        
-        <div className="pt-6 border-t border-slate-800/50 [.light-theme_&]:border-slate-200">
-          {!isModal && onGoToPortal && (
-            <button 
-              onClick={onGoToPortal}
-              className="w-full mb-4 bg-slate-950 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 hover:bg-slate-800 [.light-theme_&]:hover:bg-slate-100 text-slate-300 [.light-theme_&]:text-slate-700 font-bold py-3 rounded-xl transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-widest"
+          <div className={`pt-4 border-t ${s.divider} text-center`}>
+            <button
+              type="button"
+              onClick={() => setAuthMode('login')}
+              className={`text-xs sm:text-sm font-semibold transition-colors ${s.textMuted} ${s.linkHover}`}
             >
-              <i className="fas fa-external-link-alt text-orange-500"></i>
-              {t('results_portal')}
+              {displayLang === 'it' ? 'Hai già un account? Torna al login' : 'Already have an account? Back to login'}
             </button>
-          )}
-          
-          {authMode === 'login' && (
-            <p className="text-slate-500 [.light-theme_&]:text-slate-500 text-[10px] italic">
-              {displayLang === 'it' ? 'Tip: Puoi installare Clay Performance come un\'app sul tuo telefono per un accesso più rapido.' : 'Tip: You can install Clay Performance as an app on your phone for faster access.'}
-            </p>
-          )}
-        </div>
+          </div>
+        )}
+
+        {!isModal && onGoToPortal && (
+          <div className={`pt-4 border-t ${s.divider}`}>
+            <button
+              type="button"
+              onClick={onGoToPortal}
+              className={`w-full min-h-[42px] px-4 rounded-xl border text-xs font-semibold transition-colors flex items-center justify-center gap-2 ${s.ghostBtn}`}
+            >
+              <i className={`fas fa-arrow-up-right-from-square text-[11px] ${s.accentText}`}></i>
+              <span>{t('results_portal')}</span>
+            </button>
+          </div>
+        )}
       </div>
-    </div>
+
+      {/* Inline Society Base-Plan Activation Modal (when opened outside PublicShowcase) */}
+      {showInlineSocRequest && (
+        <div
+          className={`fixed inset-0 z-[3200] flex items-center justify-center p-4 text-left ${s.backdrop}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowInlineSocRequest(false);
+          }}
+        >
+          <div className={`${s.card} border rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-7 animate-in zoom-in-95 duration-200`}>
+            <div className="flex items-start justify-between gap-4 mb-5">
+              <div>
+                <div className={`text-xs font-semibold ${s.accentText} mb-1`}>
+                  {displayLang === 'it' ? 'Area Società · Piano Base' : 'Club Area · Base Plan'}
+                </div>
+                <h3 className={`text-xl font-black tracking-tight ${s.textPrimary}`}>
+                  {displayLang === 'it' ? 'Richiedi Attivazione Società' : 'Request Club Activation'}
+                </h3>
+                <p className={`text-xs mt-1.5 leading-relaxed ${s.textMuted}`}>
+                  {displayLang === 'it'
+                    ? 'L’account viene attivato sul Piano Base gratuito dopo verifica e approvazione manuale dell’amministratore. Il Piano Pro potrà essere richiesto dalla console società.'
+                    : 'Your account is enabled on the free Base plan after manual administrator verification. The Pro plan can be requested later from the club console.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowInlineSocRequest(false)}
+                aria-label={displayLang === 'it' ? 'Chiudi' : 'Close'}
+                className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${s.closeBtn}`}
+              >
+                <i className="fas fa-times text-xs"></i>
+              </button>
+            </div>
+            {socReqSuccess ? (
+              <div className="space-y-4 py-4 text-center">
+                <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto ${s.successIcon}`}>
+                  <i className="fas fa-check text-lg"></i>
+                </div>
+                <div className={`text-base font-bold ${s.textPrimary}`}>
+                  {displayLang === 'it' ? 'Richiesta inviata' : 'Request submitted'}
+                </div>
+                <p className={`text-xs leading-relaxed ${s.textMuted}`}>
+                  {displayLang === 'it'
+                    ? 'Riceverai una conferma via email non appena la tua società sarà verificata e abilitata sul Piano Base.'
+                    : 'You will receive an email confirmation once your club is verified and enabled on the Base plan.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowInlineSocRequest(false)}
+                  className={`w-full min-h-[44px] rounded-xl text-sm font-bold transition-colors ${s.accentBtn}`}
+                >
+                  {displayLang === 'it' ? 'Chiudi' : 'Close'}
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleInlineSocRequestSubmit} className="space-y-3.5">
+                {socReqError && (
+                  <div className={`p-3 rounded-xl border text-xs ${s.errorBox}`}>
+                    {socReqError}
+                  </div>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                  <div className="sm:col-span-3">
+                    <label className={labelCls}>
+                      {displayLang === 'it' ? 'Nome società *' : 'Club name *'}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={socReqForm.society_name}
+                      onChange={(e) => setSocReqForm((p) => ({ ...p, society_name: e.target.value }))}
+                      placeholder={displayLang === 'it' ? 'Es. TAV Roma' : 'e.g. Rome Clay Club'}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className={`${labelCls} whitespace-nowrap`}>
+                      {displayLang === 'it' ? 'Codice Società' : 'Club code'}
+                    </label>
+                    <input
+                      type="text"
+                      value={socReqForm.society_code}
+                      onChange={(e) => setSocReqForm((p) => ({ ...p, society_code: e.target.value.toUpperCase() }))}
+                      placeholder="RM01"
+                      className={`${inputCls} font-mono uppercase`}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className={labelCls}>
+                    {displayLang === 'it' ? 'Nome e cognome referente *' : 'Contact full name *'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={socReqForm.contact_name}
+                    onChange={(e) => setSocReqForm((p) => ({ ...p, contact_name: e.target.value }))}
+                    className={inputCls}
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className={labelCls}>
+                      {displayLang === 'it' ? 'Email ufficiale *' : 'Official email *'}
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={socReqForm.contact_email}
+                      onChange={(e) => setSocReqForm((p) => ({ ...p, contact_email: e.target.value }))}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>
+                      {displayLang === 'it' ? 'Telefono' : 'Phone'}
+                    </label>
+                    <input
+                      type="tel"
+                      value={socReqForm.contact_phone}
+                      onChange={(e) => setSocReqForm((p) => ({ ...p, contact_phone: e.target.value }))}
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className={labelCls}>
+                    {displayLang === 'it' ? 'Note (opzionale)' : 'Notes (optional)'}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={socReqForm.notes}
+                    onChange={(e) => setSocReqForm((p) => ({ ...p, notes: e.target.value }))}
+                    className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none transition-all ${s.input}`}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={socReqSubmitting}
+                  className={`w-full min-h-[46px] rounded-xl text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2 transition-colors ${s.accentBtn}`}
+                >
+                  {socReqSubmitting && <i className="fas fa-spinner fa-spin"></i>}
+                  <span>{displayLang === 'it' ? 'Invia richiesta di verifica' : 'Submit verification request'}</span>
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </>
   );
 
   if (isModal) {
     return (
-      <div 
-        className="fixed inset-0 z-[3000] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-300 transition-colors" 
+      <div
+        className={`fixed inset-0 z-[3000] flex items-center justify-center p-4 animate-in fade-in duration-200 ${s.backdrop}`}
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose?.();
         }}
       >
-        {content}
+        <div
+          className={`${s.card} border rounded-2xl p-6 sm:p-8 w-full ${
+            authMode === 'register' ? 'max-w-xl' : 'max-w-md'
+          } shadow-2xl relative animate-in zoom-in-95 duration-200 overflow-y-auto max-h-[90vh] no-scrollbar`}
+          onClick={e => e.stopPropagation()}
+        >
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={displayLang === 'it' ? 'Chiudi' : 'Close'}
+              className={`absolute top-5 right-5 w-9 h-9 rounded-xl border flex items-center justify-center transition-colors z-10 ${s.closeBtn}`}
+            >
+              <i className="fas fa-times text-xs"></i>
+            </button>
+          )}
+          {formInner}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 flex items-center justify-center p-4 transition-colors">
-      {content}
+    <div className={`min-h-screen flex items-center justify-center p-4 sm:p-6 transition-colors ${s.pageBg}`}>
+      <div className={`${s.card} border rounded-2xl sm:rounded-3xl w-full max-w-5xl shadow-xl overflow-hidden grid lg:grid-cols-12`}>
+        {/* Left editorial showcase panel (desktop) */}
+        <div className="hidden lg:flex lg:col-span-5 relative flex-col justify-between p-9 overflow-hidden bg-neutral-950">
+          <img
+            src={heroClayRange}
+            alt="Clay Performance"
+            className="absolute inset-0 w-full h-full object-cover"
+            referrerPolicy="no-referrer"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(155deg, rgba(10,10,10,0.88) 0%, rgba(10,10,10,0.64) 55%, rgba(10,10,10,0.82) 100%)',
+            }}
+          />
+
+          <div className="relative z-10 flex items-center gap-3">
+            <img
+              src="/icon.svg"
+              alt="Clay Performance"
+              className="w-10 h-10 rounded-xl border border-[#ffffff]/15 shrink-0"
+            />
+            <span className="text-base font-black tracking-tight text-[#ffffff]">
+              Clay <span className="text-[#fb923c]">Performance</span>
+            </span>
+          </div>
+
+          <div className="relative z-10 space-y-5">
+            <div className="space-y-2.5">
+              <div className="text-xs font-semibold text-[#fdba74]">
+                {displayLang === 'it' ? 'Tiro a Volo · Italia' : 'Clay Shooting · Italy'}
+              </div>
+              <h2 className="text-3xl font-black tracking-tight leading-[1.08] text-[#ffffff]">
+                {displayLang === 'it'
+                  ? 'Precisione in pedana. Dati che contano.'
+                  : 'Precision on the line. Data that counts.'}
+              </h2>
+              <p className="text-sm text-neutral-300 leading-relaxed">
+                {displayLang === 'it'
+                  ? 'Calendario gare, risultati ufficiali, statistiche RTE e gestione dedicata per tiratori e società.'
+                  : 'Event calendar, official results, RTE analytics, and dedicated tools for shooters and clubs.'}
+              </p>
+            </div>
+
+            <div className="pt-5 border-t border-[#ffffff]/15 space-y-2.5 text-xs text-neutral-200">
+              <div className="flex items-center gap-2.5">
+                <i className="fas fa-check text-[#fb923c] text-[11px]"></i>
+                <span>
+                  {displayLang === 'it'
+                    ? 'Profilo tiratore sempre gratuito'
+                    : 'Always-free shooter profile'}
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <i className="fas fa-check text-[#fb923c] text-[11px]"></i>
+                <span>
+                  {displayLang === 'it'
+                    ? 'Storico gare, serie e indice RTE'
+                    : 'Competition history, series, and RTE index'}
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <i className="fas fa-check text-[#fb923c] text-[11px]"></i>
+                <span>
+                  {displayLang === 'it'
+                    ? 'Piano Base gratuito per tutte le società'
+                    : 'Free Base plan for every club'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right clean form panel */}
+        <div className="lg:col-span-7 p-6 sm:p-9 lg:p-10 flex flex-col justify-center">
+          <div className="w-full max-w-md mx-auto">
+            {formInner}
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

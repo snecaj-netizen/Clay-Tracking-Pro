@@ -24,34 +24,29 @@ const ShareCard: React.FC<ShareCardProps> = ({ competition, societies, user, onC
     if (!cardRef.current) return;
     setIsGenerating(true);
 
+    const cardEl = cardRef.current;
+    const originalWidth = cardEl.style.width;
+    const originalMinWidth = cardEl.style.minWidth;
+    const originalOverflow = cardEl.style.overflow;
+
     try {
-      // Salva lo stile originale per ripristinarlo dopo la cattura
-      const originalWidth = cardRef.current.style.width;
-      const originalMinWidth = cardRef.current.style.minWidth;
-      
       // Forza la larghezza a 480px per la cattura per garantire coerenza nell'immagine generata
-      cardRef.current.style.width = '480px';
-      cardRef.current.style.minWidth = '480px';
-      cardRef.current.style.overflow = 'visible';
+      cardEl.style.width = '480px';
+      cardEl.style.minWidth = '480px';
+      cardEl.style.overflow = 'visible';
 
       // Piccola attesa per il rendering con le nuove dimensioni
       await new Promise(resolve => setTimeout(resolve, 300));
 
-      const { default: html2canvas } = await import('html2canvas');
-      const canvas = await html2canvas(cardRef.current, {
+      const { captureElementToCanvas } = await import('../lib/html2canvasSafe');
+      const canvas = await captureElementToCanvas(cardEl, {
         useCORS: true,
-        scale: 4, // Aumentato per una risoluzione ancora migliore
+        scale: 4,
         backgroundColor: '#ffffff',
         logging: false,
-        allowTaint: true,
         width: 480,
         windowWidth: 480,
       });
-
-      // Ripristina lo stile originale
-      cardRef.current.style.width = originalWidth;
-      cardRef.current.style.minWidth = originalMinWidth;
-      cardRef.current.style.overflow = '';
 
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('Failed to generate image');
@@ -82,6 +77,9 @@ const ShareCard: React.FC<ShareCardProps> = ({ competition, societies, user, onC
       console.error('Error sharing:', error);
       alert('Si è verificato un errore durante la generazione dell\'immagine.');
     } finally {
+      cardEl.style.width = originalWidth;
+      cardEl.style.minWidth = originalMinWidth;
+      cardEl.style.overflow = originalOverflow;
       setIsGenerating(false);
     }
   };

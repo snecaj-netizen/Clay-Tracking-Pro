@@ -16,7 +16,8 @@ type AuthModalState =
   | { open: false }
   | { open: true; role: 'shooter'; mode: 'login' | 'activate' | 'register' }
   | { open: true; role: 'society'; mode: 'login' }
-  | { open: true; role: 'society'; mode: 'claim'; prefillName?: string; prefillCode?: string; prefillPlan?: 'base' | 'pro' };
+  | { open: true; role: 'society'; mode: 'claim'; prefillName?: string; prefillCode?: string }
+  | { open: true; role: 'society'; mode: 'pro_contact'; prefillName?: string; prefillCode?: string };
 
 export interface PublicSocietyRecord {
   id?: number | string;
@@ -510,7 +511,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
       .slice(0, 4);
   }, [previewClub, publicEvents]);
 
-  const openClaimModal = (prefill?: { name?: string; code?: string; plan?: 'base' | 'pro' }) => {
+  const openClaimModal = (prefill?: { name?: string; code?: string }) => {
     setClaimError('');
     setClaimSuccess(false);
     setClaimForm({
@@ -519,7 +520,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
       contact_name: '',
       contact_email: '',
       contact_phone: '',
-      requested_plan: prefill?.plan || 'base',
+      requested_plan: 'base',
       notes: '',
     });
     setAuthModal({
@@ -528,7 +529,27 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
       mode: 'claim',
       prefillName: prefill?.name,
       prefillCode: prefill?.code,
-      prefillPlan: prefill?.plan,
+    });
+  };
+
+  const openProContactModal = (prefill?: { name?: string; code?: string }) => {
+    setClaimError('');
+    setClaimSuccess(false);
+    setClaimForm({
+      society_name: prefill?.name || '',
+      society_code: prefill?.code || '',
+      contact_name: '',
+      contact_email: '',
+      contact_phone: '',
+      requested_plan: 'pro',
+      notes: '',
+    });
+    setAuthModal({
+      open: true,
+      role: 'society',
+      mode: 'pro_contact',
+      prefillName: prefill?.name,
+      prefillCode: prefill?.code,
     });
   };
 
@@ -1702,7 +1723,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={() => openClaimModal({ name: previewClub?.name, code: previewClub?.code, plan: 'base' })}
+                    onClick={() => openClaimModal()}
                     className={`w-full min-h-[46px] px-4 rounded-xl border text-sm font-bold ${t.ghostBtn}`}
                   >
                     {isIt ? 'Richiedi attivazione gratuita' : 'Request free activation'}
@@ -1750,10 +1771,10 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={() => openClaimModal({ name: previewClub?.name, code: previewClub?.code, plan: 'pro' })}
+                    onClick={() => openProContactModal()}
                     className={`w-full min-h-[46px] px-4 rounded-xl text-sm font-bold ${t.accentBg}`}
                   >
-                    {isIt ? 'Richiedi attivazione Pro' : 'Request Pro activation'}
+                    {isIt ? 'Contatta per il Piano Pro' : 'Contact for the Pro Plan'}
                   </button>
                 </div>
               </div>
@@ -1851,9 +1872,10 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
       </div>
 
       {/* Real Auth Modal (Shooter login/activate/register OR Society login) */}
-      {authModal.open && authModal.mode !== 'claim' && (
+      {authModal.open && authModal.mode !== 'claim' && authModal.mode !== 'pro_contact' && (
         <Auth
           isModal
+          theme={theme}
           initialRole={authModal.role}
           initialMode={authModal.mode}
           onClose={() => setAuthModal({ open: false })}
@@ -1867,34 +1889,51 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
             setAuthModal({ open: false });
             handleNavigateSection('results');
           }}
-          onRequestSocietyAccess={() => openClaimModal({ plan: 'base' })}
+          onRequestSocietyAccess={() => openClaimModal()}
         />
       )}
 
-      {/* Real Society Claim / Access Request Modal */}
-      {authModal.open && authModal.mode === 'claim' && (
+      {/* Real Society Claim (Base) / Pro Contact Request Modal */}
+      {authModal.open && (authModal.mode === 'claim' || authModal.mode === 'pro_contact') && (
         <div
-          className="fixed inset-0 z-[3100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className={`fixed inset-0 z-[3100] flex items-center justify-center p-4 animate-in fade-in duration-200 backdrop-blur-md ${
+            isLight ? 'bg-neutral-950/45' : 'bg-black/75'
+          }`}
           onClick={(e) => {
             if (e.target === e.currentTarget) setAuthModal({ open: false });
           }}
         >
-          <div className={`${t.modalBg} border rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl p-5 sm:p-6`}>
-            <div className="flex items-start justify-between gap-3 mb-4">
+          <div className={`${t.modalBg} border rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto no-scrollbar shadow-2xl p-6 sm:p-8 animate-in zoom-in-95 duration-200`}>
+            <div className="flex items-start justify-between gap-4 mb-6">
               <div>
-                <h3 className={`text-lg font-black ${t.textPrimary}`}>
-                  {isIt ? 'Richiedi Attivazione Società' : 'Request Club Activation'}
+                <div className={`text-xs font-semibold ${t.accentText} mb-1`}>
+                  {authModal.mode === 'pro_contact'
+                    ? (isIt ? 'Area Società · Piano Pro' : 'Club Area · Pro Plan')
+                    : (isIt ? 'Area Società · Piano Base' : 'Club Area · Base Plan')}
+                </div>
+                <h3 className={`text-2xl font-black tracking-tight leading-tight ${t.textPrimary}`}>
+                  {authModal.mode === 'pro_contact'
+                    ? (isIt ? 'Contatta per il Piano Pro' : 'Contact for the Pro Plan')
+                    : (isIt ? 'Richiedi Attivazione Società' : 'Request Club Activation')}
                 </h3>
-                <p className={`text-xs mt-1 ${t.textMuted}`}>
-                  {isIt
-                    ? 'L’amministratore verificherà i dati prima di abilitare l’account.'
-                    : 'The administrator will verify your details before enabling the account.'}
+                <p className={`text-sm mt-1.5 ${t.textMuted} leading-relaxed`}>
+                  {authModal.mode === 'pro_contact'
+                    ? (isIt
+                        ? 'Piano personalizzato: attiva prima gratuitamente il Piano Base oppure contattaci per conoscere condizioni e attivazione manuale del Piano Pro.'
+                        : 'Custom plan: activate the free Base plan first or contact us to discuss terms and manual Pro plan activation.')
+                    : (isIt
+                        ? 'L’account viene attivato sul Piano Base gratuito dopo verifica e approvazione manuale dell’amministratore. Il Piano Pro potrà essere richiesto in seguito dalla console società.'
+                        : 'Your account is enabled on the free Base plan after manual administrator verification and approval. The Pro plan can be requested later from the club console.')}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAuthModal({ open: false })}
-                className={`w-8 h-8 rounded-lg border ${t.divider} ${t.textMuted} ${t.textHover} flex items-center justify-center shrink-0`}
+                className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+                  isLight
+                    ? 'bg-neutral-100 border-neutral-200 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/80'
+                    : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-[#ffffff] hover:bg-neutral-800'
+                }`}
                 aria-label={isIt ? 'Chiudi' : 'Close'}
               >
                 <i className="fas fa-times text-xs"></i>
@@ -1903,29 +1942,45 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
 
             {claimSuccess ? (
               <div className="space-y-4 py-4 text-center">
-                <div className="w-12 h-12 rounded-full bg-emerald-600/20 text-emerald-400 flex items-center justify-center mx-auto">
+                <div
+                  className={`w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto ${
+                    isLight
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                      : 'bg-emerald-950/60 border-emerald-700/40 text-emerald-300'
+                  }`}
+                >
                   <i className="fas fa-check text-lg"></i>
                 </div>
-                <div className={`text-sm font-bold ${t.textPrimary}`}>
-                  {isIt ? 'Richiesta inviata!' : 'Request submitted!'}
+                <div className={`text-base font-bold ${t.textPrimary}`}>
+                  {isIt ? 'Richiesta inviata' : 'Request submitted'}
                 </div>
                 <p className={`text-xs ${t.textMuted} leading-relaxed`}>
-                  {isIt
-                    ? 'Riceverai una conferma via email non appena la tua società sarà verificata e abilitata.'
-                    : 'You will receive an email confirmation once your club is verified and enabled.'}
+                  {authModal.mode === 'pro_contact'
+                    ? (isIt
+                        ? 'Ti contatteremo al più presto per illustrarti le condizioni del Piano Pro e procedere con l’eventuale attivazione manuale.'
+                        : 'We will get back to you shortly to share Pro plan terms and handle manual activation.')
+                    : (isIt
+                        ? 'Riceverai una conferma via email non appena la tua società sarà verificata e abilitata sul Piano Base.'
+                        : 'You will receive an email confirmation once your club is verified and enabled on the Base plan.')}
                 </p>
                 <button
                   type="button"
                   onClick={() => setAuthModal({ open: false })}
-                  className={`w-full min-h-[44px] rounded-xl text-xs font-bold ${t.accentBg}`}
+                  className={`w-full min-h-[46px] rounded-xl text-sm font-bold transition-colors ${t.accentBg}`}
                 >
                   {isIt ? 'Chiudi' : 'Close'}
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleClaimSubmit} className="space-y-3">
+              <form onSubmit={handleClaimSubmit} className="space-y-4">
                 {isPreview && (
-                  <div className="p-2.5 rounded-lg border border-amber-500/40 bg-amber-950/30 text-amber-200 text-[11px]">
+                  <div
+                    className={`p-3 rounded-xl border text-xs leading-relaxed ${
+                      isLight
+                        ? 'border-amber-200 bg-amber-50 text-amber-800'
+                        : 'border-amber-500/40 bg-amber-950/30 text-amber-200'
+                    }`}
+                  >
                     {isIt
                       ? 'Anteprima Admin: l’invio salva una richiesta reale visibile in Società TAV.'
                       : 'Admin preview: submitting saves a real request visible in Clubs.'}
@@ -1933,126 +1988,107 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                 )}
 
                 {claimError && (
-                  <div className="p-3 rounded-xl border border-red-500/40 bg-red-950/30 text-red-200 text-xs">
+                  <div
+                    className={`p-3.5 rounded-xl border text-xs leading-relaxed ${
+                      isLight
+                        ? 'border-red-200 bg-red-50 text-red-800'
+                        : 'border-red-800/60 bg-red-950/45 text-red-200'
+                    }`}
+                  >
                     {claimError}
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <div className="sm:col-span-2">
-                    <label className={`block text-[11px] font-bold mb-1 ${t.textMuted}`}>
-                      {isIt ? 'Nome Società *' : 'Club Name *'}
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                  <div className="sm:col-span-3">
+                    <label className={`block text-xs font-semibold mb-1.5 ${isLight ? 'text-neutral-700' : 'text-neutral-300'}`}>
+                      {isIt ? 'Nome società *' : 'Club name *'}
                     </label>
                     <input
                       type="text"
                       required
                       value={claimForm.society_name}
                       onChange={(e) => setClaimForm((p) => ({ ...p, society_name: e.target.value }))}
-                      className={`w-full min-h-[40px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
+                      placeholder={isIt ? 'Es. TAV Roma' : 'e.g. Rome Clay Club'}
+                      className={`w-full min-h-[44px] px-3.5 rounded-xl border text-sm outline-none transition-all focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15 ${t.input}`}
                     />
                   </div>
-                  <div>
-                    <label className={`block text-[11px] font-bold mb-1 ${t.textMuted}`}>
-                      {isIt ? 'Codice' : 'Code'}
+                  <div className="sm:col-span-2">
+                    <label className={`block text-xs font-semibold mb-1.5 whitespace-nowrap ${isLight ? 'text-neutral-700' : 'text-neutral-300'}`}>
+                      {isIt ? 'Codice Società' : 'Club code'}
                     </label>
                     <input
                       type="text"
                       value={claimForm.society_code}
                       onChange={(e) => setClaimForm((p) => ({ ...p, society_code: e.target.value.toUpperCase() }))}
                       placeholder="RM01"
-                      className={`w-full min-h-[40px] px-3 rounded-xl border text-sm font-mono uppercase outline-none focus:border-orange-500 ${t.input}`}
+                      className={`w-full min-h-[44px] px-3.5 rounded-xl border text-sm font-mono uppercase outline-none transition-all focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15 ${t.input}`}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className={`block text-[11px] font-bold mb-1 ${t.textMuted}`}>
-                    {isIt ? 'Nome e Cognome Referente *' : 'Contact Full Name *'}
+                  <label className={`block text-xs font-semibold mb-1.5 ${isLight ? 'text-neutral-700' : 'text-neutral-300'}`}>
+                    {isIt ? 'Nome e cognome referente *' : 'Contact full name *'}
                   </label>
                   <input
                     type="text"
                     required
                     value={claimForm.contact_name}
                     onChange={(e) => setClaimForm((p) => ({ ...p, contact_name: e.target.value }))}
-                    className={`w-full min-h-[40px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
+                    className={`w-full min-h-[44px] px-3.5 rounded-xl border text-sm outline-none transition-all focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15 ${t.input}`}
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className={`block text-[11px] font-bold mb-1 ${t.textMuted}`}>
-                      {isIt ? 'Email Ufficiale *' : 'Official Email *'}
+                    <label className={`block text-xs font-semibold mb-1.5 ${isLight ? 'text-neutral-700' : 'text-neutral-300'}`}>
+                      {isIt ? 'Email ufficiale *' : 'Official email *'}
                     </label>
                     <input
                       type="email"
                       required
                       value={claimForm.contact_email}
                       onChange={(e) => setClaimForm((p) => ({ ...p, contact_email: e.target.value }))}
-                      className={`w-full min-h-[40px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
+                      className={`w-full min-h-[44px] px-3.5 rounded-xl border text-sm outline-none transition-all focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15 ${t.input}`}
                     />
                   </div>
                   <div>
-                    <label className={`block text-[11px] font-bold mb-1 ${t.textMuted}`}>
+                    <label className={`block text-xs font-semibold mb-1.5 ${isLight ? 'text-neutral-700' : 'text-neutral-300'}`}>
                       {isIt ? 'Telefono' : 'Phone'}
                     </label>
                     <input
                       type="tel"
                       value={claimForm.contact_phone}
                       onChange={(e) => setClaimForm((p) => ({ ...p, contact_phone: e.target.value }))}
-                      className={`w-full min-h-[40px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
+                      className={`w-full min-h-[44px] px-3.5 rounded-xl border text-sm outline-none transition-all focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15 ${t.input}`}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className={`block text-[11px] font-bold mb-1 ${t.textMuted}`}>
-                    {isIt ? 'Piano di interesse' : 'Plan of interest'}
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setClaimForm((p) => ({ ...p, requested_plan: 'base' }))}
-                      className={`min-h-[40px] rounded-xl border text-xs font-bold ${
-                        claimForm.requested_plan === 'base'
-                          ? 'bg-orange-600 border-orange-600 text-[#ffffff]'
-                          : t.ghostBtn
-                      }`}
-                    >
-                      {isIt ? 'Base (Gratuito)' : 'Base (Free)'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setClaimForm((p) => ({ ...p, requested_plan: 'pro' }))}
-                      className={`min-h-[40px] rounded-xl border text-xs font-bold ${
-                        claimForm.requested_plan === 'pro'
-                          ? 'bg-orange-600 border-orange-600 text-[#ffffff]'
-                          : t.ghostBtn
-                      }`}
-                    >
-                      {isIt ? 'Pro (Annuale)' : 'Pro (Annual)'}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className={`block text-[11px] font-bold mb-1 ${t.textMuted}`}>
+                  <label className={`block text-xs font-semibold mb-1.5 ${isLight ? 'text-neutral-700' : 'text-neutral-300'}`}>
                     {isIt ? 'Note (opzionale)' : 'Notes (optional)'}
                   </label>
                   <textarea
                     rows={2}
                     value={claimForm.notes}
                     onChange={(e) => setClaimForm((p) => ({ ...p, notes: e.target.value }))}
-                    className={`w-full px-3 py-2 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
+                    className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none transition-all focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15 ${t.input}`}
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={claimSubmitting}
-                  className={`w-full min-h-[46px] rounded-xl text-sm font-bold ${t.accentBg} disabled:opacity-50 flex items-center justify-center gap-2`}
+                  className={`w-full min-h-[46px] rounded-xl text-sm font-bold transition-colors ${t.accentBg} disabled:opacity-50 flex items-center justify-center gap-2`}
                 >
                   {claimSubmitting && <i className="fas fa-spinner fa-spin"></i>}
-                  <span>{isIt ? 'Invia richiesta di verifica' : 'Submit verification request'}</span>
+                  <span>
+                    {authModal.mode === 'pro_contact'
+                      ? (isIt ? 'Invia richiesta Piano Pro' : 'Send Pro Plan inquiry')
+                      : (isIt ? 'Invia richiesta di verifica' : 'Submit verification request')}
+                  </span>
                 </button>
               </form>
             )}
@@ -2063,12 +2099,14 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
       {/* Shooter Public Club Detail Sheet Modal */}
       {viewingSociety && (
         <div
-          className="fixed inset-0 z-[3050] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className={`fixed inset-0 z-[3050] flex items-center justify-center p-4 animate-in fade-in duration-200 backdrop-blur-md ${
+            isLight ? 'bg-neutral-950/45' : 'bg-black/75'
+          }`}
           onClick={(e) => {
             if (e.target === e.currentTarget) setViewingSocietyKey(null);
           }}
         >
-          <div className={`${t.modalBg} border rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl`}>
+          <div className={`${t.modalBg} border rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto no-scrollbar shadow-2xl animate-in zoom-in-95 duration-200`}>
             {/* Header */}
             <div className={`p-5 sm:p-6 border-b ${t.divider} flex items-start justify-between gap-3`}>
               <div className="flex items-start gap-3.5 min-w-0">
@@ -2098,7 +2136,11 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
               <button
                 type="button"
                 onClick={() => setViewingSocietyKey(null)}
-                className={`w-9 h-9 rounded-xl border ${t.divider} ${t.textMuted} ${t.textHover} flex items-center justify-center shrink-0`}
+                className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+                  isLight
+                    ? 'bg-neutral-100 border-neutral-200 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/80'
+                    : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-[#ffffff] hover:bg-neutral-800'
+                }`}
                 aria-label={isIt ? 'Chiudi' : 'Close'}
               >
                 <i className="fas fa-times text-xs"></i>
@@ -2221,7 +2263,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                   onClick={() => {
                     const target = viewingSociety;
                     setViewingSocietyKey(null);
-                    openClaimModal({ name: target.name, code: target.code, plan: 'base' });
+                    openClaimModal({ name: target.name, code: target.code });
                   }}
                   className={`font-bold ${t.accentText} hover:underline`}
                 >

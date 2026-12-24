@@ -72,35 +72,31 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
     if (!cardRef.current) return;
     setIsGenerating(true);
 
+    const cardEl = cardRef.current;
+    const originalWidth = cardEl.style.width;
+    const originalMinWidth = cardEl.style.minWidth;
+    const originalOverflow = cardEl.style.overflow;
+
     try {
       // Temporarily expand/force card size to render perfectly on all devices
-      const originalWidth = cardRef.current.style.width;
-      const originalMinWidth = cardRef.current.style.minWidth;
-      
-      cardRef.current.style.width = '480px';
-      cardRef.current.style.minWidth = '480px';
-      cardRef.current.style.overflow = 'visible';
+      cardEl.style.width = '480px';
+      cardEl.style.minWidth = '480px';
+      cardEl.style.overflow = 'visible';
 
       // Give browser time to complete layout
       await new Promise(resolve => setTimeout(resolve, 350));
 
-      const { default: html2canvas } = await import('html2canvas');
-      const canvas = await html2canvas(cardRef.current, {
+      const { captureElementToCanvas } = await import('../lib/html2canvasSafe');
+      const canvas = await captureElementToCanvas(cardEl, {
         useCORS: true,
-        scale: 4, // Retains high resolution
+        scale: 4,
         backgroundColor: '#f8fafc',
         logging: false,
-        allowTaint: true,
         width: 480,
         windowWidth: 480,
         scrollX: 0,
         scrollY: 0,
       });
-
-      // Restore style
-      cardRef.current.style.width = originalWidth;
-      cardRef.current.style.minWidth = originalMinWidth;
-      cardRef.current.style.overflow = '';
 
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('Failed to generate image');
@@ -129,6 +125,9 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
       console.error('Error sharing competition:', error);
       triggerToast?.('Si è verificato un errore durante la generazione della scheda.', 'error');
     } finally {
+      cardEl.style.width = originalWidth;
+      cardEl.style.minWidth = originalMinWidth;
+      cardEl.style.overflow = originalOverflow;
       setIsGenerating(false);
     }
   };
