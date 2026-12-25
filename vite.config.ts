@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => {
         tailwindcss(),
         VitePWA({
           registerType: 'autoUpdate',
-          includeAssets: ['app-logo.svg'],
+          includeAssets: ['icon.svg', 'app-logo.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'],
           workbox: {
             maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
             globPatterns: ['**/*.{js,css,html,svg,png,ico,json}'],
@@ -33,26 +33,38 @@ export default defineConfig(({ mode }) => {
             short_name: 'ClayPerf',
             description: 'Professional Clay Shooting Performance Tracker',
             theme_color: '#0f172a',
-            background_color: '#0f172a',
+            background_color: '#ea580c',
             display: 'standalone',
             icons: [
               {
-                src: '/app-logo.svg',
+                src: '/apple-touch-icon.png',
+                sizes: '180x180',
+                type: 'image/png',
+                purpose: 'any'
+              },
+              {
+                src: '/icon-192.png',
                 sizes: '192x192',
-                type: 'image/svg+xml',
+                type: 'image/png',
                 purpose: 'any'
               },
               {
-                src: '/app-logo.svg',
+                src: '/icon-512.png',
                 sizes: '512x512',
-                type: 'image/svg+xml',
+                type: 'image/png',
                 purpose: 'any'
               },
               {
-                src: '/app-logo.svg',
+                src: '/icon-512.png',
                 sizes: '512x512',
-                type: 'image/svg+xml',
+                type: 'image/png',
                 purpose: 'maskable'
+              },
+              {
+                src: '/icon.svg',
+                sizes: 'any',
+                type: 'image/svg+xml',
+                purpose: 'any'
               }
             ]
           }
