@@ -557,6 +557,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   const hasTiratoriAccess = user?.role === 'admin' || hasSectionAccess(appSettings, 'gare_risultati', user, 'user');
 
   const [internalShowFilters, setInternalShowFilters] = useState(false);
+  const hasExternalFilters = externalShowFilters !== undefined || onShowFiltersChange !== undefined;
   const showFilters = externalShowFilters !== undefined ? externalShowFilters : internalShowFilters;
   const setShowFilters = onShowFiltersChange || setInternalShowFilters;
 
@@ -1208,7 +1209,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
               </div>
             </div>
 
-            {hasActiveFilters && (
+            {!hasExternalFilters && hasActiveFilters && (
               <button
                 type="button"
                 onClick={() => { setFilterSociety(''); setFilterDiscipline(''); setFilterYear(''); setFilterMonth(''); }}
@@ -1218,22 +1219,24 @@ const EventsManager: React.FC<EventsManagerProps> = ({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => setShowFilters(!showFilters)}
-              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all whitespace-nowrap shrink-0 ${
-                showFilters || hasActiveFilters
-                  ? 'bg-orange-600/10 border-orange-500/40 text-orange-500'
-                  : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-orange-500 hover:border-slate-700'
-              }`}
-            >
-              <i className="fas fa-sliders-h text-[10px]"></i>
-              <span>Filtri{hasActiveFilters ? ' •' : ''}</span>
-            </button>
+            {!hasExternalFilters && (
+              <button
+                type="button"
+                onClick={() => setShowFilters(!showFilters)}
+                className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all whitespace-nowrap shrink-0 ${
+                  showFilters || hasActiveFilters
+                    ? 'bg-orange-600/10 border-orange-500/40 text-orange-500'
+                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-orange-500 hover:border-slate-700'
+                }`}
+              >
+                <i className="fas fa-sliders-h text-[10px]"></i>
+                <span>Filtri{hasActiveFilters ? ' •' : ''}</span>
+              </button>
+            )}
           </div>
         </div>
 
-        {hideHeader && !showForm && showFilters && renderFiltersPanel()}
+        {hideHeader && !hasExternalFilters && !showForm && showFilters && renderFiltersPanel()}
       </div>
     );
   };
