@@ -530,7 +530,14 @@ html.light-theme .scroll-shadows {
 }
 
 /* Global app-styled select polish */
-select:not(:disabled) {
+/* Block native browser <select> dropdowns across desktop & mobile so only GlobalSelectMenu opens.
+   Keyboard Tab focus still works and GlobalSelectMenu intercepts keydown/pointer/touch on wrappers. */
+select:not(:disabled):not([multiple]):not([data-native-select="true"]):not([size]),
+select[size="1"]:not(:disabled):not([multiple]):not([data-native-select="true"]) {
+  pointer-events: none;
+}
+:has(> select:not(:disabled):not([multiple]):not([data-native-select="true"]):not([size])),
+:has(> select[size="1"]:not(:disabled):not([multiple]):not([data-native-select="true"])) {
   cursor: pointer;
 }
 select[data-custom-select-open="true"] {

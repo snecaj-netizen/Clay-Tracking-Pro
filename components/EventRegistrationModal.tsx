@@ -558,7 +558,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
         </div>
 
         <div className="p-6 sm:p-8 overflow-y-auto custom-scrollbar flex-1">
-          <form id="registration-form" onSubmit={handleSubmit} className="space-y-6">
+          <form id="registration-form" autoComplete="off" onSubmit={handleSubmit} className="space-y-6">
             {/* User Info */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-slate-950/50 rounded-2xl border border-slate-800">
               {(user.role === 'admin' || user.role === 'society') ? (

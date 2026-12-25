@@ -495,7 +495,7 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
         </div>
 
         <div className="p-6 sm:p-8 overflow-y-auto custom-scrollbar flex-1">
-          <form id="competition-form" onSubmit={handleSubmit} className="space-y-8">
+          <form id="competition-form" autoComplete="off" onSubmit={handleSubmit} className="space-y-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {(currentUser?.role === 'admin' || currentUser?.role === 'society') && (
           <div className="md:col-span-2 space-y-2">
@@ -524,7 +524,7 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
         <div className="space-y-2">
           <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Titolo / Nome</label>
           <div className="flex gap-2">
-            <input type="text" required value={name} onChange={(e) => setName(e.target.value)} className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+            <input type="text" required autoComplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" value={name} onChange={(e) => setName(e.target.value)} className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
             {!isTraining && (
               <button 
                 type="button"
@@ -567,6 +567,10 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
                   <i className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"></i>
                   <input 
                     type="text" 
+                    autoComplete="off"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    data-form-type="other"
                     placeholder="Cerca per nome, luogo o disciplina..." 
                     value={eventSearch}
                     onChange={e => setEventSearch(e.target.value)}
@@ -817,6 +821,10 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
               <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 text-[10px]"></i>
               <input 
                 type="text" 
+                autoComplete="off"
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-form-type="other"
                 placeholder="Cerca cartuccia..." 
                 value={cartridgeSearch}
                 onChange={(e) => setCartridgeSearch(e.target.value)}

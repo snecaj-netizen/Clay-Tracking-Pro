@@ -463,12 +463,143 @@ const releaseCapturePatches = () => {
   }
 };
 
+export const isMobileUserAgent = (): boolean => {
+  if (typeof navigator === 'undefined') return false;
+  return (
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ||
+    (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent || ''))
+  );
+};
+
+export const waitForTwoFrames = (): Promise<void> =>
+  new Promise((resolve) => {
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    } else {
+      setTimeout(resolve, 32);
+    }
+  });
+
+const computeSafeScale = (element: HTMLElement, requestedScale: number): number => {
+  const isMobile = isMobileUserAgent();
+  const rect = element.getBoundingClientRect();
+  const width = Math.max(1, element.scrollWidth || rect.width || 480);
+  const height = Math.max(1, element.scrollHeight || rect.height || 640);
+
+  // Android Chrome / WebView can silently fail canvas.toBlob() or run out of memory at scale: 4
+  let scale = Math.min(requestedScale, isMobile ? 2 : 3);
+  const maxDim = isMobile ? 2560 : 4096;
+  const maxArea = isMobile ? 4_000_000 : 12_000_000;
+
+  if (width * scale > maxDim) scale = maxDim / width;
+  if (height * scale > maxDim) scale = maxDim / height;
+  if (width * height * scale * scale > maxArea) {
+    scale = Math.sqrt(maxArea / (width * height));
+  }
+
+  return Math.max(1, Math.floor(scale * 100) / 100);
+};
+
+const dataUrlToBlob = (dataUrl: string): Blob | null => {
+  try {
+    const [header, base64] = dataUrl.split(',');
+    if (!header || !base64) return null;
+    const mimeMatch = header.match(/data:([^;]+)/i);
+    const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mime });
+  } catch {
+    return null;
+  }
+};
+
+export const canvasToPngBlob = async (canvas: HTMLCanvasElement): Promise<Blob> => {
+  const blob = await new Promise<Blob | null>((resolve) => {
+    try {
+      canvas.toBlob((b) => resolve(b), 'image/png');
+    } catch {
+      resolve(null);
+    }
+  });
+  if (blob) return blob;
+
+  // Fallback for Android WebViews / older browsers where canvas.toBlob returns null
+  const dataUrl = canvas.toDataURL('image/png');
+  const fallbackBlob = dataUrlToBlob(dataUrl);
+  if (!fallbackBlob) throw new Error('Failed to encode generated image');
+  return fallbackBlob;
+};
+
+export const downloadBlob = (blob: Blob, fileName: string): void => {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.rel = 'noopener';
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  // Android Chrome / Safari abort downloads if the object URL is revoked synchronously
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+};
+
+export const shareOrDownloadImage = async (params: {
+  blob: Blob;
+  fileName: string;
+  title: string;
+  text: string;
+  mode: 'share' | 'download';
+}): Promise<'shared' | 'downloaded' | 'cancelled' | 'fallback_downloaded'> => {
+  const { blob, fileName, title, text, mode } = params;
+
+  if (mode === 'download') {
+    downloadBlob(blob, fileName);
+    return 'downloaded';
+  }
+
+  let canShareFile = false;
+  let file: File | null = null;
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof File !== 'undefined') {
+      file = new File([blob], fileName, { type: 'image/png' });
+      canShareFile =
+        typeof navigator.canShare === 'function' ? navigator.canShare({ files: [file] }) : true;
+    }
+  } catch {
+    canShareFile = false;
+  }
+
+  if (canShareFile && file) {
+    try {
+      await navigator.share({ files: [file], title, text });
+      return 'shared';
+    } catch (err: any) {
+      if (err?.name === 'AbortError') {
+        return 'cancelled';
+      }
+      // On Android, transient user activation can expire during rendering (NotAllowedError);
+      // fall back cleanly to downloading the PNG instead of showing a scary error alert.
+      downloadBlob(blob, fileName);
+      return 'fallback_downloaded';
+    }
+  }
+
+  downloadBlob(blob, fileName);
+  return 'fallback_downloaded';
+};
+
 /**
  * Wrapper around html2canvas that:
  * 1. Converts Tailwind v4 oklch/oklab/color-mix colors to rgb()/rgba()
  * 2. Fixes Tailwind Preflight's img { display: block } baseline bug in html2canvas FontMetrics
  * 3. Emulates CSS object-fit: cover on <img> elements without CORS canvas tainting
- * 4. Freezes CSS animations inside the cloned subtree
+ * 4. Caps canvas resolution safely on mobile (Android/iOS) to prevent OOM / blank blobs
+ * 5. Freezes CSS animations inside the cloned subtree
  */
 export const captureElementToCanvas = async (
   element: HTMLElement,
@@ -483,12 +614,15 @@ export const captureElementToCanvas = async (
 
   const { default: html2canvas } = await import('html2canvas');
   const userOnClone = options.onclone;
+  const requestedScale = typeof options.scale === 'number' ? options.scale : 3;
+  const safeScale = computeSafeScale(element, requestedScale);
 
   acquireCapturePatches();
   const realGetComputedStyle = originalMainGetComputedStyle || window.getComputedStyle;
   try {
     return await html2canvas(element, {
       ...options,
+      scale: safeScale,
       onclone: (clonedDoc, clonedEl) => {
         const freezeStyle = clonedDoc.createElement('style');
         freezeStyle.textContent = `

@@ -4085,6 +4085,13 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           <i className="fas fa-building absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
                           <input
                             type="text"
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            data-lpignore="true"
+                            data-1p-ignore="true"
+                            data-form-type="other"
                             value={fitavDirectorySocietyInput}
                             onFocus={() => {
                               setShowFitavSocietyDropdown(true);

@@ -150,6 +150,13 @@ const SocietySearch: React.FC<SocietySearchProps> = ({
         <input
           ref={inputRef}
           type="text"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          data-lpignore="true"
+          data-1p-ignore="true"
+          data-form-type="other"
           value={searchTerm}
           onChange={(e) => {
             setSearchTerm(e.target.value);

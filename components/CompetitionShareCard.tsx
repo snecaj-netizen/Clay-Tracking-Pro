@@ -12,6 +12,9 @@ interface CompetitionShareCardProps {
   triggerToast?: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
+const getSafeCrossOrigin = (src?: string): 'anonymous' | undefined =>
+  src && /^https?:/i.test(src) ? 'anonymous' : undefined;
+
 export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ event, societies, onClose, triggerToast }) => {
   const { t, language } = useLanguage();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -19,6 +22,8 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
 
   useEffect(() => {
+    void import('../lib/html2canvasSafe');
+    void import('html2canvas');
     QRCode.toDataURL('https://clay-tracking-pro-production-3fe8.up.railway.app', {
       margin: 1,
       width: 180,
@@ -83,13 +88,18 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
       cardEl.style.minWidth = '480px';
       cardEl.style.overflow = 'visible';
 
-      // Give browser time to complete layout
-      await new Promise(resolve => setTimeout(resolve, 350));
+      const {
+        captureElementToCanvas,
+        canvasToPngBlob,
+        shareOrDownloadImage,
+        waitForTwoFrames,
+      } = await import('../lib/html2canvasSafe');
 
-      const { captureElementToCanvas } = await import('../lib/html2canvasSafe');
+      await waitForTwoFrames();
+
       const canvas = await captureElementToCanvas(cardEl, {
         useCORS: true,
-        scale: 4,
+        scale: 3,
         backgroundColor: '#f8fafc',
         logging: false,
         width: 480,
@@ -98,28 +108,25 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
         scrollY: 0,
       });
 
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-      if (!blob) throw new Error('Failed to generate image');
+      const blob = await canvasToPngBlob(canvas);
+      const safeName = (event.name || 'gara')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/gi, '-')
+        .replace(/^-+|-+$/g, '') || 'gara';
+      const fileName = `scheda-gara-${safeName}.png`;
 
-      const fileName = `scheda-gara-${event.name.replace(/\s+/g, '-').toLowerCase()}.png`;
-      const file = new File([blob], fileName, { type: 'image/png' });
+      const outcome = await shareOrDownloadImage({
+        blob,
+        fileName,
+        title: `Gara: ${event.name}`,
+        text: `Gara di tiro al piattello "${event.name}" presso ${event.location}. Iscriviti su Clay Performance! 🎯`,
+        mode,
+      });
 
-      if (mode === 'share' && navigator.share && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: `Gara: ${event.name}`,
-          text: `Gara di tiro al piattello "${event.name}" presso ${event.location}. Iscriviti su Clay Performance! 🎯`,
-        });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = fileName;
-        link.click();
-        URL.revokeObjectURL(url);
-        if (mode === 'share') {
-          triggerToast?.(t?.('share_not_supported') || 'Condivisione non supportata. L\'immagine è stata scaricata.', 'info');
-        }
+      if (outcome === 'downloaded') {
+        triggerToast?.('Immagine salvata!', 'success');
+      } else if (outcome === 'fallback_downloaded') {
+        triggerToast?.(t?.('share_not_supported') || 'Condivisione non supportata. L\'immagine è stata scaricata.', 'info');
       }
     } catch (error) {
       console.error('Error sharing competition:', error);
@@ -152,22 +159,65 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
             {/* Top decorative gradient band */}
             <div className="absolute top-0 left-0 w-full h-3 bg-gradient-to-r from-orange-500 via-rose-500 to-amber-500"></div>
             
-            {/* Elegant light grey and orange ambient circles behind brand */}
-            <div className="absolute top-10 left-5 w-40 h-40 bg-orange-500/5 rounded-full blur-3xl -z-10"></div>
-            <div className="absolute top-40 right-5 w-40 h-40 bg-blue-500/5 rounded-full blur-3xl -z-10"></div>
+            {/* Soft ambient radial glows (safe for Android html2canvas) */}
+            <div
+              className="absolute inset-0 pointer-events-none z-0"
+              style={{
+                background:
+                  'radial-gradient(circle at 12% 10%, rgba(249, 115, 22, 0.08) 0%, rgba(249, 115, 22, 0) 40%), radial-gradient(circle at 88% 35%, rgba(59, 130, 246, 0.07) 0%, rgba(59, 130, 246, 0) 40%)',
+              }}
+            />
 
             {/* Header / Brand */}
-            <div className="mb-6 flex flex-col items-center">
+            <div className="mb-6 flex flex-col items-center relative z-10">
               <div className="flex items-center justify-center gap-3 mb-2 h-11">
-                <img src="/icon.svg" alt="Clay Performance" className="w-11 h-11 rounded-xl shrink-0 shadow-lg shadow-orange-500/20" />
-                <span className="text-xl font-black tracking-tight text-slate-900 leading-none flex items-center h-full">
-                  Clay <span className="text-orange-600 ml-1.5">Performance</span>
+                {/* Pure CSS Clay Performance Target Icon (100% html2canvas-safe on all devices) */}
+                <div
+                  aria-label="Clay Performance"
+                  className="w-11 h-11 shrink-0 flex items-center justify-center"
+                  style={{
+                    backgroundColor: '#ea580c',
+                    borderRadius: '11px',
+                    boxShadow: '0 8px 18px -5px rgba(234, 88, 12, 0.40)',
+                  }}
+                >
+                  <div
+                    className="rounded-full flex items-center justify-center"
+                    style={{
+                      width: '38px',
+                      height: '38px',
+                      border: '3.5px solid #ffffff',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <div
+                      className="rounded-full flex items-center justify-center"
+                      style={{
+                        width: '24px',
+                        height: '24px',
+                        border: '3.5px solid #ffffff',
+                        boxSizing: 'border-box',
+                      }}
+                    >
+                      <div
+                        className="rounded-full"
+                        style={{
+                          width: '7px',
+                          height: '7px',
+                          backgroundColor: '#ffffff',
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <span className="text-xl font-black tracking-tight text-[#0f172a] leading-none flex items-center h-full">
+                  Clay <span className="text-[#ea580c] ml-1.5">Performance</span>
                 </span>
               </div>
             </div>
 
             {/* Premium background design target circles in clean white */}
-            <div className="absolute top-[185px] left-1/2 -ml-[170px] w-[340px] h-[340px] select-none pointer-events-none -z-10 flex items-center justify-center">
+            <div className="absolute top-[185px] left-1/2 -ml-[170px] w-[340px] h-[340px] select-none pointer-events-none z-0 flex items-center justify-center">
               <svg viewBox="0 0 512 512" className="w-full h-full opacity-[0.95]" fill="none" stroke="#ffffff">
                 <circle cx="256" cy="256" r="236" fill="none" stroke="#ffffff" strokeWidth="12" />
                 <circle cx="256" cy="256" r="180" fill="none" stroke="#ffffff" strokeWidth="12" />
@@ -179,13 +229,13 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
 
             {/* Poster / Thumbnail if available inside the card */}
             {event.poster_url && !event.poster_url.startsWith('data:application/pdf') && !event.poster_url.includes('type=pdf') && (
-              <div className="w-full h-[160px] rounded-3xl overflow-hidden mb-6 border border-white shadow-md">
-                <img src={event.poster_url} alt="Locandina" className="w-full h-full object-cover" crossOrigin="anonymous" />
+              <div className="w-full h-[160px] rounded-3xl overflow-hidden mb-6 border border-[#ffffff] shadow-md relative z-10">
+                <img src={event.poster_url} alt="Locandina" className="w-full h-full object-cover" crossOrigin={getSafeCrossOrigin(event.poster_url)} />
               </div>
             )}
 
             {/* Competition Details */}
-            <div className="w-full flex flex-col items-center flex-1">
+            <div className="w-full flex flex-col items-center flex-1 relative z-10">
               {/* Discipline Badge (Type has been removed per user instruction) */}
               <div className="flex gap-2 mb-3.5">
                 <span
@@ -282,19 +332,28 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
 
               </div>
               
-              {/* Promo box & QR Code side-by-side or stacked inside dark card */}
-              <div className="w-full bg-slate-900 rounded-3xl p-5 border border-slate-950 flex items-center gap-4 relative overflow-hidden shadow-md text-left mt-auto">
-                <div className="absolute -right-6 -bottom-6 w-20 h-20 bg-orange-500/15 rounded-full blur-xl"></div>
+              {/* Promo box & QR Code side-by-side inside dark card (explicit hex colors for light-theme safety) */}
+              <div
+                className="w-full rounded-3xl p-5 flex items-center gap-4 relative overflow-hidden shadow-md text-left mt-auto"
+                style={{ backgroundColor: '#0f172a', border: '1px solid #020617' }}
+              >
+                <div
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background:
+                      'radial-gradient(circle at 100% 100%, rgba(249, 115, 22, 0.25) 0%, rgba(249, 115, 22, 0) 55%)',
+                  }}
+                />
                 <div className="flex-1 relative z-10">
-                  <p className="text-[10px] font-black text-orange-500 uppercase tracking-[0.25em] mb-1">Inquadra per iscriverti</p>
-                  <p className="text-xs font-black text-white leading-snug uppercase">Segui la gara e i risultati in tempo reale!</p>
+                  <p className="text-[10px] font-black uppercase tracking-[0.25em] mb-1" style={{ color: '#f97316' }}>Inquadra per iscriverti</p>
+                  <p className="text-xs font-black leading-snug uppercase" style={{ color: '#ffffff' }}>Segui la gara e i risultati in tempo reale!</p>
                 </div>
                 {qrCodeDataUrl ? (
-                  <div className="w-16 h-16 bg-white p-1 rounded-xl shrink-0 z-10 shadow-lg flex items-center justify-center">
+                  <div className="w-16 h-16 bg-[#ffffff] p-1 rounded-xl shrink-0 z-10 shadow-lg flex items-center justify-center">
                     <img src={qrCodeDataUrl} alt="QR Code" className="w-full h-full object-contain" />
                   </div>
                 ) : (
-                  <div className="w-16 h-16 bg-slate-800 animate-pulse rounded-xl shrink-0 z-10 animate-in fade-in" />
+                  <div className="w-16 h-16 bg-[#1e293b] animate-pulse rounded-xl shrink-0 z-10" />
                 )}
               </div>
 

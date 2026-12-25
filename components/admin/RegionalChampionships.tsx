@@ -2064,6 +2064,13 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                         <div className="relative z-[999]">
                           <input 
                             type="text"
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            data-lpignore="true"
+                            data-1p-ignore="true"
+                            data-form-type="other"
                             placeholder={selectedEvent ? `${selectedEvent.name} - ${selectedEvent.location}` : "-- Cerca e Seleziona Gara --"}
                             value={trialSearches[trialIdx] || ''}
                             onFocus={() => setActiveDropdown(trialIdx)}

@@ -2750,11 +2750,11 @@ const EventsManager: React.FC<EventsManagerProps> = ({
               </div>
 
               <div className="p-6 sm:p-8 overflow-y-auto custom-scrollbar flex-1">
-                <form id="event-form" onSubmit={handleSubmit} className="space-y-6">
+                <form id="event-form" autoComplete="off" onSubmit={handleSubmit} className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('competition_title_label')}</label>
-                      <input type="text" required value={name} onChange={(e) => setName(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" />
+                      <input type="text" required autoComplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" value={name} onChange={(e) => setName(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" />
                     </div>
 
                     <div className="space-y-2">
