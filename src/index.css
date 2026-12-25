@@ -414,6 +414,11 @@ html.light-theme .bg-red-500.hover\:text-white:hover,
 html.light-theme .hover\:bg-red-500:hover.hover\:text-white,
 html.light-theme .bg-emerald-600.hover\:text-white:hover,
 html.light-theme .hover\:bg-emerald-600:hover.hover\:text-white { color: #ffffff !important; }
+html.light-theme .bg-emerald-950\/50.hover\:bg-emerald-600:hover {
+  background-color: #059669 !important;
+  border-color: #059669 !important;
+  color: #ffffff !important;
+}
 
 /* Keep floating add button orange and white in light mode */
 html.light-theme .floating-add-btn.bg-orange-600,
@@ -530,15 +535,19 @@ html.light-theme .scroll-shadows {
 }
 
 /* Global app-styled select polish */
-/* Block native browser <select> dropdowns across desktop & mobile so only GlobalSelectMenu opens.
-   Keyboard Tab focus still works and GlobalSelectMenu intercepts keydown/pointer/touch on wrappers. */
+/* Block native browser <select> dropdowns across desktop & mobile (including iOS Safari/WKWebView)
+   so only GlobalSelectMenu opens. Desktop keyboard Tab focus still works and GlobalSelectMenu intercepts events. */
 select:not(:disabled):not([multiple]):not([data-native-select="true"]):not([size]),
 select[size="1"]:not(:disabled):not([multiple]):not([data-native-select="true"]) {
-  pointer-events: none;
+  pointer-events: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
 }
 :has(> select:not(:disabled):not([multiple]):not([data-native-select="true"]):not([size])),
 :has(> select[size="1"]:not(:disabled):not([multiple]):not([data-native-select="true"])) {
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 select[data-custom-select-open="true"] {
   border-color: #f97316 !important;

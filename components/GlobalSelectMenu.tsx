@@ -59,6 +59,23 @@ function parseSelectItems(selectEl: HTMLSelectElement): { items: ParsedOption[];
   return { items, options };
 }
 
+function isIOSDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return (
+    /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+    (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent || ''))
+  );
+}
+
+function isTouchDevice(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  return (
+    isIOSDevice() ||
+    /Android/i.test(navigator.userAgent || '') ||
+    (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches)
+  );
+}
+
 function shouldInterceptSelect(el: EventTarget | null): el is HTMLSelectElement {
   if (!(el instanceof HTMLSelectElement)) return false;
   if (el.disabled || el.multiple) return false;
@@ -152,7 +169,8 @@ export const GlobalSelectMenu: React.FC = () => {
     const current = menuStateRef.current;
     if (current) {
       current.selectEl.removeAttribute('data-custom-select-open');
-      if (restoreFocus && current.selectEl.isConnected) {
+      // Never call .focus() on a <select> on iOS/mobile: WebKit immediately pops open the native picker!
+      if (restoreFocus && !isTouchDevice() && current.selectEl.isConnected) {
         current.selectEl.focus({ preventScroll: true });
       }
     }
@@ -160,6 +178,14 @@ export const GlobalSelectMenu: React.FC = () => {
   }, []);
 
   const openForSelect = useCallback((selectEl: HTMLSelectElement) => {
+    // On iOS/mobile, dismiss any open virtual keyboard before showing the custom menu
+    if (isTouchDevice() && document.activeElement instanceof HTMLElement) {
+      const tag = document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        document.activeElement.blur();
+      }
+    }
+
     const prev = menuStateRef.current;
     if (prev && prev.selectEl !== selectEl) {
       prev.selectEl.removeAttribute('data-custom-select-open');
@@ -186,12 +212,12 @@ export const GlobalSelectMenu: React.FC = () => {
     });
   }, []);
 
-  const selectOption = useCallback((value: string, disabled?: boolean) => {
+  const selectOption = useCallback((value: string, disabled?: boolean, fromKeyboard = false) => {
     const current = menuStateRef.current;
     if (!current || disabled) return;
     const { selectEl } = current;
     commitSelectValue(selectEl, value);
-    closeMenu(true);
+    closeMenu(fromKeyboard && !isTouchDevice());
   }, [closeMenu]);
 
   useEffect(() => {
@@ -409,7 +435,7 @@ export const GlobalSelectMenu: React.FC = () => {
           (it) => it.kind === 'option' && it.index === current.activeIndex
         );
         if (activeItem && activeItem.value !== undefined) {
-          selectOption(activeItem.value, activeItem.disabled);
+          selectOption(activeItem.value, activeItem.disabled, true);
         } else {
           closeMenu(true);
         }
@@ -430,6 +456,47 @@ export const GlobalSelectMenu: React.FC = () => {
         }
       }
     };
+
+    // On iOS, the virtual keyboard "Next/Prev" accessory arrows or programmatic focus can
+    // focus a <select> and open the native iOS picker. Force tabindex="-1" on iOS and blur on focus.
+    const ios = isIOSDevice();
+    const disableIosNativeFocus = (root: ParentNode) => {
+      if (!ios) return;
+      if (root instanceof HTMLSelectElement && shouldInterceptSelect(root)) {
+        if (root.getAttribute('tabindex') !== '-1') {
+          root.setAttribute('tabindex', '-1');
+        }
+      }
+      root.querySelectorAll('select').forEach((sel) => {
+        if (shouldInterceptSelect(sel) && sel.getAttribute('tabindex') !== '-1') {
+          sel.setAttribute('tabindex', '-1');
+        }
+      });
+    };
+
+    const handleFocusIn = (e: FocusEvent) => {
+      if (!isTouchDevice()) return;
+      if (shouldInterceptSelect(e.target)) {
+        const sel = e.target;
+        sel.blur();
+        openForSelect(sel);
+      }
+    };
+
+    let iosObserver: MutationObserver | null = null;
+    if (ios) {
+      disableIosNativeFocus(document);
+      iosObserver = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          m.addedNodes.forEach((node) => {
+            if (node instanceof Element) {
+              disableIosNativeFocus(node);
+            }
+          });
+        }
+      });
+      iosObserver.observe(document.body, { childList: true, subtree: true });
+    }
 
     const handleScroll = (e: Event) => {
       if (!menuStateRef.current) return;
@@ -453,10 +520,12 @@ export const GlobalSelectMenu: React.FC = () => {
     document.addEventListener('mouseup', handleMouseUp, { capture: true, passive: false });
     document.addEventListener('click', handleClick, { capture: true, passive: false });
     document.addEventListener('keydown', handleKeyDown, true);
+    document.addEventListener('focus', handleFocusIn, true);
     window.addEventListener('scroll', handleScroll, true);
     window.addEventListener('resize', handleResize);
 
     return () => {
+      iosObserver?.disconnect();
       document.removeEventListener('touchstart', handleTouchStart, true);
       document.removeEventListener('touchmove', handleTouchMove, true);
       document.removeEventListener('touchend', handleTouchEnd, true);
@@ -467,6 +536,7 @@ export const GlobalSelectMenu: React.FC = () => {
       document.removeEventListener('mouseup', handleMouseUp, true);
       document.removeEventListener('click', handleClick, true);
       document.removeEventListener('keydown', handleKeyDown, true);
+      document.removeEventListener('focus', handleFocusIn, true);
       window.removeEventListener('scroll', handleScroll, true);
       window.removeEventListener('resize', handleResize);
       if (typeaheadRef.current.timer) {

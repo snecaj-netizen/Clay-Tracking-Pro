@@ -582,14 +582,21 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   const [internalFilterActivation] = useState('');
   const filterActivation = externalFilterActivation !== undefined ? externalFilterActivation : internalFilterActivation;
 
+  const prevFilterMonthRef = React.useRef(filterMonth);
+  const hasAutoJumpedCalendarRef = React.useRef(false);
+
   useEffect(() => {
+    const prev = prevFilterMonthRef.current;
+    prevFilterMonthRef.current = filterMonth;
     if (filterMonth) {
       const [year, month] = filterMonth.split('-').map(Number);
       if (!isNaN(year) && !isNaN(month)) {
         setCurrentMonth(new Date(year, month - 1, 1));
+        setSelectedDay(null);
       }
-    } else {
-      // If filter is cleared, reset calendar to current month
+    } else if (prev) {
+      // If filter was explicitly cleared, allow auto-jump to next upcoming event (or fallback to current month)
+      hasAutoJumpedCalendarRef.current = false;
       setCurrentMonth(new Date());
     }
   }, [filterMonth]);
@@ -764,6 +771,23 @@ const EventsManager: React.FC<EventsManagerProps> = ({
         .sort((a, b) => cleanDateStr(a.start_date).localeCompare(cleanDateStr(b.start_date)))[0] || null
     );
   }, [calendarFilteredEvents, todayIso]);
+
+  useEffect(() => {
+    if (viewMode !== 'calendar') {
+      hasAutoJumpedCalendarRef.current = false;
+      return;
+    }
+    if (filterMonth || hasAutoJumpedCalendarRef.current) return;
+    if (nextJumpEvent?.start_date) {
+      const targetIso = cleanDateStr(nextJumpEvent.start_date);
+      const d = new Date(`${targetIso}T00:00:00`);
+      if (!Number.isNaN(d.getTime())) {
+        setCurrentMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+        setSelectedDay(targetIso);
+        hasAutoJumpedCalendarRef.current = true;
+      }
+    }
+  }, [viewMode, filterMonth, nextJumpEvent]);
 
   const hasCurrentYearUpcoming = React.useMemo(() => {
     return calendarFilteredEvents.some(ev => {
@@ -2367,22 +2391,30 @@ const EventsManager: React.FC<EventsManagerProps> = ({
               <p className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.4em]">{monthName.split(' ')[1]}</p>
             </div>
             <div className="flex items-center gap-1.5 bg-slate-950/50 p-1.5 rounded-2xl border border-slate-800">
-              {nextJumpEvent?.start_date && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const targetIso = cleanDateStr(nextJumpEvent.start_date);
-                    const d = new Date(`${targetIso}T00:00:00`);
-                    if (!Number.isNaN(d.getTime())) {
-                      setCurrentMonth(new Date(d.getFullYear(), d.getMonth(), 1));
-                      setSelectedDay(targetIso);
-                    }
-                  }}
-                  className="px-2.5 h-10 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-600 hover:text-white text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap"
-                >
-                  {language === 'it' ? 'Prossima' : 'Next'}
-                </button>
-              )}
+              {nextJumpEvent?.start_date && (() => {
+                const nextJumpIso = cleanDateStr(nextJumpEvent.start_date);
+                const isNextJumpActive = selectedDay === nextJumpIso;
+                return (
+                  <button
+                    type="button"
+                    aria-pressed={isNextJumpActive}
+                    onClick={() => {
+                      const d = new Date(`${nextJumpIso}T00:00:00`);
+                      if (!Number.isNaN(d.getTime())) {
+                        setCurrentMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+                        setSelectedDay(nextJumpIso);
+                      }
+                    }}
+                    className={`px-2.5 h-10 rounded-xl border text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap ${
+                      isNextJumpActive
+                        ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+                        : 'bg-emerald-950/50 border-emerald-500/40 text-emerald-400 hover:bg-emerald-600 hover:border-emerald-600 hover:text-white'
+                    }`}
+                  >
+                    {language === 'it' ? 'Prossima' : 'Next'}
+                  </button>
+                );
+              })()}
               <button
                 type="button"
                 onClick={() => {

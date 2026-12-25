@@ -416,6 +416,24 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   }, [publicEvents, todayIso]);
 
   const nextUpcomingEventId = nextUpcomingEvent ? nextUpcomingEvent.id : null;
+  const hasAutoJumpedCalendarRef = useRef(false);
+
+  useEffect(() => {
+    if (eventsViewMode !== 'calendar') {
+      hasAutoJumpedCalendarRef.current = false;
+      return;
+    }
+    if (hasAutoJumpedCalendarRef.current) return;
+    if (nextUpcomingEvent?.start_date) {
+      const targetIso = String(nextUpcomingEvent.start_date).split('T')[0];
+      const d = new Date(`${targetIso}T00:00:00`);
+      if (!Number.isNaN(d.getTime())) {
+        setCalendarMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+        setSelectedDay(targetIso);
+        hasAutoJumpedCalendarRef.current = true;
+      }
+    }
+  }, [eventsViewMode, nextUpcomingEvent]);
 
   const calendarDays = useMemo(() => {
     const year = calendarMonth.getFullYear();
@@ -1261,24 +1279,32 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
-                        {nextUpcomingEvent?.start_date && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const targetIso = String(nextUpcomingEvent.start_date).split('T')[0];
-                              const d = new Date(`${targetIso}T00:00:00`);
-                              if (!Number.isNaN(d.getTime())) {
-                                setCalendarMonth(new Date(d.getFullYear(), d.getMonth(), 1));
-                                setSelectedDay(targetIso);
-                              }
-                            }}
-                            className={`px-2.5 h-9 rounded-lg border border-emerald-500/40 text-[11px] font-bold ${
-                              isLight ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100' : 'text-emerald-300 bg-emerald-950/40 hover:bg-emerald-900/50'
-                            } whitespace-nowrap`}
-                          >
-                            {isIt ? 'Prossima' : 'Next'}
-                          </button>
-                        )}
+                        {nextUpcomingEvent?.start_date && (() => {
+                          const targetIso = String(nextUpcomingEvent.start_date).split('T')[0];
+                          const isNextActive = selectedDay === targetIso;
+                          return (
+                            <button
+                              type="button"
+                              aria-pressed={isNextActive}
+                              onClick={() => {
+                                const d = new Date(`${targetIso}T00:00:00`);
+                                if (!Number.isNaN(d.getTime())) {
+                                  setCalendarMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+                                  setSelectedDay(targetIso);
+                                }
+                              }}
+                              className={`px-2.5 h-9 rounded-lg border text-[11px] font-bold transition-colors whitespace-nowrap ${
+                                isNextActive
+                                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+                                  : isLight
+                                    ? 'border-emerald-500/40 text-emerald-700 bg-emerald-50 hover:bg-emerald-600 hover:border-emerald-600 hover:text-white'
+                                    : 'border-emerald-500/40 text-emerald-300 bg-emerald-950/40 hover:bg-emerald-600 hover:border-emerald-600 hover:text-white'
+                              }`}
+                            >
+                              {isIt ? 'Prossima' : 'Next'}
+                            </button>
+                          );
+                        })()}
                         <button
                           type="button"
                           onClick={() => {

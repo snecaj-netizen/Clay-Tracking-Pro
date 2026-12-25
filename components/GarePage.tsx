@@ -28,7 +28,7 @@ interface GarePageProps {
   onRefresh?: () => void;
 }
 
-type TabType = 'eventi' | 'le-tue-gare' | 'iscrizione' | 'risultati' | 'gestione' | 'regionali';
+type TabType = 'eventi' | 'le-tue-gare' | 'iscrizione' | 'gestione' | 'regionali';
 
 const GarePage: React.FC<GarePageProps> = ({
   user, token, societies, events, userRegistrations = [], onParticipate, onCreateTeam, onEditRegistration,
@@ -69,7 +69,6 @@ const GarePage: React.FC<GarePageProps> = ({
     if (hasSectionAccess(appSettings, 'gare_calendario', user)) tabs.push('eventi');
     if (user?.role === 'society' && hasSectionAccess(appSettings, 'society_gare', user)) tabs.push('le-tue-gare');
     if (hasSectionAccess(appSettings, 'gare_iscrizione', user)) tabs.push('iscrizione');
-    if (user?.role === 'admin') tabs.push('risultati');
     if ((user?.role === 'admin' || user?.role === 'society') && hasSectionAccess(appSettings, 'society_gare', user)) {
       tabs.push('gestione');
     }
@@ -183,18 +182,16 @@ const GarePage: React.FC<GarePageProps> = ({
         <div className="flex items-center justify-between gap-3">
           <div className="flex flex-col">
             <h2 className="text-base sm:text-lg font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">
-              <i className={`fas ${activeTab === 'risultati' ? 'fa-trophy' : 'fa-calendar-alt'} text-[#c2410c] dark:text-[#fb923c]`}></i>
+              <i className="fas fa-calendar-alt text-[#c2410c] dark:text-[#fb923c]"></i>
               {activeTab === 'eventi' ? t('tab_events') : 
                activeTab === 'le-tue-gare' ? t('your_competitions_title') : 
                activeTab === 'iscrizione' ? t('tab_registration') : 
-               activeTab === 'risultati' ? t('tab_results') : 
                activeTab === 'gestione' ? t('tab_management') : t('races_plural')}
             </h2>
             <p className="text-[10px] text-neutral-500 dark:text-neutral-400 font-semibold uppercase tracking-wider">
               {activeTab === 'eventi' ? t('events_desc') : 
                activeTab === 'le-tue-gare' ? (user?.role === 'society' ? t('society_monitoring_desc') : t('managed_races_society_desc')) : 
                activeTab === 'iscrizione' ? t('open_registrations_desc') : 
-               activeTab === 'risultati' ? t('results_desc') : 
                activeTab === 'gestione' ? t('management_panel_desc') : ''}
             </p>
           </div>
@@ -221,7 +218,6 @@ const GarePage: React.FC<GarePageProps> = ({
               >
                 {tab === 'eventi' ? t('tab_events') : 
                  tab === 'iscrizione' ? t('tab_registration') : 
-                 tab === 'risultati' ? t('tab_results') : 
                  tab === 'gestione' ? t('tab_management') : 
                  tab === 'regionali' ? 'Regionali' :
                  tab === 'le-tue-gare' ? t('your_competitions_title') : tab}
@@ -518,38 +514,6 @@ const GarePage: React.FC<GarePageProps> = ({
                 filterActivation={filterActivation}
                 onFilterActivationChange={setFilterActivation}
                 filterRegistrationOpen={true}
-                appSettings={appSettings}
-                isSubPage={true}
-                onSocietyClick={onSocietyClick}
-                onRefresh={onRefresh}
-              />
-            )}
-
-            {activeTab === 'risultati' && user?.role === 'admin' && (
-              <EventsManager 
-                user={user} 
-                token={token} 
-                societies={societies} 
-                initialEvents={events}
-                onParticipate={onParticipate}
-                onCreateTeam={onCreateTeam}
-                initialViewMode="results"
-                hideViewSwitcher={true}
-                hideHeader={true}
-                showFilters={showFilters}
-                onShowFiltersChange={setShowFilters}
-                exportTrigger={exportTrigger}
-                importTrigger={importTrigger}
-                filterSociety={filterSociety}
-                onFilterSocietyChange={setFilterSociety}
-                filterDiscipline={filterDiscipline}
-                onFilterDisciplineChange={setFilterDiscipline}
-                filterYear={filterYear}
-                onFilterYearChange={setFilterYear}
-                filterMonth={filterMonth}
-                onFilterMonthChange={setFilterMonth}
-                filterActivation={filterActivation}
-                onFilterActivationChange={setFilterActivation}
                 appSettings={appSettings}
                 isSubPage={true}
                 onSocietyClick={onSocietyClick}
