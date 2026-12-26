@@ -169,7 +169,7 @@ const EventCard = React.memo(({
         </div>
       )}
 
-      <div className="flex items-start justify-between gap-3 pr-6">
+      <div className={`flex items-start justify-between gap-3 ${viewMode === 'managed' ? 'pr-6' : ''}`}>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1 flex-wrap">
             {ongoing && (
@@ -556,7 +556,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   const hasSocietaAccess = user?.role === 'admin' || hasSectionAccess(appSettings, 'gare_risultati', user, 'society');
   const hasTiratoriAccess = user?.role === 'admin' || hasSectionAccess(appSettings, 'gare_risultati', user, 'user');
 
-  const [internalShowFilters, setInternalShowFilters] = useState(false);
+  const [internalShowFilters, setInternalShowFilters] = useState(true);
   const hasExternalFilters = externalShowFilters !== undefined || onShowFiltersChange !== undefined;
   const showFilters = externalShowFilters !== undefined ? externalShowFilters : internalShowFilters;
   const setShowFilters = onShowFiltersChange || setInternalShowFilters;
@@ -908,6 +908,52 @@ const EventsManager: React.FC<EventsManagerProps> = ({
 
     return sorted;
   }, [events, filterSociety, filterDiscipline, filterYear, effectiveListYear, filterMonth, filterActivation, restrictToSociety, user, nextUpcomingEventId, viewMode, hasSocietaAccess, hasTiratoriAccess, filterRegistrationOpen, listPeriod, todayIso]);
+
+  const eventsGroupedByMonth = React.useMemo(() => {
+    const groupsMap = new Map<string, { key: string; label: string; shortLabel: string; year: string; events: any[] }>();
+    const years = new Set<string>();
+
+    filteredEvents.forEach((ev) => {
+      const dateStr = cleanDateStr(ev.start_date);
+      const match = dateStr.match(/^(\d{4})-(\d{2})/);
+      const key = match ? `${match[1]}-${match[2]}` : 'tbd';
+      if (match) years.add(match[1]);
+
+      let group = groupsMap.get(key);
+      if (!group) {
+        if (match) {
+          const yearNum = parseInt(match[1], 10);
+          const monthIdx = parseInt(match[2], 10) - 1;
+          const d = new Date(yearNum, monthIdx, 1);
+          const rawLabel = d.toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB', { month: 'long', year: 'numeric' });
+          const rawShort = d.toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB', { month: 'short' }).replace('.', '');
+          group = {
+            key,
+            label: rawLabel.charAt(0).toUpperCase() + rawLabel.slice(1),
+            shortLabel: rawShort.charAt(0).toUpperCase() + rawShort.slice(1),
+            year: match[1],
+            events: [],
+          };
+        } else {
+          group = {
+            key,
+            label: language === 'it' ? 'Data da definire' : 'Date TBD',
+            shortLabel: language === 'it' ? 'TBD' : 'TBD',
+            year: '',
+            events: [],
+          };
+        }
+        groupsMap.set(key, group);
+      }
+      group.events.push(ev);
+    });
+
+    const showYearInPill = years.size > 1;
+    return Array.from(groupsMap.values()).map((g) => ({
+      ...g,
+      pillLabel: showYearInPill && g.year ? `${g.shortLabel} '${g.year.slice(-2)}` : g.shortLabel,
+    }));
+  }, [filteredEvents, language]);
 
   const managedEvents = React.useMemo(() => {
     console.log('EventsManager: Calculating managedEvents', { user, eventsCount: events.length });
@@ -3272,32 +3318,78 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-3.5 sm:gap-4">
-            {filteredEvents.length === 0 ? (
-              <div className="col-span-full py-12 text-center text-slate-600 italic text-sm bg-slate-950/30 rounded-2xl border border-dashed border-slate-800">
-                {t('no_events_found')}
-              </div>
-            ) : (
-              filteredEvents.map(ev => (
-                <EventCard 
-                  key={ev.id}
-                  ev={ev}
-                  user={user}
-                  societies={societies}
-                  viewMode={viewMode}
-                  selectedEvents={selectedEvents}
-                  setSelectedEvents={setSelectedEvents}
-                  onSocietyClick={onSocietyClick}
-                  setSelectedEvent={setSelectedEvent}
-                  setRegisteringEvent={setRegisteringEvent}
-                  onEditRegistration={onEditRegistration}
-                  onCancelRegistration={handleCancelRegistration}
-                  registrationData={userRegistrations.find(r => r.event_id === ev.id)}
-                  filterRegistrationOpen={filterRegistrationOpen}
-                />
-              ))
-            )}
-          </div>
+          {eventsGroupedByMonth.length > 1 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+              {eventsGroupedByMonth.map((group) => (
+                <button
+                  key={group.key}
+                  type="button"
+                  onClick={() => {
+                    const el = document.getElementById(`events-month-${group.key}`);
+                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-orange-600/15 border border-slate-800 hover:border-orange-500/40 text-slate-300 hover:text-orange-400 text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap"
+                >
+                  <span>{group.pillLabel}</span>
+                  <span className="inline-flex items-center justify-center min-w-[18px] h-4 px-1 rounded-md bg-slate-800 text-slate-400 text-[9px] font-bold tabular-nums">
+                    {group.events.length}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {filteredEvents.length === 0 ? (
+            <div className="py-12 text-center text-slate-600 italic text-sm bg-slate-950/30 rounded-2xl border border-dashed border-slate-800">
+              {t('no_events_found')}
+            </div>
+          ) : (
+            <div className="space-y-6 sm:space-y-7">
+              {eventsGroupedByMonth.map((group) => (
+                <section
+                  key={group.key}
+                  id={`events-month-${group.key}`}
+                  className="scroll-mt-40 sm:scroll-mt-44 space-y-2.5 sm:space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-800/80">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-1.5 h-5 rounded-full bg-orange-500 shrink-0"></span>
+                      <h3 className="text-sm sm:text-base font-black text-white uppercase tracking-tight truncate">
+                        {group.label}
+                      </h3>
+                    </div>
+                    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-wider tabular-nums">
+                      {group.events.length}{' '}
+                      {group.events.length === 1
+                        ? (language === 'it' ? 'gara' : 'event')
+                        : (language === 'it' ? 'gare' : 'events')}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4">
+                    {group.events.map((ev) => (
+                      <EventCard
+                        key={ev.id}
+                        ev={ev}
+                        user={user}
+                        societies={societies}
+                        viewMode={viewMode}
+                        selectedEvents={selectedEvents}
+                        setSelectedEvents={setSelectedEvents}
+                        onSocietyClick={onSocietyClick}
+                        setSelectedEvent={setSelectedEvent}
+                        setRegisteringEvent={setRegisteringEvent}
+                        onEditRegistration={onEditRegistration}
+                        onCancelRegistration={handleCancelRegistration}
+                        registrationData={userRegistrations.find(r => r.event_id === ev.id)}
+                        filterRegistrationOpen={filterRegistrationOpen}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

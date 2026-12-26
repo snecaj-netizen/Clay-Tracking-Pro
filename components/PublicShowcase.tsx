@@ -744,17 +744,6 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                     Clay <span className={t.accentText}>Performance</span>
                   </span>
                 </button>
-
-                {!isPreview && (
-                  <button
-                    type="button"
-                    onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-                    className={`w-8 h-8 rounded-lg border ${t.divider} ${t.textMuted} ${t.textHover} flex items-center justify-center shrink-0 sm:hidden`}
-                    aria-label={isIt ? 'Cambia tema' : 'Toggle theme'}
-                  >
-                    <i className={`fas ${isLight ? 'fa-moon' : 'fa-sun'} text-xs`}></i>
-                  </button>
-                )}
               </div>
 
               <div
@@ -791,17 +780,6 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                     EN
                   </button>
                 </div>
-
-                {!isPreview && (
-                  <button
-                    type="button"
-                    onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-                    className={`w-9 h-9 rounded-lg border ${t.divider} ${t.textMuted} ${t.textHover} hidden sm:flex items-center justify-center shrink-0`}
-                    aria-label={isIt ? 'Cambia tema' : 'Toggle theme'}
-                  >
-                    <i className={`fas ${isLight ? 'fa-moon' : 'fa-sun'} text-xs`}></i>
-                  </button>
-                )}
 
                 {onBackToApp ? (
                   <button

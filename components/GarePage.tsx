@@ -38,7 +38,7 @@ const GarePage: React.FC<GarePageProps> = ({
   const { t, language } = useLanguage();
   const [activeTab, setActiveTab] = useState<TabType>('eventi');
   const [viewMode, setViewMode] = useState<'list' | 'calendar' | 'results' | 'managed' | 'portal' | 'attivazione'>('calendar');
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(true);
   const [exportTrigger, setExportTrigger] = useState(0);
   const [importTrigger, setImportTrigger] = useState(0);
   const [templateTrigger, setTemplateTrigger] = useState(0);
@@ -152,6 +152,19 @@ const GarePage: React.FC<GarePageProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const activeFiltersCount = useMemo(() => {
+    const currentYear = new Date().getFullYear().toString();
+    let count = 0;
+    if (filterSociety) count++;
+    if (filterDiscipline) count++;
+    if (filterMonth) count++;
+    if (filterActivation) count++;
+    if (filterYear && filterYear !== currentYear) count++;
+    return count;
+  }, [filterSociety, filterDiscipline, filterYear, filterMonth, filterActivation]);
+
+  const hasAnyFilter = activeFiltersCount > 0 || Boolean(filterYear);
+
   const stats = useMemo(() => {
     const totalEvents = events.length;
     const openRegistrations = events.filter(e => {
@@ -227,174 +240,203 @@ const GarePage: React.FC<GarePageProps> = ({
         </div>
 
         {/* Action Buttons Row */}
-        {true && (
-          <div className="flex items-center justify-between gap-2 pt-0.5">
-            <div className="flex items-center gap-2">
-              <button 
-                onClick={() => setShowFilters(!showFilters)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all border ${showFilters ? 'bg-orange-600/10 border-orange-500/40 text-[#c2410c] dark:text-[#fb923c]' : 'bg-neutral-100 dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-orange-600'}`}
-              >
-                <i className={`fas fa-sliders-h ${showFilters ? 'rotate-180 text-orange-600 dark:text-orange-400' : ''} transition-transform`}></i>
-                {t('filters_label')}
-              </button>
-
-              {user?.role === 'admin' && activeTab === 'eventi' && (
-                <div className="flex items-center gap-2">
-                  <button 
-                    onClick={() => setExportTrigger(prev => prev + 1)}
-                    className="flex items-center gap-2 px-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-[#ffffff] border border-neutral-200 dark:border-neutral-800 text-[10px] font-bold uppercase tracking-wider transition-all"
-                    title={t('export_label')}
-                  >
-                    <i className="fas fa-file-excel text-emerald-600 dark:text-emerald-400"></i>
-                    <span className="hidden sm:inline">{t('export_label')}</span>
-                  </button>
-                  <button 
-                    onClick={() => setImportTrigger(prev => prev + 1)}
-                    className="flex items-center gap-2 px-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-[#ffffff] border border-neutral-200 dark:border-neutral-800 text-[10px] font-bold uppercase tracking-wider transition-all"
-                    title={t('import_label')}
-                  >
-                    <i className="fas fa-file-import text-blue-600 dark:text-blue-400"></i>
-                    <span className="hidden sm:inline">{t('import_label')}</span>
-                  </button>
-                  <button 
-                    onClick={() => setTemplateTrigger(prev => prev + 1)}
-                    className="flex items-center gap-2 px-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-[#ffffff] border border-neutral-200 dark:border-neutral-800 text-[10px] font-bold uppercase tracking-wider transition-all"
-                    title="Scarica il modello Excel per l'importazione delle gare"
-                  >
-                    <i className="fas fa-file-download text-orange-600 dark:text-orange-400"></i>
-                    <span className="hidden sm:inline">Modello Excel</span>
-                  </button>
-                </div>
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <button 
+              type="button"
+              onClick={() => setShowFilters(!showFilters)}
+              aria-expanded={showFilters}
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all border whitespace-nowrap ${showFilters ? 'bg-orange-600/10 border-orange-500/40 text-[#c2410c] dark:text-[#fb923c]' : 'bg-neutral-100 dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-orange-600'}`}
+            >
+              <i className={`fas fa-sliders-h ${showFilters ? 'text-orange-600 dark:text-orange-400' : ''}`}></i>
+              <span>{t('filters_label')}</span>
+              {activeFiltersCount > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-orange-600 text-white text-[9px] font-black leading-none tabular-nums">
+                  {activeFiltersCount}
+                </span>
               )}
-            </div>
+              <i className={`fas fa-chevron-down text-[8px] transition-transform duration-200 ${showFilters ? 'rotate-180' : ''}`}></i>
+            </button>
 
-            {activeTab === 'eventi' && (
-              <div className="flex bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800">
+            {user?.role === 'admin' && activeTab === 'eventi' && (
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <button 
-                  onClick={() => setViewMode('calendar')} 
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${viewMode === 'calendar' ? 'bg-orange-600 text-white shadow-sm' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
+                  type="button"
+                  onClick={() => setExportTrigger(prev => prev + 1)}
+                  className="flex items-center gap-2 px-2.5 sm:px-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-[#ffffff] border border-neutral-200 dark:border-neutral-800 text-[10px] font-bold uppercase tracking-wider transition-all"
+                  title={t('export_label')}
                 >
-                  <i className="fas fa-calendar-alt"></i>
-                  <span className="hidden sm:inline">{t('calendar_label_short')}</span>
+                  <i className="fas fa-file-excel text-emerald-600 dark:text-emerald-400"></i>
+                  <span className="hidden sm:inline">{t('export_label')}</span>
                 </button>
                 <button 
-                  onClick={() => setViewMode('list')} 
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${viewMode === 'list' ? 'bg-orange-600 text-white shadow-sm' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
+                  type="button"
+                  onClick={() => setImportTrigger(prev => prev + 1)}
+                  className="flex items-center gap-2 px-2.5 sm:px-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-[#ffffff] border border-neutral-200 dark:border-neutral-800 text-[10px] font-bold uppercase tracking-wider transition-all"
+                  title={t('import_label')}
                 >
-                  <i className="fas fa-list"></i>
-                  <span className="hidden sm:inline">{t('list_label_short')}</span>
+                  <i className="fas fa-file-import text-blue-600 dark:text-blue-400"></i>
+                  <span className="hidden sm:inline">{t('import_label')}</span>
+                </button>
+                <button 
+                  type="button"
+                  onClick={() => setTemplateTrigger(prev => prev + 1)}
+                  className="flex items-center gap-2 px-2.5 sm:px-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-[#ffffff] border border-neutral-200 dark:border-neutral-800 text-[10px] font-bold uppercase tracking-wider transition-all"
+                  title="Scarica il modello Excel per l'importazione delle gare"
+                >
+                  <i className="fas fa-file-download text-orange-600 dark:text-orange-400"></i>
+                  <span className="hidden sm:inline">Modello Excel</span>
                 </button>
               </div>
             )}
           </div>
-        )}
 
-        {/* Filters Section (Sticky) */}
-        <AnimatePresence>
-          {showFilters && (
-            <motion.div 
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="relative z-50"
-            >
-              <div className={`grid grid-cols-1 ${user?.role === 'admin' ? 'sm:grid-cols-3 md:grid-cols-5' : 'sm:grid-cols-2 md:grid-cols-4'} gap-3 pt-2 pb-1`}>
-                <div className="space-y-1 relative z-30">
-                  <label className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('society_tav_label')}</label>
-                  <SocietySearch 
-                    value={filterSociety}
-                    onChange={setFilterSociety}
-                    societies={societies}
-                    placeholder={t('all_societies')}
-                    className="bg-neutral-50 dark:bg-neutral-900 !py-1.5 !text-[11px] !px-3"
-                  />
-                </div>
-                <div className="space-y-1 relative z-20">
-                  <label className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('discipline')}</label>
-                  <div className="relative group">
-                    <select 
-                      value={filterDiscipline} 
-                      onChange={e => setFilterDiscipline(e.target.value)} 
-                      className="w-full bg-neutral-50 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-1.5 text-neutral-900 dark:text-[#ffffff] text-[11px] focus:border-orange-600 outline-none transition-all appearance-none"
-                    >
-                      <option value="">{t('all_disciplines')}</option>
-                      {Object.values(Discipline).filter(d => (d as string) !== Discipline.TRAINING && (d as string) !== 'Allenamento / Pratica').map(d => <option key={d} value={d}>{t(d)}</option>)}
-                    </select>
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
-                      <i className="fas fa-chevron-down text-[8px]"></i>
-                    </div>
-                  </div>
-                </div>
-                <div className="space-y-1 relative z-15">
-                  <label className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('year_label')}</label>
-                  <div className="relative group">
-                    <select 
-                      value={filterYear} 
-                      onChange={e => setFilterYear(e.target.value)} 
-                      className="w-full bg-neutral-50 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-1.5 text-neutral-900 dark:text-[#ffffff] text-[11px] focus:border-orange-600 outline-none transition-all appearance-none"
-                    >
-                      <option value="">{language === 'it' ? 'Tutti gli anni' : 'All years'}</option>
-                      {yearOptions.map(y => (
-                        <option key={y} value={y.toString()}>{y}</option>
-                      ))}
-                    </select>
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
-                      <i className="fas fa-chevron-down text-[8px]"></i>
-                    </div>
-                  </div>
-                </div>
-                <div className="space-y-1 relative z-10">
-                  <label className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('month')}</label>
-                  <div className="relative group">
-                    <select 
-                      value={filterMonth} 
-                      onChange={e => setFilterMonth(e.target.value)} 
-                      className="w-full bg-neutral-50 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-1.5 text-neutral-900 dark:text-[#ffffff] text-[11px] focus:border-orange-600 outline-none transition-all appearance-none"
-                    >
-                      <option value="">{t('all_months')}</option>
-                      {monthOptions.map(opt => (
-                        <option key={opt.value} value={opt.value}>{opt.label}</option>
-                      ))}
-                    </select>
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
-                      <i className="fas fa-chevron-down text-[8px]"></i>
-                    </div>
-                  </div>
-                </div>
-                {user?.role === 'admin' && (
-                  <div className="space-y-1 relative z-10">
-                    <label className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">
-                      {language === 'it' ? 'Stato Attivazione' : 'Activation Status'}
-                    </label>
-                    <div className="relative group">
-                      <select 
-                        value={filterActivation} 
-                        onChange={e => setFilterActivation(e.target.value)} 
-                        className="w-full bg-neutral-50 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-1.5 text-neutral-900 dark:text-[#ffffff] text-[11px] focus:border-orange-600 outline-none transition-all appearance-none"
-                      >
-                        <option value="">{language === 'it' ? 'Tutte' : 'All'}</option>
-                        <option value="activated">{language === 'it' ? 'Attivate' : 'Activated'}</option>
-                        <option value="to_activate">{language === 'it' ? 'Da attivare' : 'To activate'}</option>
-                      </select>
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
-                        <i className="fas fa-chevron-down text-[8px]"></i>
-                      </div>
-                    </div>
-                  </div>
+          {activeTab === 'eventi' && (
+            <div className="flex bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 shrink-0">
+              <button 
+                type="button"
+                onClick={() => setViewMode('calendar')} 
+                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${viewMode === 'calendar' ? 'bg-orange-600 text-white shadow-sm' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
+              >
+                <i className="fas fa-calendar-alt"></i>
+                <span className="sm:hidden">Cal</span>
+                <span className="hidden sm:inline">{t('calendar_label_short')}</span>
+              </button>
+              <button 
+                type="button"
+                onClick={() => setViewMode('list')} 
+                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${viewMode === 'list' ? 'bg-orange-600 text-white shadow-sm' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
+              >
+                <i className="fas fa-list"></i>
+                <span className="sm:hidden">{t('list_label_short')}</span>
+                <span className="hidden sm:inline">{t('list_label_short')}</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+      </div>
+
+      {/* Filters Panel (Scrolls with page so mobile viewport stays spacious) */}
+      <AnimatePresence initial={false}>
+        {showFilters && (
+          <motion.div 
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="relative z-30 mt-3 mb-1 rounded-2xl bg-neutral-50/90 dark:bg-neutral-900/60 border border-neutral-200 dark:border-neutral-800 px-3 py-3 sm:px-4 sm:py-3.5"
+          >
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-300">
+                <i className="fas fa-filter text-[#c2410c] dark:text-[#fb923c]"></i>
+                <span>{language === 'it' ? 'Filtra gare' : 'Filter competitions'}</span>
+                {activeFiltersCount > 0 && (
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-orange-600/15 text-[#c2410c] dark:text-[#fb923c] text-[9px] font-black tabular-nums">
+                    {activeFiltersCount} {activeFiltersCount === 1 ? (language === 'it' ? 'attivo' : 'active') : (language === 'it' ? 'attivi' : 'active')}
+                  </span>
                 )}
               </div>
-              <div className="flex justify-end pb-1">
+              {hasAnyFilter && (
                 <button 
+                  type="button"
                   onClick={() => { setFilterSociety(''); setFilterDiscipline(''); setFilterYear(''); setFilterMonth(''); setFilterActivation(''); }}
-                  className="text-[10px] font-bold text-[#c2410c] dark:text-[#fb923c] uppercase tracking-wider hover:underline transition-colors"
+                  className="flex items-center gap-1.5 text-[10px] font-bold text-[#c2410c] dark:text-[#fb923c] uppercase tracking-wider hover:underline transition-colors"
                 >
+                  <i className="fas fa-undo-alt text-[9px]"></i>
                   {t('reset_filters')}
                 </button>
+              )}
+            </div>
+
+            <div className={`grid grid-cols-2 ${user?.role === 'admin' ? 'sm:grid-cols-3 md:grid-cols-5' : 'sm:grid-cols-2 md:grid-cols-4'} gap-2.5 sm:gap-3`}>
+              <div className="col-span-2 sm:col-span-1 space-y-1 relative z-30">
+                <label className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('society_tav_label')}</label>
+                <SocietySearch 
+                  value={filterSociety}
+                  onChange={setFilterSociety}
+                  societies={societies}
+                  placeholder={t('all_societies')}
+                  className="bg-white dark:bg-neutral-950 !py-2 sm:!py-1.5 !text-[12px] sm:!text-[11px] !px-3 min-h-[38px] sm:min-h-0"
+                />
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+              <div className="space-y-1 relative z-20">
+                <label className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('discipline')}</label>
+                <div className="relative group">
+                  <select 
+                    value={filterDiscipline} 
+                    onChange={e => setFilterDiscipline(e.target.value)} 
+                    className="w-full min-h-[38px] sm:min-h-0 bg-white dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 pr-7 py-2 sm:py-1.5 text-neutral-900 dark:text-[#ffffff] text-[12px] sm:text-[11px] focus:border-orange-600 outline-none transition-all appearance-none"
+                  >
+                    <option value="">{t('all_disciplines')}</option>
+                    {Object.values(Discipline).filter(d => (d as string) !== Discipline.TRAINING && (d as string) !== 'Allenamento / Pratica').map(d => <option key={d} value={d}>{t(d)}</option>)}
+                  </select>
+                  <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
+                    <i className="fas fa-chevron-down text-[9px]"></i>
+                  </div>
+                </div>
+              </div>
+              <div className="space-y-1 relative z-15">
+                <label className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('year_label')}</label>
+                <div className="relative group">
+                  <select 
+                    value={filterYear} 
+                    onChange={e => setFilterYear(e.target.value)} 
+                    className="w-full min-h-[38px] sm:min-h-0 bg-white dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 pr-7 py-2 sm:py-1.5 text-neutral-900 dark:text-[#ffffff] text-[12px] sm:text-[11px] focus:border-orange-600 outline-none transition-all appearance-none"
+                  >
+                    <option value="">{language === 'it' ? 'Tutti gli anni' : 'All years'}</option>
+                    {yearOptions.map(y => (
+                      <option key={y} value={y.toString()}>{y}</option>
+                    ))}
+                  </select>
+                  <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
+                    <i className="fas fa-chevron-down text-[9px]"></i>
+                  </div>
+                </div>
+              </div>
+              <div className={`${user?.role === 'admin' ? 'col-span-1' : 'col-span-2 sm:col-span-1'} space-y-1 relative z-10`}>
+                <label className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('month')}</label>
+                <div className="relative group">
+                  <select 
+                    value={filterMonth} 
+                    onChange={e => setFilterMonth(e.target.value)} 
+                    className="w-full min-h-[38px] sm:min-h-0 bg-white dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 pr-7 py-2 sm:py-1.5 text-neutral-900 dark:text-[#ffffff] text-[12px] sm:text-[11px] focus:border-orange-600 outline-none transition-all appearance-none"
+                  >
+                    <option value="">{t('all_months')}</option>
+                    {monthOptions.map(opt => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                  <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
+                    <i className="fas fa-chevron-down text-[9px]"></i>
+                  </div>
+                </div>
+              </div>
+              {user?.role === 'admin' && (
+                <div className="space-y-1 relative z-10">
+                  <label className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">
+                    {language === 'it' ? 'Stato Attivazione' : 'Activation Status'}
+                  </label>
+                  <div className="relative group">
+                    <select 
+                      value={filterActivation} 
+                      onChange={e => setFilterActivation(e.target.value)} 
+                      className="w-full min-h-[38px] sm:min-h-0 bg-white dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 pr-7 py-2 sm:py-1.5 text-neutral-900 dark:text-[#ffffff] text-[12px] sm:text-[11px] focus:border-orange-600 outline-none transition-all appearance-none"
+                    >
+                      <option value="">{language === 'it' ? 'Tutte' : 'All'}</option>
+                      <option value="activated">{language === 'it' ? 'Attivate' : 'Activated'}</option>
+                      <option value="to_activate">{language === 'it' ? 'Da attivare' : 'To activate'}</option>
+                    </select>
+                    <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
+                      <i className="fas fa-chevron-down text-[9px]"></i>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="min-h-[60vh]">
         <AnimatePresence mode="wait" initial={false}>
