@@ -350,6 +350,34 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       .trim();
   };
 
+  const isPlaceholderLocation = (locStr: any): boolean => {
+    const raw = (locStr || '')
+      .toString()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[\.\,\-\_\'\"\/]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!raw) return true;
+    return [
+      'societa non specificata',
+      'non specificata',
+      'non specificato',
+      'da definire',
+      'sede da definire',
+      'campo da definire',
+      'tav da definire',
+      'societa da definire',
+      'tbd',
+      'tba',
+      'n d',
+      'nd',
+      'non definito',
+      'non definita'
+    ].includes(raw);
+  };
+
   const normalizeName = (nameStr: string): string => {
     if (!nameStr) return '';
     return nameStr
@@ -418,20 +446,24 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     let highestScore = 0;
     let bestReason = '';
 
+    const rawIsPlaceholder = isPlaceholderLocation(finalLocation);
+
     for (const ev of eventsList) {
       const evNameNorm = normalizeName(ev.name);
       const evLocNorm = normalizeLocation(ev.location);
       const evNormDisc = normalizeDiscipline(ev.discipline);
       const evNormCode = getResolvedSocietyCode(ev.society_code, ev.location, societiesList);
+      const evIsPlaceholder = isPlaceholderLocation(ev.location);
+      const hasBothRealLoc = !rawIsPlaceholder && !evIsPlaceholder;
 
       const evLocTokens = evLocNorm.split(' ').filter(t => t.length >= 3);
       const evNameTokens = evNameNorm.split(' ').filter(t => t.length >= 2);
 
       const isExactCode = !!(normRawCode && evNormCode && normRawCode === evNormCode);
-      const isExactLoc = rawLocNorm && evLocNorm && rawLocNorm === evLocNorm;
-      const isLocSubstring = (rawLocNorm.length >= 3 && evLocNorm.length >= 3) &&
+      const isExactLoc = hasBothRealLoc && rawLocNorm && evLocNorm && rawLocNorm === evLocNorm;
+      const isLocSubstring = hasBothRealLoc && (rawLocNorm.length >= 3 && evLocNorm.length >= 3) &&
         (rawLocNorm.includes(evLocNorm) || evLocNorm.includes(rawLocNorm));
-      const hasLocTokenMatch = rawLocTokens.length > 0 && evLocTokens.length > 0 &&
+      const hasLocTokenMatch = hasBothRealLoc && rawLocTokens.length > 0 && evLocTokens.length > 0 &&
         rawLocTokens.some(t => evLocTokens.includes(t));
 
       const isLocMatch = isExactCode || isExactLoc || isLocSubstring || hasLocTokenMatch;
@@ -464,14 +496,23 @@ const EventsManager: React.FC<EventsManagerProps> = ({
 
       const commonNameTokens = rawNameTokens.filter(t => evNameTokens.includes(t));
       const hasNameTokenMatch = commonNameTokens.length >= 1;
+      const hasAnyNameMatch = isExactName || isNameStartsWith || isNameContains || hasNameTokenMatch;
 
-      // Conflict guard: if TAV/Location is explicitly defined and clearly different (no token/code match) AND dates don't match, skip candidate
-      if (rawLocNorm && evLocNorm && !isLocMatch && !isDateMatch && !isExactName) {
+      // Conflict guard: if both TAV/Location values are real (not placeholders) and clearly different AND dates don't match, skip candidate
+      if (hasBothRealLoc && rawLocNorm && evLocNorm && !isLocMatch && !isDateMatch && !isExactName) {
+        continue;
+      }
+
+      // Placeholder guard: when either venue is undefined/placeholder and no society code matches, require name similarity to avoid colliding two distinct events on the same day
+      if ((rawIsPlaceholder || evIsPlaceholder) && !isExactCode && !hasAnyNameMatch) {
         continue;
       }
 
       let score = 0;
       const reasons: string[] = [];
+      if (evIsPlaceholder && !rawIsPlaceholder) {
+        reasons.push('Sede ancora da assegnare');
+      }
 
       if (isExactName && isExactStartDate && isLocMatch) {
         score = 100;
@@ -2226,7 +2267,11 @@ const EventsManager: React.FC<EventsManagerProps> = ({
           const finalLocation = matchedSociety ? matchedSociety.name : (rawSocietyName || rawCode || 'Società Non Specificata');
           const finalCode = matchedSociety ? matchedSociety.code : rawCode;
 
-          const rawTargets = parseInt(row['Piattelli'] || row[t('targets')]) || 50;
+          const rawTargetsCell = row['Piattelli'] ?? row[t('targets')];
+          const hasExplicitTargets = rawTargetsCell !== undefined && rawTargetsCell !== null && rawTargetsCell.toString().trim() !== '';
+          const parsedTargets = parseInt(rawTargetsCell);
+          const rawTargets = (!isNaN(parsedTargets) && parsedTargets > 0) ? parsedTargets : 50;
+
           const startDate = parseExcelDate(row['Data Inizio'] || row['Data Inizio (AAAA-MM-GG)'] || row[t('begin_date')]);
           const endDate = parseExcelDate(row['Data Fine'] || row['Data Fine (AAAA-MM-GG)'] || row[t('end_date')] || row['Data Inizio'] || row[t('begin_date')]);
           const rawCost = (row['Costo'] || row[t('cost')] || '').toString().trim();
@@ -2268,15 +2313,105 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             }
           }
 
+          // Compute exact field-level diff so only real updates are sent & shown to Admin
+          const rowIsPlaceholder = isPlaceholderLocation(finalLocation);
+          const exIsPlaceholder = existingMatch ? isPlaceholderLocation(existingMatch.location) : false;
+          const changes: Array<{ field: string; label: string; oldVal: string; newVal: string }> = [];
+          const patchFields: Record<string, any> = {};
+
+          if (existingMatch) {
+            const exName = (existingMatch.name || '').toString().trim();
+            if (rawName && rawName !== exName) {
+              changes.push({ field: 'name', label: 'Nome Gara', oldVal: exName || '—', newVal: rawName });
+              patchFields.name = rawName;
+            }
+
+            const exLoc = (existingMatch.location || '').toString().trim();
+            const shouldUpdateLocation = !rowIsPlaceholder || (exIsPlaceholder && finalLocation !== exLoc && finalLocation !== 'Società Non Specificata');
+            if (shouldUpdateLocation && finalLocation && finalLocation.toLowerCase() !== exLoc.toLowerCase()) {
+              changes.push({ field: 'location', label: 'Sede / Campo', oldVal: exLoc || '—', newVal: finalLocation });
+              patchFields.location = finalLocation;
+              if (!rowIsPlaceholder) {
+                patchFields.region = undefined;
+              }
+            }
+
+            const exCode = (existingMatch.society_code || '').toString().trim();
+            if (finalCode && (!rowIsPlaceholder || exIsPlaceholder) && finalCode.toLowerCase() !== exCode.toLowerCase()) {
+              changes.push({ field: 'society_code', label: 'Codice Società', oldVal: exCode || '—', newVal: finalCode });
+              patchFields.society_code = finalCode;
+            }
+
+            const exType = (existingMatch.type || '').toString().trim();
+            const hasExplicitType = !!(row['Tipo Gara'] || row['Tipo'] || row[t('competition_type')]);
+            if (hasExplicitType && rawType && rawType.toLowerCase() !== exType.toLowerCase()) {
+              changes.push({ field: 'type', label: 'Tipo Gara', oldVal: exType || '—', newVal: rawType });
+              patchFields.type = rawType;
+            }
+
+            const exVis = (existingMatch.visibility || '').toString().trim();
+            const hasExplicitVis = !!(row['Visibilità'] || row['Visibilita'] || row[t('visibility')]);
+            if (hasExplicitVis && rawVisibility && rawVisibility.toLowerCase() !== exVis.toLowerCase()) {
+              changes.push({ field: 'visibility', label: 'Visibilità', oldVal: exVis || '—', newVal: rawVisibility });
+              patchFields.visibility = rawVisibility;
+            }
+
+            const hasExplicitDisc = !!(row['Disciplina'] || row[t('discipline_label')]);
+            if (hasExplicitDisc && normalizeDiscipline(rawDiscipline) !== normalizeDiscipline(existingMatch.discipline)) {
+              changes.push({ field: 'discipline', label: 'Disciplina', oldVal: existingMatch.discipline || '—', newVal: rawDiscipline });
+              patchFields.discipline = rawDiscipline;
+            }
+
+            if (hasExplicitTargets && Number(rawTargets) !== Number(existingMatch.targets)) {
+              changes.push({ field: 'targets', label: 'Piattelli', oldVal: String(existingMatch.targets ?? '—'), newVal: String(rawTargets) });
+              patchFields.targets = rawTargets;
+            }
+
+            const exStart = cleanDateStr(existingMatch.start_date);
+            if (startDate && startDate !== exStart) {
+              changes.push({ field: 'start_date', label: 'Data Inizio', oldVal: exStart || '—', newVal: startDate });
+              patchFields.start_date = startDate;
+            }
+
+            const exEnd = cleanDateStr(existingMatch.end_date || existingMatch.start_date);
+            if (endDate && endDate !== exEnd) {
+              changes.push({ field: 'end_date', label: 'Data Fine', oldVal: exEnd || '—', newVal: endDate });
+              patchFields.end_date = endDate;
+            }
+
+            const exCost = (existingMatch.cost || '').toString().trim();
+            if (rawCost !== '' && rawCost !== exCost) {
+              changes.push({ field: 'cost', label: 'Costo', oldVal: exCost || '—', newVal: rawCost });
+              patchFields.cost = rawCost;
+            }
+
+            const exNotes = (existingMatch.notes || '').toString().trim();
+            if (rawNotes !== '' && rawNotes !== exNotes) {
+              changes.push({ field: 'notes', label: 'Note', oldVal: exNotes ? (exNotes.slice(0, 60) + (exNotes.length > 60 ? '…' : '')) : '—', newVal: rawNotes.slice(0, 60) + (rawNotes.length > 60 ? '…' : '') });
+              patchFields.notes = rawNotes;
+            }
+
+            const exLink = (existingMatch.registration_link || '').toString().trim();
+            if (rawRegLink !== '' && rawRegLink !== exLink) {
+              changes.push({ field: 'registration_link', label: 'Link Iscrizione', oldVal: exLink || '—', newVal: rawRegLink });
+              patchFields.registration_link = rawRegLink;
+            }
+          }
+
+          const hasNoChanges = !!existingMatch && !isProtected && changes.length === 0;
+          const preservedLocation = (existingMatch && !exIsPlaceholder && rowIsPlaceholder) ? existingMatch.location : finalLocation;
+          const preservedCode = (existingMatch && !exIsPlaceholder && rowIsPlaceholder) ? (existingMatch.society_code || '') : finalCode;
+
           return {
             tempId: `import_${idx}_${Date.now()}`,
             name: rawName,
             type: rawType,
             visibility: rawVisibility,
             discipline: rawDiscipline,
-            location: finalLocation,
-            society_code: finalCode,
+            location: preservedLocation,
+            society_code: preservedCode,
             isSocietyMatched: !!matchedSociety,
+            isPlaceholderLoc: rowIsPlaceholder,
             targets: rawTargets,
             start_date: startDate,
             end_date: endDate,
@@ -2285,12 +2420,15 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             registration_link: rawRegLink,
             existingEvent: existingMatch || null,
             isNameDifferent,
+            changes,
+            patchFields,
+            hasNoChanges,
             matchReason,
             isPastDate,
             hasResults,
             isProtected,
             protectionReason,
-            decisionAction: isProtected ? 'skip' : (existingMatch ? 'update' : 'create'),
+            decisionAction: isProtected ? 'skip' : (existingMatch ? (changes.length > 0 ? 'update' : 'skip') : 'create'),
             hasError: !rawName
           };
         });
@@ -2314,29 +2452,32 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     const activeRows = validationRows.filter(r => r.decisionAction !== 'skip' && !r.hasError);
     let updatedCount = 0;
     let createdCount = 0;
+    let failedCount = 0;
 
     try {
       for (const row of activeRows) {
         if (row.decisionAction === 'update' && row.existingEvent) {
           const ex = row.existingEvent;
-          const payload = {
-            ...ex,
-            name: row.name || ex.name,
-            type: row.type || ex.type,
-            visibility: row.visibility || ex.visibility,
-            discipline: row.discipline || ex.discipline,
-            location: row.location || ex.location,
-            society_code: row.society_code || ex.society_code,
-            targets: row.targets || ex.targets,
-            start_date: row.start_date || ex.start_date,
-            end_date: row.end_date || ex.end_date,
-            cost: row.cost !== '' ? row.cost : (ex.cost || ''),
-            notes: row.notes && row.notes.trim() !== '' ? row.notes.trim() : (ex.notes || ''),
-            poster_url: ex.poster_url || '',
-            registration_link: row.registration_link && row.registration_link.trim() !== '' ? row.registration_link.trim() : (ex.registration_link || '')
-          };
+          const patch = row.patchFields || {};
+          // Skip rows with zero actual changes even if Admin manually toggled them on
+          if (Object.keys(patch).length === 0) {
+            continue;
+          }
 
-          await fetch(`/api/events/${ex.id}`, {
+          const payload: any = {
+            ...ex,
+            ...patch,
+            poster_url: ex.poster_url || '',
+          };
+          if ('location' in patch && !row.isPlaceholderLoc) {
+            // Let server recalculate region/society_code from the newly assigned society
+            delete payload.region;
+            if (!('society_code' in patch)) {
+              delete payload.society_code;
+            }
+          }
+
+          const res = await fetch(`/api/events/${ex.id}`, {
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
@@ -2344,6 +2485,10 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             },
             body: JSON.stringify(payload)
           });
+          if (!res.ok) {
+            failedCount++;
+            continue;
+          }
           updatedCount++;
         } else {
           const payload = {
@@ -2362,7 +2507,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             registration_link: row.registration_link || ''
           };
 
-          await fetch('/api/events', {
+          const res = await fetch('/api/events', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -2370,6 +2515,10 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             },
             body: JSON.stringify(payload)
           });
+          if (!res.ok) {
+            failedCount++;
+            continue;
+          }
           createdCount++;
         }
       }
@@ -2379,7 +2528,11 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       setValidationRows(null);
 
       if (triggerToast) {
-        triggerToast(`Importazione completata con successo! ${createdCount} nuove gare create, ${updatedCount} gare aggiornate (dati e allegati preservati).`, 'success');
+        if (failedCount > 0) {
+          triggerToast(`Importazione completata con avvisi: ${createdCount} create, ${updatedCount} aggiornate, ${failedCount} non riuscite.`, 'error');
+        } else {
+          triggerToast(`Importazione completata! ${createdCount} nuove gare create, ${updatedCount} gare aggiornate (solo i campi modificati, dati e allegati preservati).`, 'success');
+        }
       }
     } catch (err: any) {
       console.error('Error during batch event import:', err);
@@ -3951,9 +4104,13 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                             <span className="px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
                               <i className="fas fa-shield-alt text-amber-400"></i> Gara Protetta (Non Modificabile)
                             </span>
+                          ) : row.hasNoChanges ? (
+                            <span className="px-2.5 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+                              <i className="fas fa-check text-emerald-400 text-[9px]"></i> Già Allineata (Nessuna Modifica)
+                            </span>
                           ) : row.decisionAction === 'update' ? (
                             <span className="px-2.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
-                              <i className="fas fa-sync-alt text-[9px]"></i> Aggiornamento Gara Esistente
+                              <i className="fas fa-sync-alt text-[9px]"></i> Aggiornamento Gara Esistente ({row.changes?.length || 0})
                             </span>
                           ) : row.decisionAction === 'create' ? (
                             <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
@@ -3993,6 +4150,10 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                             <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
                               <i className="fas fa-check-circle"></i> Società Riconosciuta
                             </span>
+                          ) : row.isPlaceholderLoc ? (
+                            <span className="text-[10px] text-sky-400 font-bold flex items-center gap-1">
+                              <i className="fas fa-clock"></i> Sede da definire
+                            </span>
                           ) : row.society_code ? (
                             <span className="text-[10px] text-amber-400 font-bold flex items-center gap-1">
                               <i className="fas fa-exclamation-triangle"></i> Società Non in Anagrafica
@@ -4031,20 +4192,22 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                           </div>
                         )}
 
-                        {/* Name difference comparison box */}
-                        {!row.isProtected && row.decisionAction === 'update' && row.existingEvent && row.isNameDifferent && (
-                          <div className="mt-2 p-2.5 rounded-xl bg-slate-900/90 border border-amber-500/30 text-xs space-y-1.5">
-                            <div className="text-[11px] text-slate-300 flex items-center gap-1.5 flex-wrap">
-                              <i className="fas fa-database text-blue-400 shrink-0"></i>
-                              <span>Nome attuale in sistema: <strong className="text-white italic">{row.existingEvent.name}</strong></span>
+                        {/* Field-by-field diff box */}
+                        {!row.isProtected && row.decisionAction === 'update' && row.existingEvent && row.changes && row.changes.length > 0 && (
+                          <div className="mt-2 p-2.5 rounded-xl bg-slate-900/90 border border-blue-500/30 text-xs space-y-1.5">
+                            <div className="text-[10px] font-black uppercase tracking-wider text-blue-300 flex items-center gap-1.5">
+                              <i className="fas fa-exchange-alt"></i>
+                              <span>Nuovi dati che verranno aggiornati (solo questi campi):</span>
                             </div>
-                            <div className="text-[11px] text-slate-300 flex items-center gap-1.5 flex-wrap">
-                              <i className="fas fa-file-excel text-emerald-400 shrink-0"></i>
-                              <span>Nuovo nome da Excel: <strong className="text-emerald-300 italic">{row.name}</strong></span>
-                            </div>
-                            <div className="text-[10px] text-amber-300/90 italic flex items-center gap-1">
-                              <i className="fas fa-info-circle text-amber-400"></i>
-                              <span>Confermando l'aggiornamento, il nome nel sistema verrà aggiornato con la denominazione del file Excel.</span>
+                            <div className="space-y-1">
+                              {row.changes.map((chg: any) => (
+                                <div key={chg.field} className="text-[11px] text-slate-300 flex items-center gap-1.5 flex-wrap">
+                                  <span className="font-bold text-slate-400">{chg.label}:</span>
+                                  <span className="line-through text-slate-500">{chg.oldVal}</span>
+                                  <i className="fas fa-arrow-right text-[9px] text-orange-400"></i>
+                                  <strong className="text-emerald-300">{chg.newVal}</strong>
+                                </div>
+                              ))}
                             </div>
                           </div>
                         )}
@@ -4063,26 +4226,28 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                                 <i className="fas fa-sticky-note"></i> Note esistenti conservate
                               </span>
                             )}
-                            <span className="text-slate-400 italic">Iscrizioni e configurazioni non verranno intaccate</span>
+                            <span className="text-slate-400 italic">Iscrizioni, allegati e campi invariati non verranno toccati</span>
                           </div>
                         )}
                       </div>
 
                       {/* Decision buttons */}
                       <div className="flex items-center gap-1.5 shrink-0 self-start md:self-center bg-slate-900 p-1 rounded-xl border border-slate-800">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setValidationRows(prev => prev?.map(r => r.tempId === row.tempId ? { ...r, decisionAction: r.existingEvent ? 'update' : 'create' } : r) || null);
-                          }}
-                          className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all cursor-pointer ${
-                            row.decisionAction !== 'skip'
-                              ? row.decisionAction === 'update' ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white'
-                              : 'text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          {row.existingEvent ? 'Aggiorna' : 'Crea'}
-                        </button>
+                        {!row.hasNoChanges && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setValidationRows(prev => prev?.map(r => r.tempId === row.tempId ? { ...r, decisionAction: r.existingEvent ? 'update' : 'create' } : r) || null);
+                            }}
+                            className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all cursor-pointer ${
+                              row.decisionAction !== 'skip'
+                                ? row.decisionAction === 'update' ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white'
+                                : 'text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            {row.existingEvent ? 'Aggiorna' : 'Crea'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -4094,7 +4259,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                               : 'text-slate-400 hover:text-white'
                           }`}
                         >
-                          Salta
+                          {row.hasNoChanges ? 'OK' : 'Salta'}
                         </button>
                       </div>
                     </div>
