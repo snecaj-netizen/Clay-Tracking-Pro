@@ -15,6 +15,7 @@ import FAQSection from '../FAQSection';
 import ExpandingFAB from '../ExpandingFAB';
 import ProBadge, { isSafeHttpUrl } from '../ProBadge';
 import ChangePasswordCard from '../ChangePasswordCard';
+import NotificationBell from '../NotificationBell';
 
 const PRO_LOCKABLE_KEYS: SectionKey[] = [
   'society_results_rte',
@@ -1109,6 +1110,11 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
 
           <div className="flex items-center gap-2.5 shrink-0">
             {renderContextualAction()}
+            <NotificationBell
+              token={token || (currentUser ? 'session' : '')}
+              buttonClassName="w-9 h-9 rounded-xl bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 hover:text-orange-600 hover:border-orange-500/50 dark:hover:text-orange-400 flex items-center justify-center transition-colors relative text-xs"
+              onOpenNotifications={() => onNavigate?.('notifications')}
+            />
           </div>
         </header>
 

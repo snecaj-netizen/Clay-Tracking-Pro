@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { hasSectionAccess, SectionKey } from '../lib/sectionAccess';
+import NotificationBell from './NotificationBell';
 
 interface HomePageProps {
   user: any;
+  token?: string;
   onNavigate: (view: any, tab?: string) => void;
   appSettings?: any;
 }
 
-const HomePage: React.FC<HomePageProps> = ({ user, onNavigate, appSettings }) => {
+const HomePage: React.FC<HomePageProps> = ({ user, token, onNavigate, appSettings }) => {
   const { language, setLanguage, t } = useLanguage();
   const isIt = language !== 'en';
   const isSociety = user?.role === 'society';
@@ -215,6 +217,14 @@ const HomePage: React.FC<HomePageProps> = ({ user, onNavigate, appSettings }) =>
             >
               <i className={`fas ${isLightMode ? 'fa-moon' : 'fa-sun'} text-xs`}></i>
             </button>
+
+            {user && (
+              <NotificationBell
+                token={token || 'session'}
+                buttonClassName="w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-neutral-200 dark:border-neutral-800 text-neutral-500 hover:text-orange-600 hover:border-orange-500/50 dark:text-neutral-400 dark:hover:text-orange-400 flex items-center justify-center transition-colors relative text-xs"
+                onOpenNotifications={() => onNavigate('notifications')}
+              />
+            )}
 
             <button
               type="button"

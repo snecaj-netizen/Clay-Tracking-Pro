@@ -1834,6 +1834,7 @@ const App: React.FC = () => {
           {view === 'home' && (
             <HomePage 
               user={user} 
+              token={token || undefined}
               onNavigate={handleNavigate}
               appSettings={appSettings}
             />

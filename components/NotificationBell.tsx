@@ -20,9 +20,11 @@ const urlBase64ToUint8Array = (base64String: string) => {
 interface NotificationBellProps {
   token: string;
   onToggle?: (isOpen: boolean) => void;
+  buttonClassName?: string;
+  onOpenNotifications?: () => void;
 }
 
-export default function NotificationBell({ token, onToggle }: NotificationBellProps) {
+export default function NotificationBell({ token, onToggle, buttonClassName, onOpenNotifications }: NotificationBellProps) {
   const { triggerConfirm, triggerToast } = useUI();
   const { t } = useLanguage();
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -221,8 +223,12 @@ export default function NotificationBell({ token, onToggle }: NotificationBellPr
   };
 
   const handleViewAll = () => {
-    window.history.pushState({}, '', '/notifications');
-    window.dispatchEvent(new PopStateEvent('popstate'));
+    if (onOpenNotifications) {
+      onOpenNotifications();
+    } else {
+      window.history.pushState({}, '', '/notifications');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
     setShowDropdown(false);
     onToggle?.(false);
   };
@@ -254,12 +260,14 @@ export default function NotificationBell({ token, onToggle }: NotificationBellPr
           setShowDropdown(nextState);
           onToggle?.(nextState);
         }}
-        className={`w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center transition-all relative ${showDropdown ? 'text-orange-500 border-orange-500/50' : 'text-slate-400 hover:text-orange-500 hover:border-orange-500/50'}`}
+        className={buttonClassName || `w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center transition-all relative ${showDropdown ? 'text-orange-500 border-orange-500/50' : 'text-slate-400 hover:text-orange-500 hover:border-orange-500/50'}`}
+        aria-label={t('notifications_label') || 'Notifiche'}
+        title={t('notifications_label') || 'Notifiche'}
       >
         <i className="fas fa-bell"></i>
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 w-4 h-4 bg-orange-600 rounded-full text-[9px] font-black text-white flex items-center justify-center">
-            {unreadCount}
+          <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-orange-600 rounded-full text-[9px] font-black text-white flex items-center justify-center">
+            {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
       </button>
