@@ -328,6 +328,21 @@ const GarePage: React.FC<GarePageProps> = ({
 
       </div>
 
+      {/* Calendar Disclaimer Notice */}
+      {(activeTab === 'eventi' || activeTab === 'iscrizione' || activeTab === 'regionali') && (
+        <div
+          role="note"
+          className="mt-3 flex items-start sm:items-center gap-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 px-3 py-2.5 sm:px-4 text-xs text-amber-900 dark:text-amber-200"
+        >
+          <i className="fas fa-info-circle text-amber-600 dark:text-amber-400 mt-0.5 sm:mt-0 shrink-0" aria-hidden="true"></i>
+          <p className="font-medium leading-snug">
+            {language === 'it'
+              ? 'Date e sedi possono subire variazioni. Verifica sempre la conferma ufficiale prima di partecipare.'
+              : 'Dates and venues are subject to change. Always check official confirmation before attending.'}
+          </p>
+        </div>
+      )}
+
       {/* Filters Panel (Scrolls with page so mobile viewport stays spacious) */}
       <AnimatePresence initial={false}>
         {showFilters && (
