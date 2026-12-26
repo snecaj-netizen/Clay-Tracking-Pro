@@ -44,6 +44,7 @@ import InstallPrompt from '../components/InstallPrompt';
 import OnboardingTour from '../components/OnboardingTour';
 import BottomNavigation from '../components/BottomNavigation';
 import UpdateNotification from '../components/UpdateNotification';
+import DomainMigrationBanner from '../components/DomainMigrationBanner';
 import ExpandingFAB from '../components/ExpandingFAB';
 import { ConnectionStatus, handleNetworkError } from '../components/ConnectionStatus';
 import { motion, AnimatePresence } from 'motion/react';
@@ -1651,25 +1652,29 @@ const App: React.FC = () => {
             })()}
             onLogin={handleLogin}
           />
+          <DomainMigrationBanner />
         </Suspense>
       );
     }
     if (view !== 'public-portal') {
       return (
-        <Auth
-          onLogin={handleLogin}
-          onGoToPortal={() => setView('public-portal')}
-          isPrivacyEnabled={isPrivacyPolicyEnabled}
-          onOpenPrivacy={() => {
-            window.history.pushState({ view: 'privacy' }, '', '/privacy');
-            setView('privacy');
-          }}
-          isTermsEnabled={isTermsOfServiceEnabled}
-          onOpenTerms={() => {
-            window.history.pushState({ view: 'terms' }, '', '/termini');
-            setView('terms');
-          }}
-        />
+        <>
+          <Auth
+            onLogin={handleLogin}
+            onGoToPortal={() => setView('public-portal')}
+            isPrivacyEnabled={isPrivacyPolicyEnabled}
+            onOpenPrivacy={() => {
+              window.history.pushState({ view: 'privacy' }, '', '/privacy');
+              setView('privacy');
+            }}
+            isTermsEnabled={isTermsOfServiceEnabled}
+            onOpenTerms={() => {
+              window.history.pushState({ view: 'terms' }, '', '/termini');
+              setView('terms');
+            }}
+          />
+          <DomainMigrationBanner />
+        </>
       );
     }
   }
@@ -2271,6 +2276,7 @@ const App: React.FC = () => {
       )}
       
       <UpdateNotification />
+      <DomainMigrationBanner />
 
       <Suspense fallback={null}>
         {globalSelectedSociety && (

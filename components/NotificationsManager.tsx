@@ -37,12 +37,19 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
   const [blockOtherUsersNotifications, setBlockOtherUsersNotifications] = useState(false);
   const [adminCompactMode, setAdminCompactMode] = useState(false);
   
+  const [allUsers, setAllUsers] = useState<any[]>([]);
+  const [singleUserQuery, setSingleUserQuery] = useState('');
+  const [singleUserOpen, setSingleUserOpen] = useState(false);
+
   // Form states
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [targetType, setTargetType] = useState('all_shooters');
   const [targetId, setTargetId] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
+  const [sendPush, setSendPush] = useState(true);
+  const [sendEmail, setSendEmail] = useState(false);
+  const [sendResult, setSendResult] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [showSendForm, setShowSendForm] = useState(false);
   const [selectedNotifications, setSelectedNotifications] = useState<number[]>([]);
@@ -117,6 +124,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
       if (res.ok) {
         const data = await res.json();
         const list = Array.isArray(data) ? data : (data.users || []);
+        setAllUsers(list);
         setUsers(list.filter((u: any) => u.role !== 'society'));
       }
     } catch (err) {
@@ -142,11 +150,41 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
     }
   };
 
-  const handleSendNotification = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title || !body || !isAdmin) return;
+  const applyDomainMigrationPreset = () => {
+    setTitle('Clay Performance ha un nuovo indirizzo ufficiale!');
+    setBody(
+      [
+        'Abbiamo attivato il nuovo dominio ufficiale: https://www.clayperformance.it',
+        '',
+        'Se avevi salvato l\'app usando il vecchio link di Railway, ti consigliamo di aggiornarla subito per ricevere tutti gli aggiornamenti e la nuova icona:',
+        '',
+        '1) Elimina la vecchia icona di Clay Performance dalla schermata Home.',
+        '2) Apri https://www.clayperformance.it nel browser.',
+        '3) Salvala di nuovo sulla Home:',
+        '   • iPhone (Safari): tocca Condividi → Aggiungi a Home.',
+        '   • Android (Chrome): tocca il menu (⋮) → Installa app / Aggiungi a schermata Home.',
+        '4) Effettua l\'accesso con le tue credenziali abituali (tutti i tuoi dati e risultati sono già lì).',
+        '',
+        'Per qualsiasi domanda puoi rispondere direttamente a questa email o scrivere a info@clayperformance.it.',
+      ].join('\n')
+    );
+    setSendPush(true);
+    setSendEmail(true);
+    setTargetType('all_users');
+    setTargetId('');
+    setSingleUserQuery('');
+    setSendResult(null);
+  };
 
+  const getUserDisplayName = (u: any) => {
+    if (!u) return '';
+    if (u.role === 'society') return String(u.name || u.society || 'Società').trim();
+    return `${String(u.surname || '').trim()} ${String(u.name || '').trim()}`.trim() || String(u.email || `Utente #${u.id}`);
+  };
+
+  const executeSendNotification = async () => {
     setSending(true);
+    setSendResult(null);
     try {
       const res = await fetch('/api/admin/notifications/send', {
         method: 'POST',
@@ -159,26 +197,73 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
           body,
           targetType,
           targetId,
-          scheduledAt: scheduledAt || null
+          scheduledAt: scheduledAt || null,
+          sendPush,
+          sendEmail,
         })
       });
 
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setTitle('');
         setBody('');
         setScheduledAt('');
-        setShowSendForm(false);
+        setTargetId('');
+        setSingleUserQuery('');
+        setSendResult({
+          type: 'success',
+          text: data.message || 'Comunicazione inviata con successo.'
+        });
         fetchNotifications();
       } else {
-        const data = await res.json();
-        alert(data.error || t('send_error_msg'));
+        setSendResult({
+          type: 'error',
+          text: data.error || t('send_error_msg')
+        });
       }
     } catch (err) {
       console.error('Error sending notification:', err);
-      alert(t('error_send_generic'));
+      setSendResult({
+        type: 'error',
+        text: t('error_send_generic')
+      });
     } finally {
       setSending(false);
     }
+  };
+
+  const handleSendNotification = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title || !body || !isAdmin) return;
+    if (!sendPush && !sendEmail) {
+      setSendResult({ type: 'error', text: 'Seleziona almeno un canale di invio (notifica o email).' });
+      return;
+    }
+    if ((targetType === 'specific_society' || targetType === 'shooters_of_society' || targetType === 'specific_user') && !targetId) {
+      setSendResult({ type: 'error', text: 'Seleziona il destinatario specifico prima di inviare.' });
+      return;
+    }
+
+    if (sendEmail && targetType !== 'specific_user') {
+      const targetLabel =
+        targetType === 'all_users'
+          ? 'tutti gli utenti (tiratori + società)'
+          : targetType === 'all_shooters'
+            ? 'tutti i tiratori'
+            : targetType === 'all_societies'
+              ? 'tutte le società'
+              : 'tutti i destinatari selezionati';
+      triggerConfirm(
+        'Conferma invio email massivo',
+        `Stai per inviare una email da info@clayperformance.it a ${targetLabel}. Le email segnaposto o gli account sospesi verranno saltati automaticamente. Vuoi procedere?`,
+        executeSendNotification,
+        'Invia adesso',
+        'primary'
+      );
+      return;
+    }
+
+    await executeSendNotification();
   };
 
   const fetchNotifications = async () => {
@@ -349,12 +434,42 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
             </div>
           </div>
 
+          {sendResult && (
+            <div className={`mb-4 p-4 rounded-2xl border flex items-start justify-between gap-3 ${sendResult.type === 'success' ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300' : 'bg-red-950/40 border-red-500/40 text-red-300'}`}>
+              <div className="flex items-start gap-2.5 text-xs font-bold">
+                <i className={`fas ${sendResult.type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle'} mt-0.5`}></i>
+                <span>{sendResult.text}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSendResult(null)}
+                className="text-current opacity-70 hover:opacity-100"
+              >
+                <i className="fas fa-times"></i>
+              </button>
+            </div>
+          )}
+
           {isAdmin && showSendForm && (
             <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 mb-6 sm:mb-8 animate-in fade-in slide-in-from-top-4 duration-300">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-800">
+                <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">
+                  Invia notifica o email
+                </p>
+                <button
+                  type="button"
+                  onClick={applyDomainMigrationPreset}
+                  className="px-3 py-1.5 rounded-xl bg-orange-600/15 hover:bg-orange-600/25 border border-orange-500/30 text-orange-400 text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5"
+                >
+                  <i className="fas fa-wand-magic-sparkles"></i>
+                  Modello cambio dominio
+                </button>
+              </div>
+
               <form onSubmit={handleSendNotification} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('title_label')}</label>
+                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('title_label')} / Oggetto Email</label>
                     <input 
                       type="text" 
                       value={title}
@@ -368,13 +483,20 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('recipients_label')}</label>
                     <select 
                       value={targetType}
-                      onChange={(e) => setTargetType(e.target.value)}
+                      onChange={(e) => {
+                        setTargetType(e.target.value);
+                        setTargetId('');
+                        setSingleUserQuery('');
+                        setSingleUserOpen(false);
+                      }}
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none"
                     >
+                      <option value="all_users">Tutti gli utenti (Tiratori + Società)</option>
                       <option value="all_shooters">{t('all_shooters')}</option>
                       <option value="all_societies">{t('all_societies')}</option>
                       <option value="specific_society">{t('specific_society')}</option>
                       <option value="shooters_of_society">{t('shooters_of_society')}</option>
+                      <option value="specific_user">Singolo utente</option>
                     </select>
                   </div>
                 </div>
@@ -392,15 +514,131 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                   </div>
                 )}
 
+                {targetType === 'specific_user' && (
+                  <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-200 relative">
+                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Cerca utente o società</label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={singleUserQuery}
+                        onChange={(e) => {
+                          setSingleUserQuery(e.target.value);
+                          setTargetId('');
+                          setSingleUserOpen(true);
+                        }}
+                        onFocus={() => setSingleUserOpen(true)}
+                        placeholder="Nome, cognome, email o società..."
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all pr-10"
+                      />
+                      {singleUserQuery && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSingleUserQuery('');
+                            setTargetId('');
+                            setSingleUserOpen(true);
+                          }}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+                        >
+                          <i className="fas fa-times"></i>
+                        </button>
+                      )}
+                    </div>
+                    {singleUserOpen && (
+                      <div className="absolute z-50 left-0 right-0 mt-1 bg-slate-950 border border-slate-800 rounded-xl shadow-2xl max-h-60 overflow-y-auto">
+                        {allUsers
+                          .filter((u) => {
+                            const q = singleUserQuery.trim().toLowerCase();
+                            if (!q) return true;
+                            const safeEmail = u.email && !String(u.email).endsWith('@noemail.fitav.local') ? String(u.email) : '';
+                            return `${u.surname || ''} ${u.name || ''} ${u.society || ''} ${safeEmail} ${u.shooter_code || ''}`.toLowerCase().includes(q);
+                          })
+                          .slice(0, 60)
+                          .map((u) => {
+                            const hasRealEmail = u.email && !String(u.email).endsWith('@noemail.fitav.local');
+                            const displayName = getUserDisplayName(u);
+                            return (
+                              <button
+                                key={u.id}
+                                type="button"
+                                onClick={() => {
+                                  setTargetId(String(u.id));
+                                  setSingleUserQuery(`${displayName}${hasRealEmail ? ` (${u.email})` : ' (nessuna email)'}`);
+                                  setSingleUserOpen(false);
+                                }}
+                                className="w-full text-left px-4 py-2.5 text-sm hover:bg-orange-600/20 border-b border-slate-800/80 last:border-0 transition-colors"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <p className="font-bold text-white truncate">{displayName}</p>
+                                    <p className="text-[11px] text-slate-400 truncate">
+                                      {hasRealEmail ? u.email : 'Nessuna email reale disponibile'}
+                                      {u.society && u.role !== 'society' ? ` • ${u.society}` : ''}
+                                    </p>
+                                  </div>
+                                  <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase shrink-0 ${u.role === 'society' ? 'bg-blue-500/20 text-blue-400' : u.role === 'admin' ? 'bg-orange-500/20 text-orange-400' : 'bg-emerald-500/20 text-emerald-400'}`}>
+                                    {u.role === 'society' ? 'Società' : u.role === 'admin' ? 'Admin' : 'Tiratore'}
+                                  </span>
+                                </div>
+                              </button>
+                            );
+                          })}
+                      </div>
+                    )}
+                    {targetId && (() => {
+                      const selected = allUsers.find((u) => String(u.id) === String(targetId));
+                      const hasRealEmail = selected?.email && !String(selected.email).endsWith('@noemail.fitav.local');
+                      if (selected && !hasRealEmail && sendEmail) {
+                        return (
+                          <p className="text-[11px] text-amber-400 font-semibold ml-1">
+                            Attenzione: questo utente non ha un indirizzo email valido salvato, riceverà solo l'eventuale notifica in-app.
+                          </p>
+                        );
+                      }
+                      return null;
+                    })()}
+                  </div>
+                )}
+
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('message_label')}</label>
                   <textarea 
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
                     placeholder={t('notification_body_placeholder')}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all min-h-[100px] resize-none"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all min-h-[140px] resize-y"
                     required
                   />
+                </div>
+
+                {/* Channels */}
+                <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
+                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Canali di invio</p>
+                  <div className="flex flex-col sm:flex-row gap-3 sm:gap-6">
+                    <label className="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-slate-200">
+                      <input
+                        type="checkbox"
+                        checked={sendPush}
+                        onChange={(e) => setSendPush(e.target.checked)}
+                        className="w-4 h-4 accent-orange-600 rounded"
+                      />
+                      <span><i className="fas fa-bell text-orange-500 mr-1.5"></i>Notifica in-app / Push</span>
+                    </label>
+                    <label className="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-slate-200">
+                      <input
+                        type="checkbox"
+                        checked={sendEmail}
+                        onChange={(e) => setSendEmail(e.target.checked)}
+                        className="w-4 h-4 accent-orange-600 rounded"
+                      />
+                      <span><i className="fas fa-envelope text-orange-500 mr-1.5"></i>Invia anche via Email</span>
+                    </label>
+                  </div>
+                  {sendEmail && (
+                    <p className="text-[11px] text-slate-400">
+                      Le email partono da <strong className="text-slate-200">info@clayperformance.it</strong> (escludendo automaticamente indirizzi segnaposto e account sospesi).
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -417,7 +655,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                   <div className="flex items-end">
                     <button 
                       type="submit"
-                      disabled={sending}
+                      disabled={sending || (!sendPush && !sendEmail)}
                       className="w-full bg-orange-600 hover:bg-orange-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-black uppercase py-4 rounded-xl transition-all shadow-lg shadow-orange-600/20 flex items-center justify-center gap-2"
                     >
                       {sending ? (

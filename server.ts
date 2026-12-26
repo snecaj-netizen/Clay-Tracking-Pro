@@ -464,9 +464,11 @@ transporter.verify((error, _success) => {
   }
 });
 
+const DEFAULT_CONTACT_EMAIL = 'info@clayperformance.it';
+
 const getMailFrom = () => {
   const fromEnv = process.env.SMTP_FROM;
-  if (!fromEnv) return 'Clay Performance <no-reply@clay-performance.it>';
+  if (!fromEnv) return `Clay Performance <${DEFAULT_CONTACT_EMAIL}>`;
   
   // If it's something like "Name (email)", let's format it to "Name <email>"
   const parenMatch = fromEnv.match(/^([^(]+)\(([^)]+)\)$/);
@@ -490,6 +492,24 @@ const getMailFrom = () => {
   }
   
   return fromEnv;
+};
+
+const getMailReplyTo = () => {
+  const replyEnv = String(process.env.SMTP_REPLY_TO || '').trim();
+  if (replyEnv && replyEnv.includes('@')) return replyEnv;
+  return DEFAULT_CONTACT_EMAIL;
+};
+
+const getAdminNotificationEmails = (): string[] => {
+  const raw = String(process.env.ADMIN_NOTIFICATION_EMAIL || '').trim();
+  if (raw) {
+    const parsed = raw
+      .split(',')
+      .map((item) => item.trim())
+      .filter((item) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item));
+    if (parsed.length > 0) return parsed;
+  }
+  return [DEFAULT_CONTACT_EMAIL];
 };
 
 const FITAV_PLACEHOLDER_DOMAIN = '@noemail.fitav.local';
@@ -578,6 +598,7 @@ const sendVerificationEmail = async (email: string, name: string, token: string,
 
   const mailOptions = {
     from: getMailFrom(),
+    replyTo: getMailReplyTo(),
     to: email,
     subject: subject,
     html: `
@@ -654,6 +675,7 @@ const sendFitavWeeklyAlertEmail = async (
 
   const mailOptions = {
     from: getMailFrom(),
+    replyTo: getMailReplyTo(),
     to: email,
     subject,
     html: `
@@ -767,11 +789,12 @@ const sendRegistrationEmail = async (email: string, name: string, eventName: str
     ? 'You can view and manage your registrations directly from the app in the "Registrations" section.' 
     : 'Puoi visualizzare e gestire le tue iscrizioni direttamente dall\'app nella sezione "Iscrizioni".';
   const footerMsg = isEn 
-    ? 'This is an automated communication, please do not reply to this email.' 
-    : 'Questa è una comunicazione automatica, si prega di non rispondere a questa email.';
+    ? `Automated communication from Clay Performance. For support, write to ${DEFAULT_CONTACT_EMAIL}.` 
+    : `Comunicazione automatica di Clay Performance. Per assistenza rispondi a questa email o scrivi a ${DEFAULT_CONTACT_EMAIL}.`;
 
   const mailOptions = {
     from: getMailFrom(),
+    replyTo: getMailReplyTo(),
     to: email,
     subject: subject,
     html: `
@@ -864,11 +887,12 @@ const sendRegistrationModifiedEmail = async (email: string, name: string, eventN
     ? 'You can view and manage your registrations directly from the app in the "Registrations" section.' 
     : 'Puoi visualizzare e gestire le tue iscrizioni direttamente dall\'app nella sezione "Iscrizioni".';
   const footerMsg = isEn 
-    ? 'This is an automated communication, please do not reply to this email.' 
-    : 'Questa è una comunicazione automatica, si prega di non rispondere a questa email.';
+    ? `Automated communication from Clay Performance. For support, write to ${DEFAULT_CONTACT_EMAIL}.` 
+    : `Comunicazione automatica di Clay Performance. Per assistenza rispondi a questa email o scrivi a ${DEFAULT_CONTACT_EMAIL}.`;
 
   const mailOptions = {
     from: getMailFrom(),
+    replyTo: getMailReplyTo(),
     to: email,
     subject: subject,
     html: `
@@ -948,11 +972,12 @@ const sendUnregistrationEmail = async (email: string, name: string, eventName: s
     ? 'If this was an error, you can register again via the app.' 
     : 'Se si è trattato di un errore, puoi iscriverti nuovamente tramite l\'app.';
   const footerMsg = isEn 
-    ? 'This is an automated communication, please do not reply to this email.' 
-    : 'Questa è una comunicazione automatica, si prega di non rispondere a questa email.';
+    ? `Automated communication from Clay Performance. For support, write to ${DEFAULT_CONTACT_EMAIL}.` 
+    : `Comunicazione automatica di Clay Performance. Per assistenza rispondi a questa email o scrivi a ${DEFAULT_CONTACT_EMAIL}.`;
 
   const mailOptions = {
     from: getMailFrom(),
+    replyTo: getMailReplyTo(),
     to: email,
     subject: subject,
     html: `
@@ -1177,17 +1202,12 @@ const sendAdminNotificationEmail = async (shooter: any) => {
   }
 
   try {
-    const { rows: admins } = await pool.query("SELECT email FROM users WHERE role = 'admin'");
-    if (admins.length === 0) {
-      console.warn('⚠️ No admin users found to notify.');
-      return;
-    }
-
-    const adminEmails = admins.map(a => a.email);
+    const adminEmails = getAdminNotificationEmails();
     const subject = `Nuova registrazione tiratore: ${shooter.surname} ${shooter.name}`;
     
     const mailOptions = {
       from: getMailFrom(),
+      replyTo: getMailReplyTo(),
       to: adminEmails.join(','),
       subject: subject,
       html: `
@@ -1244,13 +1264,7 @@ const sendAdminSocietyRequestEmail = async (requestData: {
   }
 
   try {
-    const { rows: admins } = await pool.query("SELECT email FROM users WHERE role = 'admin' AND email IS NOT NULL AND TRIM(email) != ''");
-    if (admins.length === 0) {
-      console.warn('⚠️ No admin users found to notify for society request.');
-      return false;
-    }
-
-    const adminEmails = admins.map((a: any) => a.email);
+    const adminEmails = getAdminNotificationEmails();
     const planLabel = requestData.requested_plan === 'pro' ? 'PRO (Fee annuale)' : 'BASE (Gratuito)';
     const safeSocietyName = escapeHtml(requestData.society_name);
     const safeSocietyCode = escapeHtml(requestData.society_code || 'N/D');
@@ -1265,6 +1279,7 @@ const sendAdminSocietyRequestEmail = async (requestData: {
 
     const mailOptions = {
       from: getMailFrom(),
+      replyTo: requestData.contact_email && requestData.contact_email.includes('@') ? requestData.contact_email : getMailReplyTo(),
       to: adminEmails.join(','),
       subject,
       html: `
@@ -1454,6 +1469,7 @@ const sendUserApprovedEmail = async (email: string, name: string, lang: string =
 
   const mailOptions = {
     from: getMailFrom(),
+    replyTo: getMailReplyTo(),
     to: email,
     subject: subject,
     html: `
@@ -1465,7 +1481,7 @@ const sendUserApprovedEmail = async (email: string, name: string, lang: string =
           <a href="${process.env.APP_URL || 'https://www.clayperformance.it'}/" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 16px 32px; text-decoration: none; border-radius: 12px; font-weight: bold; margin: 20px 0;">${btnText}</a>
         </div>
         <hr style="border: none; border-top: 1px solid #1e293b; margin: 20px 0;">
-        <p style="font-size: 12px; color: #64748b;">Questa è una comunicazione automatica, si prega di non rispondere a questa email.</p>
+        <p style="font-size: 12px; color: #64748b;">Comunicazione automatica di Clay Performance. Per assistenza rispondi a questa email o scrivi a ${DEFAULT_CONTACT_EMAIL}.</p>
       </div>
     `,
   };
@@ -2106,10 +2122,18 @@ const initDB = async () => {
         title TEXT NOT NULL,
         body TEXT NOT NULL,
         scheduled_at TIMESTAMP NOT NULL,
+        send_push BOOLEAN DEFAULT TRUE,
+        send_email BOOLEAN DEFAULT FALSE,
+        email_subject TEXT,
+        email_body TEXT,
         sent BOOLEAN DEFAULT FALSE,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
+    await pool.query(`ALTER TABLE scheduled_broadcasts ADD COLUMN IF NOT EXISTS send_push BOOLEAN DEFAULT TRUE`);
+    await pool.query(`ALTER TABLE scheduled_broadcasts ADD COLUMN IF NOT EXISTS send_email BOOLEAN DEFAULT FALSE`);
+    await pool.query(`ALTER TABLE scheduled_broadcasts ADD COLUMN IF NOT EXISTS email_subject TEXT`);
+    await pool.query(`ALTER TABLE scheduled_broadcasts ADD COLUMN IF NOT EXISTS email_body TEXT`);
 
     await pool.query(`
       CREATE TABLE IF NOT EXISTS event_registrations (
@@ -2590,10 +2614,22 @@ const initDB = async () => {
 
       for (const broadcast of pendingBroadcasts) {
         try {
-          const userIds = await getTargetUserIds(broadcast.target_type, broadcast.target_id);
-          if (userIds.length > 0) {
-            const recipientType = broadcast.target_type === 'all_shooters' ? 'all' : (broadcast.target_type === 'shooters_of_society' ? 'society' : undefined);
-            await sendPushNotification(userIds, `Broadcast: ${broadcast.title}`, broadcast.body, '/dashboard', recipientType);
+          const shouldSendPush = broadcast.send_push !== false;
+          const shouldSendEmail = broadcast.send_email === true;
+          if (shouldSendPush) {
+            const userIds = await getTargetUserIds(broadcast.target_type, broadcast.target_id);
+            if (userIds.length > 0) {
+              const recipientType = broadcast.target_type === 'all_shooters' ? 'all' : (broadcast.target_type === 'shooters_of_society' ? 'society' : undefined);
+              await sendPushNotification(userIds, `Broadcast: ${broadcast.title}`, broadcast.body, '/dashboard', recipientType);
+            }
+          }
+          if (shouldSendEmail) {
+            await sendBroadcastEmails(
+              broadcast.target_type,
+              broadcast.target_id,
+              broadcast.email_subject || broadcast.title,
+              broadcast.email_body || broadcast.body
+            );
           }
           await pool.query("UPDATE scheduled_broadcasts SET sent = TRUE WHERE id = $1", [broadcast.id]);
         } catch (err) {
@@ -3513,26 +3549,143 @@ const sendPushNotification = async (
   }
 };
 
-const getTargetUserIds = async (targetType: string, targetId: string | null) => {
+const getTargetUsersQuery = (targetType: string, targetId: string | null) => {
   let userQuery = "";
   let queryParams: any[] = [];
 
-  if (targetType === 'all_societies') {
-    userQuery = "SELECT id FROM users WHERE role = 'society'";
+  if (targetType === 'all_users') {
+    userQuery = "SELECT id, name, surname, email, role, status FROM users";
+  } else if (targetType === 'all_societies') {
+    userQuery = "SELECT id, name, surname, email, role, status FROM users WHERE role = 'society'";
   } else if (targetType === 'specific_society') {
-    userQuery = "SELECT id FROM users WHERE role = 'society' AND society = $1";
+    userQuery = "SELECT id, name, surname, email, role, status FROM users WHERE role = 'society' AND society = $1";
     queryParams = [targetId];
   } else if (targetType === 'all_shooters') {
-    userQuery = "SELECT id FROM users WHERE role IN ('user', 'admin')";
+    userQuery = "SELECT id, name, surname, email, role, status FROM users WHERE role IN ('user', 'admin')";
   } else if (targetType === 'shooters_of_society') {
-    userQuery = "SELECT id FROM users WHERE (role = 'user' OR role = 'admin') AND society = $1";
+    userQuery = "SELECT id, name, surname, email, role, status FROM users WHERE (role = 'user' OR role = 'admin') AND society = $1";
     queryParams = [targetId];
+  } else if (targetType === 'specific_user') {
+    const numericId = Number(targetId);
+    if (Number.isInteger(numericId) && numericId > 0) {
+      userQuery = "SELECT id, name, surname, email, role, status FROM users WHERE id = $1";
+      queryParams = [numericId];
+    }
   }
 
+  return { userQuery, queryParams };
+};
+
+const getTargetUserIds = async (targetType: string, targetId: string | null) => {
+  const { userQuery, queryParams } = getTargetUsersQuery(targetType, targetId);
   if (!userQuery) return [];
 
   const { rows: targetUsers } = await pool.query(userQuery, queryParams);
   return targetUsers.map(u => u.id);
+};
+
+const formatBroadcastEmailHtml = (recipientName: string, subject: string, body: string) => {
+  const baseUrl = (process.env.APP_URL || 'https://www.clayperformance.it').replace(/\/+$/, '');
+  const safeName = escapeHtml(recipientName || 'Utente');
+  const safeSubject = escapeHtml(subject);
+  const safeBody = escapeHtml(body)
+    .replace(/\r?\n/g, '<br>')
+    .replace(/(https:\/\/(?:www\.)?clayperformance\.it[^\s<]*)/gi, (match) => {
+      return `<a href="${match}" style="color: #fb923c; font-weight: bold; text-decoration: underline;">${match}</a>`;
+    });
+
+  return `
+    <div style="font-family: sans-serif; max-width: 620px; margin: 0 auto; background-color: #0f172a; color: #f8fafc; padding: 36px 28px; border-radius: 24px; border: 1px solid #1e293b;">
+      <div style="margin-bottom: 20px; border-bottom: 2px solid #ea580c; padding-bottom: 14px;">
+        <h1 style="color: #ea580c; text-transform: uppercase; font-weight: 900; font-size: 20px; margin: 0;">Clay Performance</h1>
+      </div>
+      <h2 style="color: #ffffff; font-size: 18px; margin: 0 0 16px 0;">${safeSubject}</h2>
+      <p style="font-size: 14px; color: #cbd5e1; margin: 0 0 14px 0;">Ciao <strong>${safeName}</strong>,</p>
+      <div style="background-color: #1e293b; border: 1px solid #334155; padding: 20px; border-radius: 16px; font-size: 14px; line-height: 1.65; color: #f1f5f9;">
+        ${safeBody}
+      </div>
+      <div style="text-align: center; margin: 28px 0 18px 0;">
+        <a href="${baseUrl}/" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 12px; font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em;">
+          APRI CLAY PERFORMANCE
+        </a>
+      </div>
+      <hr style="border: none; border-top: 1px solid #1e293b; margin: 22px 0 14px 0;">
+      <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0;">
+        Comunicazione ufficiale di Clay Performance • <a href="${baseUrl}/" style="color: #fb923c; text-decoration: none;">www.clayperformance.it</a><br>
+        Per assistenza rispondi a questa email o scrivi a <a href="mailto:${DEFAULT_CONTACT_EMAIL}" style="color: #fb923c; text-decoration: none;">${DEFAULT_CONTACT_EMAIL}</a>.
+      </p>
+    </div>
+  `;
+};
+
+const sendBroadcastEmails = async (
+  targetType: string,
+  targetId: string | null,
+  subject: string,
+  body: string
+): Promise<{ sent: number; skipped: number; failed: number; smtpConfigured: boolean }> => {
+  if (!process.env.SMTP_HOST) {
+    console.warn('⚠️ SMTP configuration missing. Broadcast email not sent.');
+    return { sent: 0, skipped: 0, failed: 0, smtpConfigured: false };
+  }
+
+  const { userQuery, queryParams } = getTargetUsersQuery(targetType, targetId);
+  if (!userQuery) {
+    return { sent: 0, skipped: 0, failed: 0, smtpConfigured: true };
+  }
+
+  const { rows: targetUsers } = await pool.query(userQuery, queryParams);
+  const seenEmails = new Set<string>();
+  const recipients: Array<{ email: string; displayName: string }> = [];
+  let skipped = 0;
+
+  for (const u of targetUsers) {
+    const status = String(u.status || '').trim().toLowerCase();
+    const cleanEmail = String(u.email || '').trim().toLowerCase();
+    if (status === 'suspended' || !isSafeUserEmailForSend(cleanEmail) || seenEmails.has(cleanEmail)) {
+      skipped += 1;
+      continue;
+    }
+    seenEmails.add(cleanEmail);
+    const displayName = u.role === 'society'
+      ? (String(u.name || '').trim() || 'Società')
+      : (`${String(u.name || '').trim()} ${String(u.surname || '').trim()}`.trim() || 'Tiratore');
+    recipients.push({ email: String(u.email).trim(), displayName });
+  }
+
+  let sent = 0;
+  let failed = 0;
+  const fromAddress = getMailFrom();
+  const replyToAddress = getMailReplyTo();
+
+  for (let i = 0; i < recipients.length; i += 3) {
+    const batch = recipients.slice(i, i + 3);
+    const results = await Promise.allSettled(
+      batch.map(async (r) => {
+        await transporter.sendMail({
+          from: fromAddress,
+          replyTo: replyToAddress,
+          to: r.email,
+          subject,
+          text: `Ciao ${r.displayName},\n\n${body}\n\nApri Clay Performance: https://www.clayperformance.it/\nPer assistenza: ${DEFAULT_CONTACT_EMAIL}`,
+          html: formatBroadcastEmailHtml(r.displayName, subject, body),
+        });
+      })
+    );
+    for (const resItem of results) {
+      if (resItem.status === 'fulfilled') sent += 1;
+      else {
+        failed += 1;
+        console.error('❌ Error sending broadcast email:', resItem.reason?.message || resItem.reason);
+      }
+    }
+    if (i + 3 < recipients.length) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  }
+
+  console.log(`📧 Broadcast email completed: sent=${sent}, skipped=${skipped}, failed=${failed}`);
+  return { sent, skipped, failed, smtpConfigured: true };
 };
 
 // Auth Routes
@@ -4464,32 +4617,90 @@ app.put('/api/admin/notifications/:id/read', authenticateToken, requireAdmin, as
 });
 
 app.post('/api/admin/notifications/send', authenticateToken, requireAdmin, async (req: any, res) => {
-  const { targetType, targetId, title, body, scheduledAt } = req.body;
+  const {
+    targetType,
+    targetId,
+    title,
+    body,
+    scheduledAt,
+    sendPush = true,
+    sendEmail = false,
+    emailSubject,
+    emailBody,
+  } = req.body;
   
   if (!title || !body || !targetType) {
-    return res.status(400).json({ error: 'Missing required fields' });
+    return res.status(400).json({ error: 'Compila titolo, messaggio e destinatari.' });
+  }
+  if (!sendPush && !sendEmail) {
+    return res.status(400).json({ error: 'Seleziona almeno un canale di invio (notifica o email).' });
+  }
+  if ((targetType === 'specific_society' || targetType === 'shooters_of_society' || targetType === 'specific_user') && !targetId) {
+    return res.status(400).json({ error: 'Seleziona il destinatario specifico.' });
   }
 
   try {
+    const cleanTargetId = targetId ? String(targetId).trim() : null;
+    const cleanEmailSubject = String(emailSubject || title).trim();
+    const cleanEmailBody = String(emailBody || body).trim();
     const sendTime = scheduledAt ? new Date(scheduledAt) : new Date();
     const now = new Date();
 
     if (sendTime > now) {
-      // Schedule for later
       await pool.query(
-        "INSERT INTO scheduled_broadcasts (target_type, target_id, title, body, scheduled_at) VALUES ($1, $2, $3, $4, $5)",
-        [targetType, targetId, title, body, sendTime]
+        "INSERT INTO scheduled_broadcasts (target_type, target_id, title, body, scheduled_at, send_push, send_email, email_subject, email_body) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+        [targetType, cleanTargetId, title, body, sendTime, Boolean(sendPush), Boolean(sendEmail), cleanEmailSubject, cleanEmailBody]
       );
-      res.json({ message: 'Notification scheduled successfully' });
-    } else {
-      // Send immediately
-      const userIds = await getTargetUserIds(targetType, targetId);
-      if (userIds.length > 0) {
-        const recipientType = targetType === 'all_shooters' ? 'all' : (targetType === 'shooters_of_society' ? 'society' : undefined);
-        await sendPushNotification(userIds, `Broadcast: ${title}`, body, '/dashboard', recipientType);
-      }
-      res.json({ message: 'Notification sent successfully' });
+      return res.json({
+        message: 'Invio programmato con successo.',
+        scheduled: true,
+        sentPushCount: 0,
+        sentEmailCount: 0,
+        skippedEmailCount: 0,
+        failedEmailCount: 0,
+        smtpConfigured: Boolean(process.env.SMTP_HOST),
+      });
     }
+
+    let sentPushCount = 0;
+    if (sendPush) {
+      const userIds = await getTargetUserIds(targetType, cleanTargetId);
+      if (userIds.length > 0) {
+        const recipientType =
+          targetType === 'all_shooters' || targetType === 'all_users'
+            ? 'all'
+            : targetType === 'shooters_of_society'
+              ? 'society'
+              : undefined;
+        await sendPushNotification(userIds, `Broadcast: ${title}`, body, '/dashboard', recipientType);
+        sentPushCount = userIds.length;
+      }
+    }
+
+    let emailResult = { sent: 0, skipped: 0, failed: 0, smtpConfigured: Boolean(process.env.SMTP_HOST) };
+    if (sendEmail) {
+      emailResult = await sendBroadcastEmails(targetType, cleanTargetId, cleanEmailSubject, cleanEmailBody);
+    }
+
+    const parts: string[] = [];
+    if (sendPush) parts.push(`${sentPushCount} notifiche in-app/push`);
+    if (sendEmail) {
+      if (!emailResult.smtpConfigured) {
+        parts.push('email NON inviate (SMTP non configurato sul server)');
+      } else {
+        parts.push(`${emailResult.sent} email inviate${emailResult.skipped ? `, ${emailResult.skipped} saltate` : ''}${emailResult.failed ? `, ${emailResult.failed} fallite` : ''}`);
+      }
+    }
+
+    res.json({
+      message: `Invio completato: ${parts.join(' • ')}.`,
+      scheduled: false,
+      sentPushCount,
+      sentEmailCount: emailResult.sent,
+      skippedEmailCount: emailResult.skipped,
+      failedEmailCount: emailResult.failed,
+      smtpConfigured: emailResult.smtpConfigured,
+    });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -8675,25 +8886,24 @@ const runWeeklyFitavSyncCheck = async (opts?: {
           '/admin'
         );
 
+        const adminEmails = getAdminNotificationEmails();
         await Promise.all(
-          adminUsers
-            .filter((a: any) => a.email && String(a.email).includes('@'))
-            .map((a: any) =>
-              sendFitavWeeklyAlertEmail(
-                a.email,
-                a.name || 'Admin',
-                {
-                  totalUpdates,
-                  totalNew,
-                  totalProtected,
-                  totalAppShooters: totalAppShootersChecked,
-                  totalAppSocieties: appSocietyCodes.size,
-                  previewItems: items,
-                },
-                opts?.host,
-                a.language || 'it'
-              )
+          adminEmails.map((adminEmail) =>
+            sendFitavWeeklyAlertEmail(
+              adminEmail,
+              'Admin',
+              {
+                totalUpdates,
+                totalNew,
+                totalProtected,
+                totalAppShooters: totalAppShootersChecked,
+                totalAppSocieties: appSocietyCodes.size,
+                previewItems: items,
+              },
+              opts?.host,
+              'it'
             )
+          )
         );
 
         await pool.query(
