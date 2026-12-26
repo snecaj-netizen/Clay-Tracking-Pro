@@ -455,14 +455,86 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-// Verify SMTP connection on startup
-transporter.verify((error, _success) => {
-  if (error) {
-    console.error('❌ SMTP Connection Error:', error);
-  } else {
-    console.log('✅ SMTP Server is ready to take our messages');
+const isResendConfigured = (): boolean => Boolean(String(process.env.RESEND_API_KEY || '').trim());
+const isSmtpConfigured = (): boolean => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+const isEmailConfigured = (): boolean => isResendConfigured() || isSmtpConfigured();
+
+const sendAppEmail = async (mailOptions: {
+  from?: string;
+  replyTo?: string;
+  to: string | string[];
+  subject: string;
+  html: string;
+  text?: string;
+}) => {
+  const fromAddress = mailOptions.from || getMailFrom();
+  const replyToAddress = mailOptions.replyTo || getMailReplyTo();
+
+  if (isResendConfigured()) {
+    const apiKey = String(process.env.RESEND_API_KEY || '').trim();
+    const toList = (Array.isArray(mailOptions.to) ? mailOptions.to : String(mailOptions.to || '').split(','))
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    if (toList.length === 0) {
+      throw new Error('Nessun destinatario email valido.');
+    }
+
+    const payload: Record<string, any> = {
+      from: fromAddress,
+      to: toList,
+      subject: mailOptions.subject,
+      html: mailOptions.html,
+    };
+    if (replyToAddress) payload.reply_to = replyToAddress;
+    if (mailOptions.text) payload.text = mailOptions.text;
+
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (!response.ok) {
+      let errMessage = `Resend HTTP ${response.status}`;
+      try {
+        const errData: any = await response.json();
+        errMessage = String(errData?.message || errData?.error || errMessage);
+      } catch {
+        const txt = await response.text().catch(() => '');
+        if (txt) errMessage = txt.slice(0, 200);
+      }
+      throw new Error(errMessage);
+    }
+
+    return await response.json().catch(() => ({ ok: true }));
   }
-});
+
+  return await transporter.sendMail({
+    ...mailOptions,
+    from: fromAddress,
+    replyTo: replyToAddress,
+  });
+};
+
+// Verify email provider on startup
+if (isResendConfigured()) {
+  console.log('✅ Email provider ready: Resend HTTPS API');
+} else if (process.env.SMTP_HOST) {
+  transporter.verify((error, _success) => {
+    if (error) {
+      console.error('❌ SMTP Connection Error:', error);
+    } else {
+      console.log('✅ SMTP Server is ready to take our messages');
+    }
+  });
+} else {
+  console.warn('⚠️ No email provider configured (set RESEND_API_KEY or SMTP_* variables).');
+}
 
 const DEFAULT_CONTACT_EMAIL = 'info@clayperformance.it';
 
@@ -572,8 +644,8 @@ const canSocietyApproveActivationsBackend = async (user: any): Promise<boolean> 
 
 const sendVerificationEmail = async (email: string, name: string, token: string, host?: string, lang: string = 'it') => {
   if (await isBlockedForUserEmail(email)) return;
-  if (!process.env.SMTP_HOST) {
-    console.warn('⚠️ SMTP configuration missing. Verification email not sent.');
+  if (!isEmailConfigured()) {
+    console.warn('⚠️ Email configuration missing. Verification email not sent.');
     return;
   }
 
@@ -617,7 +689,7 @@ const sendVerificationEmail = async (email: string, name: string, token: string,
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    await sendAppEmail(mailOptions);
     console.log(`✅ Verification email sent successfully to: ${email}`);
   } catch (error: any) {
     console.error('❌ CRITICAL: SMTP Error sending verification email:');
@@ -639,8 +711,8 @@ const sendFitavWeeklyAlertEmail = async (
   host?: string,
   lang: string = 'it'
 ) => {
-  if (!process.env.SMTP_HOST) {
-    console.warn('⚠️ SMTP configuration missing. FITAV weekly alert email not sent.');
+  if (!isEmailConfigured()) {
+    console.warn('⚠️ Email configuration missing. FITAV weekly alert email not sent.');
     return;
   }
 
@@ -738,7 +810,7 @@ const sendFitavWeeklyAlertEmail = async (
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    await sendAppEmail(mailOptions);
     console.log(`✅ FITAV weekly alert email sent to admin: ${email}`);
   } catch (error: any) {
     console.error(`❌ SMTP Error sending FITAV weekly alert to ${email}:`, error?.message || error);
@@ -747,8 +819,8 @@ const sendFitavWeeklyAlertEmail = async (
 
 const sendRegistrationEmail = async (email: string, name: string, eventName: string, eventDate: string, societyName: string, phone: string, day: string, session: string, lang: string = 'it', isSocietyAction: boolean = false) => {
   if (await isBlockedForUserEmail(email)) return;
-  if (!process.env.SMTP_HOST) {
-    console.warn('⚠️ SMTP configuration missing. Registration email not sent.');
+  if (!isEmailConfigured()) {
+    console.warn('⚠️ Email configuration missing. Registration email not sent.');
     return;
   }
 
@@ -836,7 +908,7 @@ const sendRegistrationEmail = async (email: string, name: string, eventName: str
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    await sendAppEmail(mailOptions);
     console.log(`✅ Registration confirmation email sent to: ${email}`);
   } catch (error: any) {
     console.error('❌ Error sending registration email:', error.message);
@@ -845,8 +917,8 @@ const sendRegistrationEmail = async (email: string, name: string, eventName: str
 
 const sendRegistrationModifiedEmail = async (email: string, name: string, eventName: string, eventDate: string, societyName: string, phone: string, day: string, session: string, lang: string = 'it', isSocietyAction: boolean = false) => {
   if (await isBlockedForUserEmail(email)) return;
-  if (!process.env.SMTP_HOST) {
-    console.warn('⚠️ SMTP configuration missing. Modification email not sent.');
+  if (!isEmailConfigured()) {
+    console.warn('⚠️ Email configuration missing. Modification email not sent.');
     return;
   }
 
@@ -934,7 +1006,7 @@ const sendRegistrationModifiedEmail = async (email: string, name: string, eventN
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    await sendAppEmail(mailOptions);
     console.log(`✅ Registration modification email sent to: ${email}`);
   } catch (error: any) {
     console.error('❌ Error sending registration modification email:', error.message);
@@ -943,8 +1015,8 @@ const sendRegistrationModifiedEmail = async (email: string, name: string, eventN
 
 const sendUnregistrationEmail = async (email: string, name: string, eventName: string, societyName: string, lang: string = 'it', isSocietyAction: boolean = false) => {
   if (await isBlockedForUserEmail(email)) return;
-  if (!process.env.SMTP_HOST) {
-    console.warn('⚠️ SMTP configuration missing. Unregistration email not sent.');
+  if (!isEmailConfigured()) {
+    console.warn('⚠️ Email configuration missing. Unregistration email not sent.');
     return;
   }
 
@@ -1003,7 +1075,7 @@ const sendUnregistrationEmail = async (email: string, name: string, eventName: s
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    await sendAppEmail(mailOptions);
     console.log(`✅ Unregistration email sent to: ${email}`);
   } catch (error: any) {
     console.error('❌ Error sending unregistration email:', error.message);
@@ -1196,8 +1268,8 @@ const getAutoQualification = (birthDate: string | null, currentQual: string | nu
 };
 
 const sendAdminNotificationEmail = async (shooter: any) => {
-  if (!process.env.SMTP_HOST) {
-    console.warn('⚠️ SMTP configuration missing. Admin registration notification not sent.');
+  if (!isEmailConfigured()) {
+    console.warn('⚠️ Email configuration missing. Admin registration notification not sent.');
     return;
   }
 
@@ -1242,7 +1314,7 @@ const sendAdminNotificationEmail = async (shooter: any) => {
       `,
     };
 
-    await transporter.sendMail(mailOptions);
+    await sendAppEmail(mailOptions);
     console.log(`✅ Admin notification email sent successfully to ${adminEmails.length} admin(s)`);
   } catch (error: any) {
     console.error('❌ Error sending admin notification email:', error);
@@ -1258,8 +1330,8 @@ const sendAdminSocietyRequestEmail = async (requestData: {
   requested_plan: 'base' | 'pro';
   notes?: string | null;
 }) => {
-  if (!process.env.SMTP_HOST) {
-    console.warn('⚠️ SMTP configuration missing. Admin society request email not sent.');
+  if (!isEmailConfigured()) {
+    console.warn('⚠️ Email configuration missing. Admin society request email not sent.');
     return false;
   }
 
@@ -1311,7 +1383,7 @@ const sendAdminSocietyRequestEmail = async (requestData: {
       `,
     };
 
-    await transporter.sendMail(mailOptions);
+    await sendAppEmail(mailOptions);
     console.log(`✅ Admin society request email sent to ${adminEmails.length} admin(s)`);
     return true;
   } catch (error: any) {
@@ -1456,7 +1528,7 @@ const syncAllSocietyPlansToReleases = async () => {
 
 const sendUserApprovedEmail = async (email: string, name: string, lang: string = 'it') => {
   if (await isBlockedForUserEmail(email)) return;
-  if (!process.env.SMTP_HOST) return;
+  if (!isEmailConfigured()) return;
 
   const isEn = lang === 'en';
   const subject = isEn ? 'Account Approved - Clay Performance' : 'Account Approvato - Clay Performance';
@@ -1487,7 +1559,7 @@ const sendUserApprovedEmail = async (email: string, name: string, lang: string =
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    await sendAppEmail(mailOptions);
     console.log(`✅ User approval email sent to: ${email}`);
   } catch (error: any) {
     console.error('❌ Error sending user approval email:', error);
@@ -3624,9 +3696,9 @@ const sendBroadcastEmails = async (
   subject: string,
   body: string
 ): Promise<{ sent: number; skipped: number; failed: number; smtpConfigured: boolean; lastError?: string }> => {
-  if (!process.env.SMTP_HOST) {
-    console.warn('⚠️ SMTP configuration missing. Broadcast email not sent.');
-    return { sent: 0, skipped: 0, failed: 0, smtpConfigured: false, lastError: 'SMTP_HOST non configurato' };
+  if (!isEmailConfigured()) {
+    console.warn('⚠️ Email configuration missing. Broadcast email not sent.');
+    return { sent: 0, skipped: 0, failed: 0, smtpConfigured: false, lastError: 'Nessun servizio email configurato (imposta RESEND_API_KEY o SMTP_*).' };
   }
 
   const { userQuery, queryParams } = getTargetUsersQuery(targetType, targetId);
@@ -3663,7 +3735,7 @@ const sendBroadcastEmails = async (
     const batch = recipients.slice(i, i + 3);
     const results = await Promise.allSettled(
       batch.map(async (r) => {
-        await transporter.sendMail({
+        await sendAppEmail({
           from: fromAddress,
           replyTo: replyToAddress,
           to: r.email,
@@ -4661,7 +4733,7 @@ app.post('/api/admin/notifications/send', authenticateToken, requireAdmin, async
         sentEmailCount: 0,
         skippedEmailCount: 0,
         failedEmailCount: 0,
-        smtpConfigured: Boolean(process.env.SMTP_HOST),
+        smtpConfigured: isEmailConfigured(),
       });
     }
 
@@ -4684,7 +4756,7 @@ app.post('/api/admin/notifications/send', authenticateToken, requireAdmin, async
       sent: 0,
       skipped: 0,
       failed: 0,
-      smtpConfigured: Boolean(process.env.SMTP_HOST),
+      smtpConfigured: isEmailConfigured(),
     };
     if (sendEmail) {
       emailResult = await sendBroadcastEmails(targetType, cleanTargetId, cleanEmailSubject, cleanEmailBody);
@@ -4694,7 +4766,7 @@ app.post('/api/admin/notifications/send', authenticateToken, requireAdmin, async
     if (sendPush) parts.push(`${sentPushCount} notifiche in-app/push`);
     if (sendEmail) {
       if (!emailResult.smtpConfigured) {
-        parts.push('email NON inviate (SMTP non configurato sul server)');
+        parts.push('email NON inviate (servizio email non configurato sul server)');
       } else {
         parts.push(`${emailResult.sent} email inviate${emailResult.skipped ? `, ${emailResult.skipped} saltate` : ''}${emailResult.failed ? `, ${emailResult.failed} fallite` : ''}`);
       }
@@ -4719,7 +4791,10 @@ app.post('/api/admin/notifications/send', authenticateToken, requireAdmin, async
 });
 
 app.get('/api/admin/email-status', authenticateToken, requireAdmin, async (req: any, res) => {
-  const configured = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+  const usingResend = isResendConfigured();
+  const usingSmtp = !usingResend && isSmtpConfigured();
+  const configured = usingResend || usingSmtp;
+  const provider = usingResend ? 'resend' : usingSmtp ? 'smtp' : 'none';
   const from = getMailFrom();
   const replyTo = getMailReplyTo();
   const adminTo = getAdminNotificationEmails().join(', ');
@@ -4727,24 +4802,65 @@ app.get('/api/admin/email-status', authenticateToken, requireAdmin, async (req: 
   if (!configured) {
     return res.json({
       configured: false,
+      provider,
       verified: false,
       from,
       replyTo,
       adminTo,
-      error: 'Variabili SMTP non configurate su questo server.',
+      error: 'Nessun servizio email configurato su questo server (imposta RESEND_API_KEY).',
     });
   }
 
   if (String(req.query.verify || '') !== '1') {
-    return res.json({ configured: true, verified: null, from, replyTo, adminTo });
+    return res.json({ configured: true, provider, verified: null, from, replyTo, adminTo });
+  }
+
+  if (usingResend) {
+    try {
+      const apiKey = String(process.env.RESEND_API_KEY || '').trim();
+      const response = await fetch('https://api.resend.com/domains', {
+        method: 'GET',
+        headers: { 'Authorization': `Bearer ${apiKey}` },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (response.ok) {
+        return res.json({ configured: true, provider, verified: true, from, replyTo, adminTo });
+      }
+      const errData: any = await response.json().catch(() => ({}));
+      const msg = String(errData?.message || errData?.error || `HTTP ${response.status}`);
+      // Send-only API keys are valid for sending emails even though they cannot list domains
+      if (response.status === 401 && /restricted to only send emails/i.test(msg)) {
+        return res.json({ configured: true, provider, verified: true, from, replyTo, adminTo });
+      }
+      return res.json({
+        configured: true,
+        provider,
+        verified: false,
+        from,
+        replyTo,
+        adminTo,
+        error: msg.slice(0, 220),
+      });
+    } catch (err: any) {
+      return res.json({
+        configured: true,
+        provider,
+        verified: false,
+        from,
+        replyTo,
+        adminTo,
+        error: String(err?.message || err || 'Errore connessione Resend').slice(0, 220),
+      });
+    }
   }
 
   try {
     await transporter.verify();
-    return res.json({ configured: true, verified: true, from, replyTo, adminTo });
+    return res.json({ configured: true, provider, verified: true, from, replyTo, adminTo });
   } catch (err: any) {
     return res.json({
       configured: true,
+      provider,
       verified: false,
       from,
       replyTo,

@@ -50,7 +50,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
   const [sendPush, setSendPush] = useState(true);
   const [sendEmail, setSendEmail] = useState(false);
   const [sendResult, setSendResult] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [emailStatus, setEmailStatus] = useState<{ configured: boolean; verified: boolean | null; from: string; error?: string } | null>(null);
+  const [emailStatus, setEmailStatus] = useState<{ configured: boolean; provider?: 'resend' | 'smtp' | 'none'; verified: boolean | null; from: string; error?: string } | null>(null);
   const [checkingEmail, setCheckingEmail] = useState(false);
   const [sending, setSending] = useState(false);
   const [showSendForm, setShowSendForm] = useState(false);
@@ -680,12 +680,12 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                           }`}>
                             <i className={`fas ${!emailStatus.configured || emailStatus.verified === false ? 'fa-exclamation-triangle' : 'fa-check-circle'}`}></i>
                             {!emailStatus.configured
-                              ? 'SMTP non configurato su questo server'
+                              ? 'Servizio email non configurato su questo server'
                               : emailStatus.verified === true
-                                ? 'Connessione SMTP verificata'
+                                ? `Connessione ${emailStatus.provider === 'resend' ? 'Resend' : 'SMTP'} verificata`
                                 : emailStatus.verified === false
-                                  ? `Errore SMTP: ${emailStatus.error || 'verifica fallita'}`
-                                  : 'SMTP configurato'}
+                                  ? `Errore ${emailStatus.provider === 'resend' ? 'Resend' : 'SMTP'}: ${emailStatus.error || 'verifica fallita'}`
+                                  : `${emailStatus.provider === 'resend' ? 'Resend API' : 'SMTP'} configurato`}
                           </span>
                         )}
                         <button
@@ -694,7 +694,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                           disabled={checkingEmail}
                           className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold uppercase tracking-wider transition-colors disabled:opacity-50"
                         >
-                          {checkingEmail ? 'Verifica...' : 'Verifica SMTP'}
+                          {checkingEmail ? 'Verifica...' : 'Verifica email'}
                         </button>
                       </div>
                     </div>
