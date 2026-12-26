@@ -652,6 +652,13 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
     setInitialResultEvent(null);
     setViewingSocietyKey(null);
     if (typeof window !== 'undefined' && !isPreview) {
+      if (next === 'home') {
+        const p = window.location.pathname.toLowerCase().replace(/\/$/, '');
+        const h = window.location.hash.toLowerCase();
+        if (p === '/portal' || p === '/public-portal' || p === '/risultati' || h === '#portal' || h === '#risultati' || p.endsWith('/portal')) {
+          window.history.replaceState({}, '', '/');
+        }
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };

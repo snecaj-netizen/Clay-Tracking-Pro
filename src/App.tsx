@@ -308,7 +308,26 @@ const App: React.FC = () => {
   const [initialSocietyName, setInitialSocietyName] = useState<string | null>(null);
   const [globalSelectedSociety, setGlobalSelectedSociety] = useState<any | null>(null);
   const [initialEventViewMode, setInitialEventViewMode] = useState<'list' | 'calendar' | 'results' | 'managed' | null>(null);
-  const [appSettings, setAppSettings] = useState<any>({});
+  const [appSettings, setAppSettings] = useState<any>(() => {
+    try {
+      const cached = localStorage.getItem('cached_app_settings');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch {}
+    return {};
+  });
+  const [settingsLoaded, setSettingsLoaded] = useState<boolean>(() => {
+    try {
+      const cached = localStorage.getItem('cached_app_settings');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        return Boolean(parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0);
+      }
+    } catch {}
+    return false;
+  });
   const [isSavingComp, setIsSavingComp] = useState(false);
   const [hideGlobalFAB, setHideGlobalFAB] = useState(false);
   const [gareActiveTab, setGareActiveTab] = useState<string>('eventi');
@@ -373,15 +392,20 @@ const App: React.FC = () => {
   }, [token, user]);
 
   const fetchSettings = useCallback(async (attempt = 0) => {
+    let retrying = false;
     try {
       const res = await fetch('/api/settings');
       if (res.ok) {
         const data = await res.json();
         setAppSettings(data);
+        try {
+          localStorage.setItem('cached_app_settings', JSON.stringify(data));
+        } catch {}
       }
     } catch (err) {
       if (isTransientNetworkError(err)) {
         if (attempt < 1) {
+          retrying = true;
           setTimeout(() => {
             void fetchSettings(attempt + 1);
           }, 1000);
@@ -389,6 +413,10 @@ const App: React.FC = () => {
         return;
       }
       console.error('Error fetching settings:', err);
+    } finally {
+      if (!retrying) {
+        setSettingsLoaded(true);
+      }
     }
   }, []);
 
@@ -1588,6 +1616,13 @@ const App: React.FC = () => {
     getSectionConfig(appSettings, 'terms_of_service').globalEnabled
   );
   if (!token) {
+    if (!settingsLoaded) {
+      return (
+        <div className="min-h-screen bg-neutral-50 flex items-center justify-center">
+          <i className="fas fa-circle-notch fa-spin text-orange-600 text-3xl"></i>
+        </div>
+      );
+    }
     if (view === 'privacy' && isPrivacyPolicyEnabled) {
       return (
         <Suspense fallback={<LoadingFallback />}>

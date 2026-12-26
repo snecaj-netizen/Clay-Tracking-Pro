@@ -42,6 +42,7 @@ const GarePage: React.FC<GarePageProps> = ({
   const [exportTrigger, setExportTrigger] = useState(0);
   const [importTrigger, setImportTrigger] = useState(0);
   const [templateTrigger, setTemplateTrigger] = useState(0);
+  const [fitav2027Trigger, setFitav2027Trigger] = useState(0);
   const [newEventTrigger, setNewEventTrigger] = useState(0);
   const [filterSociety, setFilterSociety] = useState('');
   const [filterDiscipline, setFilterDiscipline] = useState('');
@@ -241,7 +242,7 @@ const GarePage: React.FC<GarePageProps> = ({
 
         {/* Action Buttons Row */}
         <div className="flex items-center justify-between gap-2 pt-0.5">
-          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 overflow-x-auto no-scrollbar">
             <button 
               type="button"
               onClick={() => setShowFilters(!showFilters)}
@@ -286,6 +287,15 @@ const GarePage: React.FC<GarePageProps> = ({
                 >
                   <i className="fas fa-file-download text-orange-600 dark:text-orange-400"></i>
                   <span className="hidden sm:inline">Modello Excel</span>
+                </button>
+                <button 
+                  type="button"
+                  onClick={() => setFitav2027Trigger(prev => prev + 1)}
+                  className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-orange-600/10 hover:bg-orange-600/20 text-[#c2410c] dark:text-[#fb923c] border border-orange-500/30 text-[10px] font-bold uppercase tracking-wider transition-all whitespace-nowrap"
+                  title="Scarica il file Excel FITAV 2027 (27 gare CK/DCK/SP/ES pronte per Importa)"
+                >
+                  <i className="fas fa-download"></i>
+                  <span>FITAV 2027</span>
                 </button>
               </div>
             )}
@@ -466,6 +476,7 @@ const GarePage: React.FC<GarePageProps> = ({
                 exportTrigger={exportTrigger}
                 importTrigger={importTrigger}
                 templateTrigger={templateTrigger}
+                fitav2027Trigger={fitav2027Trigger}
                 filterSociety={filterSociety}
                 onFilterSocietyChange={setFilterSociety}
                 filterDiscipline={filterDiscipline}

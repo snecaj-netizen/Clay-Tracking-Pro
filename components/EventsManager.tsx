@@ -48,6 +48,7 @@ interface EventsManagerProps {
   exportTrigger?: number;
   importTrigger?: number;
   templateTrigger?: number;
+  fitav2027Trigger?: number;
   newEventTrigger?: number;
   filterSociety?: string;
   onFilterSocietyChange?: (val: string) => void;
@@ -284,7 +285,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   appSettings, onToggleFAB, isSubPage = false, fullWidthMobile = false, hideHeader = false,
   initialEvents,
   viewMode: externalViewMode, onViewModeChange, showFilters: externalShowFilters, onShowFiltersChange,
-  exportTrigger, importTrigger, templateTrigger, newEventTrigger,
+  exportTrigger, importTrigger, templateTrigger, fitav2027Trigger, newEventTrigger,
   filterSociety: externalFilterSociety, onFilterSocietyChange,
   filterDiscipline: externalFilterDiscipline, onFilterDisciplineChange,
   filterYear: externalFilterYear, onFilterYearChange,
@@ -321,6 +322,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   const lastHandledExportTrigger = React.useRef(exportTrigger || 0);
   const lastHandledImportTrigger = React.useRef(importTrigger || 0);
   const lastHandledTemplateTrigger = React.useRef(templateTrigger || 0);
+  const lastHandledFitav2027Trigger = React.useRef(fitav2027Trigger || 0);
   const lastHandledNewEventTrigger = React.useRef(newEventTrigger || 0);
   const [isSaving, setIsSaving] = useState(false);
   const [validationRows, setValidationRows] = useState<any[] | null>(null);
@@ -700,6 +702,13 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       handleDownloadTemplate();
     }
   }, [templateTrigger]);
+
+  useEffect(() => {
+    if (fitav2027Trigger && fitav2027Trigger > lastHandledFitav2027Trigger.current) {
+      lastHandledFitav2027Trigger.current = fitav2027Trigger;
+      handleDownloadFitav2027();
+    }
+  }, [fitav2027Trigger]);
 
   useEffect(() => {
     if (newEventTrigger && newEventTrigger > lastHandledNewEventTrigger.current) {
@@ -2158,6 +2167,53 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     }
   };
 
+  const handleDownloadFitav2027 = async () => {
+    const XLSX = await import('xlsx');
+    const rows = [
+      { 'Nome Gara': "CAMPIONATO D'INVERNO DOPPIETTO", 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.DCK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 150, 'Data Inizio': '2027-02-06', 'Data Fine': '2027-02-07', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': "CAMPIONATO D'INVERNO INDIVIDUALE E SOCIETA'", 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.SP, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-02-13', 'Data Fine': '2027-02-14', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': "CAMPIONATO D'INVERNO INDIVIDUALE E SOCIETA'", 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-02-20', 'Data Fine': '2027-02-21', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': "CAMPIONATO D'INVERNO ENGLISH SPORTING", 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.ES, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-02-27', 'Data Fine': '2027-02-28', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': '1° G.P. ECC. - 1ª - 2ª - 3ª - LA. - S.G. - VE. - SE. - MA. 100 PIATTELLI', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.SP, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-03-06', 'Data Fine': '2027-03-07', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': '1° G.P. GOLDEN ECC. - 1ª - 2ª - 3ª - LA. - S.G. - VE. - SE.- MA. 200 PIATTELLI', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 200, 'Data Inizio': '2027-03-13', 'Data Fine': '2027-03-14', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': '2° G.P. ECC. - 1ª - 2ª - 3ª - LA. - S.G. - VE. - SE. - MA. 100 PIATTELLI', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-03-20', 'Data Fine': '2027-03-21', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': '1° G.P. PICCOLI CALIBRI', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-03-27', 'Data Fine': '2027-03-28', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': '2° G.P. ECC. - 1ª - 2ª - 3ª - LA. - S.G. - VE. - SE. - MA. 100 PIATTELLI', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.SP, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-04-03', 'Data Fine': '2027-04-04', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': '3° G.P. GOLDEN ECC. - 1ª - 2ª - 3ª - LA. - S.G. - VE. - SE. - MA. 200 PIATTELLI', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 200, 'Data Inizio': '2027-04-10', 'Data Fine': '2027-04-11', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': 'CAMPIONATO ITALIANO ENGLISH SPORTING', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.ES, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-04-17', 'Data Fine': '2027-04-18', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': '4° G.P. ECC. - 1ª - 2ª - 3ª - LA. - S.G. - VE. - SE. - MA. 100 PIATTELLI', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-04-24', 'Data Fine': '2027-04-25', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': '5° G.P. GOLDEN ECC. - 1ª - 2ª - 3ª - LA. - S.G. - VE. - SE. - MA. 200 PIATTELLI', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 200, 'Data Inizio': '2027-05-08', 'Data Fine': '2027-05-09', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': 'COPPA CAMPIONI & COPPA ITALIA', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-05-22', 'Data Fine': '2027-05-23', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': '3° G.P. ECC. - 1ª - 2ª - 3ª - LA. - S.G. - VE. - SE. - MA. 100 PIATTELLI', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.SP, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-05-29', 'Data Fine': '2027-05-30', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': '6° G.P. ECC. - 1ª - 2ª - 3ª - LA. - S.G. - VE. - SE. - MA. 100 PIATTELLI', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-06-12', 'Data Fine': '2027-06-13', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': 'CAMPIONATO ITALIANO PICCOLI CALIBRI', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-06-19', 'Data Fine': '2027-06-20', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': 'CAMPIONATO ITALIANO DOPPIETTO', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.DCK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 150, 'Data Inizio': '2027-06-19', 'Data Fine': '2027-06-20', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': 'CAMPIONATO ITALIANO INDIVIDUALE 200 PIATTELLI', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.SP, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 200, 'Data Inizio': '2027-06-26', 'Data Fine': '2027-06-27', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': '7° G.P. ECC. - 1ª - 2ª - 3ª - LA. - S.G. - VE. - SE. - MA. 100 PIATTELLI', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-07-10', 'Data Fine': '2027-07-11', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': 'CAMPIONATO ITALIANO INDIVIDUALE ECC. - 1ª - 2ª - 3ª - LA. - S.G. - VE. - SE. 200 PIATTELLI', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 200, 'Data Inizio': '2027-07-31', 'Data Fine': '2027-08-01', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': "CAMPIONATO ITALIANO SOCIETA'", 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.SP, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-08-07', 'Data Fine': '2027-08-08', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': "CAMPIONATO ITALIANO SOCIETA'", 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-08-22', 'Data Fine': '2027-08-22', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': 'CAMPIONATO ITALIANO COPPIE', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-08-28', 'Data Fine': '2027-08-28', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': 'MASTER ATP FITAV & TOP RANKING', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-08-29', 'Data Fine': '2027-08-29', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': "ATLETA DELL'ANNO & FINALE SHOOTING DATA", 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-09-12', 'Data Fine': '2027-09-12', 'Costo': '', 'Note': '', 'Link Iscrizione': '' },
+      { 'Nome Gara': 'TROFEO DELLE REGIONI', 'Tipo Gara': 'Nazionale', 'Visibilità': 'Pubblica', 'Disciplina': Discipline.CK, 'Codice Società': '', 'Nome Società': 'Da definire', 'Piattelli': 100, 'Data Inizio': '2027-10-03', 'Data Fine': '2027-10-03', 'Costo': '', 'Note': '', 'Link Iscrizione': '' }
+    ];
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [
+      { wch: 78 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
+      { wch: 16 }, { wch: 18 }, { wch: 10 }, { wch: 14 },
+      { wch: 14 }, { wch: 10 }, { wch: 18 }, { wch: 18 }
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Gare 2027');
+    XLSX.writeFile(wb, 'Calendario_FITAV_2027_Provvisorio.xlsx');
+    if (triggerToast) {
+      triggerToast('Calendario FITAV 2027 (27 gare) scaricato con successo!', 'success');
+    }
+  };
+
   const handleExcelImport = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -2469,6 +2525,14 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             ...patch,
             poster_url: ex.poster_url || '',
           };
+          if ('targets' in patch || 'discipline' in patch) {
+            const effDisc = normalizeDiscipline(payload.discipline || ex.discipline);
+            const effTargets = Number(payload.targets || ex.targets || 50);
+            const perSeries = effDisc === Discipline.DCK ? 50 : 25;
+            const seriesCount = Math.max(1, Math.ceil(effTargets / perSeries));
+            payload.total_fields = seriesCount;
+            payload.total_rounds = seriesCount;
+          }
           if ('location' in patch && !row.isPlaceholderLoc) {
             // Let server recalculate region/society_code from the newly assigned society
             delete payload.region;
@@ -2491,15 +2555,22 @@ const EventsManager: React.FC<EventsManagerProps> = ({
           }
           updatedCount++;
         } else {
+          const effDiscipline = normalizeDiscipline(row.discipline) || Discipline.CK;
+          const effTargets = Number(row.targets) || 50;
+          const perSeries = effDiscipline === Discipline.DCK ? 50 : 25;
+          const seriesCount = Math.max(1, Math.ceil(effTargets / perSeries));
+
           const payload = {
             id: (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 11) + Date.now().toString(36)),
             name: row.name,
             type: row.type || 'Regionale',
             visibility: row.visibility || 'Pubblica',
-            discipline: row.discipline || Discipline.CK,
+            discipline: effDiscipline,
             location: row.location || '',
             society_code: row.society_code || '',
-            targets: row.targets || 50,
+            targets: effTargets,
+            total_fields: seriesCount,
+            total_rounds: seriesCount,
             start_date: row.start_date,
             end_date: row.end_date || row.start_date,
             cost: row.cost || '',
