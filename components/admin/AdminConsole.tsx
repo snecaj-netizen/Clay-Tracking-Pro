@@ -21,6 +21,7 @@ import ExpandingFAB from '../ExpandingFAB';
 import ChangePasswordCard from '../ChangePasswordCard';
 
 const EventsManager = lazy(() => import('../EventsManager'));
+const GarePage = lazy(() => import('../GarePage'));
 const UserManagement = lazy(() => import('./UserManagement'));
 const ResultsManagement = lazy(() => import('./ResultsManagement'));
 const SocietyManagement = lazy(() => import('./SocietyManagement'));
@@ -158,6 +159,10 @@ interface AdminConsoleProps {
   onSettingsUpdate?: () => void;
   onRefresh?: () => void;
   onTabChange?: (tab: AdminConsoleTab) => void;
+  userRegistrations?: any[];
+  onParticipate?: (event: any) => void;
+  onEditRegistration?: (reg: any) => void;
+  onSocietyClick?: (name: string) => void;
 }
 
 const SectionLoader = () => (
@@ -203,6 +208,10 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
   onSettingsUpdate,
   onRefresh,
   onTabChange,
+  userRegistrations = [],
+  onParticipate,
+  onEditRegistration,
+  onSocietyClick,
 }) => {
   const { triggerToast, isHeaderVisible, setIsHeaderVisible } = useUI();
   const { language, t, setLanguage } = useLanguage();
@@ -214,6 +223,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
     teams,
     societies,
     events,
+    fetchEvents,
     allResults,
     totalResults,
     fetchAllResults,
@@ -757,7 +767,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
 
         {/* Workspace Content */}
         <main className="flex-1 px-2 pt-16 pb-24 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto">
-          <div className="pt-3 sm:pt-6 lg:pt-8">
+          <div className={currentTab === 'events' ? 'pt-0' : 'pt-3 sm:pt-6 lg:pt-8'}>
           {currentTab === 'overview' && (
             <div className="space-y-4 sm:space-y-8">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -920,19 +930,13 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
 
           {currentTab === 'events' && (
             <Suspense fallback={<SectionLoader />}>
-              <EventsManager
+              <GarePage
                 user={currentUser}
                 token={token}
                 societies={societies}
-                appSettings={appSettings}
-                restrictToSociety={false}
-                initialViewMode="list"
-                hideManagementInSwitcher={true}
-                isSubPage={false}
-                fullWidthMobile={true}
-                newEventTrigger={eventsNewTrigger}
-                onToggleFAB={setHideEventsFab}
-                onRefresh={onRefresh}
+                events={events}
+                userRegistrations={userRegistrations}
+                onParticipate={onParticipate || (() => {})}
                 onCreateTeam={(ev) => {
                   handleSelectTab('team');
                   setShowTeamForm(true);
@@ -944,6 +948,17 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                       ? ev.start_date.split('T')[0]
                       : new Date().toISOString().split('T')[0]
                   );
+                }}
+                onEditRegistration={onEditRegistration}
+                initialViewMode={initialEventViewMode === 'managed' ? 'gestione' : undefined}
+                appSettings={appSettings}
+                onCreateEventTrigger={eventsNewTrigger}
+                onToggleFAB={setHideEventsFab}
+                onSocietyClick={onSocietyClick}
+                inAdminConsole={true}
+                onRefresh={async () => {
+                  await fetchEvents();
+                  await onRefresh?.();
                 }}
               />
             </Suspense>

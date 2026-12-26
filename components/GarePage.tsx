@@ -26,6 +26,7 @@ interface GarePageProps {
   onTabChange?: (tab: string) => void;
   onSocietyClick?: (name: string) => void;
   onRefresh?: () => void;
+  inAdminConsole?: boolean;
 }
 
 type TabType = 'eventi' | 'le-tue-gare' | 'iscrizione' | 'gestione' | 'regionali';
@@ -33,7 +34,7 @@ type TabType = 'eventi' | 'le-tue-gare' | 'iscrizione' | 'gestione' | 'regionali
 const GarePage: React.FC<GarePageProps> = ({
   user, token, societies, events, userRegistrations = [], onParticipate, onCreateTeam, onEditRegistration,
   initialEventId, onInitialEventHandled, initialViewMode, onInitialViewModeHandled, appSettings,
-  onCreateEventTrigger, onToggleFAB, onTabChange, onSocietyClick, onRefresh
+  onCreateEventTrigger, onToggleFAB, onTabChange, onSocietyClick, onRefresh, inAdminConsole = false
 }) => {
   const { t, language } = useLanguage();
   const [activeTab, setActiveTab] = useState<TabType>('eventi');
@@ -192,7 +193,7 @@ const GarePage: React.FC<GarePageProps> = ({
   return (
     <div className="flex flex-col">
       {/* Sticky Header Section */}
-      <div className="sticky top-[var(--header-top)] z-[100] bg-[#ffffff]/95 dark:bg-neutral-950/95 backdrop-blur-md -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2 sm:py-2.5 space-y-2 border-b border-neutral-200 dark:border-neutral-800 transition-all duration-300">
+      <div className={`sticky top-[var(--header-top)] z-[100] bg-[#ffffff]/95 dark:bg-neutral-950/95 backdrop-blur-md ${inAdminConsole ? '-mx-2 sm:-mx-6 lg:-mx-8 px-2 sm:px-6 lg:px-8' : '-mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8'} py-2 sm:py-2.5 space-y-2 border-b border-neutral-200 dark:border-neutral-800 transition-all duration-300`}>
         <div className="flex items-center justify-between gap-3">
           <div className="flex flex-col">
             <h2 className="text-base sm:text-lg font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">

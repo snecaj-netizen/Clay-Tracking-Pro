@@ -463,6 +463,11 @@ const App: React.FC = () => {
   }, []);
 
   const [gareCreateEvent, setGareCreateEvent] = useState<number>(0);
+
+  const shooterGareUser = useMemo(
+    () => (user?.role === 'admin' ? { ...user, role: 'user' } : user),
+    [user]
+  );
   
   // Handle deep links from notifications and browser history
     const isFirstMount = React.useRef(true);
@@ -1821,6 +1826,10 @@ const App: React.FC = () => {
             onSettingsUpdate={fetchSettings}
             onRefresh={fetchData}
             onTabChange={(tab) => setInitialAdminTab(tab)}
+            userRegistrations={userRegistrations}
+            onParticipate={handleParticipateInEvent}
+            onEditRegistration={handleEditRegistration}
+            onSocietyClick={handleSocietyClick}
           />
         </Suspense>
       ) : isSocietyConsoleActive ? (
@@ -1940,7 +1949,7 @@ const App: React.FC = () => {
           {view === 'gare' && (
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
               <GarePage 
-                user={user}
+                user={shooterGareUser}
                 token={token || ''}
                 societies={societies}
                 events={events}
@@ -2236,11 +2245,10 @@ const App: React.FC = () => {
           view === 'dashboard' || 
           (view === 'le-tue-gare' && leTueGareTab === 'history') || 
           view === 'new' || 
-          (view === 'gare' && gareActiveTab === 'eventi' && user?.role === 'admin') ||
           (view === 'gare' && gareActiveTab === 'le-tue-gare' && user?.role === 'society') ||
-          (view === 'gare' && gareActiveTab === 'gestione' && (user?.role === 'admin' || user?.role === 'society'))
+          (view === 'gare' && gareActiveTab === 'gestione' && user?.role === 'society')
         )}
-        label={view === 'new' ? t('close_label') : (view === 'gare' && (gareActiveTab === 'gestione' || gareActiveTab === 'eventi' || gareActiveTab === 'le-tue-gare') ? t('new_event') : t('new_competition'))}
+        label={view === 'new' ? t('close_label') : (view === 'gare' && (gareActiveTab === 'gestione' || gareActiveTab === 'le-tue-gare') ? t('new_event') : t('new_competition'))}
         isClose={view === 'new'}
         onClick={() => { 
           if (view === 'new') {
@@ -2249,7 +2257,7 @@ const App: React.FC = () => {
             setEditingCompetition(null);
             setPrefillCompetition(null);
           } else if (view === 'gare') {
-            if (gareActiveTab === 'gestione' || (gareActiveTab === 'eventi' && user?.role === 'admin') || (gareActiveTab === 'le-tue-gare' && user?.role === 'society')) {
+            if (user?.role === 'society' && (gareActiveTab === 'gestione' || gareActiveTab === 'le-tue-gare')) {
               setGareCreateEvent(prev => prev + 1);
             } else {
               setPreviousView(view);
