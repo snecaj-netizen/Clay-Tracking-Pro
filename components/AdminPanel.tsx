@@ -116,7 +116,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
 
   const handlePortalPreview = async () => {
     try {
-      const portalUrl = "tinyurl.com/risultatilive";
+      const portalUrl = "https://www.clayperformance.it/portal";
       const societyName = currentUser?.society || 'Società';
       const doc = await generatePortalFlyer(societyName, portalUrl, language as 'it' | 'en');
       

@@ -24,7 +24,7 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
   useEffect(() => {
     void import('../lib/html2canvasSafe');
     void import('html2canvas');
-    QRCode.toDataURL('https://clay-tracking-pro-production-3fe8.up.railway.app', {
+    QRCode.toDataURL('https://www.clayperformance.it', {
       margin: 1,
       width: 180,
       color: {

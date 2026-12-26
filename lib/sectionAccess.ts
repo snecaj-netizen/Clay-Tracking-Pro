@@ -11,6 +11,8 @@ export type SectionKey =
   | 'societies'
   | 'public_portal'
   | 'public_showcase'
+  | 'privacy_policy'
+  | 'terms_of_service'
   | 'society_gare'
   | 'society_shooters'
   | 'society_results_rte'
@@ -198,6 +200,32 @@ export const APP_SECTIONS: AppSectionDefinition[] = [
     key: 'public_showcase',
     label: 'Vetrina Pubblica (Home senza login)',
     description: 'Attiva la nuova vetrina pubblica per i visitatori non autenticati con accesso separato Tiratori e Società. Spenta di default: finché è su "Solo Admin" i visitatori vedono la schermata di login classica e puoi testarla da "Anteprima Vetrina".',
+    group: 'gare',
+    supportsTiratori: false,
+    supportsSocieta: false,
+    defaultConfig: {
+      globalEnabled: false,
+      tiratori: makeRule(false, 'all'),
+      societa: makeRule(false, 'all'),
+    },
+  },
+  {
+    key: 'privacy_policy',
+    label: 'Informativa Privacy (Pagina /privacy)',
+    description: 'Pubblica la pagina /privacy e abilita i link nel footer pubblico e nei moduli di accesso. Spenta di default: finché è su "Solo Admin" puoi modificarla e consultarla solo tu in anteprima dalla Console Admin.',
+    group: 'gare',
+    supportsTiratori: false,
+    supportsSocieta: false,
+    defaultConfig: {
+      globalEnabled: false,
+      tiratori: makeRule(false, 'all'),
+      societa: makeRule(false, 'all'),
+    },
+  },
+  {
+    key: 'terms_of_service',
+    label: "Termini e Condizioni d'uso (Pagina /termini)",
+    description: 'Pubblica la pagina /termini e abilita i link nel footer pubblico e nei moduli di accesso. Spenta di default: finché è su "Solo Admin" puoi modificarla e consultarla solo tu in anteprima dalla Console Admin.',
     group: 'gare',
     supportsTiratori: false,
     supportsSocieta: false,

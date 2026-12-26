@@ -162,7 +162,14 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
     if (isGlobalOnly) {
       return cfg.globalEnabled
         ? { label: 'Attiva per tutti i visitatori', tone: 'text-emerald-400', icon: 'fa-globe' }
-        : { label: 'Spenta (Home classica attiva)', tone: 'text-red-400', icon: 'fa-lock' };
+        : {
+            label:
+              sec.key === 'privacy_policy' || sec.key === 'terms_of_service'
+                ? 'Bozza (Solo Admin)'
+                : 'Spenta (Home classica attiva)',
+            tone: 'text-red-400',
+            icon: 'fa-lock',
+          };
     }
     if (!cfg.globalEnabled || (!cfg.tiratori.enabled && !cfg.societa.enabled)) {
       return {

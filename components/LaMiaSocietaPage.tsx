@@ -129,7 +129,7 @@ const LaMiaSocietaPage: React.FC<LaMiaSocietaPageProps> = ({
 
   const handlePortalPreview = async () => {
     try {
-      const portalUrl = "tinyurl.com/risultatilive";
+      const portalUrl = "https://www.clayperformance.it/portal";
       const societyName = user?.society || 'Società';
       const doc = await generatePortalFlyer(societyName, portalUrl, language as 'it' | 'en');
       
@@ -168,7 +168,7 @@ const LaMiaSocietaPage: React.FC<LaMiaSocietaPageProps> = ({
                 </button>
                 <button 
                   onClick={() => {
-                    const portalUrl = `${window.location.origin}/public-portal`;
+                    const portalUrl = `${window.location.origin}/portal`;
                     navigator.clipboard.writeText(portalUrl).then(() => {
                       triggerToast(t('portal_link_copied'), 'success');
                     });

@@ -30,6 +30,8 @@ const RegionalChampionships = lazy(() =>
 const PublicShowcasePreview = lazy(() => import('./PublicShowcasePreview'));
 const SocietyRequestsPanel = lazy(() => import('./SocietyRequestsPanel'));
 const SocialReelStudio = lazy(() => import('./SocialReelStudio'));
+const PrivacyPolicyManager = lazy(() => import('./PrivacyPolicyManager'));
+const TermsOfServiceManager = lazy(() => import('./TermsOfServiceManager'));
 
 export type AdminConsoleTab =
   | 'overview'
@@ -44,6 +46,8 @@ export type AdminConsoleTab =
   | 'notifications'
   | 'portal'
   | 'showcase-preview'
+  | 'privacy-policy'
+  | 'terms-of-service'
   | 'reel-studio'
   | 'releases'
   | 'profile';
@@ -86,6 +90,8 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'notifications', label: 'Centro Notifiche', icon: 'fa-bell' },
       { id: 'portal', label: 'Portale Risultati Live', icon: 'fa-external-link-alt' },
       { id: 'showcase-preview', label: 'Anteprima Vetrina', icon: 'fa-globe' },
+      { id: 'privacy-policy', label: 'Informativa Privacy', icon: 'fa-user-shield' },
+      { id: 'terms-of-service', label: "Termini d'uso", icon: 'fa-file-contract' },
       { id: 'reel-studio', label: 'Kit Social & Reel', icon: 'fa-photo-video' },
     ],
   },
@@ -121,6 +127,8 @@ export function normalizeAdminConsoleTab(rawTab?: string | null): AdminConsoleTa
     case 'notifications':
     case 'portal':
     case 'showcase-preview':
+    case 'privacy-policy':
+    case 'terms-of-service':
     case 'reel-studio':
     case 'releases':
     case 'profile':
@@ -380,7 +388,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
 
   const handlePortalPreview = async () => {
     try {
-      const portalUrl = 'tinyurl.com/risultatilive';
+      const portalUrl = 'https://www.clayperformance.it/portal';
       const societyName = currentUser?.society || 'Clay Performance';
       const doc = await generatePortalFlyer(societyName, portalUrl, language as 'it' | 'en');
       const pdfBlob = doc.output('blob');
@@ -1148,6 +1156,28 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 isReleaseEnabled={Boolean(getSectionConfig(appSettings, 'public_showcase').globalEnabled)}
                 onExit={() => handleSelectTab('portal')}
                 onOpenRealPortal={() => onNavigate?.('public-portal')}
+              />
+            </Suspense>
+          )}
+
+          {currentTab === 'privacy-policy' && (
+            <Suspense fallback={<SectionLoader />}>
+              <PrivacyPolicyManager
+                token={token}
+                appSettings={appSettings}
+                onSettingsUpdate={onSettingsUpdate}
+                onOpenReleases={() => handleSelectTab('releases')}
+              />
+            </Suspense>
+          )}
+
+          {currentTab === 'terms-of-service' && (
+            <Suspense fallback={<SectionLoader />}>
+              <TermsOfServiceManager
+                token={token}
+                appSettings={appSettings}
+                onSettingsUpdate={onSettingsUpdate}
+                onOpenReleases={() => handleSelectTab('releases')}
               />
             </Suspense>
           )}

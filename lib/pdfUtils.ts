@@ -125,12 +125,14 @@ export const generatePortalFlyer = async (
   doc.rect(0, 38, 210, 2.5, 'F');
 
   // Logo
-  const logoUrl = "https://placehold.jp/ea580c/ffffff/180x180.png?text=%E2%A6%BF&css=%7B%22font-size%22%3A%22140px%22%7D";
+  const logoUrl = typeof window !== 'undefined'
+    ? `${window.location.origin}/apple-touch-icon.png`
+    : 'https://www.clayperformance.it/apple-touch-icon.png';
   
   try {
     const img = new Image();
-    img.src = logoUrl;
     img.crossOrigin = "Anonymous";
+    img.src = logoUrl;
     await new Promise((resolve) => {
       img.onload = resolve;
       img.onerror = resolve;

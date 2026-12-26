@@ -59,6 +59,10 @@ export interface PublicShowcaseProps {
   onOpenPortal?: () => void;
   onBackToApp?: () => void;
   onExitPreview?: () => void;
+  isPrivacyEnabled?: boolean;
+  onOpenPrivacy?: () => void;
+  isTermsEnabled?: boolean;
+  onOpenTerms?: () => void;
 }
 
 const EXCLUDED_SOCIETY_TOKENS = new Set([
@@ -155,6 +159,10 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   onLogin,
   onBackToApp,
   onExitPreview,
+  isPrivacyEnabled = false,
+  onOpenPrivacy,
+  isTermsEnabled = false,
+  onOpenTerms,
 }) => {
   const { language, setLanguage, t: tApp } = useLanguage();
   const isIt = language !== 'en';
@@ -221,6 +229,8 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   const [claimSubmitting, setClaimSubmitting] = useState(false);
   const [claimError, setClaimError] = useState('');
   const [claimSuccess, setClaimSuccess] = useState(false);
+  const [claimLegalAccepted, setClaimLegalAccepted] = useState(false);
+  const requiresLegalConsent = Boolean((isPrivacyEnabled && onOpenPrivacy) || (isTermsEnabled && onOpenTerms));
 
   useEffect(() => {
     if (isPreview) return;
@@ -532,6 +542,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   const openClaimModal = (prefill?: { name?: string; code?: string }) => {
     setClaimError('');
     setClaimSuccess(false);
+    setClaimLegalAccepted(false);
     setClaimForm({
       society_name: prefill?.name || '',
       society_code: prefill?.code || '',
@@ -553,6 +564,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   const openProContactModal = (prefill?: { name?: string; code?: string }) => {
     setClaimError('');
     setClaimSuccess(false);
+    setClaimLegalAccepted(false);
     setClaimForm({
       society_name: prefill?.name || '',
       society_code: prefill?.code || '',
@@ -574,6 +586,14 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   const handleClaimSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setClaimError('');
+    if (requiresLegalConsent && !claimLegalAccepted) {
+      setClaimError(
+        isIt
+          ? "Conferma di aver preso visione dell’informativa prima di inviare la richiesta."
+          : 'Please acknowledge the legal notice before submitting.'
+      );
+      return;
+    }
     setClaimSubmitting(true);
     try {
       const res = await fetch('/api/public/society-requests', {
@@ -1892,6 +1912,24 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
               >
                 {isIt ? 'Area Società' : 'Club Area'}
               </button>
+              {isPrivacyEnabled && onOpenPrivacy && (
+                <button
+                  type="button"
+                  onClick={onOpenPrivacy}
+                  className={`font-semibold ${t.textHover}`}
+                >
+                  {isIt ? 'Privacy' : 'Privacy Policy'}
+                </button>
+              )}
+              {isTermsEnabled && onOpenTerms && (
+                <button
+                  type="button"
+                  onClick={onOpenTerms}
+                  className={`font-semibold ${t.textHover}`}
+                >
+                  {isIt ? "Termini d'uso" : 'Terms'}
+                </button>
+              )}
             </div>
           </div>
         </footer>
@@ -1916,6 +1954,24 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
             handleNavigateSection('results');
           }}
           onRequestSocietyAccess={() => openClaimModal()}
+          isPrivacyEnabled={isPrivacyEnabled}
+          onOpenPrivacy={
+            onOpenPrivacy
+              ? () => {
+                  setAuthModal({ open: false });
+                  onOpenPrivacy();
+                }
+              : undefined
+          }
+          isTermsEnabled={isTermsEnabled}
+          onOpenTerms={
+            onOpenTerms
+              ? () => {
+                  setAuthModal({ open: false });
+                  onOpenTerms();
+                }
+              : undefined
+          }
         />
       )}
 
@@ -2104,9 +2160,53 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                   />
                 </div>
 
+                {requiresLegalConsent && (
+                  <label className={`flex items-start gap-2.5 text-xs leading-relaxed cursor-pointer select-none ${isLight ? 'text-neutral-700' : 'text-neutral-300'}`}>
+                    <input
+                      type="checkbox"
+                      checked={claimLegalAccepted}
+                      onChange={(e) => setClaimLegalAccepted(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded border-neutral-300 text-orange-600 focus:ring-orange-500 shrink-0"
+                    />
+                    <span>
+                      {isIt ? 'Dichiaro di aver preso visione ' : 'I acknowledge the '}
+                      {isPrivacyEnabled && onOpenPrivacy && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setAuthModal({ open: false });
+                            onOpenPrivacy();
+                          }}
+                          className={`font-semibold underline underline-offset-2 ${t.accentText}`}
+                        >
+                          {isIt ? "dell'Informativa Privacy" : 'Privacy Policy'}
+                        </button>
+                      )}
+                      {isPrivacyEnabled && onOpenPrivacy && isTermsEnabled && onOpenTerms && (
+                        <span>{isIt ? ' e ' : ' and '}</span>
+                      )}
+                      {isTermsEnabled && onOpenTerms && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setAuthModal({ open: false });
+                            onOpenTerms();
+                          }}
+                          className={`font-semibold underline underline-offset-2 ${t.accentText}`}
+                        >
+                          {isIt ? "dei Termini d'uso" : 'Terms of Use'}
+                        </button>
+                      )}
+                      .
+                    </span>
+                  </label>
+                )}
+
                 <button
                   type="submit"
-                  disabled={claimSubmitting}
+                  disabled={claimSubmitting || (requiresLegalConsent && !claimLegalAccepted)}
                   className={`w-full min-h-[46px] rounded-xl text-sm font-bold transition-colors ${t.accentBg} disabled:opacity-50 flex items-center justify-center gap-2`}
                 >
                   {claimSubmitting && <i className="fas fa-spinner fa-spin"></i>}

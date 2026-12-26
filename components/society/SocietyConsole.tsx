@@ -455,7 +455,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
       return;
     }
     try {
-      const portalUrl = 'tinyurl.com/risultatilive';
+      const portalUrl = 'https://www.clayperformance.it/portal';
       const societyName = currentUser?.society || 'Società TAV';
       const doc = await generatePortalFlyer(societyName, portalUrl, language as 'it' | 'en', {
         isPro: isMySocietyPro,

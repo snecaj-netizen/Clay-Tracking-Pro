@@ -60,6 +60,10 @@ interface AuthProps {
   initialRole?: 'shooter' | 'society';
   onRequestSocietyAccess?: () => void;
   theme?: 'light' | 'dark';
+  isPrivacyEnabled?: boolean;
+  onOpenPrivacy?: () => void;
+  isTermsEnabled?: boolean;
+  onOpenTerms?: () => void;
 }
 
 const Auth: React.FC<AuthProps> = ({
@@ -71,6 +75,10 @@ const Auth: React.FC<AuthProps> = ({
   initialRole = 'shooter',
   onRequestSocietyAccess,
   theme,
+  isPrivacyEnabled = false,
+  onOpenPrivacy,
+  isTermsEnabled = false,
+  onOpenTerms,
 }) => {
   const { language, t } = useLanguage();
   const [activeRole, setActiveRole] = useState<'shooter' | 'society'>(initialRole);
@@ -178,6 +186,9 @@ const Auth: React.FC<AuthProps> = ({
   const [socReqSubmitting, setSocReqSubmitting] = useState(false);
   const [socReqError, setSocReqError] = useState('');
   const [socReqSuccess, setSocReqSuccess] = useState(false);
+  const [legalAccepted, setLegalAccepted] = useState(false);
+  const [socReqLegalAccepted, setSocReqLegalAccepted] = useState(false);
+  const requiresLegalConsent = Boolean((isPrivacyEnabled && onOpenPrivacy) || (isTermsEnabled && onOpenTerms));
 
   // Registration fields
   const [regData, setRegData] = useState({
@@ -234,6 +245,7 @@ const Auth: React.FC<AuthProps> = ({
     setBirthDateDisplay('');
     setNeedsActivationHint(false);
     setDuplicateExistsHint(false);
+    setLegalAccepted(false);
     if (authMode !== 'activate') {
       setRedirectNotice('');
     }
@@ -246,6 +258,14 @@ const Auth: React.FC<AuthProps> = ({
   const handleInlineSocRequestSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSocReqError('');
+    if (requiresLegalConsent && !socReqLegalAccepted) {
+      setSocReqError(
+        language === 'it'
+          ? "Conferma di aver preso visione dell’informativa per inviare la richiesta."
+          : 'Please acknowledge the privacy notice to submit your request.'
+      );
+      return;
+    }
     setSocReqSubmitting(true);
     try {
       const res = await fetch('/api/public/society-requests', {
@@ -408,6 +428,13 @@ const Auth: React.FC<AuthProps> = ({
         if (activateData.password.trim().toUpperCase() === cleanCode) {
           throw new Error(displayLang === 'it' ? 'La password non può essere uguale al codice tiratore.' : 'Password cannot match your shooter code.');
         }
+        if (requiresLegalConsent && !legalAccepted) {
+          throw new Error(
+            displayLang === 'it'
+              ? "Conferma di aver preso visione dell’informativa prima di inviare la richiesta."
+              : 'Please acknowledge the legal notice before submitting.'
+          );
+        }
 
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 20000);
@@ -458,6 +485,13 @@ const Auth: React.FC<AuthProps> = ({
         }
         if (regData.password !== regData.confirmPassword) {
           throw new Error(displayLang === 'it' ? 'Le password non coincidono.' : 'Passwords do not match.');
+        }
+        if (requiresLegalConsent && !legalAccepted) {
+          throw new Error(
+            displayLang === 'it'
+              ? "Conferma di aver preso visione dell’informativa prima di registrarti."
+              : 'Please acknowledge the legal notice before registering.'
+          );
         }
 
         if (!regData.birth_date) {
@@ -1044,9 +1078,44 @@ const Auth: React.FC<AuthProps> = ({
                 </div>
               </div>
             </div>
+            {requiresLegalConsent && (
+              <label className={`flex items-start gap-2.5 text-xs leading-relaxed cursor-pointer select-none pt-1 ${s.textSecondary}`}>
+                <input
+                  type="checkbox"
+                  checked={legalAccepted}
+                  onChange={(e) => setLegalAccepted(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded border-neutral-300 text-orange-600 focus:ring-orange-500 shrink-0"
+                />
+                <span>
+                  {displayLang === 'it' ? 'Dichiaro di aver preso visione ' : 'I acknowledge the '}
+                  {isPrivacyEnabled && onOpenPrivacy && (
+                    <button
+                      type="button"
+                      onClick={(e) => { e.preventDefault(); onOpenPrivacy(); }}
+                      className={`font-semibold underline underline-offset-2 ${s.accentText}`}
+                    >
+                      {displayLang === 'it' ? "dell'Informativa Privacy" : 'Privacy Policy'}
+                    </button>
+                  )}
+                  {isPrivacyEnabled && onOpenPrivacy && isTermsEnabled && onOpenTerms && (
+                    <span>{displayLang === 'it' ? ' e ' : ' and '}</span>
+                  )}
+                  {isTermsEnabled && onOpenTerms && (
+                    <button
+                      type="button"
+                      onClick={(e) => { e.preventDefault(); onOpenTerms(); }}
+                      className={`font-semibold underline underline-offset-2 ${s.accentText}`}
+                    >
+                      {displayLang === 'it' ? "dei Termini d'uso" : 'Terms of Use'}
+                    </button>
+                  )}
+                  .
+                </span>
+              </label>
+            )}
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || (requiresLegalConsent && !legalAccepted)}
               className={`w-full min-h-[46px] rounded-xl text-sm font-bold transition-colors active:scale-[0.99] disabled:opacity-50 mt-2 flex items-center justify-center gap-2 ${s.accentBtn}`}
             >
               {loading && <i className="fas fa-spinner fa-spin"></i>}
@@ -1349,10 +1418,48 @@ const Auth: React.FC<AuthProps> = ({
               </div>
             </div>
 
+            {requiresLegalConsent && (
+              <div className="sm:col-span-2 pt-1">
+                <label className={`flex items-start gap-2.5 text-xs leading-relaxed cursor-pointer select-none ${s.textSecondary}`}>
+                  <input
+                    type="checkbox"
+                    checked={legalAccepted}
+                    onChange={(e) => setLegalAccepted(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 rounded border-neutral-300 text-orange-600 focus:ring-orange-500 shrink-0"
+                  />
+                  <span>
+                    {displayLang === 'it' ? 'Dichiaro di aver preso visione ' : 'I acknowledge the '}
+                    {isPrivacyEnabled && onOpenPrivacy && (
+                      <button
+                        type="button"
+                        onClick={(e) => { e.preventDefault(); onOpenPrivacy(); }}
+                        className={`font-semibold underline underline-offset-2 ${s.accentText}`}
+                      >
+                        {displayLang === 'it' ? "dell'Informativa Privacy" : 'Privacy Policy'}
+                      </button>
+                    )}
+                    {isPrivacyEnabled && onOpenPrivacy && isTermsEnabled && onOpenTerms && (
+                      <span>{displayLang === 'it' ? ' e ' : ' and '}</span>
+                    )}
+                    {isTermsEnabled && onOpenTerms && (
+                      <button
+                        type="button"
+                        onClick={(e) => { e.preventDefault(); onOpenTerms(); }}
+                        className={`font-semibold underline underline-offset-2 ${s.accentText}`}
+                      >
+                        {displayLang === 'it' ? "dei Termini d'uso" : 'Terms of Use'}
+                      </button>
+                    )}
+                    .
+                  </span>
+                </label>
+              </div>
+            )}
+
             <div className="sm:col-span-2 pt-2">
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || (requiresLegalConsent && !legalAccepted)}
                 className={`w-full min-h-[46px] rounded-xl text-sm font-bold transition-colors active:scale-[0.99] disabled:opacity-50 flex items-center justify-center gap-2 ${s.accentBtn}`}
               >
                 {loading && <i className="fas fa-spinner fa-spin"></i>}
@@ -1482,6 +1589,29 @@ const Auth: React.FC<AuthProps> = ({
               <i className={`fas fa-arrow-up-right-from-square text-[11px] ${s.accentText}`}></i>
               <span>{t('results_portal')}</span>
             </button>
+          </div>
+        )}
+
+        {((isPrivacyEnabled && onOpenPrivacy) || (isTermsEnabled && onOpenTerms)) && (
+          <div className="pt-2 flex items-center justify-center flex-wrap gap-x-4 gap-y-1">
+            {isPrivacyEnabled && onOpenPrivacy && (
+              <button
+                type="button"
+                onClick={onOpenPrivacy}
+                className={`text-[11px] font-semibold underline underline-offset-2 transition-colors ${s.textMuted} ${s.linkHover}`}
+              >
+                {displayLang === 'it' ? 'Informativa Privacy' : 'Privacy Policy'}
+              </button>
+            )}
+            {isTermsEnabled && onOpenTerms && (
+              <button
+                type="button"
+                onClick={onOpenTerms}
+                className={`text-[11px] font-semibold underline underline-offset-2 transition-colors ${s.textMuted} ${s.linkHover}`}
+              >
+                {displayLang === 'it' ? "Termini d'uso" : 'Terms of Use'}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -1621,9 +1751,44 @@ const Auth: React.FC<AuthProps> = ({
                     className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none transition-all ${s.input}`}
                   />
                 </div>
+                {requiresLegalConsent && (
+                  <label className={`flex items-start gap-2.5 text-xs leading-relaxed cursor-pointer select-none ${s.textSecondary}`}>
+                    <input
+                      type="checkbox"
+                      checked={socReqLegalAccepted}
+                      onChange={(e) => setSocReqLegalAccepted(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded border-neutral-300 text-orange-600 focus:ring-orange-500 shrink-0"
+                    />
+                    <span>
+                      {displayLang === 'it' ? 'Dichiaro di aver preso visione ' : 'I acknowledge the '}
+                      {isPrivacyEnabled && onOpenPrivacy && (
+                        <button
+                          type="button"
+                          onClick={(e) => { e.preventDefault(); onOpenPrivacy(); }}
+                          className={`font-semibold underline underline-offset-2 ${s.accentText}`}
+                        >
+                          {displayLang === 'it' ? "dell'Informativa Privacy" : 'Privacy Policy'}
+                        </button>
+                      )}
+                      {isPrivacyEnabled && onOpenPrivacy && isTermsEnabled && onOpenTerms && (
+                        <span>{displayLang === 'it' ? ' e ' : ' and '}</span>
+                      )}
+                      {isTermsEnabled && onOpenTerms && (
+                        <button
+                          type="button"
+                          onClick={(e) => { e.preventDefault(); onOpenTerms(); }}
+                          className={`font-semibold underline underline-offset-2 ${s.accentText}`}
+                        >
+                          {displayLang === 'it' ? "dei Termini d'uso" : 'Terms of Use'}
+                        </button>
+                      )}
+                      .
+                    </span>
+                  </label>
+                )}
                 <button
                   type="submit"
-                  disabled={socReqSubmitting}
+                  disabled={socReqSubmitting || (requiresLegalConsent && !socReqLegalAccepted)}
                   className={`w-full min-h-[46px] rounded-xl text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2 transition-colors ${s.accentBtn}`}
                 >
                   {socReqSubmitting && <i className="fas fa-spinner fa-spin"></i>}

@@ -69,6 +69,7 @@ const NotificationsPage = lazy(() => import('../components/NotificationsPage'));
 const EventRegistrationModal = lazy(() => import('../components/EventRegistrationModal').then(m => ({ default: m.EventRegistrationModal })));
 const PublicPortal = lazy(() => import('../components/PublicPortal'));
 const PublicShowcase = lazy(() => import('../components/PublicShowcase'));
+const PrivacyPolicyView = lazy(() => import('../components/PrivacyPolicyView'));
 import { hasSectionAccess, getSectionConfig } from '../lib/sectionAccess';
 
 const LoadingFallback = () => (
@@ -267,6 +268,16 @@ const App: React.FC = () => {
     const path = window.location.pathname.toLowerCase().replace(/\/$/, "");
     const hash = window.location.hash.toLowerCase();
     
+    // Check if we are on the privacy policy page
+    if (path === '/privacy' || path === '/privacy-policy' || hash === '#privacy') {
+      return 'privacy';
+    }
+
+    // Check if we are on the terms of service page
+    if (path === '/termini' || path === '/terms' || path === '/termini-e-condizioni' || hash === '#termini' || hash === '#terms') {
+      return 'terms';
+    }
+    
     // Check if we are on a portal-related path or search results
     if (path === '/portal' || path === '/public-portal' || path === '/risultati' || hash === '#portal' || hash === '#risultati' || path.endsWith('/portal')) {
       return 'public-portal';
@@ -280,12 +291,12 @@ const App: React.FC = () => {
     return 'home';
   };
 
-  const [view, setView] = useState<'home' | 'le-tue-gare' | 'warehouse' | 'gare' | 'la-mia-societa' | 'societies' | 'new' | 'settings' | 'profile' | 'notifications' | 'ai-coach' | 'dashboard' | 'history' | 'admin' | 'event-results' | 'admin-events' | 'admin-control' | 'public-portal'>(
+  const [view, setView] = useState<'home' | 'le-tue-gare' | 'warehouse' | 'gare' | 'la-mia-societa' | 'societies' | 'new' | 'settings' | 'profile' | 'notifications' | 'ai-coach' | 'dashboard' | 'history' | 'admin' | 'event-results' | 'admin-events' | 'admin-control' | 'public-portal' | 'privacy' | 'terms'>(
     getInitialView()
   );
   const [historyStack, setHistoryStack] = useState<{view: string, tab?: string, portalState?: any}[]>([{ view: token ? 'home' : 'public-portal' }]);
   const [historyIndex, setHistoryIndex] = useState(0);
-  const [previousView, setPreviousView] = useState<'home' | 'le-tue-gare' | 'gare' | 'la-mia-societa' | 'warehouse' | 'societies' | 'new' | 'settings' | 'profile' | 'notifications' | 'ai-coach' | 'dashboard' | 'history' | 'admin' | 'event-results' | 'admin-events' | 'admin-control' | 'public-portal' | null>(null);
+  const [previousView, setPreviousView] = useState<'home' | 'le-tue-gare' | 'gare' | 'la-mia-societa' | 'warehouse' | 'societies' | 'new' | 'settings' | 'profile' | 'notifications' | 'ai-coach' | 'dashboard' | 'history' | 'admin' | 'event-results' | 'admin-events' | 'admin-control' | 'public-portal' | 'privacy' | 'terms' | null>(null);
   const [editingCompetition, setEditingCompetition] = useState<Competition | null>(null);
   const [prefillCompetition, setPrefillCompetition] = useState<Partial<Competition> | null>(null);
   const [editingRegistration, setEditingRegistration] = useState<any | null>(null);
@@ -507,6 +518,10 @@ const App: React.FC = () => {
           setView('le-tue-gare');
         } else if (path === '/home') {
           setView('home');
+        } else if (path === '/privacy' || path === '/privacy-policy') {
+          setView('privacy');
+        } else if (path === '/termini' || path === '/terms' || path === '/termini-e-condizioni') {
+          setView('terms');
         } else if (path === '/portal' || path === '/public-portal') {
           setView('public-portal');
         } else if (path === '/admin/events') {
@@ -1492,6 +1507,8 @@ const App: React.FC = () => {
     if (newView === 'gare') newUrl = tab ? `/gare?tab=${tab}` : '/gare';
     if (newView === 'la-mia-societa') newUrl = tab ? `/la-mia-societa?tab=${tab}` : '/la-mia-societa';
     if (newView === 'public-portal') newUrl = '/portal';
+    if (newView === 'privacy') newUrl = '/privacy';
+    if (newView === 'terms') newUrl = '/termini';
     if (newView === 'profile') newUrl = '/profile';
     if (newView === 'settings') newUrl = '/settings';
     if (newView === 'notifications') newUrl = '/notifications';
@@ -1563,13 +1580,61 @@ const App: React.FC = () => {
   const isPublicShowcaseEnabled = Boolean(
     getSectionConfig(appSettings, 'public_showcase').globalEnabled
   );
+  const isPrivacyPolicyEnabled = Boolean(
+    getSectionConfig(appSettings, 'privacy_policy').globalEnabled
+  );
+  const isTermsOfServiceEnabled = Boolean(
+    getSectionConfig(appSettings, 'terms_of_service').globalEnabled
+  );
   if (!token) {
+    if (view === 'privacy' && isPrivacyPolicyEnabled) {
+      return (
+        <Suspense fallback={<LoadingFallback />}>
+          <PrivacyPolicyView
+            policy={appSettings?.privacy_policy}
+            docKind="privacy"
+            theme={document.documentElement.classList.contains('light-theme') ? 'light' : 'dark'}
+            onBack={() => {
+              window.history.pushState({}, '', '/');
+              setView('public-portal');
+            }}
+            backLabel="Torna alla home"
+          />
+        </Suspense>
+      );
+    }
+    if (view === 'terms' && isTermsOfServiceEnabled) {
+      return (
+        <Suspense fallback={<LoadingFallback />}>
+          <PrivacyPolicyView
+            policy={appSettings?.terms_of_service}
+            docKind="terms"
+            theme={document.documentElement.classList.contains('light-theme') ? 'light' : 'dark'}
+            onBack={() => {
+              window.history.pushState({}, '', '/');
+              setView('public-portal');
+            }}
+            backLabel="Torna alla home"
+          />
+        </Suspense>
+      );
+    }
     if (isPublicShowcaseEnabled) {
       return (
         <Suspense fallback={<LoadingFallback />}>
           <PublicShowcase
             isPreview={false}
             isReleaseEnabled={true}
+            isPrivacyEnabled={isPrivacyPolicyEnabled}
+            onOpenPrivacy={() => {
+              window.history.pushState({ view: 'privacy' }, '', '/privacy');
+              setView('privacy');
+            }}
+            isTermsEnabled={isTermsOfServiceEnabled}
+            onOpenTerms={() => {
+              window.history.pushState({ view: 'terms' }, '', '/termini');
+              setView('terms');
+            }}
             initialSection={(() => {
               const p = window.location.pathname.toLowerCase().replace(/\/$/, '');
               const h = window.location.hash.toLowerCase();
@@ -1590,7 +1655,22 @@ const App: React.FC = () => {
       );
     }
     if (view !== 'public-portal') {
-      return <Auth onLogin={handleLogin} onGoToPortal={() => setView('public-portal')} />;
+      return (
+        <Auth
+          onLogin={handleLogin}
+          onGoToPortal={() => setView('public-portal')}
+          isPrivacyEnabled={isPrivacyPolicyEnabled}
+          onOpenPrivacy={() => {
+            window.history.pushState({ view: 'privacy' }, '', '/privacy');
+            setView('privacy');
+          }}
+          isTermsEnabled={isTermsOfServiceEnabled}
+          onOpenTerms={() => {
+            window.history.pushState({ view: 'terms' }, '', '/termini');
+            setView('terms');
+          }}
+        />
+      );
     }
   }
 
@@ -1974,6 +2054,32 @@ const App: React.FC = () => {
           {view === 'public-portal' && (
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 h-full">
               <PublicPortal token={token || undefined} onPushState={handlePushPortalState} />
+            </div>
+          )}
+
+          {view === 'privacy' && (isPrivacyPolicyEnabled || user?.role === 'admin') && (
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <PrivacyPolicyView
+                policy={appSettings?.privacy_policy}
+                docKind="privacy"
+                theme={document.documentElement.classList.contains('light-theme') ? 'light' : 'dark'}
+                isPreview={user?.role === 'admin'}
+                isReleaseEnabled={isPrivacyPolicyEnabled}
+                embedded={true}
+              />
+            </div>
+          )}
+
+          {view === 'terms' && (isTermsOfServiceEnabled || user?.role === 'admin') && (
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <PrivacyPolicyView
+                policy={appSettings?.terms_of_service}
+                docKind="terms"
+                theme={document.documentElement.classList.contains('light-theme') ? 'light' : 'dark'}
+                isPreview={user?.role === 'admin'}
+                isReleaseEnabled={isTermsOfServiceEnabled}
+                embedded={true}
+              />
             </div>
           )}
 

@@ -190,6 +190,7 @@ const isAllowedOrigin = (origin: string): boolean => {
     const parsed = new URL(origin);
     const hostname = parsed.hostname.toLowerCase();
     if (hostname === 'localhost' || hostname === '127.0.0.1') return true;
+    if (hostname === 'clayperformance.it' || hostname === 'www.clayperformance.it') return true;
     if (hostname.endsWith('.railway.app') || hostname.endsWith('.up.railway.app')) return true;
     if (hostname.endsWith('.run.app') || hostname.endsWith('.aistudio.google.com') || hostname.endsWith('.usercontent.goog')) return true;
   } catch {
@@ -204,7 +205,7 @@ const getSafeAppUrl = (host?: string): string => {
     const proto = host.startsWith('localhost') || host.startsWith('127.0.0.1') ? 'http' : 'https';
     return `${proto}://${host}`;
   }
-  return 'https://clay-tracking-pro-production-3fe8.up.railway.app';
+  return 'https://www.clayperformance.it';
 };
 
 const rateLimitBuckets = new Map<string, { count: number; resetAt: number }>();
@@ -1212,7 +1213,7 @@ const sendAdminNotificationEmail = async (shooter: any) => {
           <p>Puoi gestire l'approvazione di questo utente accedendo al pannello di controllo dell'applicazione nella sezione Amministrazione -> Utenti.</p>
           
           <div style="text-align: center; margin: 30px 0;">
-            <a href="${process.env.APP_URL || 'https://clay-tracking-pro-production-3fe8.up.railway.app'}/admin?tab=users" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 12px; font-weight: bold;">GESTISCI UTENTI</a>
+            <a href="${process.env.APP_URL || 'https://www.clayperformance.it'}/admin?tab=users" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 12px; font-weight: bold;">GESTISCI UTENTI</a>
           </div>
           
           <hr style="border: none; border-top: 1px solid #1e293b; margin: 20px 0;">
@@ -1258,7 +1259,7 @@ const sendAdminSocietyRequestEmail = async (requestData: {
     const safeContactPhone = escapeHtml(requestData.contact_phone || 'N/D');
     const safePlanLabel = escapeHtml(planLabel);
     const safeNotes = requestData.notes ? escapeHtml(requestData.notes).replace(/\n/g, '<br>') : 'Nessuna nota';
-    const baseUrl = (process.env.APP_URL || 'https://clay-tracking-pro-production-3fe8.up.railway.app').replace(/\/+$/, '');
+    const baseUrl = (process.env.APP_URL || 'https://www.clayperformance.it').replace(/\/+$/, '');
 
     const subject = `Richiesta Società [${requestData.requested_plan.toUpperCase()}]: ${requestData.society_name}`;
 
@@ -1461,7 +1462,7 @@ const sendUserApprovedEmail = async (email: string, name: string, lang: string =
         <p>${greeting}</p>
         <p>${message}</p>
         <div style="text-align: center;">
-          <a href="${process.env.APP_URL || 'https://clay-tracking-pro-production-3fe8.up.railway.app'}/" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 16px 32px; text-decoration: none; border-radius: 12px; font-weight: bold; margin: 20px 0;">${btnText}</a>
+          <a href="${process.env.APP_URL || 'https://www.clayperformance.it'}/" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 16px 32px; text-decoration: none; border-radius: 12px; font-weight: bold; margin: 20px 0;">${btnText}</a>
         </div>
         <hr style="border: none; border-top: 1px solid #1e293b; margin: 20px 0;">
         <p style="font-size: 12px; color: #64748b;">Questa è una comunicazione automatica, si prega di non rispondere a questa email.</p>
