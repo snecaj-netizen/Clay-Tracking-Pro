@@ -642,7 +642,14 @@ const canSocietyApproveActivationsBackend = async (user: any): Promise<boolean> 
   }
 };
 
-const sendVerificationEmail = async (email: string, name: string, token: string, host?: string, lang: string = 'it') => {
+const sendVerificationEmail = async (
+  email: string,
+  name: string,
+  token: string,
+  host?: string,
+  lang: string = 'it',
+  options?: { isApprovedActivation?: boolean }
+) => {
   if (await isBlockedForUserEmail(email)) return;
   if (!isEmailConfigured()) {
     console.warn('⚠️ Email configuration missing. Verification email not sent.');
@@ -650,23 +657,36 @@ const sendVerificationEmail = async (email: string, name: string, token: string,
   }
 
   const isEn = lang === 'en';
+  const isApprovedActivation = Boolean(options?.isApprovedActivation);
   const appUrl = getSafeAppUrl(host);
   const verificationUrl = `${appUrl}/verify-email?token=${encodeURIComponent(token)}`;
   const safeName = escapeHtml(name);
 
-  const subject = isEn ? 'Verify your account - Clay Performance' : 'Verifica il tuo account - Clay Performance';
+  const subject = isApprovedActivation
+    ? (isEn
+        ? 'Account Approved — Verify your email - Clay Performance'
+        : 'Account approvato — Verifica la tua email - Clay Performance')
+    : (isEn
+        ? 'Verify your account - Clay Performance'
+        : 'Verifica il tuo account - Clay Performance');
   const greeting = isEn ? `Hello ${safeName},` : `Ciao ${safeName},`;
-  const welcomeMsg = isEn 
-    ? 'Welcome to Clay Performance! To activate your account and start tracking your results, confirm your email by clicking the button below.' 
-    : 'Benvenuto in Clay Performance! Per attivare il tuo account e iniziare a tracciare i tuoi risultati, conferma la tua email cliccando sul tasto qui sotto.';
+  const welcomeMsg = isApprovedActivation
+    ? (isEn
+        ? 'Your profile activation request has been approved! To complete the activation and access the platform, confirm your email address by clicking the button below.'
+        : 'La tua richiesta di attivazione profilo è stata approvata! Per completare l\'attivazione e accedere alla piattaforma, conferma il tuo indirizzo email cliccando sul tasto qui sotto.')
+    : (isEn
+        ? 'Welcome to Clay Performance! To activate your account and start tracking your results, confirm your email by clicking the button below.'
+        : 'Benvenuto in Clay Performance! Per attivare il tuo account e iniziare a tracciare i tuoi risultati, conferma la tua email cliccando sul tasto qui sotto.');
   
-  const btnText = isEn ? 'VERIFY EMAIL' : 'VERIFICA EMAIL';
+  const btnText = isApprovedActivation
+    ? (isEn ? 'CONFIRM EMAIL & ACCESS' : 'CONFERMA EMAIL E ACCEDI')
+    : (isEn ? 'VERIFY EMAIL' : 'VERIFICA EMAIL');
   const fallbackMsg = isEn 
     ? 'If the button doesn\'t work, copy and paste this link into your browser:' 
     : 'Se il tasto non funziona, copia e incolla questo link nel tuo browser:';
   const ignoreMsg = isEn 
-    ? 'If you did not request this registration, you can ignore this email.' 
-    : 'Se non hai richiesto tu questa iscrizione, puoi ignorare questa email.';
+    ? `If you did not request this registration, you can ignore this email. For support write to ${DEFAULT_CONTACT_EMAIL}.` 
+    : `Se non hai richiesto tu questa operazione, puoi ignorare questa email. Per assistenza scrivi a ${DEFAULT_CONTACT_EMAIL}.`;
 
   const mailOptions = {
     from: getMailFrom(),
@@ -8501,7 +8521,7 @@ app.post('/api/admin/users/:id/approve-activation', authenticateToken, requireAd
     }
 
     const verificationToken = crypto.randomBytes(32).toString('hex');
-    await pool.query(
+    const { rows: updatedRows } = await pool.query(
       `UPDATE users
        SET email = $1,
            password = $2,
@@ -8512,9 +8532,16 @@ app.post('/api/admin/users/:id/approve-activation', authenticateToken, requireAd
            pending_claim_email = NULL,
            pending_claim_password = NULL,
            pending_claim_requested_at = NULL
-       WHERE id = $4`,
+       WHERE id = $4
+         AND claim_status = 'pending'
+         AND pending_claim_email IS NOT NULL
+         AND pending_claim_password IS NOT NULL
+       RETURNING id`,
       [target.pending_claim_email, target.pending_claim_password, verificationToken, userId]
     );
+    if (updatedRows.length === 0) {
+      return res.status(409).json({ error: 'Richiesta già approvata o non più in attesa.' });
+    }
 
     const approvedEmail = target.pending_claim_email;
     const lang = target.language || 'it';
@@ -8523,10 +8550,16 @@ app.post('/api/admin/users/:id/approve-activation', authenticateToken, requireAd
 
     void (async () => {
       try {
-        await sendUserApprovedEmail(approvedEmail, target.name || 'Tiratore', lang);
-        await sendVerificationEmail(approvedEmail, target.name || 'Tiratore', verificationToken, requestHost, lang);
+        await sendVerificationEmail(
+          approvedEmail,
+          target.name || 'Tiratore',
+          verificationToken,
+          requestHost,
+          lang,
+          { isApprovedActivation: true }
+        );
       } catch (mailErr) {
-        console.error('Error sending activation approved emails:', mailErr);
+        console.error('Error sending activation approved email:', mailErr);
       }
     })();
   } catch (err: any) {
