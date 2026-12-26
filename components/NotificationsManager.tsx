@@ -50,6 +50,8 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
   const [sendPush, setSendPush] = useState(true);
   const [sendEmail, setSendEmail] = useState(false);
   const [sendResult, setSendResult] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [emailStatus, setEmailStatus] = useState<{ configured: boolean; verified: boolean | null; from: string; error?: string } | null>(null);
+  const [checkingEmail, setCheckingEmail] = useState(false);
   const [sending, setSending] = useState(false);
   const [showSendForm, setShowSendForm] = useState(false);
   const [selectedNotifications, setSelectedNotifications] = useState<number[]>([]);
@@ -150,6 +152,31 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
     }
   };
 
+  const checkEmailStatus = async (verify = false) => {
+    if (!isAdmin) return;
+    setCheckingEmail(true);
+    try {
+      const res = await fetch(`/api/admin/email-status${verify ? '?verify=1' : ''}`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+        cache: 'no-store'
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setEmailStatus(data);
+      }
+    } catch {
+      // ignore network blips
+    } finally {
+      setCheckingEmail(false);
+    }
+  };
+
+  useEffect(() => {
+    if (showSendForm && isAdmin && !emailStatus) {
+      checkEmailStatus(false);
+    }
+  }, [showSendForm, isAdmin]);
+
   const applyDomainMigrationPreset = () => {
     setTitle('Clay Performance ha un nuovo indirizzo ufficiale!');
     setBody(
@@ -205,13 +232,16 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
 
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        setTitle('');
-        setBody('');
-        setScheduledAt('');
-        setTargetId('');
-        setSingleUserQuery('');
+        const hasEmailIssue = Boolean(sendEmail && (data.smtpConfigured === false || Number(data.failedEmailCount || 0) > 0));
+        if (!hasEmailIssue) {
+          setTitle('');
+          setBody('');
+          setScheduledAt('');
+          setTargetId('');
+          setSingleUserQuery('');
+        }
         setSendResult({
-          type: 'success',
+          type: hasEmailIssue ? 'error' : 'success',
           text: data.message || 'Comunicazione inviata con successo.'
         });
         fetchNotifications();
@@ -635,9 +665,39 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                     </label>
                   </div>
                   {sendEmail && (
-                    <p className="text-[11px] text-slate-400">
-                      Le email partono da <strong className="text-slate-200">info@clayperformance.it</strong> (escludendo automaticamente indirizzi segnaposto e account sospesi).
-                    </p>
+                    <div className="space-y-2 pt-1">
+                      <p className="text-[11px] text-slate-400">
+                        Le email partono da <strong className="text-slate-200">{emailStatus?.from || 'info@clayperformance.it'}</strong> (escludendo automaticamente indirizzi segnaposto e account sospesi).
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {emailStatus && (
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold border ${
+                            !emailStatus.configured || emailStatus.verified === false
+                              ? 'bg-red-950/40 border-red-500/40 text-red-300'
+                              : emailStatus.verified === true
+                                ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
+                                : 'bg-slate-900 border-slate-700 text-slate-300'
+                          }`}>
+                            <i className={`fas ${!emailStatus.configured || emailStatus.verified === false ? 'fa-exclamation-triangle' : 'fa-check-circle'}`}></i>
+                            {!emailStatus.configured
+                              ? 'SMTP non configurato su questo server'
+                              : emailStatus.verified === true
+                                ? 'Connessione SMTP verificata'
+                                : emailStatus.verified === false
+                                  ? `Errore SMTP: ${emailStatus.error || 'verifica fallita'}`
+                                  : 'SMTP configurato'}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => checkEmailStatus(true)}
+                          disabled={checkingEmail}
+                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold uppercase tracking-wider transition-colors disabled:opacity-50"
+                        >
+                          {checkingEmail ? 'Verifica...' : 'Verifica SMTP'}
+                        </button>
+                      </div>
+                    </div>
                   )}
                 </div>
 
@@ -667,6 +727,22 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                     </button>
                   </div>
                 </div>
+
+                {sendResult && (
+                  <div className={`p-3.5 rounded-2xl border flex items-start justify-between gap-3 ${sendResult.type === 'success' ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300' : 'bg-red-950/40 border-red-500/40 text-red-300'}`}>
+                    <div className="flex items-start gap-2.5 text-xs font-bold">
+                      <i className={`fas ${sendResult.type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle'} mt-0.5`}></i>
+                      <span>{sendResult.text}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSendResult(null)}
+                      className="text-current opacity-70 hover:opacity-100"
+                    >
+                      <i className="fas fa-times"></i>
+                    </button>
+                  </div>
+                )}
               </form>
             </div>
           )}

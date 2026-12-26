@@ -3623,10 +3623,10 @@ const sendBroadcastEmails = async (
   targetId: string | null,
   subject: string,
   body: string
-): Promise<{ sent: number; skipped: number; failed: number; smtpConfigured: boolean }> => {
+): Promise<{ sent: number; skipped: number; failed: number; smtpConfigured: boolean; lastError?: string }> => {
   if (!process.env.SMTP_HOST) {
     console.warn('⚠️ SMTP configuration missing. Broadcast email not sent.');
-    return { sent: 0, skipped: 0, failed: 0, smtpConfigured: false };
+    return { sent: 0, skipped: 0, failed: 0, smtpConfigured: false, lastError: 'SMTP_HOST non configurato' };
   }
 
   const { userQuery, queryParams } = getTargetUsersQuery(targetType, targetId);
@@ -3655,6 +3655,7 @@ const sendBroadcastEmails = async (
 
   let sent = 0;
   let failed = 0;
+  let lastError: string | undefined;
   const fromAddress = getMailFrom();
   const replyToAddress = getMailReplyTo();
 
@@ -3676,7 +3677,9 @@ const sendBroadcastEmails = async (
       if (resItem.status === 'fulfilled') sent += 1;
       else {
         failed += 1;
-        console.error('❌ Error sending broadcast email:', resItem.reason?.message || resItem.reason);
+        const errMsg = String(resItem.reason?.response || resItem.reason?.message || resItem.reason || 'Errore SMTP sconosciuto').slice(0, 220);
+        if (!lastError) lastError = errMsg;
+        console.error('❌ Error sending broadcast email:', errMsg);
       }
     }
     if (i + 3 < recipients.length) {
@@ -3684,8 +3687,8 @@ const sendBroadcastEmails = async (
     }
   }
 
-  console.log(`📧 Broadcast email completed: sent=${sent}, skipped=${skipped}, failed=${failed}`);
-  return { sent, skipped, failed, smtpConfigured: true };
+  console.log(`📧 Broadcast email completed: sent=${sent}, skipped=${skipped}, failed=${failed}${lastError ? ` lastError=${lastError}` : ''}`);
+  return { sent, skipped, failed, smtpConfigured: true, lastError };
 };
 
 // Auth Routes
@@ -4677,7 +4680,12 @@ app.post('/api/admin/notifications/send', authenticateToken, requireAdmin, async
       }
     }
 
-    let emailResult = { sent: 0, skipped: 0, failed: 0, smtpConfigured: Boolean(process.env.SMTP_HOST) };
+    let emailResult: { sent: number; skipped: number; failed: number; smtpConfigured: boolean; lastError?: string } = {
+      sent: 0,
+      skipped: 0,
+      failed: 0,
+      smtpConfigured: Boolean(process.env.SMTP_HOST),
+    };
     if (sendEmail) {
       emailResult = await sendBroadcastEmails(targetType, cleanTargetId, cleanEmailSubject, cleanEmailBody);
     }
@@ -4692,17 +4700,57 @@ app.post('/api/admin/notifications/send', authenticateToken, requireAdmin, async
       }
     }
 
+    const hasEmailFailure = Boolean(sendEmail && (!emailResult.smtpConfigured || emailResult.failed > 0));
     res.json({
-      message: `Invio completato: ${parts.join(' • ')}.`,
+      message: hasEmailFailure && emailResult.lastError
+        ? `Invio parziale: ${parts.join(' • ')}. Dettaglio: ${emailResult.lastError}`
+        : `Invio completato: ${parts.join(' • ')}.`,
       scheduled: false,
       sentPushCount,
       sentEmailCount: emailResult.sent,
       skippedEmailCount: emailResult.skipped,
       failedEmailCount: emailResult.failed,
       smtpConfigured: emailResult.smtpConfigured,
+      lastError: emailResult.lastError || null,
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/admin/email-status', authenticateToken, requireAdmin, async (req: any, res) => {
+  const configured = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+  const from = getMailFrom();
+  const replyTo = getMailReplyTo();
+  const adminTo = getAdminNotificationEmails().join(', ');
+
+  if (!configured) {
+    return res.json({
+      configured: false,
+      verified: false,
+      from,
+      replyTo,
+      adminTo,
+      error: 'Variabili SMTP non configurate su questo server.',
+    });
+  }
+
+  if (String(req.query.verify || '') !== '1') {
+    return res.json({ configured: true, verified: null, from, replyTo, adminTo });
+  }
+
+  try {
+    await transporter.verify();
+    return res.json({ configured: true, verified: true, from, replyTo, adminTo });
+  } catch (err: any) {
+    return res.json({
+      configured: true,
+      verified: false,
+      from,
+      replyTo,
+      adminTo,
+      error: String(err?.response || err?.message || err || 'Errore connessione SMTP').slice(0, 220),
+    });
   }
 });
 
