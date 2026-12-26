@@ -274,7 +274,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
       return;
     }
 
-    if (sendEmail && targetType !== 'specific_user') {
+    if (sendEmail && targetType !== 'specific_user' && targetType !== 'specific_society') {
       const targetLabel =
         targetType === 'all_users'
           ? 'tutti gli utenti (tiratori + società)'
@@ -282,7 +282,9 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
             ? 'tutti i tiratori'
             : targetType === 'all_societies'
               ? 'tutte le società'
-              : 'tutti i destinatari selezionati';
+              : targetType === 'shooters_of_society'
+                ? `tutti i tiratori della società ${targetId}`
+                : 'tutti i destinatari selezionati';
       triggerConfirm(
         'Conferma invio email massivo',
         `Stai per inviare una email da info@clayperformance.it a ${targetLabel}. Le email segnaposto o gli account sospesi verranno saltati automaticamente. Vuoi procedere?`,
