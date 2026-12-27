@@ -1894,13 +1894,8 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                 {/* BASE FREE */}
                 <div className={`${t.surface} border rounded-2xl p-5 sm:p-7 flex flex-col justify-between gap-6`}>
                   <div className="space-y-4">
-                    <div>
-                      <div className={`text-xs font-bold uppercase tracking-wider ${t.textMuted}`}>
-                        {isIt ? 'Piano Base' : 'Base Plan'}
-                      </div>
-                      <div className={`text-3xl font-black mt-1 ${t.textPrimary}`}>
-                        {isIt ? 'Gratuito' : 'Free'}
-                      </div>
+                    <div className={`text-3xl font-black ${t.textPrimary}`}>
+                      {isIt ? 'Piano Base' : 'Base Plan'}
                     </div>
                     <ul className={`space-y-2.5 text-sm ${t.textSecondary}`}>
                       <li className="flex items-start gap-2.5">
@@ -1929,13 +1924,8 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                 {/* PRO ANNUAL */}
                 <div className={`${t.surface} border border-orange-500/60 rounded-2xl p-5 sm:p-7 flex flex-col justify-between gap-6`}>
                   <div className="space-y-4">
-                    <div>
-                      <div className={`text-xs font-bold uppercase tracking-wider ${t.accentText}`}>
-                        {isIt ? 'Piano Pro' : 'Pro Plan'}
-                      </div>
-                      <div className={`text-3xl font-black mt-1 ${t.textPrimary}`}>
-                        {isIt ? 'Fee annuale' : 'Annual fee'}
-                      </div>
+                    <div className={`text-3xl font-black ${t.accentText}`}>
+                      {isIt ? 'Piano Pro' : 'Pro Plan'}
                     </div>
                     <ul className={`space-y-2.5 text-sm ${t.textSecondary}`}>
                       <li className="flex items-start gap-2.5">
