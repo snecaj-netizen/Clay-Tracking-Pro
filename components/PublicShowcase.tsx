@@ -10,6 +10,7 @@ import bentoClayScoreboard from '../src/assets/images/bento_clay_scoreboard_1797
 const ShowcaseSocietiesMap = lazy(() => import('./ShowcaseSocietiesMap'));
 
 type ShowcaseSection = 'home' | 'results' | 'events' | 'societies' | 'clubs';
+const SHOWCASE_SECTION_ORDER: ShowcaseSection[] = ['home', 'events', 'societies', 'results', 'clubs'];
 type ShowcaseTheme = 'dark' | 'light';
 type ViewportMode = 'desktop' | 'mobile';
 type AuthModalState =
@@ -168,12 +169,14 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   const isIt = language !== 'en';
 
   const [section, setSection] = useState<ShowcaseSection>(initialSection);
+  const [navDirection, setNavDirection] = useState<'left' | 'right' | null>(null);
   const [theme, setTheme] = useState<ShowcaseTheme>('light');
   const [viewport, setViewport] = useState<ViewportMode>('desktop');
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setSection(initialSection);
+    setNavDirection(null);
     setInitialResultEvent(null);
   }, [initialSection]);
 
@@ -642,15 +645,20 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
 
   const navItems: { id: ShowcaseSection; label: string; icon: string }[] = [
     { id: 'home', label: isIt ? 'Home' : 'Home', icon: 'fa-house' },
-    { id: 'results', label: isIt ? 'Risultati' : 'Results', icon: 'fa-trophy' },
     { id: 'events', label: isIt ? 'Calendario Gare' : 'Event Calendar', icon: 'fa-calendar-days' },
     { id: 'societies', label: isIt ? 'Campi' : 'Clubs', icon: 'fa-location-dot' },
+    { id: 'results', label: isIt ? 'Risultati' : 'Results', icon: 'fa-trophy' },
     { id: 'clubs', label: isIt ? 'Per le Società' : 'For Clubs', icon: 'fa-shield-halved' },
   ];
 
-  const handleNavigateSection = (next: ShowcaseSection) => {
+  const handleNavigateSection = (next: ShowcaseSection, options?: { resultEvent?: SocietyEvent | null }) => {
+    const prevIdx = SHOWCASE_SECTION_ORDER.indexOf(section);
+    const nextIdx = SHOWCASE_SECTION_ORDER.indexOf(next);
+    if (prevIdx !== -1 && nextIdx !== -1 && nextIdx !== prevIdx) {
+      setNavDirection(nextIdx > prevIdx ? 'right' : 'left');
+    }
     setSection(next);
-    setInitialResultEvent(null);
+    setInitialResultEvent(options?.resultEvent ?? null);
     setViewingSocietyKey(null);
     if (typeof window !== 'undefined' && !isPreview) {
       if (next === 'home') {
@@ -858,7 +866,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
         </header>
 
         {/* Body Content */}
-        <main className="flex-1">
+        <main className="flex-1 overflow-x-clip">
           {loadError && !isPreview && (
             <div className={`max-w-7xl mx-auto ${containerPadding} pt-4`}>
               <div className="p-3 rounded-xl border border-red-500/30 bg-red-950/30 text-red-200 text-xs flex items-center gap-2">
@@ -868,6 +876,16 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
             </div>
           )}
 
+          <div
+            key={section}
+            className={
+              navDirection === 'right'
+                ? 'showcase-enter-right'
+                : navDirection === 'left'
+                  ? 'showcase-enter-left'
+                  : undefined
+            }
+          >
           {/* HOME */}
           {section === 'home' && (
             <div className="space-y-10 sm:space-y-16 pb-12 sm:pb-16">
@@ -1101,13 +1119,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                       <button
                         key={ev.id}
                         type="button"
-                        onClick={() => {
-                          setInitialResultEvent(ev);
-                          setSection('results');
-                          if (typeof window !== 'undefined' && !isPreview) {
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                          }
-                        }}
+                        onClick={() => handleNavigateSection('results', { resultEvent: ev })}
                         className={`${t.surface} border rounded-2xl p-4 flex items-start gap-3.5 text-left transition-colors hover:border-orange-500/50`}
                       >
                         <div className={`w-12 h-14 rounded-xl ${t.surfaceAlt} border flex flex-col items-center justify-center shrink-0 tabular-nums`}>
@@ -1869,6 +1881,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
               )}
             </section>
           )}
+          </div>
         </main>
 
         {/* Clean Footer with Copyright & Independence Disclaimer */}

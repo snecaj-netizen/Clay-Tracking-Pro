@@ -104,6 +104,43 @@
   animation: ct-slide-bottom 0.25s ease-out both;
 }
 
+@keyframes ct-page-enter-right {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ct-page-enter-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.showcase-enter-right {
+  animation: ct-page-enter-right 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.showcase-enter-left {
+  animation: ct-page-enter-left 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase-enter-right,
+  .showcase-enter-left {
+    animation: none;
+  }
+}
+
 body {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   transition: background-color 0.25s, color 0.25s;
