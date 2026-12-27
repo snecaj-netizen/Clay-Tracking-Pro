@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import NotificationBell from './NotificationBell';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useUI } from '../contexts/UIContext';
-import { hasSectionAccess } from '../lib/sectionAccess';
+import { hasSectionAccess, getSectionConfig } from '../lib/sectionAccess';
 
 interface HeaderProps {
   currentView: string;
@@ -117,6 +117,9 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
         hasSectionAccess(appSettings, 'society_teams', user) ||
         hasSectionAccess(appSettings, 'society_halloffame', user) ||
         hasSectionAccess(appSettings, 'ai_coach', user)));
+
+  const canSeePrivacy = Boolean(getSectionConfig(appSettings, 'privacy_policy').globalEnabled) || user?.role === 'admin';
+  const canSeeTerms = Boolean(getSectionConfig(appSettings, 'terms_of_service').globalEnabled) || user?.role === 'admin';
 
   const isAnyMenuOpen = isProfileOpen || isNotificationOpen || isSidebarOpen;
 
@@ -443,6 +446,34 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
                               Profilo & Sistema
                             </button>
                           </>
+                        )}
+                      </div>
+                    )}
+
+                    {(canSeePrivacy || canSeeTerms) && (
+                      <div className="py-1 border-t border-neutral-800 [.light-theme_&]:border-neutral-200 mt-1">
+                        <div className="px-4 py-1 text-[10px] font-bold text-neutral-500 uppercase tracking-wider">
+                          {language === 'it' ? 'Informative' : 'Legal'}
+                        </div>
+                        {canSeePrivacy && (
+                          <button
+                            type="button"
+                            onClick={() => { onNavigate('privacy'); setIsProfileOpen(false); }}
+                            className="w-full flex items-center gap-3 px-4 py-2 text-xs font-semibold text-neutral-300 [.light-theme_&]:text-neutral-700 hover:bg-neutral-800 [.light-theme_&]:hover:bg-neutral-100 hover:text-white [.light-theme_&]:hover:text-neutral-900 transition-colors"
+                          >
+                            <i className="fas fa-user-shield w-5 text-neutral-500"></i>
+                            {language === 'it' ? 'Informativa Privacy' : 'Privacy Policy'}
+                          </button>
+                        )}
+                        {canSeeTerms && (
+                          <button
+                            type="button"
+                            onClick={() => { onNavigate('terms'); setIsProfileOpen(false); }}
+                            className="w-full flex items-center gap-3 px-4 py-2 text-xs font-semibold text-neutral-300 [.light-theme_&]:text-neutral-700 hover:bg-neutral-800 [.light-theme_&]:hover:bg-neutral-100 hover:text-white [.light-theme_&]:hover:text-neutral-900 transition-colors"
+                          >
+                            <i className="fas fa-file-contract w-5 text-neutral-500"></i>
+                            {language === 'it' ? "Termini d'uso" : 'Terms of Service'}
+                          </button>
                         )}
                       </div>
                     )}

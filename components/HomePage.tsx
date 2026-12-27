@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { hasSectionAccess, SectionKey } from '../lib/sectionAccess';
+import { hasSectionAccess, getSectionConfig, SectionKey } from '../lib/sectionAccess';
 import NotificationBell from './NotificationBell';
 
 interface HomePageProps {
@@ -311,13 +311,33 @@ const HomePage: React.FC<HomePageProps> = ({ user, token, onNavigate, appSetting
       <footer className="mt-auto w-full">
         <div className="max-w-5xl mx-auto border-t border-neutral-200 dark:border-neutral-800 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
           <span>{t('copyright_notice').replace('{year}', String(new Date().getFullYear()))}</span>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('clay-tracker-logout'))}
-            className="font-semibold text-neutral-600 dark:text-neutral-300 hover:text-red-600 dark:hover:text-red-400 text-left sm:text-right"
-          >
-            {t('logout')}
-          </button>
+          <div className="flex flex-wrap items-center gap-4">
+            {(Boolean(getSectionConfig(appSettings, 'privacy_policy').globalEnabled) || user?.role === 'admin') && (
+              <button
+                type="button"
+                onClick={() => onNavigate('privacy')}
+                className="font-semibold text-neutral-600 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
+              >
+                {isIt ? 'Privacy Policy' : 'Privacy Policy'}
+              </button>
+            )}
+            {(Boolean(getSectionConfig(appSettings, 'terms_of_service').globalEnabled) || user?.role === 'admin') && (
+              <button
+                type="button"
+                onClick={() => onNavigate('terms')}
+                className="font-semibold text-neutral-600 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
+              >
+                {isIt ? "Termini d'uso" : 'Terms of Service'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('clay-tracker-logout'))}
+              className="font-semibold text-neutral-600 dark:text-neutral-300 hover:text-red-600 dark:hover:text-red-400"
+            >
+              {t('logout')}
+            </button>
+          </div>
         </div>
       </footer>
     </div>

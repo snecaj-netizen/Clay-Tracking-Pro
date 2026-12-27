@@ -73,9 +73,10 @@ interface RegionalChampionshipsProps {
   user: any;
   token: string;
   onBack?: () => void;
+  onVisibleCountChange?: (count: number) => void;
 }
 
-export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ user, token }) => {
+export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ user, token, onVisibleCountChange }) => {
   const { triggerToast, triggerConfirm } = useUI();
   
   const [championships, setChampionships] = useState<any[]>([]);
@@ -152,6 +153,10 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
       return true;
     });
   }, [championships, filterYear, user?.role]);
+
+  useEffect(() => {
+    onVisibleCountChange?.(filteredChampionships.length);
+  }, [filteredChampionships.length, onVisibleCountChange]);
 
   // Load championships and events with cache fallback
   const loadData = async (forceRefetch = false) => {

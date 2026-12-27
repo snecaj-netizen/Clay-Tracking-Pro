@@ -50,7 +50,30 @@ const GarePage: React.FC<GarePageProps> = ({
   const [filterYear, setFilterYear] = useState<string>(new Date().getFullYear().toString());
   const [filterMonth, setFilterMonth] = useState('');
   const [filterActivation, setFilterActivation] = useState('');
+  const [visibleEventsCount, setVisibleEventsCount] = useState<number>(events.length);
+  const [regionalCount, setRegionalCount] = useState<number>(0);
+  const hasInitializedYearRef = useRef(false);
   const tabsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (hasInitializedYearRef.current || events.length === 0) return;
+    hasInitializedYearRef.current = true;
+    const now = new Date();
+    const currYear = String(now.getFullYear());
+    const nextYear = String(now.getFullYear() + 1);
+    const todayStr = now.toISOString().split('T')[0];
+    if (filterYear === currYear) {
+      const hasCurrentUpcoming = events.some(e => {
+        const start = (e.start_date || '').toString().split('T')[0];
+        const end = (e.end_date || e.start_date || '').toString().split('T')[0];
+        return start.slice(0, 4) === currYear && !!end && end >= todayStr;
+      });
+      const hasNextYearEvents = events.some(e => (e.start_date || '').toString().split('T')[0].slice(0, 4) === nextYear);
+      if (!hasCurrentUpcoming && hasNextYearEvents) {
+        setFilterYear(nextYear);
+      }
+    }
+  }, [events, filterYear]);
 
   useEffect(() => {
     if (tabsRef.current) {
@@ -167,19 +190,45 @@ const GarePage: React.FC<GarePageProps> = ({
 
   const hasAnyFilter = activeFiltersCount > 0 || Boolean(filterYear);
 
-  const stats = useMemo(() => {
-    const totalEvents = events.length;
-    const openRegistrations = events.filter(e => {
+  const openRegistrationEvents = useMemo(() => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    return events.filter(e => {
       if (!e.is_management_enabled) return false;
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
-      const end = new Date(e.end_date);
-      end.setHours(0, 0, 0, 0);
+      const rawEnd = (e.end_date || e.start_date || '').toString().split('T')[0];
+      if (!rawEnd) return false;
+      const end = new Date(`${rawEnd}T00:00:00`);
+      if (isNaN(end.getTime())) return false;
       return now <= end;
-    }).length;
-    
-    return { totalEvents, openRegistrations };
+    });
   }, [events]);
+
+  const stats = useMemo(() => {
+    const totalEvents = activeTab === 'regionali' ? regionalCount : visibleEventsCount;
+    return { totalEvents, openRegistrations: openRegistrationEvents.length };
+  }, [activeTab, regionalCount, visibleEventsCount, openRegistrationEvents.length]);
+
+  const canOpenRegistrationsPage = stats.openRegistrations > 0 && availableTabs.includes('iscrizione');
+
+  const handleOpenRegistrationsWidgetClick = () => {
+    if (!canOpenRegistrationsPage) return;
+    const matchesCurrentFilters = openRegistrationEvents.some(e => {
+      const start = (e.start_date || '').toString().split('T')[0];
+      if (filterYear && start.slice(0, 4) !== filterYear) return false;
+      if (filterMonth && start.slice(0, 7) !== filterMonth) return false;
+      if (filterSociety && (e.location || '').toLowerCase().trim() !== filterSociety.toLowerCase().trim()) return false;
+      if (filterDiscipline && e.discipline !== filterDiscipline) return false;
+      return true;
+    });
+    if (!matchesCurrentFilters) {
+      setFilterYear('');
+      setFilterMonth('');
+      setFilterSociety('');
+      setFilterDiscipline('');
+      setFilterActivation('');
+    }
+    handleTabChange('iscrizione');
+  };
 
   if (availableTabs.length === 0) {
     return (
@@ -215,10 +264,29 @@ const GarePage: React.FC<GarePageProps> = ({
               <p className="text-[8px] text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-wider">{t('tab_events')}</p>
               <p className="text-xs font-extrabold text-neutral-900 dark:text-[#ffffff]">{stats.totalEvents}</p>
             </div>
-            <div className="bg-neutral-100 dark:bg-neutral-900 px-3 py-1 rounded-xl border border-neutral-200 dark:border-neutral-800 tabular-nums">
-              <p className="text-[8px] text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-wider">{t('open_registrations_label')}</p>
-              <p className="text-xs font-extrabold text-neutral-900 dark:text-[#ffffff]">{stats.openRegistrations}</p>
-            </div>
+            {canOpenRegistrationsPage ? (
+              <button
+                type="button"
+                onClick={handleOpenRegistrationsWidgetClick}
+                title={language === 'it' ? 'Vai alle iscrizioni aperte' : 'Go to open registrations'}
+                className={`text-left px-3 py-1 rounded-xl border tabular-nums transition-all cursor-pointer group ${
+                  activeTab === 'iscrizione'
+                    ? 'bg-emerald-600/15 border-emerald-500/50 ring-1 ring-emerald-500/40'
+                    : 'bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/35 hover:border-emerald-500/60'
+                }`}
+              >
+                <p className="text-[8px] text-emerald-700 dark:text-emerald-300 font-bold uppercase tracking-wider flex items-center gap-1">
+                  <span>{t('open_registrations_label')}</span>
+                  <i className="fas fa-arrow-right text-[7px] transition-transform group-hover:translate-x-0.5"></i>
+                </p>
+                <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300">{stats.openRegistrations}</p>
+              </button>
+            ) : (
+              <div className="bg-neutral-100 dark:bg-neutral-900 px-3 py-1 rounded-xl border border-neutral-200 dark:border-neutral-800 tabular-nums cursor-default">
+                <p className="text-[8px] text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-wider">{t('open_registrations_label')}</p>
+                <p className="text-xs font-extrabold text-neutral-900 dark:text-[#ffffff]">{stats.openRegistrations}</p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -511,6 +579,7 @@ const GarePage: React.FC<GarePageProps> = ({
                 isSubPage={true}
                 onSocietyClick={onSocietyClick}
                 onRefresh={onRefresh}
+                onVisibleEventsCountChange={setVisibleEventsCount}
               />
             )}
 
@@ -549,6 +618,7 @@ const GarePage: React.FC<GarePageProps> = ({
                   isSubPage={true}
                   onSocietyClick={onSocietyClick}
                   onRefresh={onRefresh}
+                  onVisibleEventsCountChange={setVisibleEventsCount}
                 />
               </div>
             )}
@@ -587,6 +657,7 @@ const GarePage: React.FC<GarePageProps> = ({
                 isSubPage={true}
                 onSocietyClick={onSocietyClick}
                 onRefresh={onRefresh}
+                onVisibleEventsCountChange={setVisibleEventsCount}
               />
             )}
 
@@ -620,6 +691,7 @@ const GarePage: React.FC<GarePageProps> = ({
                 isSubPage={true}
                 onSocietyClick={onSocietyClick}
                 onRefresh={onRefresh}
+                onVisibleEventsCountChange={setVisibleEventsCount}
               />
             )}
 
@@ -627,6 +699,7 @@ const GarePage: React.FC<GarePageProps> = ({
               <RegionalChampionships 
                 user={user}
                 token={token}
+                onVisibleCountChange={setRegionalCount}
               />
             )}
           </motion.div>

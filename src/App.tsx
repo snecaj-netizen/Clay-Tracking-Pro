@@ -2108,7 +2108,15 @@ const App: React.FC = () => {
           )}
 
           {view === 'privacy' && (isPrivacyPolicyEnabled || user?.role === 'admin') && (
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-4">
+              <button
+                type="button"
+                onClick={() => (historyIndex > 0 ? handleGoBack() : handleNavigate('home'))}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-xs font-bold text-neutral-700 dark:text-neutral-300 hover:border-orange-500/50 hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
+              >
+                <i className="fas fa-arrow-left text-[11px]"></i>
+                <span>{language === 'it' ? 'Torna indietro' : 'Go back'}</span>
+              </button>
               <PrivacyPolicyView
                 policy={appSettings?.privacy_policy}
                 docKind="privacy"
@@ -2121,7 +2129,15 @@ const App: React.FC = () => {
           )}
 
           {view === 'terms' && (isTermsOfServiceEnabled || user?.role === 'admin') && (
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-4">
+              <button
+                type="button"
+                onClick={() => (historyIndex > 0 ? handleGoBack() : handleNavigate('home'))}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-xs font-bold text-neutral-700 dark:text-neutral-300 hover:border-orange-500/50 hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
+              >
+                <i className="fas fa-arrow-left text-[11px]"></i>
+                <span>{language === 'it' ? 'Torna indietro' : 'Go back'}</span>
+              </button>
               <PrivacyPolicyView
                 policy={appSettings?.terms_of_service}
                 docKind="terms"
@@ -2277,10 +2293,32 @@ const App: React.FC = () => {
       {/* Footer */}
       {view !== 'ai-coach' && view !== 'home' && !isConsoleActive && (
         <footer className="w-full py-6 mt-auto border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950">
-          <div className="max-w-7xl mx-auto px-4 text-center">
+          <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
             <p className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
               {t('copyright_notice').replace('{year}', new Date().getFullYear().toString())}
             </p>
+            {((isPrivacyPolicyEnabled || user?.role === 'admin') || (isTermsOfServiceEnabled || user?.role === 'admin')) && (
+              <div className="flex items-center justify-center gap-4 text-[11px] font-semibold">
+                {(isPrivacyPolicyEnabled || user?.role === 'admin') && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate('privacy')}
+                    className={`transition-colors ${view === 'privacy' ? 'text-orange-600 dark:text-orange-400' : 'text-neutral-600 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-400'}`}
+                  >
+                    Privacy Policy
+                  </button>
+                )}
+                {(isTermsOfServiceEnabled || user?.role === 'admin') && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate('terms')}
+                    className={`transition-colors ${view === 'terms' ? 'text-orange-600 dark:text-orange-400' : 'text-neutral-600 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-400'}`}
+                  >
+                    {language === 'it' ? "Termini d'uso" : 'Terms of Service'}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </footer>
       )}

@@ -62,6 +62,7 @@ interface EventsManagerProps {
   onFilterActivationChange?: (val: string) => void;
   onSocietyClick?: (name: string) => void;
   onRefresh?: () => void;
+  onVisibleEventsCountChange?: (count: number) => void;
 }
 
 const EventsSkeleton = () => {
@@ -292,7 +293,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   filterMonth: externalFilterMonth, onFilterMonthChange,
   filterActivation: externalFilterActivation,
   onSocietyClick,
-  onRefresh
+  onRefresh,
+  onVisibleEventsCountChange
 }) => {
   const { triggerConfirm, triggerToast, triggerAlert } = useUI();
   const { t, language } = useLanguage();
@@ -644,6 +646,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   const filterActivation = externalFilterActivation !== undefined ? externalFilterActivation : internalFilterActivation;
 
   const prevFilterMonthRef = React.useRef(filterMonth);
+  const prevFilterYearRef = React.useRef(filterYear);
   const hasAutoJumpedCalendarRef = React.useRef(false);
 
   useEffect(() => {
@@ -661,6 +664,38 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       setCurrentMonth(new Date());
     }
   }, [filterMonth]);
+
+  useEffect(() => {
+    const prevYear = prevFilterYearRef.current;
+    prevFilterYearRef.current = filterYear;
+    if (viewMode !== 'calendar' || filterMonth || filterYear === prevYear) return;
+    if (!filterYear) {
+      hasAutoJumpedCalendarRef.current = false;
+      return;
+    }
+    const todayStr = new Date().toISOString().split('T')[0];
+    const matchingYearEvents = events
+      .filter(ev => cleanDateStr(ev.start_date).slice(0, 4) === filterYear)
+      .sort((a, b) => cleanDateStr(a.start_date).localeCompare(cleanDateStr(b.start_date)));
+    const firstUpcomingInYear = matchingYearEvents.find(ev => {
+      const evEnd = cleanDateStr(ev.end_date || ev.start_date);
+      return !!evEnd && evEnd >= todayStr;
+    });
+    const targetEv = firstUpcomingInYear || matchingYearEvents[matchingYearEvents.length - 1];
+    if (targetEv?.start_date) {
+      const targetIso = cleanDateStr(targetEv.start_date);
+      const d = new Date(`${targetIso}T00:00:00`);
+      if (!Number.isNaN(d.getTime())) {
+        hasAutoJumpedCalendarRef.current = true;
+        setCurrentMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+        setSelectedDay(targetIso);
+      }
+    } else {
+      hasAutoJumpedCalendarRef.current = true;
+      setCurrentMonth(new Date(Number(filterYear), 0, 1));
+      setSelectedDay(null);
+    }
+  }, [filterYear, filterMonth, viewMode, events]);
   
   const hasActiveFilters = filterSociety !== '' || filterDiscipline !== '' || filterYear !== '' || filterMonth !== '' || filterActivation !== '';
 
@@ -867,11 +902,11 @@ const EventsManager: React.FC<EventsManagerProps> = ({
 
   const effectiveListYear = React.useMemo(() => {
     if (filterMonth) return '';
-    if (filterYear === currentYearStr && listPeriod === 'upcoming' && !hasCurrentYearUpcoming) {
+    if (externalFilterYear === undefined && filterYear === currentYearStr && listPeriod === 'upcoming' && !hasCurrentYearUpcoming) {
       return nextYearStr;
     }
     return filterYear;
-  }, [filterMonth, filterYear, currentYearStr, nextYearStr, listPeriod, hasCurrentYearUpcoming]);
+  }, [externalFilterYear, filterMonth, filterYear, currentYearStr, nextYearStr, listPeriod, hasCurrentYearUpcoming]);
 
   const filteredEvents = React.useMemo(() => {
     const filtered = events.filter(ev => {
@@ -900,10 +935,10 @@ const EventsManager: React.FC<EventsManagerProps> = ({
         if (listPeriod === 'upcoming' && evEnd && evEnd < todayIso) return false;
         if (listPeriod === 'past' && (!evEnd || evEnd >= todayIso)) return false;
       } else {
-        if (filterYear && ev.start_date && ev.start_date.slice(0, 4) !== filterYear) return false;
+        if (!filterMonth && filterYear && cleanDateStr(ev.start_date).slice(0, 4) !== filterYear) return false;
         if (filterMonth) {
           // ev.start_date is YYYY-MM-DD, filterMonth is YYYY-MM
-          if (ev.start_date.slice(0, 7) !== filterMonth) return false;
+          if (cleanDateStr(ev.start_date).slice(0, 7) !== filterMonth) return false;
         }
       }
 
@@ -1126,6 +1161,20 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       return true;
     });
   }, [events, user, hasSocietaAccess, hasTiratoriAccess, filterSociety, filterDiscipline, filterYear, filterMonth, filterActivation]);
+
+  const visibleEventsCount = React.useMemo(() => {
+    if (viewMode === 'managed' || viewMode === 'results') {
+      return managedEvents.length;
+    }
+    if (viewMode === 'portal') {
+      return portalEvents.length;
+    }
+    return filteredEvents.length;
+  }, [viewMode, managedEvents.length, portalEvents.length, filteredEvents.length]);
+
+  useEffect(() => {
+    onVisibleEventsCountChange?.(visibleEventsCount);
+  }, [visibleEventsCount, onVisibleEventsCountChange]);
 
   const daysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
   const firstDayOfMonth = (year: number, month: number) => {
