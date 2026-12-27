@@ -212,6 +212,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   const [societiesRegion, setSocietiesRegion] = useState('ALL');
   const [viewingSocietyKey, setViewingSocietyKey] = useState<string | null>(null);
   const [selectedSocietyId, setSelectedSocietyId] = useState<string>('');
+  const [failedLogoKeys, setFailedLogoKeys] = useState<Record<string, boolean>>({});
 
   // Auth / Claim modal state
   const [authModal, setAuthModal] = useState<AuthModalState>({ open: false });
@@ -1613,10 +1614,15 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                         className={`${t.surface} border rounded-2xl p-4 flex flex-col justify-between gap-4 min-w-0 cursor-pointer hover:border-orange-500/60 transition-colors`}
                       >
                         <div className="flex items-start gap-3 min-w-0">
-                          {soc.logo ? (
+                          {soc.logo && !failedLogoKeys[clubKey] ? (
                             <img
                               src={soc.logo}
                               alt={soc.name}
+                              onError={() =>
+                                setFailedLogoKeys((prev) =>
+                                  prev[clubKey] ? prev : { ...prev, [clubKey]: true }
+                                )
+                              }
                               className={`w-11 h-11 rounded-xl object-cover border ${t.divider} shrink-0`}
                             />
                           ) : (
@@ -2221,17 +2227,25 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
             {/* Header */}
             <div className={`p-5 sm:p-6 border-b ${t.divider} flex items-start justify-between gap-3`}>
               <div className="flex items-start gap-3.5 min-w-0">
-                {viewingSociety.logo ? (
-                  <img
-                    src={viewingSociety.logo}
-                    alt={viewingSociety.name}
-                    className={`w-14 h-14 rounded-2xl object-cover border ${t.divider} shrink-0`}
-                  />
-                ) : (
-                  <div className={`w-14 h-14 rounded-2xl ${t.surfaceAlt} border flex items-center justify-center shrink-0`}>
-                    <i className={`fas fa-shield-halved text-xl ${t.accentText}`}></i>
-                  </div>
-                )}
+                {(() => {
+                  const modalClubKey = String(viewingSociety.id || viewingSociety.name);
+                  return viewingSociety.logo && !failedLogoKeys[modalClubKey] ? (
+                    <img
+                      src={viewingSociety.logo}
+                      alt={viewingSociety.name}
+                      onError={() =>
+                        setFailedLogoKeys((prev) =>
+                          prev[modalClubKey] ? prev : { ...prev, [modalClubKey]: true }
+                        )
+                      }
+                      className={`w-14 h-14 rounded-2xl object-cover border ${t.divider} shrink-0`}
+                    />
+                  ) : (
+                    <div className={`w-14 h-14 rounded-2xl ${t.surfaceAlt} border flex items-center justify-center shrink-0`}>
+                      <i className={`fas fa-shield-halved text-xl ${t.accentText}`}></i>
+                    </div>
+                  );
+                })()}
                 <div className="min-w-0">
                   <div className={`text-[11px] font-bold uppercase tracking-wider ${t.accentText}`}>
                     {viewingSociety.code ? `TAV ${viewingSociety.code}` : (isIt ? 'Campo di Tiro' : 'Shooting Range')}

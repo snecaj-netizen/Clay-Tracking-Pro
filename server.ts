@@ -10214,13 +10214,17 @@ app.get('/api/societies', authenticateToken, async (req: any, res) => {
   }
 });
 
-app.get('/api/societies/:id/logo', authenticateToken, async (req: any, res) => {
+app.get('/api/societies/:id/logo', async (req: any, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).send('ID non valido');
+  }
   try {
-    const { rows } = await pool.query("SELECT logo FROM societies WHERE id = $1", [req.params.id]);
+    const { rows } = await pool.query("SELECT logo FROM societies WHERE id = $1", [id]);
     if (rows.length === 0 || !rows[0].logo) {
       return res.status(404).send('Logo non trovato');
     }
-    return sendMediaResponse(res, rows[0].logo, 'private, max-age=86400');
+    return sendMediaResponse(res, rows[0].logo, 'public, max-age=3600');
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
