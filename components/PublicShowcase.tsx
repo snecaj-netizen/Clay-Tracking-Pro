@@ -88,6 +88,34 @@ const normalizeRegionLabel = (value?: string | null): string => {
     .join(' ');
 };
 
+const isLocationUndefined = (value?: string | null): boolean => {
+  const raw = String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\.\,\-\_\'\"\/]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!raw) return true;
+  return [
+    'societa non specificata',
+    'non specificata',
+    'non specificato',
+    'luogo non specificato',
+    'da definire',
+    'sede da definire',
+    'campo da definire',
+    'tav da definire',
+    'societa da definire',
+    'tbd',
+    'tba',
+    'n d',
+    'nd',
+    'non definito',
+    'non definita',
+  ].includes(raw);
+};
+
 const parseDisciplines = (raw?: string | string[]): string[] => {
   if (!raw) return [];
   if (Array.isArray(raw)) return raw.map((d) => String(d || '').trim()).filter(Boolean);
@@ -1434,6 +1462,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                         const isToday = slot.date === todayIso;
                         const isSelected = slot.date === selectedDay;
                         const hasNextUpcoming = dayEvents.some((ev) => ev.id === nextUpcomingEventId);
+                        const hasUndefinedVenue = dayEvents.some((ev) => isLocationUndefined(ev.location));
 
                         let cellStyle = isLight
                           ? 'bg-neutral-50 border-neutral-200 text-neutral-800 hover:border-neutral-400'
@@ -1460,8 +1489,23 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                             key={slot.date}
                             type="button"
                             onClick={() => setSelectedDay(slot.date)}
+                            title={
+                              hasUndefinedVenue
+                                ? isIt
+                                  ? 'Include gara con sede da definire'
+                                  : 'Includes event with venue TBD'
+                                : undefined
+                            }
                             className={`aspect-square rounded-xl border flex flex-col items-center justify-center relative transition-colors tabular-nums ${cellStyle}`}
                           >
+                            {hasUndefinedVenue && (
+                              <span
+                                className={`absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full ${
+                                  isSelected ? 'bg-amber-200' : 'bg-amber-500'
+                                }`}
+                                aria-hidden="true"
+                              />
+                            )}
                             <span
                               className={`text-xs sm:text-sm font-bold leading-none ${
                                 isToday && !isSelected
@@ -1484,6 +1528,15 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                         );
                       })}
                     </div>
+
+                    {Object.values(eventsByDate).some((list) =>
+                      list.some((ev) => isLocationUndefined(ev.location))
+                    ) && (
+                      <div className={`mt-4 pt-3 border-t ${t.divider} flex items-center gap-2 text-[11px] ${t.textMuted}`}>
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" aria-hidden="true" />
+                        <span>{isIt ? 'Gara con sede da definire' : 'Event with venue TBD'}</span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Selected Day Details */}
@@ -1525,25 +1578,50 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                       </div>
                     ) : (
                       <div className="space-y-3 max-h-[420px] overflow-y-auto no-scrollbar">
-                        {eventsByDate[selectedDay].map((ev) => (
-                          <div key={ev.id} className={`${t.surfaceAlt} border rounded-xl p-3.5 space-y-1 min-w-0`}>
-                            <div className={`text-sm font-bold break-words ${t.textPrimary}`}>{ev.name}</div>
-                            <div className={`text-xs ${t.textMuted}`}>
-                              {ev.location}{ev.region ? ` · ${normalizeRegionLabel(ev.region)}` : ''}
+                        {eventsByDate[selectedDay].map((ev) => {
+                          const venueTbd = isLocationUndefined(ev.location);
+                          const regionLabel = ev.region ? normalizeRegionLabel(ev.region) : '';
+                          const cardClass = venueTbd
+                            ? isLight
+                              ? 'bg-amber-50/55 border-dashed border-amber-400/80'
+                              : 'bg-amber-950/15 border-dashed border-amber-500/45'
+                            : t.surfaceAlt;
+                          const tbdTextClass = isLight ? 'text-amber-700' : 'text-amber-300';
+                          return (
+                            <div key={ev.id} className={`${cardClass} border rounded-xl p-3.5 space-y-1 min-w-0`}>
+                              <div className={`text-sm font-bold break-words ${t.textPrimary}`}>{ev.name}</div>
+                              <div className={`text-xs ${venueTbd ? '' : t.textMuted}`}>
+                                {venueTbd ? (
+                                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                                    <span className={`inline-flex items-center gap-1.5 font-medium italic ${tbdTextClass}`}>
+                                      <i className="far fa-clock text-[10px]"></i>
+                                      <span>{isIt ? 'Sede da definire' : 'Venue TBD'}</span>
+                                    </span>
+                                    {regionLabel && (
+                                      <span className={t.textMuted}>· {regionLabel}</span>
+                                    )}
+                                  </span>
+                                ) : (
+                                  <>
+                                    {ev.location}
+                                    {regionLabel ? ` · ${regionLabel}` : ''}
+                                  </>
+                                )}
+                              </div>
+                              <div className={`text-[11px] font-semibold ${t.textSecondary} flex flex-wrap items-center gap-2 pt-1`}>
+                                <span>{getDisciplineAcronym(ev.discipline)}</span>
+                                <span className={t.textMuted}>·</span>
+                                <span className="tabular-nums">{ev.targets} {isIt ? 'piattelli' : 'targets'}</span>
+                                {ev.cost && (
+                                  <>
+                                    <span className={t.textMuted}>·</span>
+                                    <span className="tabular-nums">{ev.cost}</span>
+                                  </>
+                                )}
+                              </div>
                             </div>
-                            <div className={`text-[11px] font-semibold ${t.textSecondary} flex flex-wrap items-center gap-2 pt-1`}>
-                              <span>{getDisciplineAcronym(ev.discipline)}</span>
-                              <span className={t.textMuted}>·</span>
-                              <span className="tabular-nums">{ev.targets} {isIt ? 'piattelli' : 'targets'}</span>
-                              {ev.cost && (
-                                <>
-                                  <span className={t.textMuted}>·</span>
-                                  <span className="tabular-nums">{ev.cost}</span>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>
@@ -1552,16 +1630,44 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                 <div className={`grid ${isMobilePreview ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'} gap-3 sm:gap-4`}>
                   {filteredCalendar.map((ev) => {
                     const dp = formatDateParts(ev.start_date, language);
+                    const venueTbd = isLocationUndefined(ev.location);
+                    const regionLabel = ev.region ? normalizeRegionLabel(ev.region) : '';
+                    const cardClass = venueTbd
+                      ? isLight
+                        ? 'bg-amber-50/55 border-dashed border-amber-400/80'
+                        : 'bg-amber-950/15 border-dashed border-amber-500/45'
+                      : t.surface;
+                    const dateBoxClass = venueTbd
+                      ? isLight
+                        ? 'bg-white/80 border-amber-300/80'
+                        : 'bg-neutral-950/70 border-amber-500/35'
+                      : `${t.surfaceAlt}`;
+                    const tbdTextClass = isLight ? 'text-amber-700' : 'text-amber-300';
                     return (
-                      <div key={ev.id} className={`${t.surface} border rounded-2xl p-4 flex items-start gap-3.5`}>
-                        <div className={`w-12 h-14 rounded-xl ${t.surfaceAlt} border flex flex-col items-center justify-center shrink-0 tabular-nums`}>
+                      <div key={ev.id} className={`${cardClass} border rounded-2xl p-4 flex items-start gap-3.5`}>
+                        <div className={`w-12 h-14 rounded-xl ${dateBoxClass} border flex flex-col items-center justify-center shrink-0 tabular-nums`}>
                           <span className={`text-base font-black leading-none ${t.textPrimary}`}>{dp.day}</span>
-                          <span className={`text-[10px] font-bold mt-1 ${t.accentText}`}>{dp.month}</span>
+                          <span className={`text-[10px] font-bold mt-1 ${venueTbd ? tbdTextClass : t.accentText}`}>{dp.month}</span>
                         </div>
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className={`text-sm font-bold break-words ${t.textPrimary}`}>{ev.name}</div>
-                          <div className={`text-xs ${t.textMuted}`}>
-                            {ev.location}{ev.region ? ` · ${normalizeRegionLabel(ev.region)}` : ''}
+                          <div className={`text-xs ${venueTbd ? '' : t.textMuted}`}>
+                            {venueTbd ? (
+                              <span className="inline-flex flex-wrap items-center gap-1.5">
+                                <span className={`inline-flex items-center gap-1.5 font-medium italic ${tbdTextClass}`}>
+                                  <i className="far fa-clock text-[10px]"></i>
+                                  <span>{isIt ? 'Sede da definire' : 'Venue TBD'}</span>
+                                </span>
+                                {regionLabel && (
+                                  <span className={t.textMuted}>· {regionLabel}</span>
+                                )}
+                              </span>
+                            ) : (
+                              <>
+                                {ev.location}
+                                {regionLabel ? ` · ${regionLabel}` : ''}
+                              </>
+                            )}
                           </div>
                           <div className={`text-[11px] font-semibold ${t.textSecondary} flex flex-wrap items-center gap-2 pt-1`}>
                             <span>{getDisciplineAcronym(ev.discipline)}</span>
