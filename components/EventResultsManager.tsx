@@ -3306,40 +3306,40 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
   };
 
   const resultsUi = (
-    <div className={`${inline ? `${themeMode === 'light' ? 'light-theme' : ''} w-full` : 'fixed inset-0 z-[1200] flex items-center justify-center p-0 sm:p-4 bg-black/80 [.light-theme_&]:bg-slate-900/80 backdrop-blur-sm transition-colors'}`}>
-      <div className={`${inline ? 'bg-slate-900 [.light-theme_&]:bg-[#ffffff] rounded-2xl w-full flex flex-col overflow-hidden border border-slate-800 [.light-theme_&]:border-neutral-200 shadow-sm transition-colors' : 'bg-slate-900 [.light-theme_&]:bg-[#ffffff] rounded-none sm:rounded-2xl w-full h-full sm:h-auto sm:max-w-[98vw] max-h-[100dvh] sm:max-h-[98vh] flex flex-col overflow-hidden border-0 sm:border border-slate-800 [.light-theme_&]:border-neutral-200 shadow-xl animate-in zoom-in-95 duration-300 transition-colors'}`}>
-        <div className="p-4 sm:p-6 border-b border-slate-800 [.light-theme_&]:border-neutral-200 flex justify-between items-center bg-slate-950 [.light-theme_&]:bg-neutral-50 shrink-0 relative z-10 transition-colors">
-          <div className="flex items-center gap-4">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg sm:text-xl border border-orange-500/20">
+    <div className={`${inline ? `${themeMode === 'light' ? 'light-theme' : ''} w-full` : 'fixed inset-0 z-[1200] flex items-center justify-center p-0 sm:p-4 bg-neutral-950/55 dark:bg-black/80 backdrop-blur-sm transition-colors'}`}>
+      <div className={`${inline ? 'bg-[#ffffff] dark:bg-neutral-900 rounded-2xl w-full flex flex-col overflow-hidden border border-neutral-200 dark:border-neutral-800 shadow-sm transition-colors' : 'bg-[#ffffff] dark:bg-neutral-900 rounded-none sm:rounded-2xl w-full h-full sm:h-auto sm:max-w-[98vw] max-h-[100dvh] sm:max-h-[98vh] flex flex-col overflow-hidden border-0 sm:border border-neutral-200 dark:border-neutral-800 shadow-2xl animate-in zoom-in-95 duration-200 transition-colors'}`}>
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-neutral-200 dark:border-neutral-800 flex justify-between items-center gap-3 bg-[#ffffff] dark:bg-neutral-950 shrink-0 relative z-10 transition-colors">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-orange-600/10 dark:bg-orange-500/15 text-[#c2410c] dark:text-[#fb923c] flex items-center justify-center text-base sm:text-lg border border-orange-500/20 shrink-0">
               <i className="fas fa-trophy"></i>
             </div>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-white [.light-theme_&]:text-neutral-900 uppercase tracking-tight leading-none transition-colors">
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-xl font-black text-neutral-900 dark:text-[#ffffff] tracking-tight leading-tight truncate">
                 {readOnly ? t('competition_results') : t('results_management')}
               </h2>
-              <div className="flex items-center gap-3 mt-1.5">
-                <p className="text-orange-500 font-bold tracking-widest text-[9px] sm:text-[10px] uppercase flex items-center gap-2">
+              <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                <p className="text-[#c2410c] dark:text-[#fb923c] font-bold tracking-wider text-[10px] sm:text-[11px] uppercase truncate">
                   {event.name}
                 </p>
                 {event.status === 'validated' && !readOnly && (
-                  <span className="px-2 py-0.5 rounded-md bg-green-600/20 text-green-500 text-[8px] font-black uppercase tracking-widest border border-green-500/30">
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-[9px] font-bold uppercase tracking-wider border border-emerald-200 dark:border-emerald-800">
                     Convalidata
                   </span>
                 )}
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {canExportPDF && (
               <button
                 onClick={handlePreviewPDF}
                 disabled={isGeneratingPDF}
-                className="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:text-orange-500 hover:border-orange-500/50 transition-all text-[10px] font-black uppercase tracking-widest shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                className="h-9 px-3 rounded-xl bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:border-orange-500/60 hover:text-[#c2410c] dark:hover:text-[#fb923c] transition-colors text-[11px] font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >
                 {isGeneratingPDF ? (
-                  <i className="fas fa-circle-notch fa-spin text-orange-500"></i>
+                  <i className="fas fa-circle-notch fa-spin text-orange-600"></i>
                 ) : (
-                  <i className="fas fa-file-pdf text-red-500"></i>
+                  <i className="fas fa-file-pdf text-red-600 dark:text-red-400"></i>
                 )}
                 <span className="hidden sm:inline">{isGeneratingPDF ? 'Generazione...' : 'Scarica PDF'}</span>
                 <span className="sm:hidden">PDF</span>
@@ -3348,7 +3348,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             {!readOnly && event.status !== 'validated' && results.length > 0 && (
               <button 
                 onClick={handleValidate}
-                className="px-4 py-2 rounded-xl bg-green-600 text-white text-[10px] font-black uppercase tracking-widest hover:bg-green-500 transition-all shadow-lg flex items-center gap-2"
+                className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-[#ffffff] text-[11px] font-bold transition-colors flex items-center gap-2"
               >
                 <i className="fas fa-check-double"></i>
                 <span className="hidden sm:inline">Convalida Gara</span>
@@ -3356,9 +3356,10 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             )}
             <button 
               onClick={handleClose} 
-              className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all active:scale-95 shadow-lg border border-slate-700"
+              aria-label="Chiudi"
+              className="w-9 h-9 rounded-xl bg-neutral-100 dark:bg-neutral-900 text-neutral-500 dark:text-neutral-400 flex items-center justify-center hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400 transition-colors border border-neutral-200 dark:border-neutral-700"
             >
-              <i className="fas fa-times"></i>
+              <i className="fas fa-times text-xs"></i>
             </button>
           </div>
         </div>
@@ -3366,57 +3367,58 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
         <div className="flex flex-col md:flex-row flex-1 overflow-y-auto md:overflow-hidden">
           {/* Form Section */}
           {!readOnly && event.status !== 'validated' && parsedRows.length === 0 && (
-            <div className="w-full md:w-1/3 p-4 sm:p-6 border-b md:border-b-0 md:border-r border-slate-800 md:overflow-y-auto bg-slate-900/50 shrink-0 md:shrink">
+            <div className="w-full md:w-[340px] lg:w-[360px] p-4 sm:p-5 border-b md:border-b-0 md:border-r border-neutral-200 dark:border-neutral-800 md:overflow-y-auto bg-neutral-50/70 dark:bg-neutral-950/60 shrink-0">
               {/* Excel Import/Export for Admin */}
               {user?.role === 'admin' && (
-                <div className="mb-6 space-y-2">
+                <div className="mb-5 space-y-2">
                   <button
                     type="button"
                     onClick={() => setShowImportPanel(!showImportPanel)}
-                    className={`w-full px-4 py-3 rounded-2xl border flex items-center justify-between transition-all font-bold uppercase text-[10px] tracking-widest ${
+                    className={`w-full px-3.5 py-2.5 rounded-xl border flex items-center justify-between transition-colors font-bold text-xs ${
                       showImportPanel
-                        ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-400 hover:bg-emerald-950/60 shadow-inner'
-                        : 'bg-slate-850 border-slate-700/50 text-slate-300 hover:text-emerald-400 hover:border-emerald-500/30 hover:bg-emerald-950/10'
+                        ? 'bg-[#ffffff] dark:bg-neutral-900 border-emerald-500/50 text-emerald-700 dark:text-emerald-400 shadow-xs'
+                        : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-emerald-500/50'
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <i className="fas fa-file-import text-xs"></i>
-                      <span>Importazione Classifica Gara</span>
+                      <i className="fas fa-file-import text-xs text-emerald-600 dark:text-emerald-400"></i>
+                      <span>Importazione Classifica</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-slate-500 text-[9px]">
+                    <div className="flex items-center gap-1.5 text-neutral-400 dark:text-neutral-500 text-[10px] font-semibold">
                       <span>{showImportPanel ? 'Nascondi' : 'Mostra'}</span>
-                      <i className={`fas ${showImportPanel ? 'fa-chevron-up' : 'fa-chevron-down'} text-[8px]`}></i>
+                      <i className={`fas ${showImportPanel ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px]`}></i>
                     </div>
                   </button>
 
                   {showImportPanel && (
-                    <div className="p-4 bg-emerald-950/20 border border-emerald-500/20 rounded-2xl space-y-2 shadow-inner animate-in fade-in slide-in-from-top-2 duration-200">
-                      <div className="flex items-center gap-2 text-emerald-400">
-                        <i className="fas fa-file-import text-sm"></i>
-                        <h4 className="text-[10px] font-black uppercase tracking-widest leading-none">Opzioni Importatore</h4>
-                      </div>
-                      <div className="flex flex-col gap-1.5 pt-1">
+                    <div className="p-3.5 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
+                      {/* Individual Excel */}
+                      <div className="space-y-1.5">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5">
+                          <i className="fas fa-file-excel text-emerald-600 dark:text-emerald-400"></i>
+                          <span>Classifica Individuale</span>
+                        </div>
                         <button
                           type="button"
                           onClick={handleDownloadExcelTemplate}
-                          className="px-3 py-2 rounded-xl bg-slate-700/50 border border-slate-600 hover:border-emerald-500/50 text-white hover:text-emerald-300 text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95 text-center shadow-md w-full"
+                          className="w-full h-9 px-3 rounded-lg bg-neutral-50 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 hover:border-emerald-500/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-neutral-800 dark:text-neutral-100 text-[11px] font-semibold flex items-center justify-center gap-2 transition-colors"
                         >
-                          <i className="fas fa-download text-xs"></i>
+                          <i className="fas fa-download text-[10px] text-emerald-600 dark:text-emerald-400"></i>
                           <span>{t('download_template_excel')}</span>
                         </button>
                         {results.some(r => !r.is_registered_only) && (
                           <button
                             type="button"
                             onClick={handleExportCurrentResultsExcel}
-                            className="px-3 py-2 rounded-xl bg-slate-700/50 border border-slate-600 hover:border-sky-500/50 text-white hover:text-sky-300 text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95 text-center shadow-md w-full"
+                            className="w-full h-9 px-3 rounded-lg bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 hover:bg-sky-100 dark:hover:bg-sky-900/40 text-sky-800 dark:text-sky-300 text-[11px] font-semibold flex items-center justify-center gap-2 transition-colors"
                             title="Scarica il file Excel con tutti i risultati e tiratori attualmente registrati per questa gara"
                           >
-                            <i className="fas fa-file-export text-xs text-sky-400"></i>
-                            <span>Esporta Risultati Attuali (Excel)</span>
+                            <i className="fas fa-file-export text-[10px]"></i>
+                            <span>Esporta Risultati Attuali</span>
                           </button>
                         )}
-                        <label className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-95 text-center shadow-lg shadow-emerald-500/20 w-full">
-                          <i className="fas fa-upload text-xs"></i>
+                        <label className="w-full h-9 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-[#ffffff] text-[11px] font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                          <i className="fas fa-upload text-[10px]"></i>
                           <span>{t('upload_results_excel')}</span>
                           <input
                             type="file"
@@ -3425,56 +3427,57 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                             className="hidden"
                           />
                         </label>
-                        
-                        {/* Sezione Squadre */}
-                        <div className="pt-2 mt-1 border-t border-emerald-500/20 space-y-1.5">
-                          <div className="flex items-center justify-between text-blue-400 text-[9px] font-black uppercase tracking-widest">
-                            <span className="flex items-center gap-1.5">
-                              <i className="fas fa-users text-[10px]"></i>
-                              <span>Classifica a Squadre</span>
-                            </span>
-                          </div>
+                      </div>
+
+                      {/* Teams Excel */}
+                      <div className="pt-2.5 border-t border-neutral-200 dark:border-neutral-800 space-y-1.5">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5">
+                          <i className="fas fa-users text-blue-600 dark:text-blue-400"></i>
+                          <span>Classifica a Squadre</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleDownloadTeamExcelTemplate}
+                          className="w-full h-9 px-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-[11px] font-semibold flex items-center justify-center gap-2 transition-colors"
+                          title="Scarica il modello Excel preimpostato per la classifica a squadre (anche con tiratori di regioni o società diverse)"
+                        >
+                          <i className="fas fa-download text-[10px]"></i>
+                          <span>Scarica Modello Squadre</span>
+                        </button>
+                        <label className="w-full h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-[#ffffff] text-[11px] font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                          <i className="fas fa-file-excel text-[10px]"></i>
+                          <span>Carica Classifica Squadre</span>
+                          <input
+                            type="file"
+                            accept=".xlsx, .xls"
+                            onChange={handleUploadExcelTeamResults}
+                            className="hidden"
+                          />
+                        </label>
+                        {teams.length > 0 && (
                           <button
                             type="button"
-                            onClick={handleDownloadTeamExcelTemplate}
-                            className="px-3 py-2 rounded-xl bg-slate-800/80 border border-blue-500/30 hover:border-blue-500 text-blue-300 hover:text-white text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95 text-center shadow-md w-full"
-                            title="Scarica il modello Excel preimpostato per la classifica a squadre (anche con tiratori di regioni o società diverse)"
+                            disabled={deletingAllTeams}
+                            onClick={handleDeleteAllTeams}
+                            className="w-full h-9 px-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-[11px] font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                            title="Elimina tutte le squadre caricate per questa gara"
                           >
-                            <i className="fas fa-download text-xs text-blue-400"></i>
-                            <span>Scarica Modello Squadre (Excel)</span>
+                            {deletingAllTeams ? (
+                              <i className="fas fa-circle-notch fa-spin text-[10px]"></i>
+                            ) : (
+                              <i className="fas fa-trash-alt text-[10px]"></i>
+                            )}
+                            <span>
+                              {deletingAllTeams ? 'Eliminazione...' : `Elimina Solo Squadre (${teams.length})`}
+                            </span>
                           </button>
-                          <label className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-95 text-center shadow-lg shadow-blue-600/20 w-full">
-                            <i className="fas fa-file-excel text-xs"></i>
-                            <span>Carica Classifica Squadre (Excel)</span>
-                            <input
-                              type="file"
-                              accept=".xlsx, .xls"
-                              onChange={handleUploadExcelTeamResults}
-                              className="hidden"
-                            />
-                          </label>
-                          {teams.length > 0 && (
-                            <button
-                              type="button"
-                              disabled={deletingAllTeams}
-                              onClick={handleDeleteAllTeams}
-                              className="px-3 py-2 rounded-xl bg-slate-900 border border-amber-500/40 hover:bg-amber-950/40 hover:border-amber-500 text-amber-300 hover:text-white text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95 text-center shadow-md w-full disabled:opacity-40 disabled:cursor-not-allowed"
-                              title="Elimina tutte le squadre caricate per questa gara"
-                            >
-                              {deletingAllTeams ? (
-                                <i className="fas fa-circle-notch fa-spin text-xs"></i>
-                              ) : (
-                                <i className="fas fa-trash-alt text-xs text-amber-400"></i>
-                              )}
-                              <span>
-                                {deletingAllTeams ? 'Eliminazione...' : `Elimina Solo Squadre (${teams.length})`}
-                              </span>
-                            </button>
-                          )}
-                        </div>
+                        )}
+                      </div>
 
-                        <label className="px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-95 text-center shadow-lg shadow-orange-600/20 w-full">
-                          <i className="fas fa-file-pdf text-xs"></i>
+                      {/* Gestgare PDF */}
+                      <div className="pt-2.5 border-t border-neutral-200 dark:border-neutral-800 space-y-1.5">
+                        <label className="w-full h-9 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-[#ffffff] text-[11px] font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                          <i className="fas fa-file-pdf text-[10px]"></i>
                           <span>Carica PDF Gestgare</span>
                           <input
                             type="file"
@@ -3483,48 +3486,50 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                             className="hidden"
                           />
                         </label>
-                        {results.some(r => !r.is_registered_only) && (
-                          <div className="pt-2 mt-1 border-t border-emerald-500/20">
-                            <button
-                              type="button"
-                              disabled={deletingAllResults}
-                              onClick={handleDeleteAllResults}
-                              className="px-3 py-2.5 rounded-xl bg-red-950/50 border border-red-500/40 hover:bg-red-900/70 hover:border-red-500 text-red-300 hover:text-white text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95 text-center shadow-lg shadow-red-950/40 w-full disabled:opacity-40 disabled:cursor-not-allowed group"
-                              title="Elimina tutti i risultati individuali per ricaricare l'Excel da zero (le squadre e le impostazioni rimarranno intatte)"
-                            >
-                              {deletingAllResults ? (
-                                <i className="fas fa-circle-notch fa-spin text-xs"></i>
-                              ) : (
-                                <i className="fas fa-trash-alt text-xs text-red-400 group-hover:scale-110 transition-transform"></i>
-                              )}
-                              <span>
-                                {deletingAllResults 
-                                  ? 'Eliminazione in corso...' 
-                                  : `Elimina Tutti i Risultati della Gara (${results.filter(r => !r.is_registered_only).length})`}
-                              </span>
-                            </button>
-                            <p className="text-[9px] text-slate-400 text-center mt-1">
-                              Permette di ricaricare l'Excel da zero. <span className="text-emerald-400 font-semibold">Le squadre caricate rimarranno intatte</span>.
-                            </p>
-                          </div>
-                        )}
                       </div>
+
+                      {/* Danger Zone: Delete all individual results */}
+                      {results.some(r => !r.is_registered_only) && (
+                        <div className="pt-2.5 border-t border-neutral-200 dark:border-neutral-800 space-y-1.5">
+                          <button
+                            type="button"
+                            disabled={deletingAllResults}
+                            onClick={handleDeleteAllResults}
+                            className="w-full h-9 px-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 hover:bg-red-600 hover:border-red-600 hover:text-[#ffffff] text-red-700 dark:text-red-300 text-[11px] font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                            title="Elimina tutti i risultati individuali per ricaricare l'Excel da zero (le squadre e le impostazioni rimarranno intatte)"
+                          >
+                            {deletingAllResults ? (
+                              <i className="fas fa-circle-notch fa-spin text-[10px]"></i>
+                            ) : (
+                              <i className="fas fa-trash-alt text-[10px]"></i>
+                            )}
+                            <span>
+                              {deletingAllResults
+                                ? 'Eliminazione in corso...'
+                                : `Elimina Risultati (${results.filter(r => !r.is_registered_only).length})`}
+                            </span>
+                          </button>
+                          <p className="text-[10px] text-neutral-500 dark:text-neutral-400 text-center leading-snug">
+                            Consente di ricaricare da zero mantenendo intatte le squadre.
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
               )}
 
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-bold text-white uppercase tracking-widest">
+              <div className="flex justify-between items-center mb-3 pt-1 border-t border-neutral-200 dark:border-neutral-800">
+                <h3 className="text-xs font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-wider pt-3">
                   {editingResultId ? t('update_label') : t('insert_result_label')}
                 </h3>
                 <button 
                   type="button"
                   onClick={() => setShowPrizeConfig(!showPrizeConfig)}
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${showPrizeConfig ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-orange-500 hover:bg-slate-800'}`}
+                  className={`mt-3 w-8 h-8 rounded-lg flex items-center justify-center transition-colors border ${showPrizeConfig ? 'bg-orange-600 text-[#ffffff] border-orange-600' : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700 text-neutral-500 hover:text-[#c2410c] hover:border-orange-500/50'}`}
                   title="Configura Premi"
                 >
-                  <i className="fas fa-cog"></i>
+                  <i className="fas fa-cog text-xs"></i>
                 </button>
               </div>
 
@@ -3722,34 +3727,37 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('shooter_signed_up_for')}</label>
-                  <select 
-                    value={rankingPreference} 
-                    onChange={(e) => {
-                      setRankingPreference(e.target.value as 'categoria' | 'qualifica');
-                      setIsDirty(true);
-                    }}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:border-orange-600 outline-none"
-                  >
-                    <option value="categoria">{t('category')}</option>
-                    <option value="qualifica">{t('qualification')}</option>
-                  </select>
+                  <label className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('shooter_signed_up_for')}</label>
+                  <div className="relative">
+                    <select 
+                      value={rankingPreference} 
+                      onChange={(e) => {
+                        setRankingPreference(e.target.value as 'categoria' | 'qualifica');
+                        setIsDirty(true);
+                      }}
+                      className="w-full h-[40px] bg-[#ffffff] dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-xl pl-3 pr-9 text-sm font-medium text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none appearance-none"
+                    >
+                      <option value="categoria">{t('category')}</option>
+                      <option value="qualifica">{t('qualification')}</option>
+                    </select>
+                    <i className="fas fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-neutral-500"></i>
+                  </div>
                 </div>
 
                 {/* Competition Override */}
-                <div className="p-3 bg-orange-600/10 rounded-xl border border-orange-500/20 space-y-2">
-                  <div className="flex items-center gap-2 text-orange-500">
+                <div className="p-3 bg-orange-50/70 dark:bg-orange-950/20 rounded-xl border border-orange-200 dark:border-orange-500/25 space-y-2">
+                  <div className="flex items-center gap-2 text-[#c2410c] dark:text-[#fb923c]">
                     <i className="fas fa-exclamation-triangle text-[10px]"></i>
-                    <h4 className="text-[9px] font-black uppercase tracking-widest">{t('ranking_priority_override')}</h4>
+                    <h4 className="text-[10px] font-bold uppercase tracking-wider">{t('ranking_priority_override')}</h4>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
                       onClick={() => { setRankingPreferenceOverride(null); setIsDirty(true); }}
-                      className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all border ${
+                      className={`px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-colors border ${
                         rankingPreferenceOverride === null 
-                          ? 'bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-600/20' 
-                          : 'bg-slate-900 text-slate-400 border-slate-800 hover:border-orange-500/50'
+                          ? 'bg-orange-600 text-[#ffffff] border-orange-600' 
+                          : 'bg-[#ffffff] dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:border-orange-500/60'
                       }`}
                     >
                       {t('none')}
@@ -3757,10 +3765,10 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                     <button
                       type="button"
                       onClick={() => { setRankingPreferenceOverride('categoria'); setIsDirty(true); }}
-                      className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all border ${
+                      className={`px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-colors border ${
                         rankingPreferenceOverride === 'categoria' 
-                          ? 'bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-600/20' 
-                          : 'bg-slate-900 text-slate-400 border-slate-800 hover:border-orange-500/50'
+                          ? 'bg-orange-600 text-[#ffffff] border-orange-600' 
+                          : 'bg-[#ffffff] dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:border-orange-500/60'
                       }`}
                     >
                       {t('force_category')}
@@ -3768,10 +3776,10 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                     <button
                       type="button"
                       onClick={() => { setRankingPreferenceOverride('qualifica'); setIsDirty(true); }}
-                      className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all border ${
+                      className={`px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-colors border ${
                         rankingPreferenceOverride === 'qualifica' 
-                          ? 'bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-600/20' 
-                          : 'bg-slate-900 text-slate-400 border-slate-800 hover:border-orange-500/50'
+                          ? 'bg-orange-600 text-[#ffffff] border-orange-600' 
+                          : 'bg-[#ffffff] dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:border-orange-500/60'
                       }`}
                     >
                       {t('force_qualification')}
@@ -3898,7 +3906,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           )}
 
           {/* Results Table Section */}
-          <div className={`w-full ${(readOnly || event.status === 'validated' || parsedRows.length > 0) ? 'md:w-full' : 'md:w-2/3'} p-4 sm:p-6 md:overflow-y-auto bg-slate-950 [.light-theme_&]:bg-white shrink-0 md:shrink transition-colors`}>
+          <div className={`w-full ${(readOnly || event.status === 'validated' || parsedRows.length > 0) ? 'md:w-full' : 'md:flex-1'} min-w-0 p-4 sm:p-6 md:overflow-y-auto bg-[#ffffff] dark:bg-neutral-950 shrink-0 md:shrink transition-colors`}>
             {parsedRows.length > 0 ? (
               <div className="space-y-4 bg-white p-6 sm:p-8 rounded-[2rem] border border-slate-200 bg-white text-slate-900 shadow-xl transition-all">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
@@ -4265,36 +4273,36 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
               </div>
             ) : (
               <>
-                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
-              <h3 className="text-lg font-bold text-white [.light-theme_&]:text-slate-900 uppercase tracking-widest transition-colors">
+                <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-5 gap-3">
+              <h3 className="text-base sm:text-lg font-black text-neutral-900 dark:text-[#ffffff] tracking-tight whitespace-nowrap">
                 {event.status === 'validated' ? t('pdf_final_ranking') : (readOnly ? t('pdf_general_ranking') : t('pdf_provisional_ranking'))}
               </h3>
               
-              <div className="flex flex-wrap items-center gap-4 w-full lg:w-auto">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full xl:w-auto">
                 {/* Search Shooter Input */}
-                <div className="relative flex-1 min-w-[200px] lg:max-w-[300px]">
-                  <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                <div className="relative flex-1 min-w-[200px] sm:max-w-[280px]">
+                  <i className="fas fa-search pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-xs"></i>
                   <input 
                     type="text" 
                     placeholder={t('search_shooter_ranking_placeholder')} 
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full bg-slate-900 [.light-theme_&]:bg-slate-50 border border-slate-800 [.light-theme_&]:border-slate-200 rounded-xl py-2 pl-9 pr-10 text-sm text-white [.light-theme_&]:text-slate-900 focus:outline-none focus:border-orange-500/50 focus:ring-1 focus:ring-orange-500/50 transition-all placeholder:text-slate-600 font-bold"
+                    className="w-full h-[40px] bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl pl-9 pr-9 text-sm text-neutral-900 dark:text-[#ffffff] focus:outline-none focus:border-orange-500 transition-colors placeholder:text-neutral-400 font-medium"
                   />
                   {searchTerm && (
                     <button
                       onClick={() => setSearchTerm('')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center text-slate-500 hover:text-orange-500 hover:bg-orange-500/10 rounded-full transition-all"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center text-neutral-400 hover:text-orange-600 rounded-full transition-colors"
                     >
                       <i className="fas fa-times-circle text-sm"></i>
                     </button>
                   )}
                 </div>
 
-                <div className="flex bg-slate-900 [.light-theme_&]:bg-slate-100 rounded-xl p-1 border border-slate-800 [.light-theme_&]:border-slate-200 transition-colors">
+                <div className="flex items-center p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100/80 dark:bg-neutral-900 overflow-x-auto no-scrollbar gap-0.5 shrink-0">
                   <button
                     onClick={() => setViewMode('generale')}
-                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${viewMode === 'generale' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${viewMode === 'generale' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
                   >
                     {t('all_results_view')}
                   </button>
@@ -4305,7 +4313,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                         setSelectedCategory(categories[0] as string);
                       }
                     }}
-                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${viewMode === 'categoria' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${viewMode === 'categoria' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
                   >
                     {t('category')}
                   </button>
@@ -4316,14 +4324,14 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                         setSelectedQualification(qualifications[0] as string);
                       }
                     }}
-                    className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${viewMode === 'qualifica' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${viewMode === 'qualifica' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
                   >
                     {t('qualification')}
                   </button>
                   {hasSocietyRanking && (
                     <button
                       onClick={() => setViewMode('societa')}
-                      className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${viewMode === 'societa' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${viewMode === 'societa' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
                     >
                       {t('society_label')}
                     </button>
@@ -4331,7 +4339,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                   {hasTeamRanking && (
                     <button
                       onClick={() => setViewMode('squadre')}
-                      className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${viewMode === 'squadre' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${viewMode === 'squadre' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
                     >
                       {t('teams_label')}
                     </button>
@@ -4341,12 +4349,12 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             </div>
 
             {viewMode === 'categoria' && categories.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-6">
+              <div className="flex flex-wrap gap-2 mb-5">
                 {categories.map(cat => (
                   <button
                     key={cat as string}
                     onClick={() => setSelectedCategory(cat as string)}
-                    className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedCategory === cat ? 'bg-slate-800 border-orange-500 text-orange-500 shadow-lg shadow-orange-500/10' : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-600'}`}
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-colors border ${selectedCategory === cat ? 'bg-orange-50 dark:bg-orange-950/30 border-orange-500 text-[#c2410c] dark:text-[#fb923c]' : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 hover:border-neutral-400 dark:hover:border-neutral-600'}`}
                   >
                     {cat as string}
                   </button>
@@ -4355,12 +4363,12 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             )}
 
             {viewMode === 'qualifica' && qualifications.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-6">
+              <div className="flex flex-wrap gap-2 mb-5">
                 {qualifications.map(qual => (
                   <button
                     key={qual as string}
                     onClick={() => setSelectedQualification(qual as string)}
-                    className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedQualification === qual ? 'bg-slate-800 border-orange-500 text-orange-500 shadow-lg shadow-orange-500/10' : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-600'}`}
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-colors border ${selectedQualification === qual ? 'bg-orange-50 dark:bg-orange-950/30 border-orange-500 text-[#c2410c] dark:text-[#fb923c]' : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 hover:border-neutral-400 dark:hover:border-neutral-600'}`}
                   >
                     {qual as string}
                   </button>

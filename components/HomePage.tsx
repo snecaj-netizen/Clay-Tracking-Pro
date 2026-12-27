@@ -93,11 +93,21 @@ const HomePage: React.FC<HomePageProps> = ({ user, token, onNavigate, appSetting
       sectionKey: 'public_portal',
     },
     {
-      id: 'gare',
-      tab: 'gestione',
-      label: t('competition_management') || (isIt ? 'Gestione gare' : 'Event management'),
+      id: user?.role === 'admin' ? 'admin' : 'gare',
+      tab: user?.role === 'admin' ? 'results' : 'gestione',
+      label:
+        user?.role === 'admin'
+          ? isIt
+            ? 'Gestisci gare'
+            : 'Manage events'
+          : t('competition_management') || (isIt ? 'Gestione gare' : 'Event management'),
       icon: 'fa-tasks',
-      description: t('management_panel_desc') || (isIt ? 'Pannello di controllo gare' : 'Competition control panel'),
+      description:
+        user?.role === 'admin'
+          ? isIt
+            ? 'Classifiche, risultati e gestione gare in Console Admin'
+            : 'Standings, results and event tools in Admin Console'
+          : t('management_panel_desc') || (isIt ? 'Pannello di controllo gare' : 'Competition control panel'),
       roles: ['society', 'admin'],
       sectionKey: 'society_gare',
     },

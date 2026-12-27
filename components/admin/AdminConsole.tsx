@@ -30,6 +30,7 @@ const RegionalChampionships = lazy(() =>
   import('./RegionalChampionships').then((m) => ({ default: m.RegionalChampionships }))
 );
 const PublicShowcasePreview = lazy(() => import('./PublicShowcasePreview'));
+const SponsorPreviewPage = lazy(() => import('./SponsorPreviewPage'));
 const SocietyRequestsPanel = lazy(() => import('./SocietyRequestsPanel'));
 const SocialReelStudio = lazy(() => import('./SocialReelStudio'));
 const PrivacyPolicyManager = lazy(() => import('./PrivacyPolicyManager'));
@@ -48,6 +49,7 @@ export type AdminConsoleTab =
   | 'notifications'
   | 'portal'
   | 'showcase-preview'
+  | 'sponsor-preview'
   | 'privacy-policy'
   | 'terms-of-service'
   | 'reel-studio'
@@ -92,6 +94,7 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'notifications', label: 'Centro Notifiche', icon: 'fa-bell' },
       { id: 'portal', label: 'Portale Risultati Live', icon: 'fa-external-link-alt' },
       { id: 'showcase-preview', label: 'Anteprima Vetrina', icon: 'fa-globe' },
+      { id: 'sponsor-preview', label: 'Anteprima Sponsor PRO', icon: 'fa-handshake' },
       { id: 'privacy-policy', label: 'Informativa Privacy', icon: 'fa-user-shield' },
       { id: 'terms-of-service', label: "Termini d'uso", icon: 'fa-file-contract' },
       { id: 'reel-studio', label: 'Kit Social & Reel', icon: 'fa-photo-video' },
@@ -129,6 +132,7 @@ export function normalizeAdminConsoleTab(rawTab?: string | null): AdminConsoleTa
     case 'notifications':
     case 'portal':
     case 'showcase-preview':
+    case 'sponsor-preview':
     case 'privacy-policy':
     case 'terms-of-service':
     case 'reel-studio':
@@ -1178,6 +1182,12 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 onExit={() => handleSelectTab('portal')}
                 onOpenRealPortal={() => onNavigate?.('public-portal')}
               />
+            </Suspense>
+          )}
+
+          {currentTab === 'sponsor-preview' && (
+            <Suspense fallback={<SectionLoader />}>
+              <SponsorPreviewPage societies={societies} events={events} />
             </Suspense>
           )}
 
