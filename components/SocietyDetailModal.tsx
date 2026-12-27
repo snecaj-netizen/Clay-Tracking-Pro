@@ -3,6 +3,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { getDisciplineAcronym } from '../types';
 import ProBadge, { isSafeHttpUrl } from './ProBadge';
+import { buildSocietyNavigationUrl } from '../lib/mapsUtils';
 
 interface SocietyDetailModalProps {
   society: any;
@@ -58,16 +59,19 @@ const SocietyDetailModal: React.FC<SocietyDetailModalProps> = ({
                 <h2 className="text-lg sm:text-2xl font-extrabold text-neutral-900 dark:text-[#ffffff] leading-tight tracking-tight break-words">{society.name}</h2>
                 <div className="flex items-center gap-3 mt-1 flex-wrap">
                   {society.city && <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 flex items-center gap-1.5"><i className="fas fa-map-marker-alt text-[#c2410c] dark:text-[#fb923c]"></i>{society.city} {society.region ? `(${society.region})` : ''}</p>}
-                  {(society.google_maps_link || (society.lat && society.lng)) && (
-                    <a 
-                      href={society.google_maps_link || `https://www.google.com/maps/dir/?api=1&destination=${society.lat},${society.lng}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[10px] font-bold bg-blue-600/15 text-blue-700 dark:text-blue-400 hover:bg-blue-600 hover:text-white px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 uppercase tracking-wider"
-                    >
-                      <i className="fas fa-directions"></i> Naviga
-                    </a>
-                  )}
+                  {(() => {
+                    const navUrl = buildSocietyNavigationUrl(society);
+                    return navUrl ? (
+                      <a
+                        href={navUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[10px] font-bold bg-blue-600/15 text-blue-700 dark:text-blue-400 hover:bg-blue-600 hover:text-white px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 uppercase tracking-wider"
+                      >
+                        <i className="fas fa-directions"></i> Naviga
+                      </a>
+                    ) : null;
+                  })()}
                 </div>
               </div>
             </div>

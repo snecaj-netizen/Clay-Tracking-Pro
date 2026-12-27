@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { SocietyEvent, getDisciplineAcronym } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
+import { buildSocietyNavigationUrl, toSafeExternalUrl } from '../lib/mapsUtils';
 import Auth from './Auth';
 import ShowcaseResultsSection from './ShowcaseResultsSection';
 import heroClayRange from '../src/assets/images/hero_clay_range_1797793548420.jpg';
@@ -36,18 +37,6 @@ export interface PublicSocietyRecord {
   lng?: number | string | null;
   logo?: string;
 }
-
-const buildSocietyNavigationUrl = (s: PublicSocietyRecord): string => {
-  const explicit = toSafeExternalUrl(s.google_maps_link);
-  if (explicit) return explicit;
-  const lat = parseFloat(String(s.lat ?? ''));
-  const lng = parseFloat(String(s.lng ?? ''));
-  if (Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
-    return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-  }
-  const query = [s.name, s.address, s.zip, s.city, s.region, 'Italia'].filter(Boolean).join(', ');
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
-};
 
 export interface PublicShowcaseProps {
   isPreview?: boolean;
@@ -133,15 +122,6 @@ const parseDisciplines = (raw?: string | string[]): string[] => {
     .split(/[,;|/]+/)
     .map((d) => d.trim())
     .filter(Boolean);
-};
-
-const toSafeExternalUrl = (raw?: string): string | null => {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(trimmed)) return `https://${trimmed}`;
-  return null;
 };
 
 const getEventYear = (ev: SocietyEvent): string => {

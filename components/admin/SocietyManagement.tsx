@@ -12,6 +12,7 @@ import { useAdmin } from '../../contexts/AdminContext';
 import { useUI } from '../../contexts/UIContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { compressImage } from '../../lib/imageCompressor';
+import { buildSocietyNavigationUrl } from '../../lib/mapsUtils';
 import ProBadge from '../ProBadge';
 
 // Fix Leaflet default icon issue
@@ -140,18 +141,21 @@ const SocietyCard = React.memo(({
         )}
       </div>
       <div className="flex items-center gap-2">
-        {(soc.google_maps_link || (soc.lat && soc.lng)) && (
-          <a 
-            href={soc.google_maps_link || `https://www.google.com/maps/dir/?api=1&destination=${soc.lat},${soc.lng}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="w-8 h-8 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-blue-500 hover:bg-blue-500 hover:text-white transition-colors"
-            title={t('open_in_google_maps')}
-          >
-            <i className="fas fa-directions"></i>
-          </a>
-        )}
+        {(() => {
+          const navUrl = buildSocietyNavigationUrl(soc);
+          return navUrl ? (
+            <a
+              href={navUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="w-8 h-8 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-blue-500 hover:bg-blue-500 hover:text-white transition-colors"
+              title={t('open_in_google_maps')}
+            >
+              <i className="fas fa-directions"></i>
+            </a>
+          ) : null;
+        })()}
         <div className="text-slate-600 group-hover:text-orange-500 transition-colors ml-2">
           <i className="fas fa-chevron-right"></i>
         </div>
@@ -1175,18 +1179,21 @@ const SocietyManagement: React.FC<SocietyManagementProps> = ({
                       >
                         {t('view_details_label')}
                       </button>
-                      {(soc.google_maps_link || (soc.lat && soc.lng)) && (
-                        <a 
-                          href={soc.google_maps_link || `https://www.google.com/maps/dir/?api=1&destination=${soc.lat},${soc.lng}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="text-xs font-bold text-blue-400 hover:underline flex items-center gap-1"
-                          title={t('open_in_google_maps')}
-                        >
-                          <i className="fas fa-directions"></i> {t('navigate_label')}
-                        </a>
-                      )}
+                      {(() => {
+                        const navUrl = buildSocietyNavigationUrl(soc);
+                        return navUrl ? (
+                          <a
+                            href={navUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-xs font-bold text-blue-400 hover:underline flex items-center gap-1"
+                            title={t('open_in_google_maps')}
+                          >
+                            <i className="fas fa-directions"></i> {t('navigate_label')}
+                          </a>
+                        ) : null;
+                      })()}
                     </div>
                   </div>
                 </Popup>
