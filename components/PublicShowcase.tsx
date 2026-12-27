@@ -1271,9 +1271,9 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
               </div>
 
               {/* Filter Bar */}
-              <div className={`flex flex-col ${isMobilePreview ? '' : 'md:flex-row'} gap-2.5`}>
+              <div className={`flex flex-col ${isMobilePreview ? '' : 'md:flex-row md:items-center'} gap-2.5`}>
                 {eventsViewMode === 'list' && (
-                  <div className={`grid grid-cols-3 sm:inline-flex rounded-xl border ${t.divider} p-1 shrink-0`}>
+                  <div className={`grid grid-cols-3 sm:inline-flex rounded-xl border ${t.divider} p-1 h-[42px] items-stretch shrink-0`}>
                     {(
                       [
                         { id: 'upcoming', label: isIt ? 'Prossime' : 'Upcoming' },
@@ -1285,7 +1285,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                         key={opt.id}
                         type="button"
                         onClick={() => setEventsPeriod(opt.id)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${
+                        className={`px-3 rounded-lg text-xs font-bold whitespace-nowrap transition-colors flex items-center justify-center ${
                           eventsPeriod === opt.id
                             ? 'bg-orange-600 text-[#ffffff]'
                             : `${t.textMuted} ${t.textHover}`
@@ -1298,42 +1298,44 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                 )}
 
                 <div className="relative flex-1 min-w-0">
-                  <i className={`fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-xs ${t.textMuted}`}></i>
+                  <i className={`fas fa-search pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs ${t.textMuted}`}></i>
                   <input
                     type="text"
                     value={eventsQuery}
                     onChange={(e) => setEventsQuery(e.target.value)}
                     placeholder={isIt ? 'Cerca gara o campo...' : 'Search event or club...'}
-                    className={`w-full min-h-[42px] pl-9 pr-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
+                    className={`w-full h-[42px] pl-9 pr-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
                   />
                 </div>
 
-                <div className={`w-full ${isMobilePreview ? '' : 'md:w-auto'} shrink-0`}>
+                <div className={`relative w-full ${isMobilePreview ? '' : 'md:w-auto'} shrink-0`}>
                   <select
                     value={eventsDiscipline}
                     onChange={(e) => setEventsDiscipline(e.target.value)}
                     aria-label={isIt ? 'Filtra per disciplina' : 'Filter by discipline'}
-                    className={`w-full ${isMobilePreview ? '' : 'md:w-auto'} min-h-[42px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
+                    className={`w-full ${isMobilePreview ? '' : 'md:w-auto'} h-[42px] pl-3.5 pr-9 rounded-xl border text-sm outline-none focus:border-orange-500 appearance-none ${t.input}`}
                   >
                     <option value="ALL">{isIt ? 'Tutte le discipline' : 'All disciplines'}</option>
                     {disciplines.map((d) => (
                       <option key={d} value={d}>{d}</option>
                     ))}
                   </select>
+                  <i className={`fas fa-chevron-down pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] ${t.textMuted}`}></i>
                 </div>
 
-                <div className={`w-full ${isMobilePreview ? '' : 'md:w-auto'} shrink-0`}>
+                <div className={`relative w-full ${isMobilePreview ? '' : 'md:w-auto'} shrink-0`}>
                   <select
                     value={eventsRegion}
                     onChange={(e) => setEventsRegion(e.target.value)}
                     aria-label={isIt ? 'Filtra per regione' : 'Filter by region'}
-                    className={`w-full ${isMobilePreview ? '' : 'md:w-auto'} min-h-[42px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
+                    className={`w-full ${isMobilePreview ? '' : 'md:w-auto'} h-[42px] pl-3.5 pr-9 rounded-xl border text-sm outline-none focus:border-orange-500 appearance-none ${t.input}`}
                   >
                     <option value="ALL">{isIt ? 'Tutte le regioni' : 'All regions'}</option>
                     {eventRegions.map((r) => (
                       <option key={r} value={r}>{r}</option>
                     ))}
                   </select>
+                  <i className={`fas fa-chevron-down pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] ${t.textMuted}`}></i>
                 </div>
               </div>
 
@@ -1630,27 +1632,31 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                 </div>
               </div>
 
-              <div className={`flex flex-col ${isMobilePreview ? '' : 'sm:flex-row'} gap-2.5`}>
+              <div className={`flex flex-col ${isMobilePreview ? '' : 'sm:flex-row sm:items-center'} gap-2.5`}>
                 <div className="relative flex-1 min-w-0">
-                  <i className={`fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-xs ${t.textMuted}`}></i>
+                  <i className={`fas fa-search pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs ${t.textMuted}`}></i>
                   <input
                     type="text"
                     value={societiesQuery}
                     onChange={(e) => setSocietiesQuery(e.target.value)}
                     placeholder={isIt ? 'Cerca società, città o codice...' : 'Search club, city, or code...'}
-                    className={`w-full min-h-[42px] pl-9 pr-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
+                    className={`w-full h-[42px] pl-9 pr-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
                   />
                 </div>
-                <select
-                  value={societiesRegion}
-                  onChange={(e) => setSocietiesRegion(e.target.value)}
-                  className={`w-full ${isMobilePreview ? '' : 'sm:w-auto'} min-h-[42px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
-                >
-                  <option value="ALL">{isIt ? 'Tutte le regioni' : 'All regions'}</option>
-                  {regions.map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
+                <div className={`relative w-full ${isMobilePreview ? '' : 'sm:w-auto'} shrink-0`}>
+                  <select
+                    value={societiesRegion}
+                    onChange={(e) => setSocietiesRegion(e.target.value)}
+                    aria-label={isIt ? 'Filtra per regione' : 'Filter by region'}
+                    className={`w-full ${isMobilePreview ? '' : 'sm:w-auto'} h-[42px] pl-3.5 pr-9 rounded-xl border text-sm outline-none focus:border-orange-500 appearance-none ${t.input}`}
+                  >
+                    <option value="ALL">{isIt ? 'Tutte le regioni' : 'All regions'}</option>
+                    {regions.map((r) => (
+                      <option key={r} value={r}>{r}</option>
+                    ))}
+                  </select>
+                  <i className={`fas fa-chevron-down pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] ${t.textMuted}`}></i>
+                </div>
               </div>
 
               {societiesViewMode === 'map' ? (
@@ -1893,19 +1899,21 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                       </div>
                       <h2 className={`text-lg font-black mt-0.5 break-words ${t.textPrimary}`}>{previewClub.name}</h2>
                     </div>
-                    <select
-                      value={selectedSocietyId || String(previewClub.id || previewClub.name)}
-                      onChange={(e) => setSelectedSocietyId(e.target.value)}
-                      className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold outline-none focus:border-orange-500 ${t.input} w-full max-w-full min-w-0 ${
-                        isMobilePreview ? '' : 'sm:w-64'
-                      }`}
-                    >
-                      {cleanSocieties.slice(0, 60).map((s) => (
-                        <option key={String(s.id || s.name)} value={String(s.id || s.name)}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </select>
+                    <div className={`relative w-full max-w-full min-w-0 ${isMobilePreview ? '' : 'sm:w-64'} shrink-0`}>
+                      <select
+                        value={selectedSocietyId || String(previewClub.id || previewClub.name)}
+                        onChange={(e) => setSelectedSocietyId(e.target.value)}
+                        aria-label={isIt ? 'Seleziona società di esempio' : 'Select preview club'}
+                        className={`h-[40px] pl-3.5 pr-9 rounded-xl border text-xs font-semibold outline-none focus:border-orange-500 appearance-none ${t.input} w-full`}
+                      >
+                        {cleanSocieties.slice(0, 60).map((s) => (
+                          <option key={String(s.id || s.name)} value={String(s.id || s.name)}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </select>
+                      <i className={`fas fa-chevron-down pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] ${t.textMuted}`}></i>
+                    </div>
                   </div>
 
                   <div className={`grid ${isMobilePreview ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-3'} gap-3 text-xs`}>
