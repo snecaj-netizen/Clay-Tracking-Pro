@@ -210,6 +210,7 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   const [eventsQuery, setEventsQuery] = useState('');
   const [eventsPeriod, setEventsPeriod] = useState<'upcoming' | 'past' | 'all'>('upcoming');
   const [eventsDiscipline, setEventsDiscipline] = useState('ALL');
+  const [eventsRegion, setEventsRegion] = useState('ALL');
   const [societiesViewMode, setSocietiesViewMode] = useState<'list' | 'map'>('list');
   const [societiesQuery, setSocietiesQuery] = useState('');
   const [societiesRegion, setSocietiesRegion] = useState('ALL');
@@ -383,6 +384,41 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'it'));
   }, [publicEvents]);
 
+  const societyRegionByKey = useMemo(() => {
+    const byName = new Map<string, string>();
+    const byCode = new Map<string, string>();
+    cleanSocieties.forEach((s) => {
+      if (!s.regionLabel) return;
+      if (s.name) byName.set(s.name.toLowerCase(), s.regionLabel);
+      const code = String(s.code || '').trim().toLowerCase();
+      if (code) byCode.set(code, s.regionLabel);
+    });
+    return { byName, byCode };
+  }, [cleanSocieties]);
+
+  const resolveEventRegion = (ev: SocietyEvent): string => {
+    const direct = normalizeRegionLabel(ev.region);
+    if (direct) return direct;
+    const code = String(ev.society_code || '').trim().toLowerCase();
+    if (code && societyRegionByKey.byCode.has(code)) {
+      return societyRegionByKey.byCode.get(code) || '';
+    }
+    const loc = String(ev.location || '').trim().toLowerCase();
+    if (loc && societyRegionByKey.byName.has(loc)) {
+      return societyRegionByKey.byName.get(loc) || '';
+    }
+    return '';
+  };
+
+  const eventRegions = useMemo(() => {
+    const set = new Set<string>();
+    publicEvents.forEach((ev) => {
+      const r = resolveEventRegion(ev);
+      if (r) set.add(r);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'it'));
+  }, [publicEvents, societyRegionByKey]);
+
   const upcomingEventsCount = useMemo(() => {
     return publicEvents.filter((ev) => {
       const endDate = String(ev.end_date || ev.start_date || '').split('T')[0];
@@ -390,19 +426,21 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
     }).length;
   }, [publicEvents, todayIso]);
 
-  // Events filtered by search query & discipline (used by Calendar monthly grid)
+  // Events filtered by search query, discipline & region (used by Calendar monthly grid & List view)
   const calendarBaseEvents = useMemo(() => {
     const q = eventsQuery.trim().toLowerCase();
     return publicEvents.filter((ev) => {
       if (eventsDiscipline !== 'ALL' && ev.discipline !== eventsDiscipline) return false;
+      const regionLabel = resolveEventRegion(ev);
+      if (eventsRegion !== 'ALL' && regionLabel !== eventsRegion) return false;
       if (!q) return true;
       return (
         String(ev.name || '').toLowerCase().includes(q) ||
         String(ev.location || '').toLowerCase().includes(q) ||
-        String(ev.region || '').toLowerCase().includes(q)
+        regionLabel.toLowerCase().includes(q)
       );
     });
-  }, [publicEvents, eventsQuery, eventsDiscipline]);
+  }, [publicEvents, eventsQuery, eventsDiscipline, eventsRegion, societyRegionByKey]);
 
   const hasCurrentYearUpcoming = useMemo(() => {
     return publicEvents.some((ev) => {
@@ -1270,16 +1308,33 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                   />
                 </div>
 
-                <select
-                  value={eventsDiscipline}
-                  onChange={(e) => setEventsDiscipline(e.target.value)}
-                  className={`w-full ${isMobilePreview ? '' : 'md:w-auto'} min-h-[42px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
-                >
-                  <option value="ALL">{isIt ? 'Tutte le discipline' : 'All disciplines'}</option>
-                  {disciplines.map((d) => (
-                    <option key={d} value={d}>{d}</option>
-                  ))}
-                </select>
+                <div className={`w-full ${isMobilePreview ? '' : 'md:w-auto'} shrink-0`}>
+                  <select
+                    value={eventsDiscipline}
+                    onChange={(e) => setEventsDiscipline(e.target.value)}
+                    aria-label={isIt ? 'Filtra per disciplina' : 'Filter by discipline'}
+                    className={`w-full ${isMobilePreview ? '' : 'md:w-auto'} min-h-[42px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
+                  >
+                    <option value="ALL">{isIt ? 'Tutte le discipline' : 'All disciplines'}</option>
+                    {disciplines.map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className={`w-full ${isMobilePreview ? '' : 'md:w-auto'} shrink-0`}>
+                  <select
+                    value={eventsRegion}
+                    onChange={(e) => setEventsRegion(e.target.value)}
+                    aria-label={isIt ? 'Filtra per regione' : 'Filter by region'}
+                    className={`w-full ${isMobilePreview ? '' : 'md:w-auto'} min-h-[42px] px-3 rounded-xl border text-sm outline-none focus:border-orange-500 ${t.input}`}
+                  >
+                    <option value="ALL">{isIt ? 'Tutte le regioni' : 'All regions'}</option>
+                    {eventRegions.map((r) => (
+                      <option key={r} value={r}>{r}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               {eventsViewMode === 'calendar' ? (
