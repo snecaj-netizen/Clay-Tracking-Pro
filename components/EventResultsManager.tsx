@@ -38,6 +38,60 @@ const makeFitavPlaceholderEmail = (shooterCode: string): string => {
   return `${cleanCode}${FITAV_PLACEHOLDER_DOMAIN}`;
 };
 
+const normalizePersonToken = (val?: string | null): string => {
+  return String(val || '')
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ');
+};
+
+const normalizeCodeToken = (val?: string | null): string => {
+  return String(val || '').toUpperCase().replace(/\s+/g, '');
+};
+
+const isNonBlockingMessage = (msg: string): boolean => {
+  return (
+    msg.startsWith('ATTENZIONE:') ||
+    msg.startsWith('Variazione:') ||
+    msg.startsWith('INFO:') ||
+    msg.startsWith('OMONIMIA:')
+  );
+};
+
+const findHomonymCandidates = (surname: string, name: string, allUsers: any[], excelSociety?: string): any[] => {
+  const cleanSur = normalizePersonToken(surname);
+  const cleanNam = normalizePersonToken(name);
+  if (!cleanSur || !cleanNam) return [];
+  const normExcelSoc = normalizePersonToken(excelSociety);
+  const matches = allUsers.filter(u => {
+    const uSur = normalizePersonToken(u.surname || u.cognome);
+    const uNam = normalizePersonToken(u.name || u.nome);
+    if (!uSur || !uNam) return false;
+    return (uSur === cleanSur && uNam === cleanNam) || (uSur === cleanNam && uNam === cleanSur);
+  });
+  return matches.sort((a, b) => {
+    const aHunter = a.is_cacciatore || a.is_amatore ? 1 : 0;
+    const bHunter = b.is_cacciatore || b.is_amatore ? 1 : 0;
+    if (aHunter !== bHunter) return bHunter - aHunter;
+    if (normExcelSoc) {
+      const aSoc = normalizePersonToken(a.society) === normExcelSoc ? 1 : 0;
+      const bSoc = normalizePersonToken(b.society) === normExcelSoc ? 1 : 0;
+      if (aSoc !== bSoc) return bSoc - aSoc;
+    }
+    return String(a.surname || '').localeCompare(String(b.surname || ''));
+  });
+};
+
+const formatHomonymWarning = (candidates: any[], rawCode?: string): string => {
+  const codeInfo = rawCode ? `codice Excel: ${rawCode}` : 'codice assente in Excel';
+  if (candidates.length > 1) {
+    return `OMONIMIA: Trovati ${candidates.length} tiratori con lo stesso nome e cognome (${codeInfo}). Clicca "Verifica" per associare, creare o saltare.`;
+  }
+  const cCode = (candidates[0]?.shooter_code || candidates[0]?.shooterCode || '').trim();
+  const dbCodeInfo = cCode ? `cod. DB: ${cCode}` : 'senza codice in DB';
+  return `OMONIMIA: Tiratore già presente nel DB (${dbCodeInfo}) con codice non corrispondente (${codeInfo}). Clicca "Verifica" per confermare, creare o saltare.`;
+};
+
 const normalizeCategory = (catStr: any): string => {
   if (!catStr) return '2*';
   const upper = catStr.toString().toUpperCase().trim();
@@ -91,7 +145,10 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
   const [importErrorDetail, setImportErrorDetail] = useState<string | null>(null);
   const [availableSheets, setAvailableSheets] = useState<{ name: string; count: number }[]>([]);
   const [selectedSheetFilter, setSelectedSheetFilter] = useState<string>('all');
-  const [rowStatusFilter, setRowStatusFilter] = useState<'all' | 'to_save' | 'unregistered' | 'identical' | 'errors'>('all');
+  const [rowStatusFilter, setRowStatusFilter] = useState<'all' | 'to_save' | 'review' | 'unregistered' | 'identical' | 'errors'>('all');
+  const [homonymModalRowId, setHomonymModalRowId] = useState<string | null>(null);
+  const [homonymSearchTerm, setHomonymSearchTerm] = useState('');
+  const [creatingForRowId, setCreatingForRowId] = useState<string | null>(null);
   
   const layoutInfo = useMemo(() => getSeriesLayout(event.discipline as Discipline), [event.discipline]);
   const targetsPerSeries = useMemo(() => {
@@ -116,66 +173,103 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
   const [deletingAllTeams, setDeletingAllTeams] = useState(false);
   const [parsedTeamGroups, setParsedTeamGroups] = useState<any[]>([]);
 
-  const reEvaluateParsedRows = (updatedUsers: any[]) => {
-    setParsedRows(prevRows => {
+  const reEvaluateParsedRows = (updatedUsers: any[], overrideRows?: any[]) => {
+    const applyEval = (prevRows: any[]) => {
       return prevRows.map(row => {
+        // Keep manually skipped rows skipped until restored
+        if (row.isManuallySkipped) {
+          return {
+            ...row,
+            saveAction: 'skip' as const,
+            needsHomonymReview: false,
+            isIdentical: false
+          };
+        }
+
         let userId: number | undefined = undefined;
         let userFound = false;
         let foundUser: any = null;
+        let homonymCandidates: any[] = [];
+        let needsHomonymReview = false;
+        let homonymResolution: 'pending' | 'matched' | 'created' | 'skipped' | null = row.homonymResolution || null;
 
-        const cleanRowCode = row.shooterCode?.toUpperCase().trim() || '';
+        const rawCode = row.rawShooterCode !== undefined ? String(row.rawShooterCode || '').trim() : String(row.shooterCode || '').trim();
+        const cleanRawCode = normalizeCodeToken(rawCode);
+        const cleanRowCode = normalizeCodeToken(row.shooterCode);
 
-        // Try code lookup (ONLY if row has a truthy, non-empty shooterCode)
-        if (cleanRowCode) {
+        // 1. Honor explicit manual association or creation first
+        if (row.manualMatchedUserId) {
+          foundUser = updatedUsers.find(u => String(u.id) === String(row.manualMatchedUserId));
+          if (foundUser) {
+            userId = foundUser.id;
+            userFound = true;
+            needsHomonymReview = false;
+            homonymResolution = row.homonymResolution === 'created' ? 'created' : 'matched';
+          }
+        }
+
+        // 2. Exact code lookup (against real raw code first, then current row code)
+        if (!foundUser && cleanRawCode && !/^CT-\d{6}$/i.test(cleanRawCode)) {
           foundUser = updatedUsers.find(u => {
-            const cleanUserCode = (u.shooter_code || u.shooterCode || '').toUpperCase().trim();
+            const cleanUserCode = normalizeCodeToken(u.shooter_code || u.shooterCode);
+            return cleanUserCode !== '' && cleanUserCode === cleanRawCode;
+          });
+          if (foundUser) {
+            userId = foundUser.id;
+            userFound = true;
+            homonymResolution = null;
+          }
+        }
+        if (!foundUser && cleanRowCode && cleanRowCode !== cleanRawCode && !/^CT-\d{6}$/i.test(cleanRowCode)) {
+          foundUser = updatedUsers.find(u => {
+            const cleanUserCode = normalizeCodeToken(u.shooter_code || u.shooterCode);
             return cleanUserCode !== '' && cleanUserCode === cleanRowCode;
           });
+          if (foundUser) {
+            userId = foundUser.id;
+            userFound = true;
+            homonymResolution = null;
+          }
         }
 
-        // Try Name + Surname lookup
+        // 3. No exact code match -> check for Name + Surname homonyms (e.g. Hunters / GestGare mismatch / missing code)
         if (!foundUser && row.surname && row.name) {
-          foundUser = updatedUsers.find(u => {
-            const uSurname = (u.surname || u.cognome || '').toLowerCase().trim();
-            const uName = (u.name || u.nome || '').toLowerCase().trim();
-            return uSurname === row.surname.toLowerCase().trim() && 
-                   uName === row.name.toLowerCase().trim();
-          });
-        }
-
-        if (foundUser) {
-          userId = foundUser.id;
-          userFound = true;
+          homonymCandidates = findHomonymCandidates(row.surname, row.name, updatedUsers, row.society);
+          if (homonymCandidates.length > 0 && !row.skipNameMatch) {
+            needsHomonymReview = true;
+            homonymResolution = 'pending';
+          }
         }
 
         // Re-construct the errors array
-        const updatedErrors = (row.errors || []).filter((e: string) => 
-          !e.includes("mancante") && 
-          !e.includes("non registrato") && 
+        const updatedErrors = (row.errors || []).filter((e: string) =>
+          !e.includes("mancante") &&
+          !e.includes("non registrato") &&
           !e.includes("non trovato") &&
           !e.includes("ricerca fallita") &&
           !e.startsWith("ATTENZIONE:") &&
           !e.startsWith("Variazione:") &&
-          !e.startsWith("INFO:")
+          !e.startsWith("INFO:") &&
+          !e.startsWith("OMONIMIA:")
         );
 
         const foundUserCode = foundUser ? (foundUser.shooter_code || foundUser.shooterCode || '') : '';
-        let finalShooterCode = (foundUser && (!row.shooterCode || /^CT-\d+/i.test(row.shooterCode) || foundUser.is_cacciatore || foundUser.is_amatore))
+        let finalShooterCode = (foundUser && (!row.shooterCode || /^CT-\d+/i.test(row.shooterCode) || row.homonymResolution === 'matched' || row.homonymResolution === 'created' || foundUser.is_cacciatore || foundUser.is_amatore))
           ? (foundUserCode || row.shooterCode || '')
           : (row.shooterCode || foundUserCode || '');
         const surname = row.surname || (foundUser ? (foundUser.surname || foundUser.cognome || '') : '');
         const name = row.name || (foundUser ? (foundUser.name || foundUser.nome || '') : '');
-        let email = (foundUser && isPlaceholderEmail(row.email) && foundUser.email)
+        let email = (foundUser && (isPlaceholderEmail(row.email) || row.manualMatchedUserId) && foundUser.email)
           ? foundUser.email
           : (row.email || (foundUser ? (foundUser.email || '') : ''));
 
-        if (!finalShooterCode && !userFound) {
+        if (!finalShooterCode && !userFound && !needsHomonymReview) {
           const randSuffix = Math.round(100000 + Math.random() * 900000);
           finalShooterCode = `CT-${randSuffix}`;
         }
 
         if (!email) {
-          email = makeFitavPlaceholderEmail(finalShooterCode);
+          email = finalShooterCode ? makeFitavPlaceholderEmail(finalShooterCode) : '';
         }
 
         const society = row.society || (foundUser ? (foundUser.society || '') : '') || '';
@@ -194,17 +288,17 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
         let isIdentical = false;
         let isModified = false;
-        let saveAction: 'skip' | 'update' | 'insert' | 'auto_register' = 'insert';
+        let saveAction: 'skip' | 'update' | 'insert' | 'auto_register' | 'review' = 'insert';
 
         if (userFound && userId) {
           const existingResult = results.find(r => r.user_id === userId && !r.is_registered_only);
           if (existingResult) {
             const existingScores: number[] = Array.isArray(existingResult.scores) ? existingResult.scores.map((s: any) => Number(s) || 0) : [];
             const importedScores: number[] = (row.scores || []).map((s: any) => Number(s) || 0);
-            
-            const scoresMatch = existingScores.length === importedScores.length && 
+
+            const scoresMatch = existingScores.length === importedScores.length &&
               existingScores.every((val, idx) => val === importedScores[idx]);
-            
+
             const existingShootOff = (existingResult.shoot_off !== null && existingResult.shoot_off !== undefined) ? Number(existingResult.shoot_off) : 0;
             const importedShootOff = (row.shootOff !== null && row.shootOff !== undefined) ? Number(row.shootOff) : 0;
             const shootOffMatch = existingShootOff === importedShootOff;
@@ -220,6 +314,9 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           } else {
             saveAction = 'insert';
           }
+        } else if (needsHomonymReview) {
+          saveAction = 'review';
+          updatedErrors.push(formatHomonymWarning(homonymCandidates, rawCode));
         } else {
           saveAction = 'auto_register';
           updatedErrors.push("INFO: Tiratore non ancora registrato a portale. Verrà creato automaticamente al salvataggio.");
@@ -227,6 +324,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
         return {
           ...row,
+          rawShooterCode: rawCode,
           shooterCode: finalShooterCode ? finalShooterCode.toUpperCase() : '',
           surname,
           name,
@@ -236,30 +334,43 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           qualification,
           userId,
           userFound,
+          homonymCandidates,
+          needsHomonymReview,
+          homonymResolution,
           isIdentical,
           isModified,
           saveAction,
           errors: updatedErrors,
-          isValid: updatedErrors.filter((e: string) => !e.startsWith("ATTENZIONE:") && !e.startsWith("Variazione:") && !e.startsWith("INFO:")).length === 0
+          isValid: updatedErrors.filter((e: string) => !isNonBlockingMessage(e)).length === 0
         };
       });
-    });
+    };
+
+    if (overrideRows) {
+      setParsedRows(applyEval(overrideRows));
+    } else {
+      setParsedRows(prevRows => applyEval(prevRows));
+    }
   };
 
-  const rowsWithErrors = useMemo(() => 
-    parsedRows.filter(r => !r.isIdentical && r.errors && r.errors.some((e: string) => !e.startsWith("ATTENZIONE:") && !e.startsWith("Variazione:") && !e.startsWith("INFO:"))),
+  const rowsWithErrors = useMemo(() =>
+    parsedRows.filter(r => !r.isIdentical && !r.isManuallySkipped && r.errors && r.errors.some((e: string) => !isNonBlockingMessage(e))),
     [parsedRows]
   );
-  const rowsUnregistered = useMemo(() => 
-    parsedRows.filter(r => !r.userFound || r.saveAction === 'auto_register'),
+  const rowsNeedsReview = useMemo(() =>
+    parsedRows.filter(r => !r.isManuallySkipped && r.needsHomonymReview),
     [parsedRows]
   );
-  const rowsToSave = useMemo(() => 
-    parsedRows.filter(r => !r.isIdentical && (!r.errors || !r.errors.some((e: string) => !e.startsWith("ATTENZIONE:") && !e.startsWith("Variazione:") && !e.startsWith("INFO:")))),
+  const rowsUnregistered = useMemo(() =>
+    parsedRows.filter(r => !r.isManuallySkipped && !r.needsHomonymReview && (!r.userFound || r.saveAction === 'auto_register')),
     [parsedRows]
   );
-  const rowsIdentical = useMemo(() => 
-    parsedRows.filter(r => r.isIdentical),
+  const rowsToSave = useMemo(() =>
+    parsedRows.filter(r => !r.isIdentical && !r.isManuallySkipped && !r.needsHomonymReview && (!r.errors || !r.errors.some((e: string) => !isNonBlockingMessage(e)))),
+    [parsedRows]
+  );
+  const rowsIdentical = useMemo(() =>
+    parsedRows.filter(r => r.isIdentical || r.isManuallySkipped),
     [parsedRows]
   );
 
@@ -269,16 +380,19 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
         return false;
       }
       if (rowStatusFilter === 'to_save') {
-        return !row.isIdentical && (!row.errors || !row.errors.some((e: string) => !e.startsWith("ATTENZIONE:") && !e.startsWith("Variazione:") && !e.startsWith("INFO:")));
+        return !row.isIdentical && !row.isManuallySkipped && !row.needsHomonymReview && (!row.errors || !row.errors.some((e: string) => !isNonBlockingMessage(e)));
+      }
+      if (rowStatusFilter === 'review') {
+        return !row.isManuallySkipped && !!row.needsHomonymReview;
       }
       if (rowStatusFilter === 'identical') {
-        return !!row.isIdentical;
+        return !!row.isIdentical || !!row.isManuallySkipped;
       }
       if (rowStatusFilter === 'unregistered') {
-        return !row.userFound || row.saveAction === 'auto_register';
+        return !row.isManuallySkipped && !row.needsHomonymReview && (!row.userFound || row.saveAction === 'auto_register');
       }
       if (rowStatusFilter === 'errors') {
-        return row.errors && row.errors.some((e: string) => !e.startsWith("ATTENZIONE:") && !e.startsWith("Variazione:") && !e.startsWith("INFO:"));
+        return !row.isManuallySkipped && row.errors && row.errors.some((e: string) => !isNonBlockingMessage(e));
       }
       return true;
     });
@@ -668,9 +782,12 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             let userId: number | undefined;
             let userFound = false;
             let foundUser: any = null;
+            let homonymCandidates: any[] = [];
+            let needsHomonymReview = false;
 
             if (finalShooterCode) {
-              foundUser = users.find(u => u.shooter_code?.toUpperCase().trim() === finalShooterCode.toUpperCase().trim());
+              const cleanCode = normalizeCodeToken(finalShooterCode);
+              foundUser = users.find(u => normalizeCodeToken(u.shooter_code || u.shooterCode) === cleanCode);
               if (foundUser) {
                 userId = foundUser.id;
                 userFound = true;
@@ -678,13 +795,9 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             }
 
             if (!userFound && rawSurname && rawName) {
-              foundUser = users.find(u => 
-                u.surname?.toLowerCase().trim() === rawSurname.toLowerCase().trim() && 
-                u.name?.toLowerCase().trim() === rawName.toLowerCase().trim()
-              );
-              if (foundUser) {
-                userId = foundUser.id;
-                userFound = true;
+              homonymCandidates = findHomonymCandidates(rawSurname, rawName, users, rawSociety);
+              if (homonymCandidates.length > 0) {
+                needsHomonymReview = true;
               }
             }
 
@@ -707,7 +820,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
             const errors: string[] = [];
             
-            if (!resolvedShooterCode && !userFound) {
+            if (!resolvedShooterCode && !userFound && !needsHomonymReview) {
               errors.push("Codice Tiratore mancante");
             } else if (resolvedShooterCode && resolvedShooterCode.length < 5) {
               errors.push("Codice Tiratore troppo corto");
@@ -723,7 +836,9 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
               }
             });
 
-            if (!userFound) {
+            if (needsHomonymReview) {
+              errors.push(formatHomonymWarning(homonymCandidates, finalShooterCode));
+            } else if (!userFound) {
               errors.push("Tiratore non registrato a portale (ricerca fallita per Codice e per Nome + Cognome)");
             }
 
@@ -744,7 +859,9 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             }
 
             return {
+              _rowId: `pdf_row_${index}_${resolvedShooterCode || `${surname}_${name}`}`,
               index,
+              rawShooterCode: finalShooterCode,
               shooterCode: resolvedShooterCode ? resolvedShooterCode.toUpperCase() : '',
               surname,
               name,
@@ -760,7 +877,11 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
               errors,
               userFound,
               userId,
-              isValid: errors.filter(e => !e.startsWith("ATTENZIONE:") && !e.startsWith("Variazione:")).length === 0
+              homonymCandidates,
+              needsHomonymReview,
+              homonymResolution: needsHomonymReview ? 'pending' : null,
+              saveAction: needsHomonymReview ? 'review' : (userFound ? 'insert' : 'auto_register'),
+              isValid: errors.filter(e => !isNonBlockingMessage(e)).length === 0
             };
           });
 
@@ -1243,10 +1364,12 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           let userId: number | undefined;
           let userFound = false;
           let foundUser: any = null;
+          let homonymCandidates: any[] = [];
+          let needsHomonymReview = false;
 
           if (shooterCode) {
-            const cleanCode = shooterCode.toUpperCase().replace(/\s+/g, '');
-            foundUser = users.find(u => (u.shooter_code || u.shooterCode || '').toUpperCase().replace(/\s+/g, '') === cleanCode);
+            const cleanCode = normalizeCodeToken(shooterCode);
+            foundUser = users.find(u => normalizeCodeToken(u.shooter_code || u.shooterCode) === cleanCode);
             if (foundUser) {
               userId = foundUser.id;
               userFound = true;
@@ -1254,15 +1377,9 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           }
 
           if (!userFound && rawSurname && rawName) {
-            const cleanSur = rawSurname.toLowerCase().trim();
-            const cleanNam = rawName.toLowerCase().trim();
-            foundUser = users.find(u => 
-              (u.surname || u.cognome || '').toLowerCase().trim() === cleanSur && 
-              (u.name || u.nome || '').toLowerCase().trim() === cleanNam
-            );
-            if (foundUser) {
-              userId = foundUser.id;
-              userFound = true;
+            homonymCandidates = findHomonymCandidates(rawSurname, rawName, users, rawSociety);
+            if (homonymCandidates.length > 0) {
+              needsHomonymReview = true;
             }
           }
 
@@ -1271,13 +1388,13 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           const surname = (rawSurname || (foundUser ? (foundUser.surname || foundUser.cognome || '') : '')).toUpperCase().trim();
           const name = (rawName || (foundUser ? (foundUser.name || foundUser.nome || '') : '')).toUpperCase().trim();
           let email = rawEmail || (foundUser ? foundUser.email : '');
-          
-          if (!finalShooterCode && !userFound) {
+
+          if (!finalShooterCode && !userFound && !needsHomonymReview) {
             const randSuffix = Math.round(100000 + Math.random() * 900000);
             finalShooterCode = `CT-${randSuffix}`;
           }
 
-          if (!email) {
+          if (!email && finalShooterCode) {
             email = makeFitavPlaceholderEmail(finalShooterCode);
           }
 
@@ -1306,17 +1423,17 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
           let isIdentical = false;
           let isModified = false;
-          let saveAction: 'skip' | 'update' | 'insert' | 'auto_register' = 'insert';
+          let saveAction: 'skip' | 'update' | 'insert' | 'auto_register' | 'review' = 'insert';
 
           if (userFound && userId) {
             const existingResult = results.find(r => r.user_id === userId && !r.is_registered_only);
             if (existingResult) {
               const existingScores: number[] = Array.isArray(existingResult.scores) ? existingResult.scores.map((s: any) => Number(s) || 0) : [];
               const importedScores: number[] = scores.map(s => Number(s) || 0);
-              
-              const scoresMatch = existingScores.length === importedScores.length && 
+
+              const scoresMatch = existingScores.length === importedScores.length &&
                 existingScores.every((val, idx) => val === importedScores[idx]);
-              
+
               const existingShootOff = (existingResult.shoot_off !== null && existingResult.shoot_off !== undefined) ? Number(existingResult.shoot_off) : 0;
               const importedShootOff = (shootOff !== null && shootOff !== undefined) ? Number(shootOff) : 0;
               const shootOffMatch = existingShootOff === importedShootOff;
@@ -1334,6 +1451,9 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             } else {
               saveAction = 'insert';
             }
+          } else if (needsHomonymReview) {
+            saveAction = 'review';
+            errors.push(formatHomonymWarning(homonymCandidates, shooterCode));
           } else {
             saveAction = 'auto_register';
             errors.push("INFO: Tiratore non ancora registrato a portale. Verrà creato automaticamente al salvataggio.");
@@ -1344,6 +1464,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           return {
             _rowId: rowId,
             index,
+            rawShooterCode: shooterCode ? shooterCode.toUpperCase().trim() : '',
             shooterCode: finalShooterCode ? finalShooterCode.toUpperCase() : '',
             surname,
             name,
@@ -1359,26 +1480,30 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             errors,
             userFound,
             userId,
+            homonymCandidates,
+            needsHomonymReview,
+            homonymResolution: needsHomonymReview ? 'pending' : null,
             isIdentical,
             isModified,
             saveAction,
             _sheetSource: raw._sheetSource || '',
-            isValid: errors.filter(e => !e.startsWith("ATTENZIONE:") && !e.startsWith("Variazione:") && !e.startsWith("INFO:")).length === 0
+            isValid: errors.filter(e => !isNonBlockingMessage(e)).length === 0
           };
         });
 
         setParsedRows(parsed);
-        const sheetMsg = sheetSummaries.length > 1 
-          ? ` (${sheetSummaries.length} fogli: ${sheetSummaries.map(s => `${s.name}: ${s.count}`).join(', ')})` 
+        const sheetMsg = sheetSummaries.length > 1
+          ? ` (${sheetSummaries.length} fogli: ${sheetSummaries.map(s => `${s.name}: ${s.count}`).join(', ')})`
           : (sheetSummaries.length === 1 ? ` (foglio "${sheetSummaries[0].name}")` : '');
-        
+
         const identicalCount = parsed.filter(p => p.isIdentical).length;
-        const unregisteredCount = parsed.filter(p => !p.userFound || p.saveAction === 'auto_register').length;
-        const toSaveCount = parsed.filter(p => !p.isIdentical).length;
+        const reviewCount = parsed.filter(p => p.needsHomonymReview).length;
+        const unregisteredCount = parsed.filter(p => !p.needsHomonymReview && (!p.userFound || p.saveAction === 'auto_register')).length;
+        const toSaveCount = parsed.filter(p => !p.isIdentical && !p.needsHomonymReview).length;
 
         triggerToast(
-          `Excel analizzato: ${parsed.length} tiratori rilevati${sheetMsg}. ${toSaveCount} da registrare/aggiornare (${unregisteredCount} nuovi da auto-creare), ${identicalCount} già identici (saltati per risparmiare traffico).`,
-          "success"
+          `Excel analizzato: ${parsed.length} tiratori rilevati${sheetMsg}. ${toSaveCount} pronti (${unregisteredCount} nuovi), ${reviewCount > 0 ? `${reviewCount} omonimie da verificare, ` : ''}${identicalCount} identici (saltati).`,
+          reviewCount > 0 ? "info" : "success"
         );
       } catch (err: any) {
         setImportErrorDetail(err.message || "Errore di analisi del file Excel.");
@@ -1623,10 +1748,12 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           let userId: number | undefined;
           let userFound = false;
           let foundUser: any = null;
+          let homonymCandidates: any[] = [];
+          let needsHomonymReview = false;
 
           if (shooterCode) {
-            const cleanCode = shooterCode.toUpperCase().replace(/\s+/g, '');
-            foundUser = users.find(u => (u.shooter_code || u.shooterCode || '').toUpperCase().replace(/\s+/g, '') === cleanCode);
+            const cleanCode = normalizeCodeToken(shooterCode);
+            foundUser = users.find(u => normalizeCodeToken(u.shooter_code || u.shooterCode) === cleanCode);
             if (foundUser) {
               userId = foundUser.id;
               userFound = true;
@@ -1634,15 +1761,9 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           }
 
           if (!userFound && rawSurname && rawName) {
-            const cleanSur = rawSurname.toLowerCase().trim();
-            const cleanNam = rawName.toLowerCase().trim();
-            foundUser = users.find(u => 
-              (u.surname || u.cognome || '').toLowerCase().trim() === cleanSur && 
-              (u.name || u.nome || '').toLowerCase().trim() === cleanNam
-            );
-            if (foundUser) {
-              userId = foundUser.id;
-              userFound = true;
+            homonymCandidates = findHomonymCandidates(rawSurname, rawName, users, rawShooterSociety);
+            if (homonymCandidates.length > 0) {
+              needsHomonymReview = true;
             }
           }
 
@@ -1651,12 +1772,12 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           const name = (rawName || (foundUser ? (foundUser.name || foundUser.nome || '') : '')).toUpperCase().trim();
           let email = rawEmail || (foundUser ? foundUser.email : '');
 
-          if (!finalShooterCode && !userFound) {
+          if (!finalShooterCode && !userFound && !needsHomonymReview) {
             const randSuffix = Math.round(100000 + Math.random() * 900000);
             finalShooterCode = `CT-${randSuffix}`;
           }
 
-          if (!email) {
+          if (!email && finalShooterCode) {
             email = makeFitavPlaceholderEmail(finalShooterCode);
           }
 
@@ -1673,6 +1794,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
           const shooterObj = {
             index,
+            rawShooterCode: shooterCode ? shooterCode.toUpperCase().trim() : '',
             shooterCode: finalShooterCode,
             surname,
             name,
@@ -1685,6 +1807,9 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             shootOff,
             userFound,
             userId,
+            homonymCandidates,
+            needsHomonymReview,
+            homonymResolution: needsHomonymReview ? 'pending' : null,
             teamName: rawTeamName,
             teamType: rawTeamType || 'Regioni'
           };
@@ -1708,14 +1833,15 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
         groupsArray.forEach(grp => {
           grp.shooters.forEach(s => {
             const totalScore = s.scores.reduce((a: number, b: number) => a + b, 0);
+            const rowErrors = s.needsHomonymReview ? [formatHomonymWarning(s.homonymCandidates || [], s.rawShooterCode)] : [];
             flattenedRows.push({
               ...s,
               totalScore,
               rankingPreference: 'categoria',
-              errors: [],
+              errors: rowErrors,
               isIdentical: false,
               isModified: false,
-              saveAction: s.userFound ? 'insert' : 'auto_register',
+              saveAction: s.needsHomonymReview ? 'review' : (s.userFound ? 'insert' : 'auto_register'),
               _rowId: `team_row_${s.index}_${s.shooterCode || s.surname}`,
               isValid: true
             });
@@ -1764,8 +1890,16 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
         });
       }
 
-      // Step 2: Auto-register any shooters who don't have a userId yet
-      const unregisteredRows = parsedRows.filter(r => !r.userId || r.saveAction === 'auto_register');
+      const pendingReview = parsedRows.filter(r => !r.isManuallySkipped && r.needsHomonymReview);
+      if (pendingReview.length > 0) {
+        triggerToast(`Verifica prima le ${pendingReview.length} omonimie rilevate (associa, crea o salta).`, "info");
+        setRowStatusFilter('review');
+        setSaving(false);
+        return;
+      }
+
+      // Step 2: Auto-register any shooters who don't have a userId yet (excluding skipped)
+      const unregisteredRows = parsedRows.filter(r => !r.isManuallySkipped && (!r.userId || r.saveAction === 'auto_register'));
       if (unregisteredRows.length > 0) {
         const shootersToRegister = unregisteredRows.map(r => ({
           name: r.name,
@@ -1775,7 +1909,8 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           category: r.category || '2*',
           qualification: r.qualification || '',
           email: r.email,
-          discipline_categories: r.disciplineCategories || ''
+          discipline_categories: r.disciplineCategories || '',
+          skip_name_match: Boolean(r.skipNameMatch)
         }));
 
         const regRes = await fetch('/api/admin/users/auto-register-shooters', {
@@ -1827,7 +1962,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
       // Step 3: Save individual scores into competitions table
       for (const row of parsedRows) {
-        if (!row.userId) continue;
+        if (row.isManuallySkipped || !row.userId) continue;
 
         const numSeries = Math.ceil((event.targets || 100) / targetsPerSeries);
         const totalScore = (row.scores || []).reduce((a: number, b: number) => a + b, 0);
@@ -1967,7 +2102,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
   };
 
   const handleAutoRegisterUnregisteredShootters = async () => {
-    const unregistered = parsedRows.filter(r => !r.userId || r.saveAction === 'auto_register');
+    const unregistered = parsedRows.filter(r => !r.isManuallySkipped && !r.needsHomonymReview && (!r.userId || r.saveAction === 'auto_register'));
     if (unregistered.length === 0) {
       triggerToast("Nessun tiratore non registrato da creare.", "info");
       return;
@@ -1983,7 +2118,8 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
         category: r.category || '2*',
         qualification: r.qualification || '',
         email: r.email,
-        discipline_categories: r.disciplineCategories || ''
+        discipline_categories: r.disciplineCategories || '',
+        skip_name_match: Boolean(r.skipNameMatch)
       }));
 
       const res = await fetch('/api/admin/users/auto-register-shooters', {
@@ -2010,7 +2146,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
         const newUsers: any[] = [];
         setParsedRows(prev => prev.map(r => {
-          if (!r.userId) {
+          if (!r.userId && !r.isManuallySkipped && !r.needsHomonymReview) {
             const codeKey = (r.shooterCode || '').toUpperCase().trim();
             const nameKey = `${(r.name || '').toUpperCase().trim()}_${(r.surname || '').toUpperCase().trim()}`;
             const matched = registeredMap.get(codeKey) || registeredMap.get(nameKey);
@@ -2023,7 +2159,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                 userFound: true,
                 saveAction: 'insert' as const,
                 errors: cleanErrors,
-                isValid: cleanErrors.filter((e: string) => !e.startsWith("ATTENZIONE:") && !e.startsWith("Variazione:")).length === 0
+                isValid: cleanErrors.filter((e: string) => !isNonBlockingMessage(e)).length === 0
               };
             }
           }
@@ -2035,7 +2171,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           setParsedTeamGroups(prev => prev.map(grp => ({
             ...grp,
             shooters: grp.shooters.map((s: any) => {
-              if (!s.userId) {
+              if (!s.userId && !s.isManuallySkipped && !s.needsHomonymReview) {
                 const codeKey = (s.shooterCode || '').toUpperCase().trim();
                 const nameKey = `${(s.name || '').toUpperCase().trim()}_${(s.surname || '').toUpperCase().trim()}`;
                 const matched = registeredMap.get(codeKey) || registeredMap.get(nameKey);
@@ -2057,12 +2193,95 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
     }
   };
 
+  const handleAssociateHomonym = (rowId: string, candidate: any) => {
+    const updatedRows = parsedRows.map(r => {
+      if ((r._rowId || String(r.index)) !== rowId) return r;
+      return {
+        ...r,
+        manualMatchedUserId: candidate.id,
+        userId: candidate.id,
+        userFound: true,
+        needsHomonymReview: false,
+        isManuallySkipped: false,
+        homonymResolution: 'matched' as const,
+        shooterCode: (candidate.shooter_code || candidate.shooterCode || r.shooterCode || '').toUpperCase(),
+        email: candidate.email || r.email
+      };
+    });
+    if (parsedTeamGroups.length > 0) {
+      setParsedTeamGroups(prev => prev.map(grp => ({
+        ...grp,
+        shooters: grp.shooters.map((s: any) => {
+          const sRowId = `team_row_${s.index}_${s.shooterCode || s.surname}`;
+          if (sRowId === rowId) {
+            return { ...s, userId: candidate.id, userFound: true, needsHomonymReview: false, isManuallySkipped: false, shooterCode: (candidate.shooter_code || candidate.shooterCode || s.shooterCode || '').toUpperCase() };
+          }
+          return s;
+        })
+      })));
+    }
+    reEvaluateParsedRows(users, updatedRows);
+    setHomonymModalRowId(null);
+    setHomonymSearchTerm('');
+    triggerToast(`Riga associata a ${candidate.surname || ''} ${candidate.name || ''} (${candidate.shooter_code || 'senza codice'}).`, "success");
+  };
+
+  const handleSkipImportRow = (rowId: string) => {
+    setParsedRows(prev => prev.map(r => {
+      if ((r._rowId || String(r.index)) !== rowId) return r;
+      return {
+        ...r,
+        isManuallySkipped: true,
+        needsHomonymReview: false,
+        homonymResolution: 'skipped' as const,
+        saveAction: 'skip' as const
+      };
+    }));
+    if (parsedTeamGroups.length > 0) {
+      setParsedTeamGroups(prev => prev.map(grp => ({
+        ...grp,
+        shooters: grp.shooters.map((s: any) => {
+          const sRowId = `team_row_${s.index}_${s.shooterCode || s.surname}`;
+          return sRowId === rowId ? { ...s, isManuallySkipped: true, needsHomonymReview: false } : s;
+        })
+      })));
+    }
+    if (homonymModalRowId === rowId) {
+      setHomonymModalRowId(null);
+      setHomonymSearchTerm('');
+    }
+    triggerToast("Riga saltata: non verrà inclusa nel salvataggio.", "info");
+  };
+
+  const handleRestoreImportRow = (rowId: string) => {
+    const updatedRows = parsedRows.map(r => {
+      if ((r._rowId || String(r.index)) !== rowId) return r;
+      return {
+        ...r,
+        isManuallySkipped: false,
+        homonymResolution: null
+      };
+    });
+    if (parsedTeamGroups.length > 0) {
+      setParsedTeamGroups(prev => prev.map(grp => ({
+        ...grp,
+        shooters: grp.shooters.map((s: any) => {
+          const sRowId = `team_row_${s.index}_${s.shooterCode || s.surname}`;
+          return sRowId === rowId ? { ...s, isManuallySkipped: false } : s;
+        })
+      })));
+    }
+    reEvaluateParsedRows(users, updatedRows);
+    triggerToast("Riga ripristinata nell'importazione.", "info");
+  };
+
   const handleCreateUserInline = (target: string | number) => {
     const row = typeof target === 'string'
-      ? parsedRows.find(r => r._rowId === target)
+      ? parsedRows.find(r => (r._rowId || String(r.index)) === target)
       : parsedRows[target];
     if (!row) return;
 
+    const rowId = row._rowId || String(row.index);
     const rowCode = row.shooterCode ? row.shooterCode.toUpperCase().trim() : '';
     const rawRowEmail = row.email ? row.email.trim() : '';
     const initialDetails = {
@@ -2076,33 +2295,45 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
       disciplineCategories: row.disciplineCategories || ''
     };
 
+    setCreatingForRowId(rowId);
+    setHomonymModalRowId(null);
+    setHomonymSearchTerm('');
     setQuickAddInitialDetails(initialDetails);
     setShowQuickAddShooter(true);
   };
 
   const handleSaveAllExcelResults = async () => {
+    const pendingHomonyms = parsedRows.filter(r => !r.isManuallySkipped && r.needsHomonymReview);
+    if (pendingHomonyms.length > 0) {
+      triggerToast(`Ci sono ${pendingHomonyms.length} omonimie da verificare prima di salvare. Clicca "Verifica" per associare, creare o saltare.`, "info");
+      setRowStatusFilter('review');
+      return;
+    }
+
     // Check fatal errors (excluding informative badges)
-    const fatalErrors = parsedRows.filter(r => 
-      !r.isIdentical && 
-      r.errors && 
-      r.errors.some((e: string) => !e.startsWith("ATTENZIONE:") && !e.startsWith("Variazione:") && !e.startsWith("INFO:"))
+    const fatalErrors = parsedRows.filter(r =>
+      !r.isIdentical &&
+      !r.isManuallySkipped &&
+      r.errors &&
+      r.errors.some((e: string) => !isNonBlockingMessage(e))
     );
-    
+
     if (fatalErrors.length > 0) {
       triggerToast("Risolvi gli errori bloccanti dei tiratori prima di procedere con il salvataggio dei risultati.", "error");
       return;
     }
 
     // Identify rows that need saving (new results, modified scores, or unregistered shooters)
-    const rowsToSave = parsedRows.filter(r => 
-      !r.isIdentical && 
-      (!r.errors || !r.errors.some((e: string) => !e.startsWith("ATTENZIONE:") && !e.startsWith("Variazione:") && !e.startsWith("INFO:")))
+    const rowsToSave = parsedRows.filter(r =>
+      !r.isIdentical &&
+      !r.isManuallySkipped &&
+      (!r.errors || !r.errors.some((e: string) => !isNonBlockingMessage(e)))
     );
 
-    const skippedIdenticalCount = parsedRows.filter(r => r.isIdentical).length;
+    const skippedIdenticalCount = parsedRows.filter(r => r.isIdentical || r.isManuallySkipped).length;
 
     if (rowsToSave.length === 0) {
-      triggerToast(`Tutti i ${parsedRows.length} tiratori sono già registrati con punteggio identico nel database. Nessun dato da inviare (traffico risparmiato).`, "info");
+      triggerToast(`Nessun nuovo risultato da salvare (${skippedIdenticalCount} saltati/identici).`, "info");
       return;
     }
 
@@ -2122,7 +2353,8 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           category: r.category || '2*',
           qualification: r.qualification || '',
           email: r.email,
-          discipline_categories: r.disciplineCategories || ''
+          discipline_categories: r.disciplineCategories || '',
+          skip_name_match: Boolean(r.skipNameMatch)
         }));
 
         const regRes = await fetch('/api/admin/users/auto-register-shooters', {
@@ -3974,34 +4206,67 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                     {parsedTeamGroups.length > 0 ? (
                       <button
                         type="button"
-                        disabled={saving}
+                        disabled={saving || rowsNeedsReview.length > 0}
                         onClick={handleSaveAllExcelTeamResults}
                         className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2 active:scale-95"
                       >
                         {saving && <i className="fas fa-circle-notch fa-spin"></i>}
-                        {saving 
-                          ? 'Salvataggio...' 
-                          : `Salva ${parsedTeamGroups.length} Squadre e Risultati (${parsedRows.length} Tiratori)`
+                        {saving
+                          ? 'Salvataggio...'
+                          : rowsNeedsReview.length > 0
+                            ? `Verifica ${rowsNeedsReview.length} Omonimie`
+                            : `Salva ${parsedTeamGroups.length} Squadre e Risultati (${parsedRows.filter(r => !r.isManuallySkipped).length} Tiratori)`
                         }
                       </button>
                     ) : (
                       <button
                         type="button"
-                        disabled={saving || rowsToSave.length === 0 || rowsWithErrors.length > 0}
+                        disabled={saving || rowsNeedsReview.length > 0 || rowsToSave.length === 0 || rowsWithErrors.length > 0}
                         onClick={handleSaveAllExcelResults}
                         className="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-orange-600/20 flex items-center gap-2 active:scale-95"
                       >
                         {saving && <i className="fas fa-circle-notch fa-spin"></i>}
-                        {saving 
-                          ? 'Salvataggio...' 
-                          : rowsToSave.length === 0 
-                            ? 'Tutti già salvati (0 da inviare)' 
-                            : `Salva ${rowsToSave.length} ${rowsToSave.length === 1 ? 'Risultato' : 'Risultati'}${rowsUnregistered.length > 0 ? ` (inclusi ${rowsUnregistered.length} nuovi)` : ''} (${rowsIdentical.length} saltati)`
+                        {saving
+                          ? 'Salvataggio...'
+                          : rowsNeedsReview.length > 0
+                            ? `Verifica ${rowsNeedsReview.length} Omonimie`
+                            : rowsToSave.length === 0
+                              ? 'Tutti già salvati (0 da inviare)'
+                              : `Salva ${rowsToSave.length} ${rowsToSave.length === 1 ? 'Risultato' : 'Risultati'}${rowsUnregistered.length > 0 ? ` (inclusi ${rowsUnregistered.length} nuovi)` : ''} (${rowsIdentical.length} saltati)`
                         }
                       </button>
                     )}
                   </div>
                 </div>
+
+                {/* Homonym Review Banner */}
+                {rowsNeedsReview.length > 0 && (
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+                        <i className="fas fa-user-check text-sm"></i>
+                      </div>
+                      <div className="text-xs">
+                        <div className="font-bold text-amber-950 flex items-center gap-2 flex-wrap">
+                          <span>Omonimie / Codici non corrispondenti da verificare ({rowsNeedsReview.length})</span>
+                          <span className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] font-black uppercase">
+                            Verifica richiesta
+                          </span>
+                        </div>
+                        <p className="text-amber-800 mt-0.5 leading-relaxed">
+                          Trovati <strong>{rowsNeedsReview.length}</strong> tiratori con stesso nome e cognome nel database ma codice tiratore assente o diverso (es. cacciatori da GestGare). Clicca <strong>&quot;Verifica&quot;</strong> su ogni riga per associare il profilo corretto, aggiungerlo come nuovo o saltarlo.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setRowStatusFilter('review')}
+                      className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] uppercase tracking-wider transition-all shadow-sm"
+                    >
+                      Mostra ({rowsNeedsReview.length})
+                    </button>
+                  </div>
+                )}
 
                 {/* Auto-registration Banner for Unregistered Shooters */}
                 {rowsUnregistered.length > 0 && (
@@ -4122,6 +4387,15 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                     >
                       Da Salvare ({rowsToSave.length})
                     </button>
+                    {rowsNeedsReview.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setRowStatusFilter('review')}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${rowStatusFilter === 'review' ? 'bg-amber-600 text-white shadow-sm' : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-300'}`}
+                      >
+                        Omonimie ({rowsNeedsReview.length})
+                      </button>
+                    )}
                     {rowsUnregistered.length > 0 && (
                       <button
                         type="button"
@@ -4172,15 +4446,28 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                     </thead>
                     <tbody>
                       {displayedParsedRows.map((row) => {
-                        const hasErrors = row.errors.some((e: string) => !e.startsWith("ATTENZIONE:") && !e.startsWith("Variazione:") && !e.startsWith("INFO:"));
-                        const hasVariation = row.isModified || row.errors.some((e: string) => e.startsWith("Variazione:"));
-                        const isIdentical = row.isIdentical;
-                        const isUnregistered = !row.userFound || row.saveAction === 'auto_register';
-                        
+                        const rowKey = row._rowId || String(row.index);
+                        const isManuallySkipped = Boolean(row.isManuallySkipped);
+                        const needsReview = !isManuallySkipped && Boolean(row.needsHomonymReview);
+                        const hasErrors = !isManuallySkipped && row.errors.some((e: string) => !isNonBlockingMessage(e));
+                        const hasVariation = !isManuallySkipped && (row.isModified || row.errors.some((e: string) => e.startsWith("Variazione:")));
+                        const isIdentical = !isManuallySkipped && row.isIdentical;
+                        const isUnregistered = !isManuallySkipped && !needsReview && (!row.userFound || row.saveAction === 'auto_register');
+
                         return (
-                          <tr key={row._rowId || row.index} className={`border-b border-slate-200 hover:bg-slate-100/50 transition-colors ${hasErrors ? 'bg-red-500/5' : hasVariation ? 'bg-amber-500/5 border-l-2 border-l-amber-500' : isIdentical ? 'bg-emerald-50/30' : isUnregistered ? 'bg-purple-50/30' : ''}`}>
+                          <tr key={rowKey} className={`border-b border-slate-200 hover:bg-slate-100/50 transition-colors ${isManuallySkipped ? 'bg-slate-100/70 opacity-65' : needsReview ? 'bg-amber-50 border-l-4 border-l-amber-500' : hasErrors ? 'bg-red-500/5' : hasVariation ? 'bg-amber-500/5 border-l-2 border-l-amber-500' : isIdentical ? 'bg-emerald-50/30' : isUnregistered ? 'bg-purple-50/30' : ''}`}>
                             <td className="p-3 text-center">
-                              {hasErrors ? (
+                              {isManuallySkipped ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-black uppercase" title="Riga saltata manualmente dall'admin. Non verrà salvata.">
+                                  <i className="fas fa-ban text-xs text-slate-500"></i>
+                                  <span>Saltato</span>
+                                </span>
+                              ) : needsReview ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-black uppercase" title={row.errors.join('\n')}>
+                                  <i className="fas fa-user-check text-xs text-amber-600"></i>
+                                  <span>Omonimia ({row.homonymCandidates?.length || 1})</span>
+                                </span>
+                              ) : hasErrors ? (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-black uppercase" title={row.errors.join('\n')}>
                                   <i className="fas fa-exclamation-circle text-xs"></i>
                                   <span>Errore</span>
@@ -4208,31 +4495,43 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                               )}
                             </td>
                             <td className="p-3">
-                              <div className={`font-black text-slate-900 text-xs ${hasVariation ? 'underline decoration-amber-500 decoration-2 underline-offset-4' : ''}`}>
-                                {row.surname} {row.name}
+                              <div className={`font-black text-slate-900 text-xs flex flex-wrap items-center gap-1.5 ${hasVariation ? 'underline decoration-amber-500 decoration-2 underline-offset-4' : ''}`}>
+                                <span>{row.surname} {row.name}</span>
+                                {row.homonymResolution === 'matched' && !isManuallySkipped && (
+                                  <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-black uppercase">
+                                    Verificato
+                                  </span>
+                                )}
+                                {row.homonymResolution === 'created' && !isManuallySkipped && (
+                                  <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px] font-black uppercase">
+                                    Creato
+                                  </span>
+                                )}
                                 {row.teamName && (
-                                  <span className="ml-2 px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1">
+                                  <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1">
                                     <i className="fas fa-users text-[8px]"></i>
                                     {row.teamName}
                                   </span>
                                 )}
                                 {row._sheetSource && availableSheets.length > 1 && (
-                                  <span className="ml-2 px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 text-[9px] font-normal">
+                                  <span className="px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 text-[9px] font-normal">
                                     {row._sheetSource}
                                   </span>
                                 )}
                               </div>
-                              {row.errors.length > 0 && (
+                              {!isManuallySkipped && row.errors.length > 0 && (
                                 <div className="mt-1 space-y-0.5">
                                   {row.errors.map((err: string, eIdx: number) => (
-                                    <div key={eIdx} className={`text-[9.5px] font-bold leading-none ${err.startsWith("ATTENZIONE:") ? 'text-amber-700' : err.startsWith("Variazione:") ? 'text-amber-800 font-black' : 'text-red-700'}`}>
+                                    <div key={eIdx} className={`text-[9.5px] font-bold leading-snug ${err.startsWith("OMONIMIA:") ? 'text-amber-800 font-black' : err.startsWith("ATTENZIONE:") ? 'text-amber-700' : err.startsWith("Variazione:") ? 'text-amber-800 font-black' : err.startsWith("INFO:") ? 'text-purple-700' : 'text-red-700'}`}>
                                       • {err}
                                     </div>
                                   ))}
                                 </div>
                               )}
                             </td>
-                            <td className="p-3 text-center font-mono text-xs text-slate-600 font-bold">{row.shooterCode}</td>
+                            <td className="p-3 text-center font-mono text-xs text-slate-600 font-bold">
+                              {row.shooterCode || <span className="text-[10px] font-sans italic text-slate-400">assente</span>}
+                            </td>
                             <td className="p-3 text-center text-xs text-slate-500">{row.email}</td>
                             <td className="p-3 text-xs">
                               <div className="text-slate-800 font-bold">{row.society}</div>
@@ -4251,29 +4550,71 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                               {row.rankingPreference === 'qualifica' ? 'Qualifica' : 'Categoria'}
                             </td>
                             <td className="p-3 text-center">
-                              <div className="flex items-center justify-center gap-1.5">
-                                {!row.userFound && (
+                              <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                                {isManuallySkipped ? (
                                   <button
                                     type="button"
-                                    onClick={() => handleCreateUserInline(row._rowId || row.index)}
-                                    className="px-2.5 py-1.5 rounded bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white text-[9px] font-black uppercase tracking-wider border border-blue-200 transition-all flex items-center gap-1 shadow-sm"
-                                    title="Registra Tiratore a database con questi dati Excel"
+                                    onClick={() => handleRestoreImportRow(rowKey)}
+                                    className="px-2.5 py-1.5 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white text-[9px] font-black uppercase tracking-wider border border-emerald-200 transition-all flex items-center gap-1 shadow-sm"
+                                    title="Ripristina questa riga nell'importazione"
                                   >
-                                    <i className="fas fa-user-plus text-[9px]"></i>
-                                    <span>Crea</span>
+                                    <i className="fas fa-undo text-[8px]"></i>
+                                    <span>Ripristina</span>
                                   </button>
+                                ) : needsReview ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setHomonymSearchTerm('');
+                                        setHomonymModalRowId(rowKey);
+                                      }}
+                                      className="px-2.5 py-1.5 rounded bg-amber-500 text-white hover:bg-amber-600 text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1 shadow-sm"
+                                      title="Verifica omonimie, associa a un tiratore esistente o creane uno nuovo"
+                                    >
+                                      <i className="fas fa-user-check text-[9px]"></i>
+                                      <span>Verifica</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSkipImportRow(rowKey)}
+                                      className="px-2 py-1.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-600 hover:text-white text-[9px] font-black uppercase tracking-wider border border-slate-200 transition-all flex items-center gap-1 shadow-sm"
+                                      title="Salta questa riga senza eliminarla"
+                                    >
+                                      <span>Salta</span>
+                                    </button>
+                                  </>
+                                ) : !row.userFound && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCreateUserInline(rowKey)}
+                                      className="px-2.5 py-1.5 rounded bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white text-[9px] font-black uppercase tracking-wider border border-blue-200 transition-all flex items-center gap-1 shadow-sm"
+                                      title="Registra Tiratore a database con questi dati Excel"
+                                    >
+                                      <i className="fas fa-user-plus text-[9px]"></i>
+                                      <span>Crea</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSkipImportRow(rowKey)}
+                                      className="px-2 py-1.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-600 hover:text-white text-[9px] font-black uppercase tracking-wider border border-slate-200 transition-all flex items-center gap-1 shadow-sm"
+                                      title="Salta questa riga senza eliminarla"
+                                    >
+                                      <span>Salta</span>
+                                    </button>
+                                  </>
                                 )}
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    setParsedRows(prev => prev.filter(r => (r._rowId || r.index) !== (row._rowId || row.index)));
+                                    setParsedRows(prev => prev.filter(r => (r._rowId || String(r.index)) !== rowKey));
                                     triggerToast("Riga rimossa dall'importazione.", "info");
                                   }}
-                                  className="px-2.5 py-1.5 rounded bg-red-50 text-red-600 hover:bg-red-600 hover:text-white text-[9px] font-black uppercase tracking-wider border border-red-200 transition-all flex items-center gap-1 shadow-sm"
-                                  title="Escludi questa riga dall'importazione"
+                                  className="px-2 py-1.5 rounded bg-red-50 text-red-600 hover:bg-red-600 hover:text-white text-[9px] font-black uppercase tracking-wider border border-red-200 transition-all flex items-center gap-1 shadow-sm"
+                                  title="Escludi definitivamente questa riga dall'importazione"
                                 >
                                   <i className="fas fa-trash text-[8px]"></i>
-                                  <span>Escludi</span>
                                 </button>
                               </div>
                             </td>
@@ -4835,6 +5176,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           onClose={() => {
             setShowQuickAddShooter(false);
             setQuickAddInitialDetails(null);
+            setCreatingForRowId(null);
           }}
           onSuccess={(newUser) => {
             const updatedUsers = [...users, newUser];
@@ -4843,12 +5185,261 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             setIsDirty(true);
             setShowQuickAddShooter(false);
             if (parsedRows.length > 0) {
-              reEvaluateParsedRows(updatedUsers);
+              if (creatingForRowId) {
+                const updatedRows = parsedRows.map(r => {
+                  if ((r._rowId || String(r.index)) === creatingForRowId) {
+                    return {
+                      ...r,
+                      manualMatchedUserId: newUser.id,
+                      userId: newUser.id,
+                      userFound: true,
+                      needsHomonymReview: false,
+                      isManuallySkipped: false,
+                      homonymResolution: 'created' as const,
+                      shooterCode: (newUser.shooter_code || r.shooterCode || '').toUpperCase(),
+                      email: newUser.email || r.email
+                    };
+                  }
+                  return r;
+                });
+                if (parsedTeamGroups.length > 0) {
+                  setParsedTeamGroups(prev => prev.map(grp => ({
+                    ...grp,
+                    shooters: grp.shooters.map((s: any) => {
+                      const sRowId = `team_row_${s.index}_${s.shooterCode || s.surname}`;
+                      if (sRowId === creatingForRowId) {
+                        return { ...s, userId: newUser.id, userFound: true, needsHomonymReview: false, shooterCode: (newUser.shooter_code || s.shooterCode || '').toUpperCase() };
+                      }
+                      return s;
+                    })
+                  })));
+                }
+                reEvaluateParsedRows(updatedUsers, updatedRows);
+              } else {
+                reEvaluateParsedRows(updatedUsers);
+              }
             }
             setQuickAddInitialDetails(null);
+            setCreatingForRowId(null);
           }}
         />
       )}
+
+      {/* Homonym Verification Modal */}
+      {homonymModalRowId && (() => {
+        const targetRow = parsedRows.find(r => (r._rowId || String(r.index)) === homonymModalRowId);
+        if (!targetRow) return null;
+        const candidates: any[] = targetRow.homonymCandidates || [];
+        const candidateIds = new Set(candidates.map(c => String(c.id)));
+        const searchClean = normalizePersonToken(homonymSearchTerm);
+        const extraMatches = searchClean.length >= 2
+          ? users.filter(u => {
+              if (candidateIds.has(String(u.id))) return false;
+              const hay = `${u.surname || ''} ${u.name || ''} ${u.shooter_code || ''} ${u.society || ''} ${u.email || ''}`.toLowerCase();
+              return hay.includes(searchClean);
+            }).slice(0, 8)
+          : [];
+        const excelTotal = (targetRow.scores || []).reduce((a: number, b: number) => a + (Number(b) || 0), 0);
+        const rowKey = targetRow._rowId || String(targetRow.index);
+
+        const renderCandidateCard = (cand: any, isExactHomonym: boolean) => {
+          const isHunter = Boolean(cand.is_cacciatore);
+          const isAmateur = Boolean(cand.is_amatore);
+          const candCode = (cand.shooter_code || cand.shooterCode || '').trim();
+          const sameSociety = targetRow.society && cand.society && normalizePersonToken(targetRow.society) === normalizePersonToken(cand.society);
+          return (
+            <div
+              key={cand.id}
+              className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-amber-400 hover:bg-amber-50/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-black text-sm text-slate-900">
+                    {cand.surname} {cand.name}
+                  </span>
+                  {isHunter && (
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-black uppercase">Cacciatore</span>
+                  )}
+                  {isAmateur && (
+                    <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-black uppercase">Amatore</span>
+                  )}
+                  {cand.status === 'preloaded' && (
+                    <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[9px] font-black uppercase">Precaricato</span>
+                  )}
+                  {!candCode && (
+                    <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[9px] font-black uppercase">Senza Codice</span>
+                  )}
+                  {sameSociety && (
+                    <span className="px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 text-[9px] font-black uppercase">Stessa Società</span>
+                  )}
+                  {!isExactHomonym && (
+                    <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9px] font-black uppercase">Ricerca</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-600">
+                  <span>
+                    <strong className="text-slate-700">Cod. DB:</strong>{' '}
+                    <span className="font-mono font-bold text-slate-900">{candCode || '—'}</span>
+                  </span>
+                  {cand.society && (
+                    <span><strong className="text-slate-700">Società:</strong> {cand.society}</span>
+                  )}
+                  {(cand.category || cand.qualification) && (
+                    <span>
+                      <strong className="text-slate-700">Cat/Qual:</strong> {[cand.category, cand.qualification].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
+                  {cand.email && (
+                    <span className="text-slate-500 truncate max-w-[220px]">{cand.email}</span>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleAssociateHomonym(rowKey, cand)}
+                className="shrink-0 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black uppercase tracking-wider transition-all shadow-sm flex items-center justify-center gap-1.5"
+              >
+                <i className="fas fa-link text-[10px]"></i>
+                <span>Associa</span>
+              </button>
+            </div>
+          );
+        };
+
+        return createPortal(
+          <div className="fixed inset-0 z-[1080] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+            <div className="bg-white border border-slate-200 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="px-6 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i className="fas fa-user-check"></i>
+                  </div>
+                  <div>
+                    <h3 className="text-base font-black text-slate-900 uppercase tracking-tight leading-none">
+                      Verifica Omonimia Tiratore
+                    </h3>
+                    <p className="text-xs text-amber-800 mt-1 font-medium">
+                      Il codice tiratore non corrisponde: scegli se associare a un profilo esistente, creare un nuovo utente o saltare la riga.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHomonymModalRowId(null);
+                    setHomonymSearchTerm('');
+                  }}
+                  className="w-8 h-8 rounded-lg hover:bg-amber-100 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors"
+                >
+                  <i className="fas fa-times"></i>
+                </button>
+              </div>
+
+              <div className="p-6 overflow-y-auto space-y-5 bg-slate-50/70">
+                <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">
+                    Dati dal file Excel
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-black text-base text-slate-900">
+                      {targetRow.surname} {targetRow.name}
+                    </div>
+                    <div className="px-2.5 py-1 rounded-lg bg-orange-50 border border-orange-200 text-orange-800 text-xs font-black">
+                      Totale: {excelTotal} ({(targetRow.scores || []).join(' / ')})
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3 text-xs text-slate-600">
+                    <div>
+                      <span className="text-[10px] font-black uppercase text-slate-400 block">Codice Excel</span>
+                      <span className="font-mono font-bold text-slate-900">
+                        {targetRow.rawShooterCode || 'Assente in Excel'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-black uppercase text-slate-400 block">Società</span>
+                      <span className="font-bold text-slate-800">{targetRow.society || '—'}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-black uppercase text-slate-400 block">Cat / Qualifica</span>
+                      <span className="font-bold text-slate-800">
+                        {[targetRow.category, targetRow.qualification].filter(Boolean).join(' · ') || '—'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+                    Omonimie trovate nel database ({candidates.length})
+                  </div>
+                  {candidates.length > 0 ? (
+                    <div className="space-y-2">
+                      {candidates.map(cand => renderCandidateCard(cand, true))}
+                    </div>
+                  ) : (
+                    <div className="p-4 rounded-xl bg-white border border-dashed border-slate-300 text-xs text-slate-500 text-center">
+                      Nessun omonimo esatto trovato.
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-2 pt-2 border-t border-slate-200">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 block">
+                    Oppure cerca un altro tiratore nel database
+                  </label>
+                  <div className="relative">
+                    <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input
+                      type="text"
+                      value={homonymSearchTerm}
+                      onChange={e => setHomonymSearchTerm(e.target.value)}
+                      placeholder="Cerca per cognome, nome, codice o società..."
+                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  {extraMatches.length > 0 && (
+                    <div className="space-y-2 pt-1">
+                      {extraMatches.map(cand => renderCandidateCard(cand, false))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="px-6 py-4 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleSkipImportRow(rowKey)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-[11px] uppercase tracking-wider transition-all flex items-center gap-1.5"
+                >
+                  <i className="fas fa-ban text-[10px]"></i>
+                  <span>Salta questa riga</span>
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHomonymModalRowId(null);
+                      setHomonymSearchTerm('');
+                    }}
+                    className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-[11px] uppercase tracking-wider transition-all"
+                  >
+                    Chiudi
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCreateUserInline(rowKey)}
+                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-[11px] uppercase tracking-wider transition-all shadow-sm flex items-center gap-1.5"
+                  >
+                    <i className="fas fa-user-plus text-[10px]"></i>
+                    <span>Aggiungi come nuovo</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        );
+      })()}
 
       {/* Import Error Modal */}
       <AnimatePresence>

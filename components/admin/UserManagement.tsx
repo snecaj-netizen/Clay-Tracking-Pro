@@ -2753,24 +2753,26 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 </div>
               )}
 
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
-                  <i className="fas fa-exclamation-triangle text-amber-500"></i>
-                  Filtro Stato Dati
-                </label>
-                <label className="flex items-center gap-2.5 bg-slate-900 border border-slate-800 text-white text-xs rounded-xl px-4 py-3 cursor-pointer hover:border-amber-500/50 transition-colors">
-                  <input
-                    type="checkbox"
-                    checked={filterIncomplete}
-                    onChange={(e) => {
-                      setFilterIncomplete(e.target.checked);
-                      setUsersPage(1);
-                    }}
-                    className="w-4 h-4 rounded bg-slate-950 border-slate-700 text-amber-500 focus:ring-0 focus:ring-offset-0 cursor-pointer"
-                  />
-                  <span className="font-bold">Profili incompleti (Senza Società o Dati)</span>
-                </label>
-              </div>
+              {currentUser?.role === 'admin' && (
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                    <i className="fas fa-exclamation-triangle text-amber-500"></i>
+                    Filtro Stato Dati
+                  </label>
+                  <label className="flex items-center gap-2.5 bg-slate-900 border border-slate-800 text-white text-xs rounded-xl px-4 py-3 cursor-pointer hover:border-amber-500/50 transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={filterIncomplete}
+                      onChange={(e) => {
+                        setFilterIncomplete(e.target.checked);
+                        setUsersPage(1);
+                      }}
+                      className="w-4 h-4 rounded bg-slate-950 border-slate-700 text-amber-500 focus:ring-0 focus:ring-offset-0 cursor-pointer"
+                    />
+                    <span className="font-bold">Profili incompleti (Senza Società o Dati)</span>
+                  </label>
+                </div>
+              )}
 
               <div className="flex items-end justify-end pt-2">
                 <button 

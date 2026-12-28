@@ -9495,8 +9495,8 @@ app.post('/api/admin/users/auto-register-shooters', authenticateToken, requireAd
         if (rows.length > 0) existingUser = rows[0];
       }
 
-      // Or check by exact Name + Surname
-      if (!existingUser && upperName && upperSurname) {
+      // Or check by exact Name + Surname (unless caller explicitly wants to avoid matching homonyms)
+      if (!existingUser && !s.skip_name_match && upperName && upperSurname) {
         const { rows } = await client.query(
           "SELECT id, name, surname, shooter_code, society, category, qualification, email FROM users WHERE UPPER(name) = $1 AND UPPER(surname) = $2",
           [upperName, upperSurname]
