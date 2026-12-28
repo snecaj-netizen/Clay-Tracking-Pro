@@ -1224,10 +1224,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
   }, [users, userSortConfig, filterIncomplete, isUserIncomplete]);
 
   const tableScrollRef = useRef<HTMLDivElement | null>(null);
-  const stickyScrollRef = useRef<HTMLDivElement | null>(null);
-  const isSyncingTableScrollRef = useRef<'table' | 'sticky' | null>(null);
-  const [tableScrollWidth, setTableScrollWidth] = useState(0);
-  const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
+  const customTrackRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef<{ startX: number; startScrollLeft: number; trackWidth: number; thumbWidth: number } | null>(null);
+  const [tableScrollMetrics, setTableScrollMetrics] = useState<{
+    scrollWidth: number;
+    clientWidth: number;
+    scrollLeft: number;
+  }>({ scrollWidth: 0, clientWidth: 0, scrollLeft: 0 });
+  const [isDraggingThumb, setIsDraggingThumb] = useState(false);
   const [floatingBarRect, setFloatingBarRect] = useState<{ left: number; width: number; visible: boolean }>({
     left: 0,
     width: 0,
@@ -1239,14 +1243,25 @@ const UserManagement: React.FC<UserManagementProps> = ({
     if (!el) return;
     const sw = el.scrollWidth;
     const cw = el.clientWidth;
+    const sl = el.scrollLeft;
     const overflow = sw > cw + 1;
-    setTableScrollWidth(sw);
-    setHasHorizontalOverflow(overflow);
+    const isDesktop = window.innerWidth >= 1024;
+
+    setTableScrollMetrics(prev => {
+      if (prev.scrollWidth === sw && prev.clientWidth === cw && prev.scrollLeft === sl) {
+        return prev;
+      }
+      return { scrollWidth: sw, clientWidth: cw, scrollLeft: sl };
+    });
 
     const rect = el.getBoundingClientRect();
-    const bottomOffset = window.innerWidth < 768 ? 64 : 0;
-    const viewportBottom = window.innerHeight - bottomOffset;
-    const isVisible = overflow && rect.width > 0 && rect.top < viewportBottom - 70 && rect.bottom > viewportBottom + 2;
+    const isVisible =
+      isDesktop &&
+      overflow &&
+      rect.width > 0 &&
+      rect.top < window.innerHeight - 80 &&
+      rect.bottom > window.innerHeight + 2;
+
     setFloatingBarRect(prev => {
       if (
         Math.abs(prev.left - rect.left) < 0.5 &&
@@ -1288,47 +1303,81 @@ const UserManagement: React.FC<UserManagementProps> = ({
     validationRows ||
     importResults
   );
+  const hasHorizontalOverflow = tableScrollMetrics.scrollWidth > tableScrollMetrics.clientWidth + 1;
   const showFloatingScrollbar = hasHorizontalOverflow && floatingBarRect.visible && !anyOverlayOpen;
 
-  useEffect(() => {
-    if (showFloatingScrollbar && tableScrollRef.current && stickyScrollRef.current) {
-      stickyScrollRef.current.scrollLeft = tableScrollRef.current.scrollLeft;
-    }
-  }, [showFloatingScrollbar, tableScrollWidth]);
+  const maxTableScroll = Math.max(0, tableScrollMetrics.scrollWidth - tableScrollMetrics.clientWidth);
+  const thumbWidthPct = hasHorizontalOverflow
+    ? Math.max(14, Math.min(100, (tableScrollMetrics.clientWidth / tableScrollMetrics.scrollWidth) * 100))
+    : 100;
+  const thumbLeftPct = maxTableScroll > 0
+    ? (tableScrollMetrics.scrollLeft / maxTableScroll) * (100 - thumbWidthPct)
+    : 0;
+  const canScrollLeft = tableScrollMetrics.scrollLeft > 1;
+  const canScrollRight = tableScrollMetrics.scrollLeft < maxTableScroll - 1;
 
   const handleTableScroll = useCallback(() => {
-    if (isSyncingTableScrollRef.current === 'sticky') {
-      isSyncingTableScrollRef.current = null;
-      return;
-    }
-    const tableEl = tableScrollRef.current;
-    const stickyEl = stickyScrollRef.current;
-    if (!tableEl || !stickyEl) return;
-    isSyncingTableScrollRef.current = 'table';
-    stickyEl.scrollLeft = tableEl.scrollLeft;
-    requestAnimationFrame(() => {
-      if (isSyncingTableScrollRef.current === 'table') {
-        isSyncingTableScrollRef.current = null;
-      }
-    });
+    const el = tableScrollRef.current;
+    if (!el) return;
+    const sl = el.scrollLeft;
+    setTableScrollMetrics(prev => (prev.scrollLeft === sl ? prev : { ...prev, scrollLeft: sl }));
   }, []);
 
-  const handleStickyScroll = useCallback(() => {
-    if (isSyncingTableScrollRef.current === 'table') {
-      isSyncingTableScrollRef.current = null;
-      return;
-    }
+  const handleTrackPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     const tableEl = tableScrollRef.current;
-    const stickyEl = stickyScrollRef.current;
-    if (!tableEl || !stickyEl) return;
-    isSyncingTableScrollRef.current = 'sticky';
-    tableEl.scrollLeft = stickyEl.scrollLeft;
-    requestAnimationFrame(() => {
-      if (isSyncingTableScrollRef.current === 'sticky') {
-        isSyncingTableScrollRef.current = null;
-      }
-    });
+    const trackEl = customTrackRef.current;
+    if (!tableEl || !trackEl) return;
+    const rect = trackEl.getBoundingClientRect();
+    const maxScroll = Math.max(0, tableEl.scrollWidth - tableEl.clientWidth);
+    if (maxScroll <= 0 || rect.width <= 0) return;
+    const thumbPx = (Math.max(14, Math.min(100, (tableEl.clientWidth / tableEl.scrollWidth) * 100)) / 100) * rect.width;
+    const clickOffset = e.clientX - rect.left - thumbPx / 2;
+    const usableWidth = Math.max(1, rect.width - thumbPx);
+    const ratio = Math.max(0, Math.min(1, clickOffset / usableWidth));
+    tableEl.scrollTo({ left: ratio * maxScroll, behavior: 'smooth' });
   }, []);
+
+  const handleThumbPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    const tableEl = tableScrollRef.current;
+    const trackEl = customTrackRef.current;
+    if (!tableEl || !trackEl) return;
+    const rect = trackEl.getBoundingClientRect();
+    const thumbPx = (Math.max(14, Math.min(100, (tableEl.clientWidth / tableEl.scrollWidth) * 100)) / 100) * rect.width;
+    dragStateRef.current = {
+      startX: e.clientX,
+      startScrollLeft: tableEl.scrollLeft,
+      trackWidth: rect.width,
+      thumbWidth: thumbPx,
+    };
+    setIsDraggingThumb(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isDraggingThumb) return;
+    const handlePointerMove = (e: PointerEvent) => {
+      const state = dragStateRef.current;
+      const tableEl = tableScrollRef.current;
+      if (!state || !tableEl) return;
+      const maxScroll = Math.max(0, tableEl.scrollWidth - tableEl.clientWidth);
+      const usableWidth = Math.max(1, state.trackWidth - state.thumbWidth);
+      const deltaX = e.clientX - state.startX;
+      const nextScroll = state.startScrollLeft + (deltaX / usableWidth) * maxScroll;
+      tableEl.scrollLeft = Math.max(0, Math.min(maxScroll, nextScroll));
+    };
+    const handlePointerUp = () => {
+      dragStateRef.current = null;
+      setIsDraggingThumb(false);
+    };
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+    };
+  }, [isDraggingThumb]);
 
   const scrollTableHorizontally = useCallback((delta: number) => {
     const tableEl = tableScrollRef.current;
@@ -6116,37 +6165,65 @@ const UserManagement: React.FC<UserManagementProps> = ({
       </div>
 
       {showFloatingScrollbar && typeof document !== 'undefined' && createPortal(
-        <div
-          className="fixed bottom-16 md:bottom-0 z-40 px-2 py-2 bg-slate-950/95 [.light-theme_&]:bg-white/95 backdrop-blur-md border-t border-x border-slate-700/80 [.light-theme_&]:border-slate-300 rounded-t-xl shadow-[0_-8px_24px_rgba(0,0,0,0.4)] [.light-theme_&]:shadow-[0_-6px_18px_rgba(0,0,0,0.12)] flex items-center gap-2"
-          style={{ left: `${floatingBarRect.left}px`, width: `${floatingBarRect.width}px` }}
-        >
-          <button
-            type="button"
-            onClick={() => scrollTableHorizontally(-260)}
-            className="w-6 h-6 rounded-md bg-slate-800 [.light-theme_&]:bg-slate-200 hover:bg-orange-600 hover:text-white text-slate-300 [.light-theme_&]:text-slate-700 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-            title="Scorri a sinistra"
-            aria-label="Scorri a sinistra"
-          >
-            <i className="fas fa-chevron-left text-[10px]"></i>
-          </button>
-          <div
-            ref={stickyScrollRef}
-            onScroll={handleStickyScroll}
-            className="flex-1 overflow-x-auto overflow-y-hidden h-4 [scrollbar-width:thin] [scrollbar-color:#f97316_rgba(30,41,59,0.75)] [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slate-800/80 [.light-theme_&]:[&::-webkit-scrollbar-track]:bg-slate-200 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-orange-500 [&::-webkit-scrollbar-thumb:hover]:bg-orange-400"
-            aria-label="Barra di scorrimento orizzontale tabella utenti"
-          >
-            <div style={{ width: `${tableScrollWidth}px`, height: '1px' }} />
-          </div>
-          <button
-            type="button"
-            onClick={() => scrollTableHorizontally(260)}
-            className="w-6 h-6 rounded-md bg-slate-800 [.light-theme_&]:bg-slate-200 hover:bg-orange-600 hover:text-white text-slate-300 [.light-theme_&]:text-slate-700 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-            title="Scorri a destra"
-            aria-label="Scorri a destra"
-          >
-            <i className="fas fa-chevron-right text-[10px]"></i>
-          </button>
-        </div>,
+        (() => {
+          const pillWidth = Math.min(Math.max(240, floatingBarRect.width - 32), 460);
+          const pillLeft = floatingBarRect.left + (floatingBarRect.width - pillWidth) / 2;
+          return (
+            <div
+              className="hidden lg:flex fixed bottom-4 z-40 items-center gap-2.5 px-2.5 py-2 rounded-full bg-slate-900/90 [.light-theme_&]:bg-white/95 backdrop-blur-xl border border-slate-700/70 [.light-theme_&]:border-slate-200 shadow-[0_12px_32px_rgba(0,0,0,0.45)] [.light-theme_&]:shadow-[0_10px_28px_rgba(15,23,42,0.14)] select-none"
+              style={{ left: `${pillLeft}px`, width: `${pillWidth}px` }}
+            >
+              <button
+                type="button"
+                onClick={() => scrollTableHorizontally(-260)}
+                disabled={!canScrollLeft}
+                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer text-slate-300 [.light-theme_&]:text-slate-600 hover:bg-orange-600 hover:text-white disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-slate-300 [.light-theme_&]:disabled:hover:text-slate-600 disabled:cursor-default"
+                title="Scorri a sinistra"
+                aria-label="Scorri a sinistra"
+              >
+                <i className="fas fa-chevron-left text-[10px]"></i>
+              </button>
+
+              <div
+                ref={customTrackRef}
+                onPointerDown={handleTrackPointerDown}
+                role="scrollbar"
+                aria-orientation="horizontal"
+                aria-valuenow={Math.round(tableScrollMetrics.scrollLeft)}
+                aria-valuemin={0}
+                aria-valuemax={Math.round(maxTableScroll)}
+                aria-label="Scorrimento orizzontale tabella utenti"
+                className="relative flex-1 h-4 flex items-center cursor-pointer group"
+              >
+                <div className="w-full h-1.5 rounded-full bg-slate-800/90 [.light-theme_&]:bg-slate-200 relative overflow-hidden">
+                  <div
+                    onPointerDown={handleThumbPointerDown}
+                    className={`absolute top-0 bottom-0 rounded-full bg-orange-500 transition-colors cursor-grab active:cursor-grabbing ${
+                      isDraggingThumb
+                        ? 'bg-orange-400 shadow-[0_0_12px_rgba(249,115,22,0.6)]'
+                        : 'group-hover:bg-orange-400'
+                    }`}
+                    style={{
+                      width: `${thumbWidthPct}%`,
+                      left: `${thumbLeftPct}%`,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => scrollTableHorizontally(260)}
+                disabled={!canScrollRight}
+                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer text-slate-300 [.light-theme_&]:text-slate-600 hover:bg-orange-600 hover:text-white disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-slate-300 [.light-theme_&]:disabled:hover:text-slate-600 disabled:cursor-default"
+                title="Scorri a destra"
+                aria-label="Scorri a destra"
+              >
+                <i className="fas fa-chevron-right text-[10px]"></i>
+              </button>
+            </div>
+          );
+        })(),
         document.body
       )}
 
