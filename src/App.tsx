@@ -572,12 +572,18 @@ const App: React.FC = () => {
           } else {
             setView('admin-control');
           }
-        } else if (path === '/gare') {
+        } else if (path === '/gare' || path === '/events') {
           setView('gare');
           const id = searchParams.get('id');
           if (id) {
             setInitialEventId(id);
           }
+        } else if (path === '/challenges') {
+          setView('le-tue-gare');
+          setLeTueGareTab('challenges');
+        } else if (path === '/dashboard') {
+          setView('le-tue-gare');
+          setLeTueGareTab('dashboard');
         } else if (path === '/la-mia-societa' || path === '/admin') {
           setView(path === '/admin' ? 'admin' : 'la-mia-societa');
           const tab = searchParams.get('tab');
@@ -601,14 +607,30 @@ const App: React.FC = () => {
           setView('public-portal');
         }
       };
-  
+
+      const handleSwNavigate = (event: MessageEvent) => {
+        if (event.data?.type === 'CLAY_NAVIGATE' && typeof event.data.url === 'string') {
+          const targetUrl = event.data.url.startsWith('/') ? event.data.url : '/notifications';
+          window.history.pushState({}, '', targetUrl);
+          handleNavigation();
+        }
+      };
+
       if (isFirstMount.current) {
         handleNavigation();
         isFirstMount.current = false;
       }
-      
+
       window.addEventListener('popstate', handleNavigation);
-      return () => window.removeEventListener('popstate', handleNavigation);
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', handleSwNavigate);
+      }
+      return () => {
+        window.removeEventListener('popstate', handleNavigation);
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.removeEventListener('message', handleSwNavigate);
+        }
+      };
     }, [user, view]);
 
   // Fetch data from API

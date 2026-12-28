@@ -2258,9 +2258,15 @@ const initDB = async () => {
         id SERIAL PRIMARY KEY,
         user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
         subscription JSONB NOT NULL,
+        device_label TEXT,
+        user_agent TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         UNIQUE(user_id, subscription)
       );
+      ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS device_label TEXT;
+      ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS user_agent TEXT;
+      ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
     `);
 
     await pool.query(`
@@ -3514,11 +3520,29 @@ app.get('/api/vapidPublicKey', (_req, res) => {
 });
 
 app.post('/api/subscribe', authenticateToken, async (req: any, res) => {
-  const subscription = req.body;
+  const rawBody = req.body || {};
+  const subscription = rawBody.subscription && rawBody.subscription.endpoint ? rawBody.subscription : rawBody;
+  const deviceLabel = rawBody.device_label ? String(rawBody.device_label).slice(0, 120) : null;
+  const userAgent = rawBody.user_agent ? String(rawBody.user_agent).slice(0, 250) : String(req.headers['user-agent'] || '').slice(0, 250) || null;
+
+  if (!subscription || !subscription.endpoint) {
+    return res.status(400).json({ error: 'Invalid push subscription payload' });
+  }
+
   try {
+    // Replace any stale subscription row for the same endpoint & user
     await pool.query(
-      "INSERT INTO push_subscriptions (user_id, subscription) VALUES ($1, $2) ON CONFLICT (user_id, subscription) DO NOTHING",
-      [req.user.id, subscription]
+      "DELETE FROM push_subscriptions WHERE user_id = $1 AND subscription->>'endpoint' = $2",
+      [req.user.id, String(subscription.endpoint)]
+    );
+    await pool.query(
+      `INSERT INTO push_subscriptions (user_id, subscription, device_label, user_agent, updated_at)
+       VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
+       ON CONFLICT (user_id, subscription) DO UPDATE SET
+         device_label = COALESCE(EXCLUDED.device_label, push_subscriptions.device_label),
+         user_agent = COALESCE(EXCLUDED.user_agent, push_subscriptions.user_agent),
+         updated_at = CURRENT_TIMESTAMP`,
+      [req.user.id, subscription, deviceLabel, userAgent]
     );
     res.status(201).json({ message: 'Subscribed successfully' });
   } catch (err: any) {
@@ -3527,13 +3551,123 @@ app.post('/api/subscribe', authenticateToken, async (req: any, res) => {
 });
 
 app.post('/api/unsubscribe', authenticateToken, async (req: any, res) => {
-  const subscription = req.body;
+  const rawBody = req.body || {};
+  const subscription = rawBody.subscription && rawBody.subscription.endpoint ? rawBody.subscription : rawBody;
+  const endpoint = rawBody.endpoint || subscription?.endpoint;
+  try {
+    if (endpoint) {
+      await pool.query(
+        "DELETE FROM push_subscriptions WHERE user_id = $1 AND subscription->>'endpoint' = $2",
+        [req.user.id, String(endpoint)]
+      );
+    } else if (subscription) {
+      await pool.query(
+        "DELETE FROM push_subscriptions WHERE user_id = $1 AND subscription::text = $2::text",
+        [req.user.id, JSON.stringify(subscription)]
+      );
+    }
+    res.json({ message: 'Unsubscribed successfully' });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/push/status', authenticateToken, async (req: any, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, device_label, user_agent, subscription->>'endpoint' AS endpoint, created_at, updated_at
+       FROM push_subscriptions
+       WHERE user_id = $1
+       ORDER BY COALESCE(updated_at, created_at) DESC`,
+      [req.user.id]
+    );
+    const { rows: vapidRows } = await pool.query("SELECT 1 FROM vapid_keys WHERE id = 1");
+    res.json({
+      vapidConfigured: vapidRows.length > 0,
+      count: rows.length,
+      devices: rows.map((r: any) => ({
+        id: r.id,
+        device_label: r.device_label || null,
+        endpoint_preview: r.endpoint ? String(r.endpoint).slice(0, 64) : '',
+        endpoint: r.endpoint || '',
+        created_at: r.created_at,
+        updated_at: r.updated_at || r.created_at,
+      })),
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/push/devices/:id', authenticateToken, async (req: any, res) => {
   try {
     await pool.query(
-      "DELETE FROM push_subscriptions WHERE user_id = $1 AND subscription::text = $2::text",
-      [req.user.id, JSON.stringify(subscription)]
+      "DELETE FROM push_subscriptions WHERE id = $1 AND user_id = $2",
+      [req.params.id, req.user.id]
     );
-    res.json({ message: 'Unsubscribed successfully' });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/push/test', authenticateToken, async (req: any, res) => {
+  try {
+    const { rows: subs } = await pool.query(
+      "SELECT id, subscription FROM push_subscriptions WHERE user_id = $1",
+      [req.user.id]
+    );
+    if (subs.length === 0) {
+      return res.status(400).json({
+        error: 'Nessun dispositivo registrato per le notifiche push su questo account.',
+        sent: 0,
+        failed: 0,
+      });
+    }
+
+    let sent = 0;
+    let failed = 0;
+    let removedExpired = 0;
+    let lastError: string | null = null;
+
+    const payload = JSON.stringify({
+      title: 'Clay Performance • Notifica di Test',
+      body: 'Le notifiche Push sono attive e funzionanti su questo dispositivo!',
+      url: '/notifications',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: `clay-test-${Date.now()}`,
+      timestamp: Date.now(),
+    });
+
+    await Promise.all(subs.map(async (sub: any) => {
+      try {
+        await webpush.sendNotification(sub.subscription, payload, {
+          TTL: 120,
+          urgency: 'high',
+          timeout: 8000,
+        });
+        sent++;
+      } catch (err: any) {
+        failed++;
+        lastError = String(err?.body || err?.message || 'Errore invio Web Push').slice(0, 180);
+        if (err?.statusCode === 404 || err?.statusCode === 410) {
+          removedExpired++;
+          await pool.query("DELETE FROM push_subscriptions WHERE id = $1", [sub.id]).catch(() => {});
+        }
+      }
+    }));
+
+    res.json({
+      ok: sent > 0,
+      sent,
+      failed,
+      removedExpired,
+      error: sent === 0 ? (lastError || 'Invio fallito verso i server push.') : null,
+      message: sent > 0
+        ? `Notifica push di test inviata a ${sent} dispositiv${sent === 1 ? 'o' : 'i'}.`
+        : 'Nessun dispositivo raggiungibile. Prova a riattivare le notifiche push.',
+    });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -3542,10 +3676,22 @@ app.post('/api/unsubscribe', authenticateToken, async (req: any, res) => {
 app.get('/api/notifications', authenticateToken, async (req: any, res) => {
   try {
     const { rows } = await pool.query(
-      "SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50",
+      "SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT 80",
       [req.user.id]
     );
     res.json(rows);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/notifications/read-all', authenticateToken, async (req: any, res) => {
+  try {
+    await pool.query(
+      "UPDATE notifications SET read = TRUE WHERE user_id = $1 AND read = FALSE",
+      [req.user.id]
+    );
+    res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -3706,25 +3852,53 @@ const sendPushNotification = async (
     });
 
     // 3. Prepare push promises
+    const { rows: unreadRows } = await pool.query(
+      `SELECT user_id, COUNT(*)::int AS unread_count
+       FROM notifications
+       WHERE user_id = ANY($1) AND read = FALSE
+       GROUP BY user_id`,
+      [usersToNotify.map(u => u.id)]
+    );
+    const unreadMap: { [key: number]: number } = {};
+    unreadRows.forEach((r: any) => {
+      unreadMap[Number(r.user_id)] = Number(r.unread_count || 0);
+    });
+
     const pushPromises: Promise<any>[] = [];
 
     for (const userData of usersToNotify) {
       const lang = (userData.language || 'it') as 'it' | 'en';
       const resolvedTitle = typeof title === 'string' ? title : (title[lang] || title['it']);
       const resolvedBody = typeof body === 'string' ? body : (body[lang] || body['it']);
+      const unreadCount = unreadMap[Number(userData.id)] || 1;
 
       const userSubs = subscriptionsByUser[userData.id] || [];
       for (const sub of userSubs) {
         pushPromises.push(
           (async () => {
             try {
-              const payload = JSON.stringify({ title: resolvedTitle, body: resolvedBody, url });
+              const payload = JSON.stringify({
+                title: resolvedTitle,
+                body: resolvedBody,
+                url: url || '/notifications',
+                icon: '/icon-192.png',
+                badge: '/icon-192.png',
+                tag: `clay-notif-${userData.id}-${Date.now()}`,
+                timestamp: Date.now(),
+                unreadCount,
+              });
               if (typeof webpush !== 'undefined') {
-                await webpush.sendNotification(sub.subscription, payload, { timeout: 5000 });
+                await webpush.sendNotification(sub.subscription, payload, {
+                  TTL: 86400,
+                  urgency: 'high',
+                  timeout: 8000,
+                });
               }
             } catch (err: any) {
               if (err.statusCode === 404 || err.statusCode === 410) {
-                await pool.query("DELETE FROM push_subscriptions WHERE id = $1", [sub.id]);
+                await pool.query("DELETE FROM push_subscriptions WHERE id = $1", [sub.id]).catch(() => {});
+              } else {
+                console.warn(`Web Push error for user ${userData.id} (status ${err?.statusCode || 'unknown'}):`, err?.body || err?.message);
               }
             }
           })()
@@ -4796,6 +4970,15 @@ app.post('/api/admin/notifications/bulk-delete', authenticateToken, requireAdmin
       return res.status(400).json({ error: 'Invalid ids' });
     }
     await pool.query("DELETE FROM notifications WHERE id = ANY($1)", [ids]);
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/admin/notifications/read-all', authenticateToken, requireAdmin, async (req: any, res) => {
+  try {
+    await pool.query("UPDATE notifications SET read = TRUE WHERE user_id = $1 AND read = FALSE", [req.user.id]);
     res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -18053,7 +18236,7 @@ function serveStatic(app: any) {
   }));
   app.use(express.static(buildPath, {
     setHeaders: (res: any, filePath: string) => {
-      if (filePath.endsWith('index.html') || filePath.endsWith('sw.js') || filePath.endsWith('registerSW.js') || filePath.endsWith('manifest.webmanifest')) {
+      if (filePath.endsWith('index.html') || filePath.endsWith('sw.js') || filePath.endsWith('sw-push.js') || filePath.endsWith('registerSW.js') || filePath.endsWith('manifest.webmanifest')) {
         res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       } else {
         res.setHeader('Cache-Control', 'public, max-age=86400');

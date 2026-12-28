@@ -1,8 +1,10 @@
 {
+  "id": "/",
   "name": "Clay Performance",
   "short_name": "ClayPerf",
   "description": "Professional Clay Shooting Performance Tracker",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#ea580c",
   "theme_color": "#0f172a",

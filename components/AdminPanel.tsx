@@ -9,6 +9,7 @@ import ShareCard from './ShareCard';
 import FAQSection from './FAQSection';
 import ExpandingFAB from './ExpandingFAB';
 import ChangePasswordCard from './ChangePasswordCard';
+import PushNotificationCard from './PushNotificationCard';
 const EventsManager = lazy(() => import('./EventsManager'));
 const UserManagement = lazy(() => import('./admin/UserManagement'));
 const ResultsManagement = lazy(() => import('./admin/ResultsManagement'));
@@ -1012,6 +1013,12 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                       <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all duration-300 shadow-sm ${personalNotificationSettings.global_enabled ? 'left-7' : 'left-1'}`}></div>
                     </button>
                   </div>
+
+                  <PushNotificationCard
+                    token={token}
+                    globalEnabled={personalNotificationSettings.global_enabled}
+                    compact
+                  />
 
                   {/* Placeholder for more specific settings if implemented in backend later */}
                   <div className="p-4 bg-orange-600/5 rounded-xl border border-orange-500/20">

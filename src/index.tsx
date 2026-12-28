@@ -54,18 +54,12 @@ if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
   }
 }
 
-// Forcefully unregister any leftover service workers to prevent block/stale cache issues in development
+// Keep the Service Worker registered for PWA installability and Web Push delivery
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations().then((registrations) => {
-    for (const registration of registrations) {
-      registration.unregister().then((success) => {
-        if (success) {
-          console.log('Cleared service worker cache registration:', registration);
-        }
-      });
-    }
-  }).catch((err) => {
-    console.error('SW registration error:', err);
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((err) => {
+      console.warn('Service worker registration failed:', err);
+    });
   });
 }
 

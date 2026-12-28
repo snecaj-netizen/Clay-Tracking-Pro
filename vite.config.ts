@@ -23,22 +23,27 @@ export default defineConfig(({ mode }) => {
         tailwindcss(),
         VitePWA({
           registerType: 'autoUpdate',
-          includeAssets: ['icon.svg', 'app-logo.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'],
+          includeAssets: ['icon.svg', 'app-logo.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'sw-push.js'],
           workbox: {
             maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
             globPatterns: ['**/*.{js,css,html,svg,png,ico,json}'],
+            globIgnores: ['**/sw-push.js'],
+            importScripts: ['/sw-push.js'],
             cleanupOutdatedCaches: true,
             clientsClaim: true,
             skipWaiting: true,
             navigateFallbackDenylist: [/^\/api\//, /\.xlsx$/],
           },
           manifest: {
+            id: '/',
             name: 'Clay Performance',
             short_name: 'ClayPerf',
             description: 'Professional Clay Shooting Performance Tracker',
             theme_color: '#0f172a',
             background_color: '#ea580c',
             display: 'standalone',
+            start_url: '/',
+            scope: '/',
             icons: [
               {
                 src: '/apple-touch-icon.png',

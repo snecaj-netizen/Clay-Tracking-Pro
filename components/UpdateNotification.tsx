@@ -82,7 +82,7 @@ const UpdateNotification: React.FC = () => {
       try {
         if ('serviceWorker' in navigator) {
           const registrations = await navigator.serviceWorker.getRegistrations();
-          await Promise.allSettled(registrations.map((r) => r.unregister()));
+          await Promise.allSettled(registrations.map((r) => r.update()));
         }
       } catch (error) {
         console.error('Errore rimozione Service Worker:', error);

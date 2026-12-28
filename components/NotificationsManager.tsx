@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import SocietySearch from './SocietySearch';
 import ShooterSearch from './ShooterSearch';
+import PushNotificationCard from './PushNotificationCard';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -10,13 +11,17 @@ interface NotificationsManagerProps {
 }
 
 export default function NotificationsManager({ token, userRole }: NotificationsManagerProps) {
-  const { triggerConfirm } = useUI();
+  const { triggerConfirm, triggerToast } = useUI();
   const { t } = useLanguage();
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [societies, setSocieties] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<'list' | 'control'>('list');
+  const [filterMode, setFilterMode] = useState<'all' | 'unread'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [markingAllRead, setMarkingAllRead] = useState(false);
+  const [personalGlobalEnabled, setPersonalGlobalEnabled] = useState(true);
   
   // Control Panel States
   const [globalEnabled, setGlobalEnabled] = useState(true);
@@ -60,12 +65,64 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
 
   useEffect(() => {
     fetchNotifications();
+    fetchPersonalSettings();
     if (isAdmin) {
       fetchSocieties();
       fetchUsers();
       fetchSettings();
     }
+
+    const handleSwMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'CLAY_PUSH_RECEIVED') {
+        fetchNotifications();
+      }
+    };
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', handleSwMessage);
+    }
+    return () => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+      }
+    };
   }, [token, isAdmin]);
+
+  const fetchPersonalSettings = async () => {
+    try {
+      const res = await fetch('/api/notification-settings', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setPersonalGlobalEnabled(data.global_enabled !== false);
+      }
+    } catch {
+      // ignore transient error
+    }
+  };
+
+  const togglePersonalNotifications = async () => {
+    const next = !personalGlobalEnabled;
+    try {
+      const res = await fetch('/api/notification-settings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ global_enabled: next, muted_entities: [] })
+      });
+      if (res.ok) {
+        setPersonalGlobalEnabled(next);
+        triggerToast(t('settings_saved_success'), 'success');
+        window.dispatchEvent(new CustomEvent('clay-push-status-updated'));
+      } else {
+        triggerToast(t('settings_save_error'), 'error');
+      }
+    } catch {
+      triggerToast(t('settings_save_error'), 'error');
+    }
+  };
 
   const fetchSettings = async () => {
     try {
@@ -107,14 +164,14 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
       });
 
       if (res.ok) {
-        alert(t('settings_saved_success'));
+        triggerToast(t('settings_saved_success'), 'success');
       } else {
         const data = await res.json();
-        alert(data.error || t('settings_save_error'));
+        triggerToast(data.error || t('settings_save_error'), 'error');
       }
     } catch (err) {
       console.error('Error saving notification settings:', err);
-      alert(t('error_save_generic'));
+      triggerToast(t('error_save_generic'), 'error');
     }
   };
 
@@ -334,6 +391,53 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
     }
   };
 
+  const handleMarkAllAsRead = async () => {
+    if (markingAllRead) return;
+    setMarkingAllRead(true);
+    try {
+      const endpoint = isAdmin ? '/api/admin/notifications/read-all' : '/api/notifications/read-all';
+      const res = await fetch(endpoint, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+        triggerToast('Tutte le notifiche segnate come lette.', 'success');
+      }
+    } catch {
+      triggerToast('Errore durante l’aggiornamento delle notifiche.', 'error');
+    } finally {
+      setMarkingAllRead(false);
+    }
+  };
+
+  const handleOpenNotification = (notif: any) => {
+    if (!notif.read) {
+      markAsRead(notif.id);
+    }
+    if (notif.url && String(notif.url).startsWith('/') && notif.url !== '/notifications') {
+      window.history.pushState({}, '', notif.url);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+  };
+
+  const getNotifIconMeta = (notif: any) => {
+    const text = `${notif?.title || ''} ${notif?.url || ''}`.toLowerCase();
+    if (text.includes('sfid') || text.includes('challenge')) {
+      return { icon: 'fa-bolt', tone: 'bg-rose-500/15 border-rose-500/30 text-rose-400' };
+    }
+    if (text.includes('risultat') || text.includes('classifica') || text.includes('hall')) {
+      return { icon: 'fa-trophy', tone: 'bg-amber-500/15 border-amber-500/30 text-amber-400' };
+    }
+    if (text.includes('gara') || text.includes('iscriz') || text.includes('/events') || text.includes('/gare')) {
+      return { icon: 'fa-calendar-check', tone: 'bg-sky-500/15 border-sky-500/30 text-sky-400' };
+    }
+    if (text.includes('broadcast') || text.includes('admin')) {
+      return { icon: 'fa-bullhorn', tone: 'bg-orange-500/15 border-orange-500/30 text-orange-400' };
+    }
+    return { icon: 'fa-bell', tone: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400' };
+  };
+
   const deleteNotification = async (id: number) => {
     triggerConfirm(
       t('delete_notification_title'),
@@ -377,9 +481,10 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
           });
           await fetchNotifications();
           setSelectedNotifications([]);
+          triggerToast('Notifiche selezionate eliminate.', 'info');
         } catch (err) {
           console.error('Error deleting notifications:', err);
-          alert(t('delete_error_msg'));
+          triggerToast(t('delete_error_msg'), 'error');
         } finally {
           setLoading(false);
         }
@@ -449,10 +554,33 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
 
       {activeTab === 'list' ? (
         <>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-            <div className="flex items-center gap-3 flex-wrap">
+          {/* Push & Device Diagnostics Card */}
+          <div className="mb-4 space-y-3">
+            <PushNotificationCard token={token} globalEnabled={isAdmin ? globalEnabled : personalGlobalEnabled} />
+
+            {!isAdmin && (
+              <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-slate-900 border border-slate-800">
+                <div>
+                  <p className="text-xs font-bold text-white">Ricezione notifiche sull&apos;account</p>
+                  <p className="text-[11px] text-slate-400">
+                    {personalGlobalEnabled ? 'Attive su gare, risultati e avvisi' : 'Notifiche momentaneamente sospese'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={togglePersonalNotifications}
+                  className={`w-11 h-6 rounded-full relative transition-colors shrink-0 ${personalGlobalEnabled ? 'bg-emerald-600' : 'bg-slate-700'}`}
+                >
+                  <span className={`absolute top-1 w-4 h-4 rounded-full bg-[#ffffff] transition-all ${personalGlobalEnabled ? 'left-6' : 'left-1'}`} />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-2.5 flex-wrap">
               {isAdmin && (
-                <button 
+                <button
                   onClick={() => setShowSendForm(!showSendForm)}
                   className="bg-orange-600 hover:bg-orange-500 text-white text-xs font-black uppercase px-4 py-2 rounded-xl transition-all flex items-center gap-2 shadow-lg shadow-orange-600/20"
                 >
@@ -460,10 +588,62 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                   {showSendForm ? t('cancel_label') : t('send_notification_btn')}
                 </button>
               )}
-              <span className="text-xs font-bold text-slate-500 bg-slate-900 px-3 py-1 rounded-full border border-slate-800">
-                {t('total_notifications').replace('{{count}}', notifications.length.toString())}
-              </span>
+
+              {/* All / Unread filter pills */}
+              <div className="inline-flex bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setFilterMode('all')}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors ${filterMode === 'all' ? 'bg-orange-600 text-[#ffffff]' : 'text-slate-400 hover:text-white'}`}
+                >
+                  Tutte ({notifications.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterMode('unread')}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1.5 ${filterMode === 'unread' ? 'bg-orange-600 text-[#ffffff]' : 'text-slate-400 hover:text-white'}`}
+                >
+                  <span>Non lette</span>
+                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-black leading-none ${filterMode === 'unread' ? 'bg-black/20 text-[#ffffff]' : 'bg-slate-800 text-slate-300'}`}>
+                    {notifications.filter(n => !n.read).length}
+                  </span>
+                </button>
+              </div>
+
+              {notifications.some(n => !n.read) && (
+                <button
+                  type="button"
+                  onClick={handleMarkAllAsRead}
+                  disabled={markingAllRead}
+                  className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-slate-200 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <i className={`fas ${markingAllRead ? 'fa-spinner fa-spin' : 'fa-check-double text-emerald-400'}`}></i>
+                  <span>Segna tutte lette</span>
+                </button>
+              )}
             </div>
+
+            {notifications.length > 0 && (
+              <div className="relative w-full lg:w-64">
+                <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cerca nelle notifiche..."
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder:text-slate-500 focus:border-orange-600 outline-none transition-all"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+                  >
+                    <i className="fas fa-times text-xs"></i>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {sendResult && (
@@ -749,122 +929,155 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
             </div>
           )}
 
-          <div className="grid gap-3">
-            {notifications.length > 0 && (
-              <div className="flex items-center justify-between bg-slate-900/50 p-3 rounded-2xl border border-slate-800">
-                <label className="flex items-center gap-2 cursor-pointer group px-2">
-                  <div className="relative flex items-center justify-center">
-                    <input 
-                      type="checkbox" 
-                      className="peer sr-only"
-                      checked={selectedNotifications.length === notifications.length && notifications.length > 0}
-                      onChange={() => {
-                        if (selectedNotifications.length === notifications.length) {
-                          setSelectedNotifications([]);
-                        } else {
-                          setSelectedNotifications(notifications.map(n => n.id));
-                        }
-                      }}
-                    />
-                    <div className="w-5 h-5 rounded border-2 border-slate-600 peer-checked:bg-orange-500 peer-checked:border-orange-500 transition-all flex items-center justify-center">
-                      <i className="fas fa-check text-white text-[10px] opacity-0 peer-checked:opacity-100 transition-opacity"></i>
-                    </div>
-                  </div>
-                  <span className="text-xs font-black text-slate-400 uppercase tracking-widest group-hover:text-white transition-colors">
-                    {t('select_all_label')}
-                  </span>
-                </label>
+          {(() => {
+            const q = searchQuery.trim().toLowerCase();
+            const filteredNotifications = notifications.filter((n) => {
+              if (filterMode === 'unread' && n.read) return false;
+              if (q && !`${n.title || ''} ${n.body || ''}`.toLowerCase().includes(q)) return false;
+              return true;
+            });
 
-                {selectedNotifications.length > 0 && (
-                  <button 
-                    onClick={handleBulkDelete}
-                    className="px-4 py-2 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2"
-                  >
-                    <i className="fas fa-trash-alt"></i>
-                    {t('delete_selected_label').replace('{{count}}', selectedNotifications.length.toString())}
-                  </button>
-                )}
-              </div>
-            )}
-
-            {notifications.length === 0 ? (
-              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-12 text-center">
-                <i className="fas fa-bell-slash text-slate-700 text-4xl mb-4"></i>
-                <p className="text-slate-500 font-medium">{t('no_notifications_found')}</p>
-              </div>
-            ) : (
-              notifications.map(notif => {
-                const isSelected = selectedNotifications.includes(notif.id);
-                return (
-                <div 
-                  key={notif.id}
-                  className={`bg-slate-900 border rounded-2xl transition-all hover:border-slate-700 ${isSelected ? 'ring-2 ring-orange-500 border-orange-500' : 'border-slate-800'} ${notif.read ? 'opacity-60' : 'border-l-4 border-l-orange-600'} ${adminCompactMode && isAdmin ? 'p-2' : 'p-4'}`}
-                >
-                  <div className="flex justify-between items-start gap-4">
-                    <div className="flex items-start gap-4 flex-1">
-                      <label className="relative flex items-center justify-center cursor-pointer mt-1">
-                        <input 
-                          type="checkbox" 
+            return (
+              <div className="grid gap-3">
+                {filteredNotifications.length > 0 && (
+                  <div className="flex items-center justify-between bg-slate-900/50 p-3 rounded-2xl border border-slate-800">
+                    <label className="flex items-center gap-2 cursor-pointer group px-2">
+                      <div className="relative flex items-center justify-center">
+                        <input
+                          type="checkbox"
                           className="peer sr-only"
-                          checked={isSelected}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setSelectedNotifications([...selectedNotifications, notif.id]);
+                          checked={selectedNotifications.length === filteredNotifications.length && filteredNotifications.length > 0}
+                          onChange={() => {
+                            if (selectedNotifications.length === filteredNotifications.length) {
+                              setSelectedNotifications([]);
                             } else {
-                              setSelectedNotifications(selectedNotifications.filter(id => id !== notif.id));
+                              setSelectedNotifications(filteredNotifications.map(n => n.id));
                             }
                           }}
                         />
-                        <div className={`rounded border-2 border-slate-600 bg-slate-900/80 peer-checked:bg-orange-500 peer-checked:border-orange-500 transition-all flex items-center justify-center backdrop-blur-sm ${adminCompactMode && isAdmin ? 'w-4 h-4' : 'w-5 h-5'}`}>
-                          <i className={`fas fa-check text-white opacity-0 peer-checked:opacity-100 transition-opacity ${adminCompactMode && isAdmin ? 'text-[8px]' : 'text-[10px]'}`}></i>
+                        <div className="w-5 h-5 rounded border-2 border-slate-600 peer-checked:bg-orange-500 peer-checked:border-orange-500 transition-all flex items-center justify-center">
+                          <i className="fas fa-check text-white text-[10px] opacity-0 peer-checked:opacity-100 transition-opacity"></i>
                         </div>
-                      </label>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className={`font-bold text-white ${adminCompactMode && isAdmin ? 'text-xs' : 'text-sm'}`}>{notif.title}</h3>
-                          {!notif.read && <span className="w-2 h-2 rounded-full bg-orange-500"></span>}
-                        </div>
-                        {!adminCompactMode || !isAdmin ? (
-                          <p className="text-xs text-slate-400 leading-relaxed mb-3">{notif.body}</p>
-                        ) : null}
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                          {isAdmin && (
-                            <div className={`flex items-center gap-1.5 text-slate-500 font-bold uppercase tracking-widest ${adminCompactMode ? 'text-[8px]' : 'text-[10px]'}`}>
-                              <i className="fas fa-user text-orange-500/50"></i>
-                              {t('recipient_label')}: <span className="text-slate-300">{notif.user_name} {notif.user_surname}</span>
+                      </div>
+                      <span className="text-xs font-black text-slate-400 uppercase tracking-widest group-hover:text-white transition-colors">
+                        {t('select_all_label')}
+                      </span>
+                    </label>
+
+                    {selectedNotifications.length > 0 && (
+                      <button
+                        onClick={handleBulkDelete}
+                        className="px-4 py-2 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2"
+                      >
+                        <i className="fas fa-trash-alt"></i>
+                        {t('delete_selected_label').replace('{{count}}', selectedNotifications.length.toString())}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {filteredNotifications.length === 0 ? (
+                  <div className="bg-slate-900 border border-slate-800 rounded-3xl p-10 text-center space-y-2">
+                    <i className="fas fa-bell-slash text-slate-600 text-3xl mb-1"></i>
+                    <p className="text-slate-300 font-bold text-sm">
+                      {filterMode === 'unread' ? 'Nessuna notifica non letta' : q ? 'Nessun risultato trovato' : t('no_notifications_found')}
+                    </p>
+                  </div>
+                ) : (
+                  filteredNotifications.map(notif => {
+                    const isSelected = selectedNotifications.includes(notif.id);
+                    const iconMeta = getNotifIconMeta(notif);
+                    const hasOpenLink = Boolean(notif.url && String(notif.url).startsWith('/') && notif.url !== '/notifications');
+                    return (
+                      <div
+                        key={notif.id}
+                        className={`bg-slate-900 border rounded-2xl transition-all hover:border-slate-700 ${isSelected ? 'ring-2 ring-orange-500 border-orange-500' : 'border-slate-800'} ${notif.read ? 'opacity-70' : 'border-l-4 border-l-orange-600'} ${adminCompactMode && isAdmin ? 'p-2.5' : 'p-4'}`}
+                      >
+                        <div className="flex justify-between items-start gap-3">
+                          <div className="flex items-start gap-3 flex-1 min-w-0">
+                            <label className="relative flex items-center justify-center cursor-pointer mt-1 shrink-0">
+                              <input
+                                type="checkbox"
+                                className="peer sr-only"
+                                checked={isSelected}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedNotifications([...selectedNotifications, notif.id]);
+                                  } else {
+                                    setSelectedNotifications(selectedNotifications.filter(id => id !== notif.id));
+                                  }
+                                }}
+                              />
+                              <div className={`rounded border-2 border-slate-600 bg-slate-900/80 peer-checked:bg-orange-500 peer-checked:border-orange-500 transition-all flex items-center justify-center backdrop-blur-sm ${adminCompactMode && isAdmin ? 'w-4 h-4' : 'w-5 h-5'}`}>
+                                <i className={`fas fa-check text-white opacity-0 peer-checked:opacity-100 transition-opacity ${adminCompactMode && isAdmin ? 'text-[8px]' : 'text-[10px]'}`}></i>
+                              </div>
+                            </label>
+
+                            {(!adminCompactMode || !isAdmin) && (
+                              <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 text-xs mt-0.5 ${iconMeta.tone}`}>
+                                <i className={`fas ${iconMeta.icon}`}></i>
+                              </div>
+                            )}
+
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <h3 className={`font-bold text-white truncate ${adminCompactMode && isAdmin ? 'text-xs' : 'text-sm'}`}>{notif.title}</h3>
+                                {!notif.read && <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span>}
+                              </div>
+                              {(!adminCompactMode || !isAdmin) && (
+                                <p className="text-xs text-slate-400 leading-relaxed mb-2.5 whitespace-pre-line">{notif.body}</p>
+                              )}
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                                {isAdmin && (notif.user_name || notif.user_surname) && (
+                                  <div className={`flex items-center gap-1.5 text-slate-500 font-bold uppercase tracking-widest ${adminCompactMode ? 'text-[8px]' : 'text-[10px]'}`}>
+                                    <i className="fas fa-user text-orange-500/60"></i>
+                                    {t('recipient_label')}: <span className="text-slate-300">{notif.user_name} {notif.user_surname}</span>
+                                  </div>
+                                )}
+                                <div className={`flex items-center gap-1.5 text-slate-500 font-bold uppercase tracking-widest ${adminCompactMode ? 'text-[8px]' : 'text-[10px]'}`}>
+                                  <i className="fas fa-calendar text-orange-500/60"></i>
+                                  {new Date(notif.created_at).toLocaleString()}
+                                </div>
+                                {hasOpenLink && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenNotification(notif)}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-600/15 hover:bg-orange-600/25 border border-orange-500/30 text-orange-400 text-[10px] font-bold transition-colors"
+                                  >
+                                    <span>Apri sezione</span>
+                                    <i className="fas fa-arrow-right text-[8px]"></i>
+                                  </button>
+                                )}
+                              </div>
                             </div>
-                          )}
-                          <div className={`flex items-center gap-1.5 text-slate-500 font-bold uppercase tracking-widest ${adminCompactMode ? 'text-[8px]' : 'text-[10px]'}`}>
-                            <i className="fas fa-calendar text-orange-500/50"></i>
-                            {new Date(notif.created_at).toLocaleString()}
+                          </div>
+
+                          <div className="flex gap-2 shrink-0">
+                            {!notif.read && (
+                              <button
+                                onClick={() => markAsRead(notif.id)}
+                                className={`rounded-lg bg-orange-600/10 text-orange-500 flex items-center justify-center hover:bg-orange-600 hover:text-white transition-all ${adminCompactMode && isAdmin ? 'w-6 h-6' : 'w-8 h-8'}`}
+                                title={t('mark_as_read_tooltip')}
+                              >
+                                <i className={`fas fa-check ${adminCompactMode && isAdmin ? 'text-[8px]' : 'text-[10px]'}`}></i>
+                              </button>
+                            )}
+                            <button
+                              onClick={() => deleteNotification(notif.id)}
+                              className={`rounded-lg bg-red-950/30 text-red-500 flex items-center justify-center hover:bg-red-600 hover:text-white transition-all ${adminCompactMode && isAdmin ? 'w-6 h-6' : 'w-8 h-8'}`}
+                              title={t('delete_tooltip')}
+                            >
+                              <i className={`fas fa-trash ${adminCompactMode && isAdmin ? 'text-[8px]' : 'text-[10px]'}`}></i>
+                            </button>
                           </div>
                         </div>
                       </div>
-                    </div>
-                    <div className="flex gap-2">
-                      {!notif.read && (
-                        <button 
-                          onClick={() => markAsRead(notif.id)}
-                          className={`rounded-lg bg-orange-600/10 text-orange-500 flex items-center justify-center hover:bg-orange-600 hover:text-white transition-all ${adminCompactMode && isAdmin ? 'w-6 h-6' : 'w-8 h-8'}`}
-                          title={t('mark_as_read_tooltip')}
-                        >
-                          <i className={`fas fa-check ${adminCompactMode && isAdmin ? 'text-[8px]' : 'text-[10px]'}`}></i>
-                        </button>
-                      )}
-                      <button 
-                        onClick={() => deleteNotification(notif.id)}
-                        className={`rounded-lg bg-red-950/30 text-red-500 flex items-center justify-center hover:bg-red-600 hover:text-white transition-all ${adminCompactMode && isAdmin ? 'w-6 h-6' : 'w-8 h-8'}`}
-                        title={t('delete_tooltip')}
-                      >
-                        <i className={`fas fa-trash ${adminCompactMode && isAdmin ? 'text-[8px]' : 'text-[10px]'}`}></i>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-                );
-              })
-            )}
-          </div>
+                    );
+                  })
+                )}
+              </div>
+            );
+          })()}
         </>
       ) : (
         <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">

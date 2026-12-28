@@ -16,6 +16,7 @@ import ExpandingFAB from '../ExpandingFAB';
 import ProBadge, { isSafeHttpUrl } from '../ProBadge';
 import ChangePasswordCard from '../ChangePasswordCard';
 import NotificationBell from '../NotificationBell';
+import PushNotificationCard from '../PushNotificationCard';
 
 const PRO_LOCKABLE_KEYS: SectionKey[] = [
   'society_results_rte',
@@ -2254,6 +2255,12 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                         />
                       </button>
                     </div>
+
+                    <PushNotificationCard
+                      token={token || (currentUser ? 'session' : '')}
+                      globalEnabled={personalNotificationSettings.global_enabled}
+                      compact
+                    />
                   </div>
                 </div>
               </div>
