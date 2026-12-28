@@ -313,7 +313,11 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
                 >
                   <div className="hidden sm:block text-right">
                     <div className={`text-[10px] font-bold uppercase tracking-wider ${currentView === 'admin' || isProfileOpen ? 'text-orange-100' : 'text-neutral-500'}`}>
-                      {user?.role === 'admin' ? t('admin_role') : user?.role === 'society' ? t('society_role') : t('shooter_role')}
+                      {user?.role === 'admin'
+                        ? ((user?.is_super_admin || String(user?.email || '').trim().toLowerCase() === 'snecaj@gmail.com') ? 'Super Admin' : t('admin_role'))
+                        : user?.role === 'society'
+                          ? t('society_role')
+                          : t('shooter_role')}
                     </div>
                     <div className={`text-sm font-bold ${currentView === 'admin' || isProfileOpen ? 'text-white' : 'text-neutral-200 [.light-theme_&]:text-neutral-800'}`}>
                       {user?.name} {user?.surname}

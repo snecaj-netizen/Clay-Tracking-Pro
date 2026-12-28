@@ -58,6 +58,11 @@ export const getUserCategory = (u: any) => {
   return u.category || '';
 };
 
+const isSuperAdminAccount = (u: any): boolean => {
+  if (!u) return false;
+  return !!u.is_super_admin || String(u.email || '').trim().toLowerCase() === 'snecaj@gmail.com';
+};
+
 // User Row Component
 const UserRow = React.memo(({ 
   user: u, 
@@ -88,6 +93,14 @@ const UserRow = React.memo(({
 }) => {
   const { t } = useLanguage();
   const isPlaceholderMail = String(u.email || '').trim().toLowerCase().endsWith('@noemail.fitav.local');
+  const isCurrentSuperAdmin = isSuperAdminAccount(currentUser);
+  const targetIsSuperAdmin = isSuperAdminAccount(u);
+  const isTargetAdmin = u.role === 'admin' || targetIsSuperAdmin;
+  const canDeleteTarget = currentUser?.role === 'admin' && !targetIsSuperAdmin && (!isTargetAdmin || isCurrentSuperAdmin);
+  const canToggleStatusTarget = canDeleteTarget;
+  const canEditTarget = currentUser?.role === 'society'
+    ? u.role !== 'admin' && !targetIsSuperAdmin
+    : (!isTargetAdmin || isCurrentSuperAdmin || String(u.id) === String(currentUser?.id));
   
   return (
     <tr key={u.id} className="border-b border-slate-800/50 hover:bg-slate-800/20 transition-colors">
@@ -96,7 +109,8 @@ const UserRow = React.memo(({
           <input 
             type="checkbox" 
             checked={isSelected} 
-            disabled={u.email === 'snecaj@gmail.com'}
+            disabled={!canDeleteTarget}
+            title={!canDeleteTarget ? (targetIsSuperAdmin ? 'Impossibile selezionare il Super Admin' : 'Solo il Super Admin può eliminare altri Admin') : undefined}
             onChange={() => onToggleSelect(u.id)}
             className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-orange-600 focus:ring-orange-500 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
           />
@@ -207,9 +221,15 @@ const UserRow = React.memo(({
       </td>
       {currentUser?.role !== 'society' && (
         <td className="py-3 px-4">
-          <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase ${u.role === 'admin' ? 'bg-orange-500/20 text-orange-500' : u.role === 'society' ? 'bg-blue-500/20 text-blue-500' : 'bg-slate-800 text-slate-400'}`}>
-            {u.role === 'user' ? t('shooter') : u.role === 'society' ? t('club_label') : t('admin')}
-          </span>
+          {targetIsSuperAdmin ? (
+            <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-1 rounded-md uppercase bg-amber-500/20 text-amber-400 border border-amber-500/40 whitespace-nowrap">
+              <i className="fas fa-crown text-[9px]"></i> Super Admin
+            </span>
+          ) : (
+            <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase ${u.role === 'admin' ? 'bg-orange-500/20 text-orange-500' : u.role === 'society' ? 'bg-blue-500/20 text-blue-500' : 'bg-slate-800 text-slate-400'}`}>
+              {u.role === 'user' ? t('shooter') : u.role === 'society' ? t('club_label') : t('admin')}
+            </span>
+          )}
         </td>
       )}
       <td className="py-3 px-4 flex justify-end gap-2">
@@ -245,13 +265,19 @@ const UserRow = React.memo(({
           ) : (
             <button 
               onClick={() => onToggleStatus(u.id, u.status)} 
-              disabled={u.email === 'snecaj@gmail.com'}
-              className={`w-11 h-11 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-all disabled:opacity-30 ${
+              disabled={!canToggleStatusTarget}
+              className={`w-11 h-11 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
                 u.status === 'suspended' 
                   ? 'bg-red-600/10 text-red-500 hover:bg-red-600 hover:text-white' 
                   : 'bg-red-500/5 text-red-500/60 hover:bg-red-600 hover:text-white'
               }`}
-              title={u.status === 'suspended' ? t('reactivate') : t('suspend')}
+              title={
+                targetIsSuperAdmin
+                  ? 'Impossibile sospendere il Super Admin'
+                  : (isTargetAdmin && !isCurrentSuperAdmin
+                    ? 'Solo il Super Admin può sospendere altri Admin'
+                    : (u.status === 'suspended' ? t('reactivate') : t('suspend')))
+              }
             >
               <i className={`fas ${u.status === 'suspended' ? 'fa-user-check' : 'fa-user-slash'} text-sm sm:text-xs`}></i>
             </button>
@@ -259,21 +285,31 @@ const UserRow = React.memo(({
         )}
         <button 
           onClick={() => onEdit(u)} 
-          disabled={currentUser?.role === 'society' && u.role === 'admin'}
-          className={`w-11 h-11 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-all disabled:opacity-30 ${
+          disabled={!canEditTarget}
+          className={`w-11 h-11 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
             currentUser?.role === 'society'
               ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
               : 'bg-orange-600 text-white hover:bg-orange-500 shadow-lg shadow-orange-600/20'
           }`}
-          title={currentUser?.role === 'society' ? 'Visualizza scheda / Aggiorna FITAV' : t('edit')}
+          title={
+            !canEditTarget
+              ? (currentUser?.role === 'society' ? 'Non modificabile dalla società' : 'Solo il Super Admin può modificare altri Admin')
+              : (currentUser?.role === 'society' ? 'Visualizza scheda / Aggiorna FITAV' : t('edit'))
+          }
         >
           <i className={`fas ${currentUser?.role === 'society' ? 'fa-eye' : 'fa-edit'} text-sm sm:text-xs`}></i>
         </button>
         <button 
           onClick={() => onDelete(u.id)} 
-          disabled={u.email === 'snecaj@gmail.com' || currentUser?.role === 'society'} 
-          className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-red-600 text-white flex items-center justify-center hover:bg-red-500 transition-all shadow-lg shadow-red-600/20 disabled:opacity-30"
-          title={currentUser?.role === 'society' ? t('only_admin_can_delete') : (u.email === 'snecaj@gmail.com' ? t('cannot_delete_main_account') : t('delete'))}
+          disabled={!canDeleteTarget} 
+          className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-red-600 text-white flex items-center justify-center hover:bg-red-500 transition-all shadow-lg shadow-red-600/20 disabled:opacity-30 disabled:cursor-not-allowed"
+          title={
+            currentUser?.role === 'society'
+              ? t('only_admin_can_delete')
+              : targetIsSuperAdmin
+                ? t('cannot_delete_main_account')
+                : (!canDeleteTarget ? 'Solo il Super Admin può eliminare altri Admin' : t('delete'))
+          }
         >
           <i className="fas fa-trash-alt text-sm sm:text-xs"></i>
         </button>
@@ -887,7 +923,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
         body: JSON.stringify(body),
       });
 
-      if (!res.ok) throw new Error(t('save_error_msg'));
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.error || t('save_error_msg'));
+      }
       
       if (editingUser) {
         const changesList: any[] = [];
@@ -999,7 +1038,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${token}` }
           });
-          if (!res.ok) throw new Error(t('error_occurred'));
+          if (!res.ok) {
+            const errData = await res.json().catch(() => null);
+            throw new Error(errData?.error || t('error_occurred'));
+          }
           fetchUsers();
           if (userToDelete?.role === 'society') {
             fetchSocieties();
@@ -1037,7 +1079,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
             body: JSON.stringify({ ids: idsToDelete })
           });
 
-          if (!res.ok) throw new Error("Errore durante l'eliminazione di massa degli utenti");
+          if (!res.ok) {
+            const errData = await res.json().catch(() => null);
+            throw new Error(errData?.error || "Errore durante l'eliminazione di massa degli utenti");
+          }
           
           if (triggerToast) {
             triggerToast("Utenti eliminati con successo", "success");
@@ -1055,7 +1100,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
   };
 
   const handleDeleteAllFiltered = () => {
-    const filteredUsersToDelete = sortedUsers.filter(u => u.email !== 'snecaj@gmail.com');
+    const isCurrentSuperAdmin = isSuperAdminAccount(currentUser);
+    const filteredUsersToDelete = sortedUsers.filter(
+      u => !isSuperAdminAccount(u) && (isCurrentSuperAdmin || u.role !== 'admin')
+    );
     if (filteredUsersToDelete.length === 0) return;
 
     const idsToDelete = filteredUsersToDelete.map(u => u.id);
@@ -1174,6 +1222,78 @@ const UserManagement: React.FC<UserManagementProps> = ({
     
     return sortableUsers;
   }, [users, userSortConfig, filterIncomplete, isUserIncomplete]);
+
+  const tableScrollRef = useRef<HTMLDivElement | null>(null);
+  const stickyScrollRef = useRef<HTMLDivElement | null>(null);
+  const isSyncingTableScrollRef = useRef<'table' | 'sticky' | null>(null);
+  const [tableScrollWidth, setTableScrollWidth] = useState(0);
+  const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
+
+  const updateTableScrollMetrics = useCallback(() => {
+    const el = tableScrollRef.current;
+    if (!el) return;
+    const sw = el.scrollWidth;
+    const cw = el.clientWidth;
+    setTableScrollWidth(sw);
+    setHasHorizontalOverflow(sw > cw + 1);
+  }, []);
+
+  useEffect(() => {
+    updateTableScrollMetrics();
+    const el = tableScrollRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      updateTableScrollMetrics();
+    });
+    ro.observe(el);
+    const tableEl = el.querySelector('table');
+    if (tableEl) ro.observe(tableEl);
+    window.addEventListener('resize', updateTableScrollMetrics);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', updateTableScrollMetrics);
+    };
+  }, [updateTableScrollMetrics, sortedUsers.length, currentUser?.role]);
+
+  useEffect(() => {
+    if (hasHorizontalOverflow && tableScrollRef.current && stickyScrollRef.current) {
+      stickyScrollRef.current.scrollLeft = tableScrollRef.current.scrollLeft;
+    }
+  }, [hasHorizontalOverflow, tableScrollWidth]);
+
+  const handleTableScroll = useCallback(() => {
+    if (isSyncingTableScrollRef.current === 'sticky') {
+      isSyncingTableScrollRef.current = null;
+      return;
+    }
+    const tableEl = tableScrollRef.current;
+    const stickyEl = stickyScrollRef.current;
+    if (!tableEl || !stickyEl) return;
+    isSyncingTableScrollRef.current = 'table';
+    stickyEl.scrollLeft = tableEl.scrollLeft;
+    requestAnimationFrame(() => {
+      if (isSyncingTableScrollRef.current === 'table') {
+        isSyncingTableScrollRef.current = null;
+      }
+    });
+  }, []);
+
+  const handleStickyScroll = useCallback(() => {
+    if (isSyncingTableScrollRef.current === 'table') {
+      isSyncingTableScrollRef.current = null;
+      return;
+    }
+    const tableEl = tableScrollRef.current;
+    const stickyEl = stickyScrollRef.current;
+    if (!tableEl || !stickyEl) return;
+    isSyncingTableScrollRef.current = 'sticky';
+    tableEl.scrollLeft = stickyEl.scrollLeft;
+    requestAnimationFrame(() => {
+      if (isSyncingTableScrollRef.current === 'sticky') {
+        isSyncingTableScrollRef.current = null;
+      }
+    });
+  }, []);
 
   const requestUserSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -5290,21 +5410,37 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
             {/* Row 1: Ruolo, Società, Codice */}
             <div className={`grid grid-cols-1 ${currentUser?.role !== 'society' ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4`}>
-              {currentUser?.role !== 'society' && (
-                <div>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('role')}</label>
-                  <select 
-                    value={role} 
-                    onChange={e => setRole(e.target.value)} 
-                    disabled={currentUser?.role === 'society'}
-                    className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none ${currentUser?.role === 'society' ? 'opacity-50 cursor-not-allowed' : ''}`}
-                  >
-                    <option value="user">{t('shooter')}</option>
-                    <option value="society">{t('club_label')}</option>
-                    <option value="admin">{t('admin')}</option>
-                  </select>
-                </div>
-              )}
+              {currentUser?.role !== 'society' && (() => {
+                const isCurrentSuperAdmin = isSuperAdminAccount(currentUser);
+                const editingIsSuperAdmin = !!editingUser && isSuperAdminAccount(editingUser);
+                const canChangeRole = isCurrentSuperAdmin && !editingIsSuperAdmin;
+                return (
+                  <div>
+                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('role')}</label>
+                    <select 
+                      value={role} 
+                      onChange={e => setRole(e.target.value)} 
+                      disabled={editingUser ? !canChangeRole : false}
+                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none ${(editingUser && !canChangeRole) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    >
+                      <option value="user">{t('shooter')}</option>
+                      <option value="society">{t('club_label')}</option>
+                      {(isCurrentSuperAdmin || role === 'admin') && (
+                        <option value="admin">{editingIsSuperAdmin ? 'Super Admin' : t('admin')}</option>
+                      )}
+                    </select>
+                    {editingIsSuperAdmin ? (
+                      <p className="text-[10px] text-amber-400/90 mt-1 ml-1 flex items-center gap-1">
+                        <i className="fas fa-crown text-[9px]"></i> Il ruolo Super Admin non può essere modificato.
+                      </p>
+                    ) : !isCurrentSuperAdmin ? (
+                      <p className="text-[10px] text-slate-500 mt-1 ml-1 flex items-center gap-1">
+                        <i className="fas fa-lock text-[9px]"></i> {editingUser ? 'Solo il Super Admin può modificare i ruoli.' : 'Solo il Super Admin può assegnare il ruolo Admin.'}
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              })()}
               <div>
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('club')}</label>
                 <SocietySearch 
@@ -5814,12 +5950,12 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 <i className="fas fa-trash"></i> Elimina selezionati ({selectedUserIds.length})
               </button>
             )}
-            {hasBulkActionFilters && sortedUsers.filter(u => u.email !== 'snecaj@gmail.com').length > 0 && (
+            {hasBulkActionFilters && sortedUsers.filter(u => !isSuperAdminAccount(u) && (isSuperAdminAccount(currentUser) || u.role !== 'admin')).length > 0 && (
               <button 
                 onClick={handleDeleteAllFiltered}
                 className="w-full sm:w-auto px-4 py-2.5 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white border border-red-500/20 hover:border-red-500 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2"
               >
-                <i className="fas fa-user-minus"></i> Elimina filtrati ({sortedUsers.filter(u => u.email !== 'snecaj@gmail.com').length})
+                <i className="fas fa-user-minus"></i> Elimina filtrati ({sortedUsers.filter(u => !isSuperAdminAccount(u) && (isSuperAdminAccount(currentUser) || u.role !== 'admin')).length})
               </button>
             )}
             {selectedUserIds.length > 0 && (
@@ -5834,28 +5970,35 @@ const UserManagement: React.FC<UserManagementProps> = ({
         </div>
       )}
 
-      <div className="bg-slate-900/50 border border-slate-800 rounded-2xl sm:rounded-3xl overflow-hidden">
-        <div className="overflow-x-auto scroll-shadows">
+      <div className="relative bg-slate-900/50 border border-slate-800 rounded-2xl sm:rounded-3xl">
+        <div
+          ref={tableScrollRef}
+          onScroll={handleTableScroll}
+          className={`overflow-x-auto scroll-shadows ${hasHorizontalOverflow ? 'rounded-t-2xl sm:rounded-t-3xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'rounded-2xl sm:rounded-3xl'}`}
+        >
           <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-slate-800 text-[10px] font-black text-slate-500 uppercase tracking-widest">
               <th className="py-3 px-4 w-12 text-center">
-                {currentUser?.role === 'admin' && (
-                  <input 
-                    type="checkbox" 
-                    checked={sortedUsers.length > 0 && sortedUsers.filter(u => u.email !== 'snecaj@gmail.com').every(u => selectedUserIds.includes(u.id))}
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        const selectable = sortedUsers.filter(u => u.email !== 'snecaj@gmail.com').map(u => u.id);
-                        setSelectedUserIds(prev => Array.from(new Set([...prev, ...selectable])));
-                      } else {
-                        const visibleIds = sortedUsers.map(u => u.id);
-                        setSelectedUserIds(prev => prev.filter(id => !visibleIds.includes(id)));
-                      }
-                    }}
-                    className="w-4 h-4 rounded border-slate-700 bg-slate-850 text-orange-600 focus:ring-orange-500 cursor-pointer"
-                  />
-                )}
+                {currentUser?.role === 'admin' && (() => {
+                  const selectableUsers = sortedUsers.filter(u => !isSuperAdminAccount(u) && (isSuperAdminAccount(currentUser) || u.role !== 'admin'));
+                  return (
+                    <input 
+                      type="checkbox" 
+                      checked={selectableUsers.length > 0 && selectableUsers.every(u => selectedUserIds.includes(u.id))}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          const selectable = selectableUsers.map(u => u.id);
+                          setSelectedUserIds(prev => Array.from(new Set([...prev, ...selectable])));
+                        } else {
+                          const visibleIds = sortedUsers.map(u => u.id);
+                          setSelectedUserIds(prev => prev.filter(id => !visibleIds.includes(id)));
+                        }
+                      }}
+                      className="w-4 h-4 rounded border-slate-700 bg-slate-850 text-orange-600 focus:ring-orange-500 cursor-pointer"
+                    />
+                  );
+                })()}
               </th>
               <th className="py-3 px-4 cursor-pointer hover:text-slate-300 transition-colors group" onClick={() => requestUserSort('name')}>
                 {t('name')} {userSortConfig?.key === 'name' ? (userSortConfig?.direction === 'asc' ? <i className="fas fa-sort-up ml-1 text-orange-500"></i> : <i className="fas fa-sort-down ml-1 text-orange-500"></i>) : <i className="fas fa-sort ml-1 opacity-0 group-hover:opacity-50"></i>}
@@ -5929,6 +6072,18 @@ const UserManagement: React.FC<UserManagementProps> = ({
           </tbody>
           </table>
         </div>
+        {hasHorizontalOverflow && (
+          <div className="sticky bottom-16 md:bottom-0 z-20 bg-slate-950/95 [.light-theme_&]:bg-white/95 backdrop-blur-sm border-t border-slate-700/80 [.light-theme_&]:border-slate-300 rounded-b-2xl sm:rounded-b-3xl px-2 py-1.5 shadow-[0_-6px_18px_rgba(0,0,0,0.3)] [.light-theme_&]:shadow-[0_-4px_14px_rgba(0,0,0,0.08)]">
+            <div
+              ref={stickyScrollRef}
+              onScroll={handleStickyScroll}
+              className="overflow-x-auto overflow-y-hidden h-3.5"
+              aria-label="Barra di scorrimento orizzontale tabella utenti"
+            >
+              <div style={{ width: `${tableScrollWidth}px`, height: '1px' }} />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* User Pagination Controls */}
@@ -6020,9 +6175,15 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   <div className="mb-2">
                     <h2 className="text-xl sm:text-2xl font-black text-white leading-tight uppercase italic tracking-tighter break-words">{selectedUser.name} {selectedUser.surname}</h2>
                     <div className="flex items-center gap-3 mt-1 flex-wrap">
-                      <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase ${selectedUser.role === 'admin' ? 'bg-orange-500/20 text-orange-500' : selectedUser.role === 'society' ? 'bg-blue-500/20 text-blue-500' : 'bg-slate-800 text-slate-400'}`}>
-                        {selectedUser.role === 'user' ? 'Tiratore' : selectedUser.role === 'society' ? 'Società' : 'Admin'}
-                      </span>
+                      {isSuperAdminAccount(selectedUser) ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-1 rounded-md uppercase bg-amber-500/20 text-amber-400 border border-amber-500/40">
+                          <i className="fas fa-crown text-[9px]"></i> Super Admin
+                        </span>
+                      ) : (
+                        <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase ${selectedUser.role === 'admin' ? 'bg-orange-500/20 text-orange-500' : selectedUser.role === 'society' ? 'bg-blue-500/20 text-blue-500' : 'bg-slate-800 text-slate-400'}`}>
+                          {selectedUser.role === 'user' ? 'Tiratore' : selectedUser.role === 'society' ? 'Società' : 'Admin'}
+                        </span>
+                      )}
                       {selectedUser.is_logged_in && (
                         <span className="text-[10px] font-bold px-2 py-1 rounded-md uppercase bg-green-500/20 text-green-500 flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span> Online
@@ -6125,36 +6286,52 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   <i className="fas fa-globe"></i> Cerca FITAV
                 </button>
               )}
-              {(currentUser?.role === 'admin' || currentUser?.role === 'society') && (
-                <button 
-                  onClick={() => {
-                    setSelectedUser(null);
-                    editUser(selectedUser);
-                    setShowUserForm(true);
-                  }} 
-                  disabled={currentUser?.role === 'society' && selectedUser.role === 'admin'}
-                  className="flex-1 py-4 rounded-2xl bg-slate-800 text-white font-black text-xs uppercase tracking-widest hover:bg-slate-700 transition-all flex items-center justify-center gap-2 border border-slate-700 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={currentUser?.role === 'society' ? 'Apri scheda in sola lettura e aggiorna categorie FITAV' : t('edit')}
-                >
-                  <i className={`fas ${currentUser?.role === 'society' ? 'fa-eye' : 'fa-edit'}`}></i>{' '}
-                  {currentUser?.role === 'society'
-                    ? (!selectedUser.is_cacciatore && !selectedUser.is_amatore ? 'Scheda / Sync FITAV' : 'Visualizza scheda')
-                    : t('edit')}
-                </button>
-              )}
-              {currentUser?.role === 'admin' && (
-                <button 
-                  onClick={() => {
-                    setSelectedUser(null);
-                    handleDelete(selectedUser.id);
-                  }} 
-                  disabled={selectedUser.email === 'snecaj@gmail.com' || currentUser?.role === 'society'}
-                  className="flex-1 py-4 rounded-2xl bg-red-900/30 text-red-500 font-black text-xs uppercase tracking-widest hover:bg-red-900/50 transition-all flex items-center justify-center gap-2 border border-red-900/50 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={currentUser?.role === 'society' ? t('only_admin_can_delete') : (selectedUser.email === 'snecaj@gmail.com' ? t('cannot_delete_main_account') : t('delete'))}
-                >
-                  <i className="fas fa-trash-alt"></i> {t('delete')}
-                </button>
-              )}
+              {(currentUser?.role === 'admin' || currentUser?.role === 'society') && (() => {
+                const selectedIsSuperAdmin = isSuperAdminAccount(selectedUser);
+                const selectedIsAdmin = selectedUser.role === 'admin' || selectedIsSuperAdmin;
+                const canEditSelected = currentUser?.role === 'society'
+                  ? !selectedIsAdmin
+                  : (!selectedIsAdmin || isSuperAdminAccount(currentUser) || String(selectedUser.id) === String(currentUser?.id));
+                return (
+                  <button 
+                    onClick={() => {
+                      setSelectedUser(null);
+                      editUser(selectedUser);
+                      setShowUserForm(true);
+                    }} 
+                    disabled={!canEditSelected}
+                    className="flex-1 py-4 rounded-2xl bg-slate-800 text-white font-black text-xs uppercase tracking-widest hover:bg-slate-700 transition-all flex items-center justify-center gap-2 border border-slate-700 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                    title={
+                      !canEditSelected
+                        ? (currentUser?.role === 'society' ? 'Non modificabile dalla società' : 'Solo il Super Admin può modificare altri Admin')
+                        : (currentUser?.role === 'society' ? 'Apri scheda in sola lettura e aggiorna categorie FITAV' : t('edit'))
+                    }
+                  >
+                    <i className={`fas ${currentUser?.role === 'society' ? 'fa-eye' : 'fa-edit'}`}></i>{' '}
+                    {currentUser?.role === 'society'
+                      ? (!selectedUser.is_cacciatore && !selectedUser.is_amatore ? 'Scheda / Sync FITAV' : 'Visualizza scheda')
+                      : t('edit')}
+                  </button>
+                );
+              })()}
+              {currentUser?.role === 'admin' && (() => {
+                const selectedIsSuperAdmin = isSuperAdminAccount(selectedUser);
+                const selectedIsAdmin = selectedUser.role === 'admin' || selectedIsSuperAdmin;
+                const canDeleteSelected = !selectedIsSuperAdmin && (!selectedIsAdmin || isSuperAdminAccount(currentUser));
+                return (
+                  <button 
+                    onClick={() => {
+                      setSelectedUser(null);
+                      handleDelete(selectedUser.id);
+                    }} 
+                    disabled={!canDeleteSelected}
+                    className="flex-1 py-4 rounded-2xl bg-red-900/30 text-red-500 font-black text-xs uppercase tracking-widest hover:bg-red-900/50 transition-all flex items-center justify-center gap-2 border border-red-900/50 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                    title={selectedIsSuperAdmin ? t('cannot_delete_main_account') : (!canDeleteSelected ? 'Solo il Super Admin può eliminare altri Admin' : t('delete'))}
+                  >
+                    <i className="fas fa-trash-alt"></i> {t('delete')}
+                  </button>
+                );
+              })()}
             </div>
           </div>
         </div>

@@ -1734,6 +1734,7 @@ const initDB = async () => {
       await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS pending_claim_email TEXT");
       await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS pending_claim_password TEXT");
       await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS pending_claim_requested_at TIMESTAMP");
+      await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_super_admin BOOLEAN DEFAULT false");
       await pool.query("CREATE INDEX IF NOT EXISTS idx_users_shooter_code_lower ON users (LOWER(TRIM(shooter_code)))");
     } catch (_) {
       console.log("Columns already exist or error adding them");
@@ -2462,8 +2463,8 @@ const initDB = async () => {
       const salt = bcrypt.genSaltSync(10);
       const hash = bcrypt.hashSync(initialAdminPass, salt);
       await pool.query(
-        "INSERT INTO users (name, surname, email, password, role, email_verified) VALUES ($1, $2, $3, $4, $5, $6)",
-        ['Admin', 'User', 'snecaj@gmail.com', hash, 'admin', true]
+        "INSERT INTO users (name, surname, email, password, role, email_verified, is_super_admin) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+        ['Admin', 'User', 'snecaj@gmail.com', hash, 'admin', true, true]
       );
       console.log(
         process.env.INITIAL_ADMIN_PASSWORD
@@ -2471,10 +2472,13 @@ const initDB = async () => {
           : "⚠️ Default admin user created for snecaj@gmail.com with a random initial password (set INITIAL_ADMIN_PASSWORD or update via DB)."
       );
     } else {
-      // Admin exists, ensure it is verified if it's the master admin
-      if (rows[0].email === 'snecaj@gmail.com' && !rows[0].email_verified) {
-        await pool.query("UPDATE users SET email_verified = true WHERE email = $1", ['snecaj@gmail.com']);
-        console.log("✅ Master admin email verified automatically.");
+      // Admin exists, ensure it is verified and marked as Super Admin
+      if (rows[0].email === 'snecaj@gmail.com' && (!rows[0].email_verified || !rows[0].is_super_admin || rows[0].role !== 'admin')) {
+        await pool.query(
+          "UPDATE users SET email_verified = true, role = 'admin', is_super_admin = true WHERE email = $1",
+          ['snecaj@gmail.com']
+        );
+        console.log("✅ Master admin verified and promoted to Super Admin automatically.");
       }
       console.log("✅ Admin user verified in database.");
     }
@@ -2902,7 +2906,7 @@ const authenticateToken = (req: any, res: any, next: any) => {
     if (err || !decoded?.id) return res.sendStatus(403);
     try {
       const { rows } = await pool.query(
-        'SELECT id, name, surname, email, role, society, status FROM users WHERE id = $1',
+        'SELECT id, name, surname, email, role, is_super_admin, society, status FROM users WHERE id = $1',
         [decoded.id]
       );
       if (rows.length === 0) return res.sendStatus(401);
@@ -2916,6 +2920,7 @@ const authenticateToken = (req: any, res: any, next: any) => {
         surname: dbUser.surname,
         email: dbUser.email,
         role: dbUser.role,
+        is_super_admin: !!dbUser.is_super_admin || String(dbUser.email || '').trim().toLowerCase() === 'snecaj@gmail.com',
         society: dbUser.society,
         status: dbUser.status
       };
@@ -2926,6 +2931,11 @@ const authenticateToken = (req: any, res: any, next: any) => {
       return res.sendStatus(500);
     }
   });
+};
+
+const isSuperAdminUser = (u: any): boolean => {
+  if (!u) return false;
+  return !!u.is_super_admin || String(u.email || '').trim().toLowerCase() === 'snecaj@gmail.com';
 };
 
 const requireAdmin = (req: any, res: any, next: any) => {
@@ -4384,7 +4394,7 @@ app.post('/api/auth/login', authLoginLimiter, async (req, res) => {
     await pool.query("UPDATE users SET login_count = login_count + 1, last_login = CURRENT_TIMESTAMP WHERE id = $1", [user.id]);
     await pool.query("INSERT INTO login_logs (user_id) VALUES ($1)", [user.id]);
 
-    const token = jwt.sign({ id: user.id, email: user.email, role: user.role, society: user.society }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ id: user.id, email: user.email, role: user.role, is_super_admin: isSuperAdminUser(user), society: user.society }, JWT_SECRET, { expiresIn: '7d' });
     res.cookie('auth_token', token, getAuthCookieOptions(req));
     res.json({ 
       authenticated: true,
@@ -4395,6 +4405,7 @@ app.post('/api/auth/login', authLoginLimiter, async (req, res) => {
         surname: user.surname, 
         email: user.email, 
         role: user.role, 
+        is_super_admin: isSuperAdminUser(user),
         category: user.category, 
         qualification: user.qualification, 
         society: user.society, 
@@ -4446,6 +4457,7 @@ app.get('/api/user/profile', authenticateToken, async (req: any, res) => {
       surname: user.surname,
       email: user.email,
       role: user.role,
+      is_super_admin: isSuperAdminUser(user),
       category: user.category,
       qualification: user.qualification,
       society: user.society,
@@ -5664,8 +5676,8 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
     const isLite = req.query.lite === 'true';
     
     let query = isLite
-      ? "SELECT id, name, surname, email, role, category, qualification, society, shooter_code, birth_date, phone, status, is_international, is_cacciatore, is_amatore, nationality, international_id, original_club, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories FROM users"
-      : "SELECT id, name, surname, email, role, category, qualification, society, shooter_code, avatar, birth_date, phone, status, claim_status, pending_claim_email, pending_claim_requested_at, login_count, last_login, created_at, email_verified, is_international, is_cacciatore, is_amatore, nationality, international_id, original_club, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories FROM users";
+      ? "SELECT id, name, surname, email, role, is_super_admin, category, qualification, society, shooter_code, birth_date, phone, status, is_international, is_cacciatore, is_amatore, nationality, international_id, original_club, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories FROM users"
+      : "SELECT id, name, surname, email, role, is_super_admin, category, qualification, society, shooter_code, avatar, birth_date, phone, status, claim_status, pending_claim_email, pending_claim_requested_at, login_count, last_login, created_at, email_verified, is_international, is_cacciatore, is_amatore, nationality, international_id, original_club, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories FROM users";
     let countQuery = "SELECT COUNT(*) FROM users";
     let params: any[] = [];
     let whereClauses: string[] = [];
@@ -5890,6 +5902,12 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
   }
 
   const finalRole = req.user.role === 'admin' ? (role || 'user') : 'user';
+  if (!['user', 'society', 'admin'].includes(finalRole)) {
+    return res.status(400).json({ error: 'Ruolo non valido.' });
+  }
+  if (finalRole === 'admin' && !isSuperAdminUser(req.user)) {
+    return res.status(403).json({ error: 'Solo il Super Admin può assegnare il ruolo Admin.' });
+  }
   if ((finalRole === 'user' || finalRole === 'society') && !finalShooterCode) {
     return res.status(400).json({ error: 'Il campo codice tiratore/codice società è obbligatorio.' });
   }
@@ -9612,7 +9630,10 @@ app.post('/api/admin/users/import', authenticateToken, requireAdminOrSociety, as
           });
         } else {
           // Create new
-          const insertRole = req.user.role === 'admin' ? (u.role || 'user') : 'user';
+          const requestedImportRole = u.role || 'user';
+          const insertRole = req.user.role === 'admin'
+            ? (requestedImportRole === 'admin' && !isSuperAdminUser(req.user) ? 'user' : requestedImportRole)
+            : 'user';
           const rawInitialPass = u.password || crypto.randomBytes(10).toString('base64url');
           const salt = bcrypt.genSaltSync(10);
           const hash = bcrypt.hashSync(rawInitialPass, salt);
@@ -9803,9 +9824,9 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
   
   const finalQualification = getAutoQualification(birth_date, qualification, name);
 
-  const finalRole = role || 'user';
-  if ((finalRole === 'user' || finalRole === 'society') && !shooter_code) {
-    return res.status(400).json({ error: 'Il campo codice tiratore/codice società è obbligatorio.' });
+  const requestedRole = role !== undefined && role !== null && String(role).trim() !== '' ? String(role).trim() : null;
+  if (requestedRole && !['user', 'society', 'admin'].includes(requestedRole)) {
+    return res.status(400).json({ error: 'Ruolo non valido.' });
   }
 
   // Enforce unique shooter_code on update if provided
@@ -9830,17 +9851,42 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
 
   try {
     const userCheck = await pool.query(
-      "SELECT role, society, email_verified, status, name, email, language, shooter_code, discipline_categories, category, is_cacciatore, is_amatore FROM users WHERE id = $1",
+      "SELECT role, is_super_admin, society, email_verified, status, name, email, language, shooter_code, discipline_categories, category, is_cacciatore, is_amatore FROM users WHERE id = $1",
       [req.params.id]
     );
     if (userCheck.rows.length === 0) return res.status(404).json({ error: 'User not found' });
-    
-    const oldStatus = userCheck.rows[0].status;
-    const targetEmailVerified = email_verified !== undefined ? !!email_verified : userCheck.rows[0].email_verified;
 
-    const effectiveRole = finalRole;
+    const targetUser = userCheck.rows[0];
+    const targetIsSuperAdmin = isSuperAdminUser(targetUser);
+    const requesterIsSuperAdmin = isSuperAdminUser(req.user);
+
+    if (targetIsSuperAdmin && !requesterIsSuperAdmin) {
+      return res.status(403).json({ error: 'Solo il Super Admin può modificare questo account.' });
+    }
+    if (targetUser.role === 'admin' && !requesterIsSuperAdmin && String(req.params.id) !== String(req.user.id)) {
+      return res.status(403).json({ error: 'Solo il Super Admin può modificare altri amministratori.' });
+    }
+
+    const finalRole = requestedRole || targetUser.role || 'user';
+    if (targetIsSuperAdmin && finalRole !== 'admin') {
+      return res.status(403).json({ error: 'Non è possibile modificare il ruolo del Super Admin.' });
+    }
+    if (!requesterIsSuperAdmin && requestedRole && requestedRole !== targetUser.role) {
+      return res.status(403).json({ error: 'Solo il Super Admin può assegnare o modificare i ruoli degli utenti.' });
+    }
+    if (targetIsSuperAdmin && status && status !== 'active') {
+      return res.status(403).json({ error: 'Non è possibile sospendere il Super Admin.' });
+    }
+    if ((finalRole === 'user' || finalRole === 'society') && !shooter_code) {
+      return res.status(400).json({ error: 'Il campo codice tiratore/codice società è obbligatorio.' });
+    }
+    
+    const oldStatus = targetUser.status;
+    const targetEmailVerified = email_verified !== undefined ? !!email_verified : targetUser.email_verified;
+
+    const effectiveRole = requesterIsSuperAdmin ? finalRole : targetUser.role;
     const effectiveSociety = upperSociety;
-    const effectiveStatus = status || 'active';
+    const effectiveStatus = targetIsSuperAdmin ? 'active' : (status || targetUser.status || 'active');
     const effectiveShooterCode = shooter_code;
     const effectiveCategory = category;
     const effectiveIsCacciatore = !!is_cacciatore;
@@ -10301,11 +10347,15 @@ app.delete('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, asy
       return res.status(403).json({ error: 'Solo l\'amministratore può eliminare gli utenti' });
     }
     
-    const userCheck = await pool.query("SELECT role, email FROM users WHERE id = $1", [req.params.id]);
+    const userCheck = await pool.query("SELECT role, email, is_super_admin FROM users WHERE id = $1", [req.params.id]);
     if (userCheck.rows.length === 0) return res.status(404).json({ error: 'User not found' });
-    
-    if (userCheck.rows[0].email === 'snecaj@gmail.com') {
-      return res.status(403).json({ error: 'Cannot delete main admin' });
+
+    const target = userCheck.rows[0];
+    if (isSuperAdminUser(target)) {
+      return res.status(403).json({ error: 'Impossibile eliminare il Super Admin.' });
+    }
+    if (target.role === 'admin' && !isSuperAdminUser(req.user)) {
+      return res.status(403).json({ error: 'Solo il Super Admin può eliminare un altro amministratore.' });
     }
 
     await pool.query("DELETE FROM users WHERE id = $1", [req.params.id]);
@@ -10324,14 +10374,17 @@ app.post('/api/admin/users/bulk-delete', authenticateToken, requireAdminOrSociet
     if (!Array.isArray(ids) || ids.length === 0) {
       return res.status(400).json({ error: 'Nessun identificativo fornito' });
     }
-    
-    // Filtriamo per non cancellare l'admin principale
+
+    const requesterIsSuperAdmin = isSuperAdminUser(req.user);
+    // Proteggiamo sempre il Super Admin; se il richiedente è Admin semplice proteggiamo anche tutti gli altri Admin
     const { rows: protectedUsers } = await pool.query(
-      "SELECT id FROM users WHERE email = 'snecaj@gmail.com' AND id = ANY($1)",
+      requesterIsSuperAdmin
+        ? "SELECT id FROM users WHERE (COALESCE(is_super_admin, false) = true OR LOWER(email) = 'snecaj@gmail.com') AND id = ANY($1)"
+        : "SELECT id FROM users WHERE (role = 'admin' OR COALESCE(is_super_admin, false) = true OR LOWER(email) = 'snecaj@gmail.com') AND id = ANY($1)",
       [ids]
     );
-    const protectedIds = protectedUsers.map((u: any) => u.id);
-    const targetIds = ids.filter(id => !protectedIds.includes(Number(id)));
+    const protectedIds = new Set(protectedUsers.map((u: any) => String(u.id)));
+    const targetIds = ids.filter((id: any) => !protectedIds.has(String(id)));
     
     if (targetIds.length === 0) {
       return res.json({ success: true, count: 0 });
@@ -10351,11 +10404,15 @@ app.patch('/api/admin/users/:id/status', authenticateToken, requireAdmin, async 
   }
 
   try {
-    const userCheck = await pool.query("SELECT email FROM users WHERE id = $1", [req.params.id]);
+    const userCheck = await pool.query("SELECT email, role, is_super_admin FROM users WHERE id = $1", [req.params.id]);
     if (userCheck.rows.length === 0) return res.status(404).json({ error: 'User not found' });
-    
-    if (userCheck.rows[0].email === 'snecaj@gmail.com') {
-      return res.status(403).json({ error: 'Cannot suspend main admin' });
+
+    const target = userCheck.rows[0];
+    if (isSuperAdminUser(target)) {
+      return res.status(403).json({ error: 'Impossibile sospendere il Super Admin.' });
+    }
+    if (target.role === 'admin' && !isSuperAdminUser(req.user)) {
+      return res.status(403).json({ error: 'Solo il Super Admin può sospendere o riattivare un amministratore.' });
     }
 
     await pool.query("UPDATE users SET status = $1 WHERE id = $2", [status, req.params.id]);

@@ -276,6 +276,7 @@ export interface User {
   surname: string;
   email: string;
   role: UserRole;
+  is_super_admin?: boolean;
   category?: string;
   qualification?: string;
   discipline_categories?: string;
