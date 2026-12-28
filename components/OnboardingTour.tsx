@@ -248,11 +248,11 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
     {
       tag: "GESTISCI GARE (PIANO BASE)",
       title: "Punteggi Live, Premi (P), Convalida & Portal",
-      description: "Inserisci i piattelli serie per serie o importa i risultati in «Gestisci Gare». I premi impostati compaiono con il badge P sia in Console che nel Portale Online e nel PDF, e con un clic pubblichi o rimuovi la gara dal portale.",
+      description: "Inserisci i piattelli un tiratore alla volta, serie per serie, in «Gestisci Gare» e convalida la classifica. I premi impostati compaiono con il badge P sia in Console che nel Portale Online e nel PDF, e con un clic pubblichi o rimuovi la gara dal portale.",
       highlights: [
-        "Inserimento rapido e convalida ufficiale delle classifiche",
+        "Inserimento rapido per singolo tiratore e convalida ufficiale delle classifiche",
         "Badge P dei premi visibile in Console, Portale Live, Vetrina e PDF",
-        "Verifica omonimie nei caricamenti massivi e pubblicazione con un clic"
+        "Pubblicazione o rimozione dal Portale Online con un clic (import massivo solo Admin)"
       ],
       icon: "fa-list-check",
       color: "purple"
@@ -345,11 +345,11 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
     {
       tag: "MANAGE EVENTS (BASE PLAN)",
       title: "Live Scoring, Prizes (P), Validation & Portal",
-      description: "Enter targets series by series or import results inside «Manage Events». Configured prize spots show the P badge in Console, Live Portal, and PDF, and one click publishes or unpublishes the event.",
+      description: "Enter targets one shooter at a time, series by series, inside «Manage Events» and validate the standings. Configured prize spots show the P badge in Console, Live Portal, and PDF, and one click publishes or unpublishes the event.",
       highlights: [
-        "Fast score entry and official validation for rankings",
+        "Fast single-shooter score entry and official validation for rankings",
         "P prize badges displayed in Console, Live Portal, Showcase, and PDF",
-        "Homonym review on bulk imports and one-click Portal publishing"
+        "One-click Portal publishing (bulk imports are Admin-only)"
       ],
       icon: "fa-list-check",
       color: "purple"
