@@ -14842,10 +14842,13 @@ app.patch('/api/events/:id/toggle-public', authenticateToken, async (req: any, r
   const { id } = req.params;
 
   try {
-    const { rows: events } = await pool.query("SELECT is_public, location, region, created_by FROM events WHERE id = $1", [id]);
+    const { rows: events } = await pool.query("SELECT is_public, is_management_enabled, location, region, created_by FROM events WHERE id = $1", [id]);
     if (events.length === 0) return res.status(404).json({ error: 'Gara non trovata' });
     if (req.user.role === 'society' && events[0].location !== req.user.society && events[0].created_by !== req.user.id) {
       return res.status(403).json({ error: 'Non autorizzato a modificare la visibilità di questo evento.' });
+    }
+    if (req.user.role === 'society' && !events[0].is_public && !events[0].is_management_enabled) {
+      return res.status(403).json({ error: 'Questa gara non è stata ancora attivata dall\'amministratore.' });
     }
 
     const currentPublic = events[0].is_public;
@@ -14880,10 +14883,13 @@ app.patch('/api/events/:id/toggle-odt', authenticateToken, async (req: any, res)
   const { id } = req.params;
 
   try {
-    const { rows: events } = await pool.query("SELECT is_odt_public, location, created_by FROM events WHERE id = $1", [id]);
+    const { rows: events } = await pool.query("SELECT is_odt_public, is_management_enabled, location, created_by FROM events WHERE id = $1", [id]);
     if (events.length === 0) return res.status(404).json({ error: 'Gara non trovata' });
     if (req.user.role === 'society' && events[0].location !== req.user.society && events[0].created_by !== req.user.id) {
       return res.status(403).json({ error: 'Non autorizzato a modificare l\'ODT di questo evento.' });
+    }
+    if (req.user.role === 'society' && !events[0].is_odt_public && !events[0].is_management_enabled) {
+      return res.status(403).json({ error: 'Questa gara non è stata ancora attivata dall\'amministratore.' });
     }
 
     const currentOdtPublic = events[0].is_odt_public || false;

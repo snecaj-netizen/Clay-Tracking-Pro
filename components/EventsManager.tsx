@@ -281,7 +281,7 @@ const EventCard = React.memo(({
 
 const EventsManager: React.FC<EventsManagerProps> = ({ 
   user, token, societies, userRegistrations = [], onParticipate, onCreateTeam, onEditRegistration,
-  restrictToSociety, initialEventId, onInitialEventHandled, initialViewMode = 'calendar', 
+  restrictToSociety, initialEventId, onInitialEventHandled, initialViewMode, 
   onInitialViewModeHandled, hideViewSwitcher = false, hideManagementInSwitcher = false, filterRegistrationOpen = false, 
   appSettings, onToggleFAB, isSubPage = false, fullWidthMobile = false, hideHeader = false,
   initialEvents,
@@ -302,7 +302,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   const [loading, setLoading] = useState(!initialEvents || initialEvents.length === 0);
   const [showForm, setShowForm] = useState(false);
   const [editingEvent, setEditingEvent] = useState<SocietyEvent | null>(null);
-  const [internalViewMode, setInternalViewMode] = useState<'list' | 'calendar' | 'results' | 'managed' | 'portal' | 'attivazione'>(initialViewMode as any);
+  const [internalViewMode, setInternalViewMode] = useState<'list' | 'calendar' | 'results' | 'managed' | 'portal' | 'attivazione'>((initialViewMode || 'calendar') as any);
   const viewMode = externalViewMode || internalViewMode;
   const setViewMode = onViewModeChange || setInternalViewMode;
   const [listPeriod, setListPeriod] = useState<'upcoming' | 'past' | 'all'>('upcoming');
@@ -728,11 +728,11 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   }, []);
 
   useEffect(() => {
-    if (initialViewMode) {
+    if (initialViewMode && externalViewMode === undefined) {
       setViewMode(initialViewMode);
       onInitialViewModeHandled?.();
     }
-  }, [initialViewMode, onInitialViewModeHandled]);
+  }, [initialViewMode, externalViewMode, onInitialViewModeHandled]);
 
   useEffect(() => {
     if (exportTrigger && exportTrigger > lastHandledExportTrigger.current) {
@@ -1568,31 +1568,59 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleOdt(ev)}
-                        className={`py-2 px-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all border flex items-center justify-center gap-1.5 ${
-                          ev.is_odt_public
-                            ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/30 hover:bg-indigo-600 hover:text-[#ffffff]'
-                            : 'bg-transparent text-slate-500 border-slate-800 hover:border-slate-700 hover:text-orange-500'
-                        }`}
-                      >
-                        <i className={`fas ${ev.is_odt_public ? 'fa-eye' : 'fa-users'} text-[9px]`}></i>
-                        <span className="truncate">{ev.is_odt_public ? t('remove_odt') : t('publish_odt')}</span>
-                      </button>
+                      {(() => {
+                        const canToggleOdt = canOpen || Boolean(ev.is_odt_public);
+                        const canTogglePortal = canOpen || Boolean(ev.is_public);
+                        return (
+                          <>
+                            <button
+                              type="button"
+                              disabled={!canToggleOdt}
+                              onClick={() => {
+                                if (!canToggleOdt) {
+                                  triggerToast?.(t('competition_not_activated_desc'), 'info');
+                                  return;
+                                }
+                                handleToggleOdt(ev);
+                              }}
+                              title={!canToggleOdt ? t('competition_not_activated_desc') : (ev.is_odt_public ? t('remove_odt') : t('publish_odt'))}
+                              className={`py-2 px-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all border flex items-center justify-center gap-1.5 ${
+                                !canToggleOdt
+                                  ? 'bg-slate-800/70 text-slate-500 border-slate-800 cursor-not-allowed'
+                                  : ev.is_odt_public
+                                    ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/30 hover:bg-indigo-600 hover:text-[#ffffff]'
+                                    : 'bg-transparent text-slate-500 border-slate-800 hover:border-slate-700 hover:text-orange-500'
+                              }`}
+                            >
+                              <i className={`fas ${ev.is_odt_public ? 'fa-eye' : 'fa-users'} text-[9px]`}></i>
+                              <span className="truncate">{ev.is_odt_public ? t('remove_odt') : t('publish_odt')}</span>
+                            </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleTogglePublic(ev)}
-                        className={`py-2 px-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all border flex items-center justify-center gap-1.5 ${
-                          ev.is_public
-                            ? 'bg-red-500/10 text-red-500 border-red-500/20 hover:bg-red-500 hover:text-[#ffffff]'
-                            : 'bg-green-500/10 text-green-600 dark:text-green-500 border-green-500/20 hover:bg-green-600 hover:text-[#ffffff]'
-                        }`}
-                      >
-                        <i className={`fas ${ev.is_public ? 'fa-eye-slash' : 'fa-share-alt'} text-[9px]`}></i>
-                        <span className="truncate">{ev.is_public ? t('remove_from_portal') : t('publish_to_portal')}</span>
-                      </button>
+                            <button
+                              type="button"
+                              disabled={!canTogglePortal}
+                              onClick={() => {
+                                if (!canTogglePortal) {
+                                  triggerToast?.(t('competition_not_activated_desc'), 'info');
+                                  return;
+                                }
+                                handleTogglePublic(ev);
+                              }}
+                              title={!canTogglePortal ? t('competition_not_activated_desc') : (ev.is_public ? t('remove_from_portal') : t('publish_to_portal'))}
+                              className={`py-2 px-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all border flex items-center justify-center gap-1.5 ${
+                                !canTogglePortal
+                                  ? 'bg-slate-800/70 text-slate-500 border-slate-800 cursor-not-allowed'
+                                  : ev.is_public
+                                    ? 'bg-red-500/10 text-red-500 border-red-500/20 hover:bg-red-500 hover:text-[#ffffff]'
+                                    : 'bg-green-500/10 text-green-600 dark:text-green-500 border-green-500/20 hover:bg-green-600 hover:text-[#ffffff]'
+                              }`}
+                            >
+                              <i className={`fas ${ev.is_public ? 'fa-eye-slash' : 'fa-share-alt'} text-[9px]`}></i>
+                              <span className="truncate">{ev.is_public ? t('remove_from_portal') : t('publish_to_portal')}</span>
+                            </button>
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>
@@ -2052,6 +2080,10 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   };
 
   const handleTogglePublic = async (ev: SocietyEvent) => {
+    if (user?.role !== 'admin' && !ev.is_management_enabled && !ev.is_public) {
+      triggerToast?.(t('competition_not_activated_desc'), 'info');
+      return;
+    }
     triggerConfirm(
       t('rankings_results_title'),
       ev.is_public 
@@ -2079,6 +2111,10 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   };
 
   const handleToggleOdt = async (ev: SocietyEvent) => {
+    if (user?.role !== 'admin' && !ev.is_management_enabled && !ev.is_odt_public) {
+      triggerToast?.(t('competition_not_activated_desc'), 'info');
+      return;
+    }
     try {
       const res = await fetch(`/api/events/${ev.id}/toggle-odt`, {
         method: 'PATCH',
@@ -3438,7 +3474,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
               filteredEvents.map(ev => {
                 const isAdmin = user?.role === 'admin';
                 const isSocietyOwner = user?.role === 'society' && (ev.location === user?.society || ev.created_by === user?.id);
-                const canManage = isAdmin || (isSocietyOwner && ev.status !== 'validated');
+                const canManage = isAdmin || (isSocietyOwner && Boolean(ev.is_management_enabled) && ev.status !== 'validated');
                 
                 return (
                   <div 
@@ -3446,7 +3482,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     onClick={() => {
                       const isAdmin = user?.role === 'admin';
                       const isSocietyOwner = user?.role === 'society' && (ev.location === user?.society || ev.created_by === user?.id);
-                      const canManage = isAdmin || (isSocietyOwner && hasSocietaAccess && ev.status !== 'validated');
+                      const canManage = isAdmin || (isSocietyOwner && hasSocietaAccess && Boolean(ev.is_management_enabled) && ev.status !== 'validated');
                       const canView = isAdmin || (user?.role === 'society' && hasSocietaAccess) || (user?.role === 'user' && hasTiratoriAccess);
 
                       if (canManage) {
@@ -3921,27 +3957,44 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                   </button>
                 )}
 
-                {(user?.role === 'admin' || (user?.role === 'society' && hasSocietaAccess) || (user?.role === 'user' && hasTiratoriAccess)) && (
-                  <button 
-                    onClick={() => {
-                      const isAdmin = user?.role === 'admin';
-                      const isSocietyOwner = user?.role === 'society' && (selectedEvent.location === user?.society || selectedEvent.created_by === user?.id);
-                      const canManage = isAdmin || (isSocietyOwner && hasSocietaAccess && selectedEvent.status !== 'validated');
-                      
-                      if (canManage) {
+                {(() => {
+                  const isAdmin = user?.role === 'admin';
+                  const isSocietyOwner = user?.role === 'society' && (selectedEvent.location === user?.society || selectedEvent.created_by === user?.id);
+                  if (!isAdmin && !(isSocietyOwner && hasSocietaAccess)) return null;
+
+                  const isActivated = Boolean(selectedEvent.is_management_enabled);
+                  const isValidated = selectedEvent.status === 'validated';
+                  const canInsertResults = isAdmin || (isActivated && !isValidated);
+                  const disabledReason = !isActivated
+                    ? t('competition_not_activated_desc')
+                    : isValidated
+                      ? (language === 'it' ? 'Gara convalidata: risultati bloccati.' : 'Competition validated: results locked.')
+                      : '';
+
+                  return (
+                    <button 
+                      type="button"
+                      onClick={() => {
+                        if (!canInsertResults) {
+                          triggerToast?.(disabledReason, 'info');
+                          return;
+                        }
                         setManagingResultsEvent(selectedEvent);
-                      } else {
-                        setViewingResultsEvent(selectedEvent);
-                      }
-                      setSelectedEvent(null);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }} 
-                    className="flex-1 min-w-[120px] h-9 px-3 rounded-xl bg-orange-600 text-white flex items-center justify-center gap-2 hover:bg-orange-500 transition-all active:scale-95 text-[9px] font-black uppercase tracking-widest"
-                    title={user?.role === 'admin' || (user?.role === 'society' && (selectedEvent.location === user?.society || selectedEvent.created_by === user?.id)) ? t('manage_results') : t('view_results')}
-                  >
-                    <i className="fas fa-list-ol"></i> {t('results')}
-                  </button>
-                )}
+                        setSelectedEvent(null);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }} 
+                      disabled={!canInsertResults}
+                      className={`flex-1 min-w-[120px] h-9 px-3 rounded-xl flex items-center justify-center gap-2 transition-all active:scale-95 text-[9px] font-black uppercase tracking-widest ${
+                        canInsertResults
+                          ? 'bg-orange-600 text-white hover:bg-orange-500 shadow-lg shadow-orange-600/20'
+                          : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700'
+                      }`}
+                      title={canInsertResults ? t('insert_results') : disabledReason}
+                    >
+                      <i className="fas fa-list-ol"></i> {t('insert_results')}
+                    </button>
+                  );
+                })()}
 
                 {(user?.role === 'admin' || (user?.role === 'society' && selectedEvent.location === user?.society)) && (
                   <>

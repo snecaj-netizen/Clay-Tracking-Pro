@@ -72,7 +72,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Gare & Competizioni',
     items: [
       { id: 'events', label: 'Gare & Calendario', icon: 'fa-calendar-alt', sectionKey: 'society_gare' },
-      { id: 'results', label: 'Gestisci Gare', icon: 'fa-tasks', sectionKey: ['society_gare', 'gare_risultati'] },
+      { id: 'results', label: 'Le tue gare - Gestione', icon: 'fa-tasks', sectionKey: ['society_gare', 'gare_risultati'] },
       { id: 'regional-championships', label: 'Campionati Regionali', icon: 'fa-award', sectionKey: 'gare_regionali' },
     ],
   },
@@ -1386,7 +1386,7 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                       <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
                         <i className="fas fa-tasks"></i>
                       </div>
-                      <span>Gestisci Gare</span>
+                      <span>Le tue gare - Gestione</span>
                     </h2>
                     <p className="text-slate-500 text-sm font-medium mt-1">
                       Gestisci le gare della tua società: iscrizioni, ordini di tiro, classifiche e pubblicazione sul portale.

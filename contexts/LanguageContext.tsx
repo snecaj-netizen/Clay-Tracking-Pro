@@ -1201,6 +1201,7 @@ If they ask for training advice, suggest exercises based on their weaknesses eme
   'ranking_label': { it: 'Classifica', en: 'Ranking' },
   'manage_registrations_title': { it: 'Gestione Iscritti e Batterie', en: 'Participants & Squads Management' },
   'manage_results': { it: 'Gestisci Risultati', en: 'Manage Results' },
+  'insert_results': { it: 'Inserisci Risultati', en: 'Enter Results' },
   'insert_result_label': { it: 'Inserisci Risultato', en: 'Insert Result' },
   'analyzing_short': { it: 'Analisi', en: 'Analyzing' },
   'no_societies_found_in_results': { it: 'Nessuna società trovata nei risultati.', en: 'No clubs found in results.' },
