@@ -955,9 +955,29 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-[#ffffff] dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100">
+      {isMySocietyPro && (
+        <div
+          className="h-[2px] w-full bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 shrink-0"
+          aria-hidden="true"
+        />
+      )}
       <div className="h-16 px-5 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <img src="/icon.svg" alt="Clay Performance" className="w-9 h-9 rounded-xl shrink-0" />
+          {isMySocietyPro && mySociety?.logo ? (
+            <img
+              src={mySociety.logo}
+              alt={mySociety?.name || currentUser?.society || 'Logo Società'}
+              className="w-9 h-9 rounded-xl object-cover shrink-0 bg-[#ffffff] dark:bg-neutral-900 ring-2 ring-amber-400/75 dark:ring-amber-500/60 shadow-sm"
+            />
+          ) : (
+            <img
+              src="/icon.svg"
+              alt="Clay Performance"
+              className={`w-9 h-9 rounded-xl shrink-0 ${
+                isMySocietyPro ? 'ring-2 ring-amber-400/75 dark:ring-amber-500/60 shadow-sm' : ''
+              }`}
+            />
+          )}
           <div className="min-w-0">
             <div className="text-sm font-extrabold tracking-tight text-neutral-900 dark:text-[#ffffff] truncate">
               Console <span className="text-[#c2410c] dark:text-[#fb923c]">Società</span>
@@ -1034,7 +1054,50 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
         ))}
       </nav>
 
-      <div className="p-3 border-t border-neutral-200 dark:border-neutral-800 space-y-2 shrink-0">
+      <div className="p-3 border-t border-neutral-200 dark:border-neutral-800 space-y-2.5 shrink-0">
+        {isMySocietyPro && (mySociety?.sponsor_logo || mySociety?.sponsor_name) && (() => {
+          const safeSponsorHref = isSafeHttpUrl(mySociety?.sponsor_url) ? mySociety.sponsor_url : null;
+          const inner = (
+            <div className="flex items-center gap-2.5 min-w-0">
+              {mySociety?.sponsor_logo ? (
+                <img
+                  src={mySociety.sponsor_logo}
+                  alt={mySociety?.sponsor_name || 'Sponsor Ufficiale'}
+                  className="w-8 h-8 rounded-lg object-contain bg-[#ffffff] border border-neutral-200/80 dark:border-neutral-700 p-0.5 shrink-0"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                  <i className="fas fa-award text-xs"></i>
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="text-[9px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 leading-none">
+                  Partner Ufficiale
+                </div>
+                <div className="text-[11px] font-bold text-neutral-800 dark:text-neutral-100 truncate mt-1 leading-none">
+                  {mySociety?.sponsor_name || 'Sponsor PRO'}
+                </div>
+              </div>
+              {safeSponsorHref && (
+                <i className="fas fa-external-link-alt text-[9px] text-neutral-400 shrink-0"></i>
+              )}
+            </div>
+          );
+          return safeSponsorHref ? (
+            <a
+              href={safeSponsorHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block rounded-xl px-2.5 py-2 bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-500/25 hover:border-amber-400/70 transition-colors"
+            >
+              {inner}
+            </a>
+          ) : (
+            <div className="rounded-xl px-2.5 py-2 bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-500/25">
+              {inner}
+            </div>
+          );
+        })()}
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -1087,6 +1150,12 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
             !isHeaderVisible ? '-translate-y-full' : 'translate-y-0'
           }`}
         >
+          {isMySocietyPro && (
+            <div
+              className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 pointer-events-none"
+              aria-hidden="true"
+            />
+          )}
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -1124,14 +1193,27 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h1 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
-                      <i className="fas fa-chart-line"></i>
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 ${
+                        isMySocietyPro
+                          ? 'bg-gradient-to-br from-amber-500/20 to-orange-600/15 border border-amber-400/45 text-amber-600 dark:text-amber-400'
+                          : 'bg-orange-600/20 text-orange-500'
+                      }`}
+                    >
+                      <i className={`fas ${isMySocietyPro ? 'fa-crown' : 'fa-chart-line'}`}></i>
                     </div>
                     <span>Dashboard · {currentUser?.society || 'Club'}</span>
                   </h1>
-                  <p className="text-slate-500 text-sm font-medium mt-1">
-                    Panoramica di tiratori iscritti, squadre attive e gare gestite dal tuo circolo.
-                  </p>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1">
+                    <p className="text-slate-500 text-sm font-medium">
+                      Panoramica di tiratori iscritti, squadre attive e gare gestite dal tuo circolo.
+                    </p>
+                    {isMySocietyPro && mySociety?.code && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-400/35 text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+                        <span>Cod. {mySociety.code}</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {isMySocietyPro ? (
@@ -1647,7 +1729,13 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="relative group shrink-0">
-                        <div className="w-16 h-16 rounded-2xl bg-neutral-100 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 overflow-hidden flex items-center justify-center">
+                        <div
+                          className={`w-16 h-16 rounded-2xl bg-neutral-100 dark:bg-neutral-950 border overflow-hidden flex items-center justify-center ${
+                            isMySocietyPro
+                              ? 'border-amber-400/70 dark:border-amber-500/60 ring-2 ring-amber-400/25'
+                              : 'border-neutral-200 dark:border-neutral-800'
+                          }`}
+                        >
                           {socLogo ? (
                             <img src={socLogo} alt={t('club_logo_label')} className="w-full h-full object-cover" />
                           ) : (
