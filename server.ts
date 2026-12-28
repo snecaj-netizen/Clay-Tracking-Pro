@@ -15576,7 +15576,9 @@ app.get('/api/public/events/:id/results', async (req, res) => {
          c.notes, c.weather, c.scores, c.detailedscores, c.usedcartridges, c.chokes, 
          c.event_id, c.shoot_off, c.category_at_time, c.qualification_at_time, c.society_at_time, 
          c.ranking_preference, c.ranking_preference_override, c.hidden_from_user, c.team_id, c.team_name, c.series_fields,
-         u.id as user_id, u.name as user_name, u.surname as user_surname, u.society, u.avatar
+         u.id as user_id, u.name as user_name, u.surname as user_surname, u.society, u.avatar,
+         u.category, u.discipline_categories, u.is_cacciatore, u.is_amatore, u.qualification,
+         e.discipline as event_discipline
        FROM competitions c
        JOIN users u ON c.user_id = u.id
        JOIN events e ON c.event_id = e.id
@@ -15585,12 +15587,19 @@ app.get('/api/public/events/:id/results', async (req, res) => {
       [req.params.id]
     );
 
-    const parsedResults = results.map(r => ({
-      ...r,
-      scores: r.scores ? (typeof r.scores === 'string' ? JSON.parse(r.scores) : r.scores) : [],
-      detailedScores: r.detailedscores ? (typeof r.detailedscores === 'string' ? JSON.parse(r.detailedscores) : r.detailedscores) : null,
-      seriesFields: r.series_fields ? (typeof r.series_fields === 'string' ? JSON.parse(r.series_fields) : r.series_fields) : null
-    }));
+    const parsedResults = results.map(r => {
+      const discCat = resolveCategoryForDisciplineBackend(r, r.discipline || r.event_discipline || '');
+      const effectiveCat = (r.category_at_time && r.category_at_time !== 'N/D') ? r.category_at_time : discCat;
+      const { discipline_categories: _dc, event_discipline: _ed, ...rest } = r;
+      return {
+        ...rest,
+        category: effectiveCat,
+        scores: r.scores ? (typeof r.scores === 'string' ? JSON.parse(r.scores) : r.scores) : [],
+        detailedScores: r.detailedscores ? (typeof r.detailedscores === 'string' ? JSON.parse(r.detailedscores) : r.detailedscores) : null,
+        seriesFields: r.series_fields ? (typeof r.series_fields === 'string' ? JSON.parse(r.series_fields) : r.series_fields) : null,
+        is_registered_only: false
+      };
+    });
 
     res.json(parsedResults);
   } catch (err: any) {
@@ -15746,6 +15755,9 @@ app.get('/api/public/calendar', async (_req, res) => {
          e.targets,
          e.cost,
          e.status,
+         e.prize_settings,
+         e.ranking_logic,
+         e.ranking_preference_override,
          COALESCE(e.is_public, FALSE) AS is_public,
          COALESCE(e.is_odt_public, FALSE) AS is_odt_public,
          COALESCE(e.is_management_enabled, FALSE) AS is_management_enabled,
