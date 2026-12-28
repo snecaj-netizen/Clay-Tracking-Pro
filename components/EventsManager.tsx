@@ -1516,63 +1516,66 @@ const EventsManager: React.FC<EventsManagerProps> = ({
 
                   <div className="mt-auto space-y-2">
                     {!isActivated && user?.role !== 'admin' && (
-                      <p className="text-[10px] font-bold text-amber-500 uppercase tracking-wider mb-1">
-                        {t('management_pending_activation')}
+                      <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                        <i className="far fa-clock text-[10px]"></i>
+                        <span>{t('management_pending_activation')}</span>
                       </p>
                     )}
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!canOpen) {
-                            triggerToast?.(t('competition_not_activated_desc'), 'info');
-                            return;
-                          }
-                          setInitialManagementTab('registrations');
-                          setManagingEventDetail(ev);
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                        disabled={!canOpen}
-                        className={`py-2.5 px-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                          canOpen
-                            ? 'bg-orange-600 hover:bg-orange-500 text-[#ffffff] shadow-sm'
-                            : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                        }`}
-                      >
-                        <i className="fas fa-users-cog text-[10px]"></i>
-                        <span>{t('manage_competition')}</span>
-                      </button>
+                    {(() => {
+                      const disabledBtnClass =
+                        'bg-neutral-100 dark:bg-neutral-800/50 border-neutral-200 dark:border-neutral-800 text-neutral-400 dark:text-neutral-500 cursor-not-allowed shadow-none';
+                      const canToggleOdt = canOpen || Boolean(ev.is_odt_public);
+                      const canTogglePortal = canOpen || Boolean(ev.is_public);
+                      return (
+                        <>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!canOpen) {
+                                  triggerToast?.(t('competition_not_activated_desc'), 'info');
+                                  return;
+                                }
+                                setInitialManagementTab('registrations');
+                                setManagingEventDetail(ev);
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                              disabled={!canOpen}
+                              className={`py-2.5 px-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wide transition-all border flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                                canOpen
+                                  ? 'bg-orange-600 hover:bg-orange-500 border-orange-600 text-[#ffffff] shadow-sm'
+                                  : disabledBtnClass
+                              }`}
+                            >
+                              <i className="fas fa-users-cog text-[10px]"></i>
+                              <span className="truncate">{t('manage_competition')}</span>
+                            </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!canOpen) {
-                            triggerToast?.(t('competition_not_activated_desc'), 'info');
-                            return;
-                          }
-                          setInitialManagementTab('results');
-                          setManagingEventDetail(ev);
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                        disabled={!canOpen}
-                        className={`py-2.5 px-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                          canOpen
-                            ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-white'
-                            : 'bg-slate-800 border-slate-700 text-slate-500 cursor-not-allowed'
-                        }`}
-                      >
-                        <i className="fas fa-trophy text-[10px] text-orange-500"></i>
-                        <span>{t('rankings')}</span>
-                      </button>
-                    </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!canOpen) {
+                                  triggerToast?.(t('competition_not_activated_desc'), 'info');
+                                  return;
+                                }
+                                setInitialManagementTab('results');
+                                setManagingEventDetail(ev);
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                              disabled={!canOpen}
+                              className={`py-2.5 px-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wide transition-all border flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                                canOpen
+                                  ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-white'
+                                  : disabledBtnClass
+                              }`}
+                            >
+                              <i className={`fas fa-trophy text-[10px] ${canOpen ? 'text-orange-500' : ''}`}></i>
+                              <span className="truncate">{t('rankings')}</span>
+                            </button>
+                          </div>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      {(() => {
-                        const canToggleOdt = canOpen || Boolean(ev.is_odt_public);
-                        const canTogglePortal = canOpen || Boolean(ev.is_public);
-                        return (
-                          <>
+                          <div className="grid grid-cols-2 gap-2">
                             <button
                               type="button"
                               disabled={!canToggleOdt}
@@ -1584,15 +1587,15 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                                 handleToggleOdt(ev);
                               }}
                               title={!canToggleOdt ? t('competition_not_activated_desc') : (ev.is_odt_public ? t('remove_odt') : t('publish_odt'))}
-                              className={`py-2 px-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all border flex items-center justify-center gap-1.5 ${
+                              className={`py-2 px-2 rounded-xl text-[9px] font-bold uppercase tracking-wide transition-all border flex items-center justify-center gap-1.5 whitespace-nowrap ${
                                 !canToggleOdt
-                                  ? 'bg-slate-800/70 text-slate-500 border-slate-800 cursor-not-allowed'
+                                  ? disabledBtnClass
                                   : ev.is_odt_public
                                     ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/30 hover:bg-indigo-600 hover:text-[#ffffff]'
                                     : 'bg-transparent text-slate-500 border-slate-800 hover:border-slate-700 hover:text-orange-500'
                               }`}
                             >
-                              <i className={`fas ${ev.is_odt_public ? 'fa-eye' : 'fa-users'} text-[9px]`}></i>
+                              <i className={`fas ${ev.is_odt_public ? 'fa-eye' : 'fa-users'} text-[9px] shrink-0`}></i>
                               <span className="truncate">{ev.is_odt_public ? t('remove_odt') : t('publish_odt')}</span>
                             </button>
 
@@ -1607,21 +1610,21 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                                 handleTogglePublic(ev);
                               }}
                               title={!canTogglePortal ? t('competition_not_activated_desc') : (ev.is_public ? t('remove_from_portal') : t('publish_to_portal'))}
-                              className={`py-2 px-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all border flex items-center justify-center gap-1.5 ${
+                              className={`py-2 px-2 rounded-xl text-[9px] font-bold uppercase tracking-wide transition-all border flex items-center justify-center gap-1.5 whitespace-nowrap ${
                                 !canTogglePortal
-                                  ? 'bg-slate-800/70 text-slate-500 border-slate-800 cursor-not-allowed'
+                                  ? disabledBtnClass
                                   : ev.is_public
                                     ? 'bg-red-500/10 text-red-500 border-red-500/20 hover:bg-red-500 hover:text-[#ffffff]'
                                     : 'bg-green-500/10 text-green-600 dark:text-green-500 border-green-500/20 hover:bg-green-600 hover:text-[#ffffff]'
                               }`}
                             >
-                              <i className={`fas ${ev.is_public ? 'fa-eye-slash' : 'fa-share-alt'} text-[9px]`}></i>
+                              <i className={`fas ${ev.is_public ? 'fa-eye-slash' : 'fa-share-alt'} text-[9px] shrink-0`}></i>
                               <span className="truncate">{ev.is_public ? t('remove_from_portal') : t('publish_to_portal')}</span>
                             </button>
-                          </>
-                        );
-                      })()}
-                    </div>
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
               );
