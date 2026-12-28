@@ -9,8 +9,8 @@ interface FAQSectionProps {
 }
 
 const FAQSection: React.FC<FAQSectionProps> = ({ role, onReplayTour, theme = 'slate' }) => {
-  const [activeTab, setActiveTab] = useState<'user' | 'society'>(
-    role === 'society' ? 'society' : 'user'
+  const [activeTab, setActiveTab] = useState<'user' | 'society' | 'admin'>(
+    role === 'society' ? 'society' : role === 'admin' ? 'admin' : 'user'
   );
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const { t } = useLanguage();
@@ -43,9 +43,18 @@ const FAQSection: React.FC<FAQSectionProps> = ({ role, onReplayTour, theme = 'sl
     { question: t('faq_society_q12'), answer: t('faq_society_a12') }
   ];
 
+  const adminFaqs = [
+    { question: t('faq_admin_q1'), answer: t('faq_admin_a1') },
+    { question: t('faq_admin_q2'), answer: t('faq_admin_a2') },
+    { question: t('faq_admin_q3'), answer: t('faq_admin_a3') },
+    { question: t('faq_admin_q4'), answer: t('faq_admin_a4') },
+    { question: t('faq_admin_q5'), answer: t('faq_admin_a5') },
+    { question: t('faq_admin_q6'), answer: t('faq_admin_a6') }
+  ];
+
   // For non-admin users, force the list matching their role
   const effectiveTab = role === 'admin' ? activeTab : role === 'society' ? 'society' : 'user';
-  const faqs = effectiveTab === 'society' ? societyFaqs : shooterFaqs;
+  const faqs = effectiveTab === 'admin' ? adminFaqs : effectiveTab === 'society' ? societyFaqs : shooterFaqs;
   const isConsole = theme === 'console';
 
   return (
@@ -73,8 +82,8 @@ const FAQSection: React.FC<FAQSectionProps> = ({ role, onReplayTour, theme = 'sl
           <div
             className={
               isConsole
-                ? 'bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 flex items-center shrink-0'
-                : 'bg-slate-900 p-1 rounded-xl border border-slate-800 flex items-center shrink-0'
+                ? 'bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center gap-1 shrink-0'
+                : 'bg-slate-900 p-1 rounded-xl border border-slate-800 flex flex-wrap items-center gap-1 shrink-0'
             }
           >
             <button
@@ -106,6 +115,21 @@ const FAQSection: React.FC<FAQSectionProps> = ({ role, onReplayTour, theme = 'sl
               }`}
             >
               <i className="fas fa-building-columns"></i> {t('faq_role_society')}
+            </button>
+            <button
+              onClick={() => {
+                setActiveTab('admin');
+                setOpenIndex(null);
+              }}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
+                effectiveTab === 'admin'
+                  ? 'bg-orange-500 text-[#ffffff] shadow-md'
+                  : isConsole
+                    ? 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
+                    : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <i className="fas fa-user-shield"></i> {t('faq_role_admin')}
             </button>
           </div>
         )}

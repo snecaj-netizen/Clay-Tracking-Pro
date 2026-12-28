@@ -75,11 +75,11 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
     {
       tag: "GARE E RISULTATI LIVE",
       title: "Eventi, Iscrizioni & Portale Risultati Live",
-      description: "Esplora le gare dei TAV in tutta Italia e iscriviti online. Nel Portale Risultati Live trovi le gare raggruppate in ordine alfabetico per Regione → Società/TAV → Gare.",
+      description: "Esplora le gare dei TAV in tutta Italia e iscriviti online. Nel Portale Risultati Live trovi Regioni e Società/TAV in ordine alfabetico, con le gare ordinate dalle più recenti alle meno recenti e i premi evidenziati dal badge P.",
       highlights: [
         "Iscrizione online diretta con scelta della giornata e turno",
-        "Schede Regione e Società/TAV in ordine alfabetico con ODT e classifiche",
-        "Evidenza del badge PRO e dello Sponsor Ufficiale del circolo"
+        "Regioni e Società/TAV in ordine alfabetico; gare ordinate dalla più recente",
+        "ODT, classifiche live con badge P dei premi, badge PRO e Sponsor Ufficiale"
       ],
       icon: "fa-calendar-check",
       color: "sky"
@@ -160,11 +160,11 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
     {
       tag: "EVENTS & LIVE RESULTS",
       title: "Registration & Live Results Portal",
-      description: "Explore tournaments organized by clubs nationwide and sign up online. In the Live Results Portal, events are grouped alphabetically by Region → Club/TAV → Events.",
+      description: "Explore tournaments organized by clubs nationwide and sign up online. In the Live Results Portal, Regions and Clubs are alphabetical, while events are ordered newest first with prize positions marked by the P badge.",
       highlights: [
         "Direct online registration with preferred day and slot",
-        "Alphabetical Region & Club cards with ODT and official rankings",
-        "PRO badge and Official Sponsor visibility for partner clubs"
+        "Alphabetical Regions & Clubs; events sorted newest to oldest",
+        "ODT, live rankings with P prize badges, PRO badge, and Official Sponsor"
       ],
       icon: "fa-calendar-check",
       color: "sky"
@@ -247,12 +247,12 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
     },
     {
       tag: "GESTISCI GARE (PIANO BASE)",
-      title: "Punteggi Live, Convalida & Pubblica Portal",
-      description: "Inserisci i piattelli serie per serie in «Gestisci Gare» già nel Piano Base. Con un clic su «Pubblica Portal» rendi subito visibili risultati e ODT (e li rimuovi quando vuoi con «Togli Portal»).",
+      title: "Punteggi Live, Premi (P), Convalida & Portal",
+      description: "Inserisci i piattelli serie per serie o importa i risultati in «Gestisci Gare». I premi impostati compaiono con il badge P sia in Console che nel Portale Online e nel PDF, e con un clic pubblichi o rimuovi la gara dal portale.",
       highlights: [
-        "Inserimento e aggiornamento rapido dei punteggi in tempo reale",
-        "Convalida ufficiale delle classifiche generali e di categoria",
-        "Pubblicazione/rimozione dal Portale Risultati Live con un clic"
+        "Inserimento rapido e convalida ufficiale delle classifiche",
+        "Badge P dei premi visibile in Console, Portale Live, Vetrina e PDF",
+        "Verifica omonimie nei caricamenti massivi e pubblicazione con un clic"
       ],
       icon: "fa-list-check",
       color: "purple"
@@ -260,11 +260,11 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
     {
       tag: "PORTALE RISULTATI LIVE & QR",
       title: "Portale Integrato & Locandina PDF/QR PRO",
-      description: "Il Portale Risultati Live è aperto a tutti (Base e PRO) e si apre direttamente dentro la Console Società, raggruppato in ordine alfabetico per Regione → Società/TAV → Gare. Con PRO generi anche la Locandina QR PDF.",
+      description: "Il Portale Risultati Live è aperto a tutti (Base e PRO) e si apre direttamente dentro la Console Società, con Regioni e Società/TAV in ordine alfabetico e gare ordinate dalle più recenti alle meno recenti. Con PRO generi anche la Locandina QR PDF.",
       highlights: [
         "Apertura integrata nella Console Società senza cambiare area",
-        "Schede ordinate alfabeticamente: Regione → Società/TAV → Gare",
-        "Locandina PDF con QR Code e logo Sponsor Ufficiale (Piano PRO)"
+        "Regioni e Società/TAV A–Z; gare e risultati ordinati dal più recente",
+        "Badge P dei premi e Locandina PDF con QR Code e Sponsor (Piano PRO)"
       ],
       icon: "fa-qrcode",
       color: "rose"
@@ -272,9 +272,9 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
     {
       tag: "ANALISI & STRUMENTI PRO",
       title: "KPI & Analytics, RTE, Hall of Fame & AI Coach",
-      description: "In «Tiratori Società» (Base) consulti l'elenco completo dei soci. Passando al Piano PRO sblocchi grafici avanzati KPI & Analytics, Risultati Tiratori & RTE, Hall of Fame societaria e AI Coach.",
+      description: "In «Tiratori Società» (Base) consulti l'elenco completo dei soci (inclusi Cacciatori/Amatori con codici CAC/AMA e profili in attesa di attivazione). Con PRO sblocchi KPI & Analytics, RTE, Hall of Fame societaria e AI Coach.",
       highlights: [
-        "Anagrafica completa «Tiratori Società» sempre disponibile",
+        "Anagrafica «Tiratori Società» con codici automatici CAC/AMA e stato attivazione",
         "KPI & Analytics con affluenza, trend stagionali e medie del club (PRO)",
         "Indice RTE, Hall of Fame e AI Coach per seguire i tuoi atleti (PRO)"
       ],
@@ -344,12 +344,12 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
     },
     {
       tag: "MANAGE EVENTS (BASE PLAN)",
-      title: "Live Scoring, Validation & Portal Toggle",
-      description: "Enter targets series by series inside «Manage Events» right on the Base Plan. Click «Pubblica Portal» to publish live results and ODT instantly (or «Togli Portal» anytime).",
+      title: "Live Scoring, Prizes (P), Validation & Portal",
+      description: "Enter targets series by series or import results inside «Manage Events». Configured prize spots show the P badge in Console, Live Portal, and PDF, and one click publishes or unpublishes the event.",
       highlights: [
-        "Fast real-time score entry and updates",
-        "Official validation for overall and category rankings",
-        "One-click publish/unpublish on the Live Results Portal"
+        "Fast score entry and official validation for rankings",
+        "P prize badges displayed in Console, Live Portal, Showcase, and PDF",
+        "Homonym review on bulk imports and one-click Portal publishing"
       ],
       icon: "fa-list-check",
       color: "purple"
@@ -357,11 +357,11 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
     {
       tag: "LIVE PORTAL & QR FLYER",
       title: "Embedded Portal & PRO QR PDF Flyer",
-      description: "The Live Results Portal is open to all clubs (Base and PRO) and opens directly inside the Society Console, grouped alphabetically by Region → Club/TAV → Events. PRO also unlocks the QR PDF Flyer.",
+      description: "The Live Results Portal is open to all clubs (Base and PRO) and opens inside the Society Console, with alphabetical Regions/Clubs and events sorted newest first. PRO also unlocks the QR PDF Flyer.",
       highlights: [
         "Embedded right inside the Society Console",
-        "Alphabetical cards: Region → Club/TAV → Events",
-        "Custom QR Code PDF Flyer with Official Sponsor logo (PRO Plan)"
+        "Alphabetical Regions & Clubs; events and results sorted newest first",
+        "P prize badges and QR Code PDF Flyer with Official Sponsor logo (PRO)"
       ],
       icon: "fa-qrcode",
       color: "rose"
@@ -369,9 +369,9 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
     {
       tag: "ANALYTICS & PRO TOOLS",
       title: "KPI & Analytics, RTE, Hall of Fame & AI Coach",
-      description: "Browse «Club Shooters» on the Base Plan. Upgrading to PRO unlocks KPI & Analytics charts, Shooter Results & RTE rating, Club Hall of Fame, and AI Coach.",
+      description: "Browse «Club Shooters» on the Base Plan (including Hunters/Amateurs with auto CAC/AMA codes and accounts awaiting activation). PRO unlocks KPI & Analytics, Shooter Results & RTE, Hall of Fame, and AI Coach.",
       highlights: [
-        "Complete «Club Shooters» roster always available",
+        "Complete «Club Shooters» roster with auto CAC/AMA codes and status",
         "KPI & Analytics with turnout, seasonal trends, and averages (PRO)",
         "RTE rating, Hall of Fame, and AI Coach for your athletes (PRO)"
       ],
@@ -560,17 +560,20 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
                 <span className="text-[10px] bg-emerald-500/20 text-emerald-200 border border-emerald-500/40 px-2 py-0.5 rounded font-bold">BASE &amp; PRO</span>
               </div>
               <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
-                <div className="text-[11px] font-black text-[#ffffff] uppercase border-b border-slate-800 pb-1 flex items-center justify-between">
+                <div className="text-[11px] font-black text-white uppercase border-b border-slate-800 pb-1 flex items-center justify-between">
                   <span><i className="fas fa-map-marker-alt text-orange-400 mr-1.5"></i>Lazio</span>
-                  <span className="text-slate-400 font-bold">A–Z</span>
+                  <span className="text-slate-400 font-bold">Più recenti</span>
                 </div>
                 <div className="space-y-1.5 text-xs">
                   <div className="flex items-center justify-between bg-slate-800/80 border border-slate-700 p-2 rounded-lg">
-                    <span className="text-[#ffffff] font-bold truncate">{displaySocietyName}</span>
+                    <span className="text-white font-bold truncate">{displaySocietyName}</span>
                     <span className="text-[10px] text-amber-300 font-black uppercase">PRO</span>
                   </div>
                   <div className="flex items-center justify-between text-slate-300 px-2 py-1 text-[11px]">
-                    <span>4° Trofeo Estivo</span>
+                    <span className="flex items-center gap-1.5">
+                      <span>4° Trofeo Estivo</span>
+                      <span className="px-1 py-0.5 rounded bg-amber-400/20 border border-amber-400/60 text-amber-300 text-[9px] font-black leading-none">P</span>
+                    </span>
                     <span className="text-emerald-300 font-bold">ODT · Classifica</span>
                   </div>
                 </div>
@@ -652,7 +655,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
                 <span className="text-[10px] bg-emerald-500/20 text-emerald-200 border border-emerald-500/40 px-2 py-0.5 rounded font-bold">BASE &amp; PRO</span>
               </div>
               <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1.5 text-[11px]">
-                <div className="text-[#ffffff] font-bold flex items-center gap-1.5 mb-1">
+                <div className="text-white font-bold flex items-center gap-1.5 mb-1">
                   <i className="fas fa-key text-orange-400"></i> Cambio Password
                 </div>
                 <div className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-400">• Password attuale</div>
@@ -775,13 +778,16 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
                 <span className="text-xs font-black text-sky-300 flex items-center gap-1.5 uppercase">
                   <i className="fas fa-calendar-check"></i> Portale Risultati Live
                 </span>
-                <span className="text-[10px] bg-sky-600 text-[#ffffff] font-black border border-sky-400 px-2.5 py-0.5 rounded-full shadow-sm">A–Z Live</span>
+                <span className="text-[10px] bg-sky-600 text-[#ffffff] font-black border border-sky-400 px-2.5 py-0.5 rounded-full shadow-sm">Più recenti</span>
               </div>
               <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2.5">
-                <div className="text-xs font-black text-[#ffffff]">Lazio → TAV → Gare</div>
+                <div className="text-xs font-black text-white">Lazio (A–Z) → TAV → Gare recenti</div>
                 <div className="flex items-center justify-between text-xs text-slate-300">
                   <span><i className="far fa-calendar mr-1 text-slate-400"></i>Gran Premio Primavera</span>
-                  <span className="text-amber-300 font-black text-[10px] uppercase">PRO</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="px-1 py-0.5 rounded bg-amber-400/20 border border-amber-400/60 text-amber-300 text-[9px] font-black leading-none">P</span>
+                    <span className="text-amber-300 font-black text-[10px] uppercase">PRO</span>
+                  </span>
                 </div>
                 <div className="bg-sky-950/60 border border-sky-500/40 rounded-lg p-2.5 text-xs text-sky-100 flex items-center justify-between font-medium">
                   <span>ODT &amp; Classifica Ufficiale</span>
@@ -841,7 +847,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
                       <span className="text-base">{row.badge}</span>
                       <span className="font-bold text-white">{row.name}</span>
                     </span>
-                    <span className={`font-mono ${row.isUser ? 'text-amber-200 font-black' : 'text-amber-300 font-bold'}`}>
+                    <span className={`font-mono ${row.isUser ? 'text-[#fef3c7] font-black' : 'text-amber-300 font-bold'}`}>
                       {row.avg} media
                     </span>
                   </div>
@@ -864,7 +870,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
                     <i className="fas fa-location-dot text-base"></i>
                   </div>
                   <div>
-                    <div className="text-xs font-black text-[#ffffff]">TAV Bottaccia • Roma</div>
+                    <div className="text-xs font-black text-white">TAV Bottaccia • Roma</div>
                     <div className="text-[11px] text-slate-300">Badge PRO • Sponsor • Google Maps</div>
                   </div>
                 </div>
@@ -970,7 +976,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
                     <span>{step.tag}</span>
                   </div>
 
-                  <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-[#ffffff] uppercase tracking-tight leading-tight mb-3">
+                  <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-white uppercase tracking-tight leading-tight mb-3">
                     {step.title}
                   </h2>
 
@@ -1006,7 +1012,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
                 key={i}
                 onClick={() => setCurrentStep(i)}
                 className={`h-2 rounded-full transition-all duration-300 ${
-                  i === currentStep ? 'w-6 bg-orange-500' : 'w-2 bg-slate-800 hover:bg-slate-700'
+                  i === currentStep ? 'w-6 bg-orange-500' : 'w-2 bg-slate-700 hover:bg-slate-600'
                 }`}
                 title={`Vai al passaggio ${i + 1}`}
               />
