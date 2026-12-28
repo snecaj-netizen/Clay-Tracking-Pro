@@ -1228,14 +1228,35 @@ const UserManagement: React.FC<UserManagementProps> = ({
   const isSyncingTableScrollRef = useRef<'table' | 'sticky' | null>(null);
   const [tableScrollWidth, setTableScrollWidth] = useState(0);
   const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
+  const [floatingBarRect, setFloatingBarRect] = useState<{ left: number; width: number; visible: boolean }>({
+    left: 0,
+    width: 0,
+    visible: false,
+  });
 
   const updateTableScrollMetrics = useCallback(() => {
     const el = tableScrollRef.current;
     if (!el) return;
     const sw = el.scrollWidth;
     const cw = el.clientWidth;
+    const overflow = sw > cw + 1;
     setTableScrollWidth(sw);
-    setHasHorizontalOverflow(sw > cw + 1);
+    setHasHorizontalOverflow(overflow);
+
+    const rect = el.getBoundingClientRect();
+    const bottomOffset = window.innerWidth < 768 ? 64 : 0;
+    const viewportBottom = window.innerHeight - bottomOffset;
+    const isVisible = overflow && rect.width > 0 && rect.top < viewportBottom - 70 && rect.bottom > viewportBottom + 2;
+    setFloatingBarRect(prev => {
+      if (
+        Math.abs(prev.left - rect.left) < 0.5 &&
+        Math.abs(prev.width - rect.width) < 0.5 &&
+        prev.visible === isVisible
+      ) {
+        return prev;
+      }
+      return { left: rect.left, width: rect.width, visible: isVisible };
+    });
   }, []);
 
   useEffect(() => {
@@ -1249,17 +1270,31 @@ const UserManagement: React.FC<UserManagementProps> = ({
     const tableEl = el.querySelector('table');
     if (tableEl) ro.observe(tableEl);
     window.addEventListener('resize', updateTableScrollMetrics);
+    window.addEventListener('scroll', updateTableScrollMetrics, true);
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', updateTableScrollMetrics);
+      window.removeEventListener('scroll', updateTableScrollMetrics, true);
     };
-  }, [updateTableScrollMetrics, sortedUsers.length, currentUser?.role]);
+  }, [updateTableScrollMetrics, sortedUsers.length, currentUser?.role, showUserForm, selectedUser]);
+
+  const anyOverlayOpen = !!(
+    showUserForm ||
+    selectedUser ||
+    showFitavImportModal ||
+    showFitavSyncModal ||
+    showScheduledModal ||
+    categoryModalData ||
+    validationRows ||
+    importResults
+  );
+  const showFloatingScrollbar = hasHorizontalOverflow && floatingBarRect.visible && !anyOverlayOpen;
 
   useEffect(() => {
-    if (hasHorizontalOverflow && tableScrollRef.current && stickyScrollRef.current) {
+    if (showFloatingScrollbar && tableScrollRef.current && stickyScrollRef.current) {
       stickyScrollRef.current.scrollLeft = tableScrollRef.current.scrollLeft;
     }
-  }, [hasHorizontalOverflow, tableScrollWidth]);
+  }, [showFloatingScrollbar, tableScrollWidth]);
 
   const handleTableScroll = useCallback(() => {
     if (isSyncingTableScrollRef.current === 'sticky') {
@@ -1293,6 +1328,12 @@ const UserManagement: React.FC<UserManagementProps> = ({
         isSyncingTableScrollRef.current = null;
       }
     });
+  }, []);
+
+  const scrollTableHorizontally = useCallback((delta: number) => {
+    const tableEl = tableScrollRef.current;
+    if (!tableEl) return;
+    tableEl.scrollBy({ left: delta, behavior: 'smooth' });
   }, []);
 
   const requestUserSort = (key: string) => {
@@ -5970,11 +6011,11 @@ const UserManagement: React.FC<UserManagementProps> = ({
         </div>
       )}
 
-      <div className="relative bg-slate-900/50 border border-slate-800 rounded-2xl sm:rounded-3xl">
+      <div className="relative bg-slate-900/50 border border-slate-800 rounded-2xl sm:rounded-3xl overflow-hidden">
         <div
           ref={tableScrollRef}
           onScroll={handleTableScroll}
-          className={`overflow-x-auto scroll-shadows ${hasHorizontalOverflow ? 'rounded-t-2xl sm:rounded-t-3xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'rounded-2xl sm:rounded-3xl'}`}
+          className={`overflow-x-auto scroll-shadows ${showFloatingScrollbar ? '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : ''}`}
         >
           <table className="w-full text-left border-collapse">
           <thead>
@@ -6072,19 +6113,42 @@ const UserManagement: React.FC<UserManagementProps> = ({
           </tbody>
           </table>
         </div>
-        {hasHorizontalOverflow && (
-          <div className="sticky bottom-16 md:bottom-0 z-20 bg-slate-950/95 [.light-theme_&]:bg-white/95 backdrop-blur-sm border-t border-slate-700/80 [.light-theme_&]:border-slate-300 rounded-b-2xl sm:rounded-b-3xl px-2 py-1.5 shadow-[0_-6px_18px_rgba(0,0,0,0.3)] [.light-theme_&]:shadow-[0_-4px_14px_rgba(0,0,0,0.08)]">
-            <div
-              ref={stickyScrollRef}
-              onScroll={handleStickyScroll}
-              className="overflow-x-auto overflow-y-hidden h-3.5"
-              aria-label="Barra di scorrimento orizzontale tabella utenti"
-            >
-              <div style={{ width: `${tableScrollWidth}px`, height: '1px' }} />
-            </div>
-          </div>
-        )}
       </div>
+
+      {showFloatingScrollbar && typeof document !== 'undefined' && createPortal(
+        <div
+          className="fixed bottom-16 md:bottom-0 z-40 px-2 py-2 bg-slate-950/95 [.light-theme_&]:bg-white/95 backdrop-blur-md border-t border-x border-slate-700/80 [.light-theme_&]:border-slate-300 rounded-t-xl shadow-[0_-8px_24px_rgba(0,0,0,0.4)] [.light-theme_&]:shadow-[0_-6px_18px_rgba(0,0,0,0.12)] flex items-center gap-2"
+          style={{ left: `${floatingBarRect.left}px`, width: `${floatingBarRect.width}px` }}
+        >
+          <button
+            type="button"
+            onClick={() => scrollTableHorizontally(-260)}
+            className="w-6 h-6 rounded-md bg-slate-800 [.light-theme_&]:bg-slate-200 hover:bg-orange-600 hover:text-white text-slate-300 [.light-theme_&]:text-slate-700 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            title="Scorri a sinistra"
+            aria-label="Scorri a sinistra"
+          >
+            <i className="fas fa-chevron-left text-[10px]"></i>
+          </button>
+          <div
+            ref={stickyScrollRef}
+            onScroll={handleStickyScroll}
+            className="flex-1 overflow-x-auto overflow-y-hidden h-4 [scrollbar-width:thin] [scrollbar-color:#f97316_rgba(30,41,59,0.75)] [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slate-800/80 [.light-theme_&]:[&::-webkit-scrollbar-track]:bg-slate-200 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-orange-500 [&::-webkit-scrollbar-thumb:hover]:bg-orange-400"
+            aria-label="Barra di scorrimento orizzontale tabella utenti"
+          >
+            <div style={{ width: `${tableScrollWidth}px`, height: '1px' }} />
+          </div>
+          <button
+            type="button"
+            onClick={() => scrollTableHorizontally(260)}
+            className="w-6 h-6 rounded-md bg-slate-800 [.light-theme_&]:bg-slate-200 hover:bg-orange-600 hover:text-white text-slate-300 [.light-theme_&]:text-slate-700 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            title="Scorri a destra"
+            aria-label="Scorri a destra"
+          >
+            <i className="fas fa-chevron-right text-[10px]"></i>
+          </button>
+        </div>,
+        document.body
+      )}
 
       {/* User Pagination Controls */}
       {totalUsers > usersPerPage && (
