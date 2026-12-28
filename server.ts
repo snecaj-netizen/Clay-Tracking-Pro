@@ -584,6 +584,77 @@ const getAdminNotificationEmails = (): string[] => {
   return [DEFAULT_CONTACT_EMAIL];
 };
 
+const getFitavWeeklyNotificationEmails = (): string[] => {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  const add = (addr: string) => {
+    const clean = String(addr || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(clean);
+    }
+  };
+  // Always include info@clayperformance.it for the weekly Monday FITAV alignment report
+  add(DEFAULT_CONTACT_EMAIL);
+  for (const addr of getAdminNotificationEmails()) {
+    add(addr);
+  }
+  return result;
+};
+
+const getMostRecentMonday0800Rome = (now: Date = new Date()): Date => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Rome',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    weekday: 'short',
+    hour12: false,
+  }).formatToParts(now);
+
+  const map: Record<string, string> = {};
+  for (const p of parts) {
+    if (p.type !== 'literal') map[p.type] = p.value;
+  }
+
+  const weekdayMap: Record<string, number> = {
+    Mon: 0,
+    Tue: 1,
+    Wed: 2,
+    Thu: 3,
+    Fri: 4,
+    Sat: 5,
+    Sun: 6,
+  };
+  const daysSinceMon = weekdayMap[map.weekday] ?? 0;
+  const hour = Number(map.hour === '24' ? 0 : map.hour);
+  const backDays = daysSinceMon === 0 && hour < 8 ? 7 : daysSinceMon;
+
+  const romeUtcAsDate = new Date(Date.UTC(Number(map.year), Number(map.month) - 1, Number(map.day) - backDays, 8, 0, 0));
+  const offsetParts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Rome',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(romeUtcAsDate);
+  const oMap: Record<string, string> = {};
+  for (const p of offsetParts) {
+    if (p.type !== 'literal') oMap[p.type] = p.value;
+  }
+  const oHour = Number(oMap.hour === '24' ? 0 : oMap.hour);
+  const asUtcMs = Date.UTC(Number(oMap.year), Number(oMap.month) - 1, Number(oMap.day), oHour, Number(oMap.minute), 0);
+  const offsetMs = asUtcMs - romeUtcAsDate.getTime();
+  return new Date(romeUtcAsDate.getTime() - offsetMs);
+};
+
 const FITAV_PLACEHOLDER_DOMAIN = '@noemail.fitav.local';
 
 const isPlaceholderEmail = (email?: string | null): boolean => {
@@ -730,20 +801,25 @@ const sendFitavWeeklyAlertEmail = async (
   },
   host?: string,
   lang: string = 'it'
-) => {
+): Promise<boolean> => {
   if (!isEmailConfigured()) {
     console.warn('⚠️ Email configuration missing. FITAV weekly alert email not sent.');
-    return;
+    return false;
   }
 
   const appUrl = getSafeAppUrl(host);
   const actionUrl = `${appUrl}/admin`;
   const safeName = escapeHtml(name || 'Admin');
   const isEn = lang === 'en';
+  const hasChanges = summary.totalUpdates > 0 || summary.totalNew > 0;
 
-  const subject = isEn
-    ? `FITAV Sync Check: ${summary.totalUpdates} updates, ${summary.totalNew} new shooters`
-    : `Allineamento FITAV: ${summary.totalUpdates} da aggiornare, ${summary.totalNew} nuovi tiratori`;
+  const subject = hasChanges
+    ? (isEn
+        ? `FITAV Sync Check: ${summary.totalUpdates} updates, ${summary.totalNew} new shooters`
+        : `Allineamento FITAV: ${summary.totalUpdates} da aggiornare, ${summary.totalNew} nuovi tiratori`)
+    : (isEn
+        ? `FITAV Sync Check: everything up to date (0 updates)`
+        : `Allineamento FITAV: tutto allineato (0 aggiornamenti)`);
 
   const previewRows = summary.previewItems.slice(0, 15).map((item) => {
     const badgeColor = item.status === 'update' ? '#f59e0b' : '#22d3ee';
@@ -773,12 +849,16 @@ const sendFitavWeeklyAlertEmail = async (
     html: `
       <div style="font-family: sans-serif; max-width: 680px; margin: 0 auto; background-color: #0f172a; color: #ffffff; padding: 32px; border-radius: 20px; border: 1px solid #1e293b;">
         <h1 style="color: #ea580c; text-transform: uppercase; font-weight: 900; margin: 0 0 8px 0; font-size: 20px;">Clay Performance</h1>
-        <h2 style="color: #22d3ee; text-transform: uppercase; font-weight: 800; margin: 0 0 18px 0; font-size: 16px;">${isEn ? 'Weekly FITAV Database Check' : 'Verifica Settimanale Banca Dati FITAV'}</h2>
+        <h2 style="color: ${hasChanges ? '#22d3ee' : '#34d399'}; text-transform: uppercase; font-weight: 800; margin: 0 0 18px 0; font-size: 16px;">${isEn ? 'Weekly FITAV Database Check' : 'Verifica Settimanale Banca Dati FITAV'}</h2>
         <p style="font-size: 14px; color: #e2e8f0; margin: 0 0 16px 0;">${isEn ? `Hello ${safeName},` : `Ciao ${safeName},`}</p>
         <p style="font-size: 13px; color: #cbd5e1; margin: 0 0 20px 0;">
-          ${isEn
-            ? `The automatic weekly comparison against the official FITAV database found records that need review across ${summary.totalAppShooters} shooters and ${summary.totalAppSocieties} clubs in the app.`
-            : `Il controllo automatico settimanale rispetto alla Banca Dati ufficiale FITAV ha rilevato differenze su <strong>${summary.totalAppShooters}</strong> tiratori registrati e <strong>${summary.totalAppSocieties}</strong> società presenti in app.`}
+          ${hasChanges
+            ? (isEn
+                ? `The automatic weekly comparison against the official FITAV database found records that need review across ${summary.totalAppShooters} shooters and ${summary.totalAppSocieties} clubs in the app.`
+                : `Il controllo automatico settimanale rispetto alla Banca Dati ufficiale FITAV ha rilevato differenze su <strong>${summary.totalAppShooters}</strong> tiratori registrati e <strong>${summary.totalAppSocieties}</strong> società presenti in app.`)
+            : (isEn
+                ? `The automatic weekly comparison against the official FITAV database completed: all ${summary.totalAppShooters} shooters and ${summary.totalAppSocieties} clubs in the app are up to date.`
+                : `Il controllo automatico settimanale rispetto alla Banca Dati ufficiale FITAV è stato completato: tutti i <strong>${summary.totalAppShooters}</strong> tiratori registrati e le <strong>${summary.totalAppSocieties}</strong> società presenti in app risultano allineati.`)}
         </p>
 
         <table style="width: 100%; border-collapse: separate; border-spacing: 8px 0; margin: 0 -8px 20px -8px;">
@@ -832,8 +912,10 @@ const sendFitavWeeklyAlertEmail = async (
   try {
     await sendAppEmail(mailOptions);
     console.log(`✅ FITAV weekly alert email sent to admin: ${email}`);
+    return true;
   } catch (error: any) {
     console.error(`❌ SMTP Error sending FITAV weekly alert to ${email}:`, error?.message || error);
+    return false;
   }
 };
 
@@ -2745,13 +2827,19 @@ const initDB = async () => {
   // Weekly FITAV directory alignment check: every Monday at 08:00 (Europe/Rome)
   cron.schedule('0 8 * * 1', async () => {
     try {
-      await runWeeklyFitavSyncCheck({
-        triggerType: 'weekly',
-        forceRefresh: true,
-        sendNotifications: true,
-      });
-    } catch (err) {
+      await ensureWeeklyFitavSyncForCurrentWeek();
+    } catch (err: any) {
       console.error("Error in weekly FITAV alignment cron job:", err);
+      await sendFitavSyncFailureReminder(err?.message || 'Errore di connessione FITAV', getMostRecentMonday0800Rome(new Date()).getTime());
+    }
+  }, { timezone: 'Europe/Rome' });
+
+  // Safety-net check every 30 minutes in case a restart or missed cron tick skipped Monday 08:00 Europe/Rome
+  cron.schedule('*/30 * * * *', async () => {
+    try {
+      await ensureWeeklyFitavSyncForCurrentWeek();
+    } catch (err) {
+      console.error("Error in weekly FITAV alignment safety-net check:", err);
     }
   }, { timezone: 'Europe/Rome' });
 
@@ -9091,10 +9179,15 @@ const runWeeklyFitavSyncCheck = async (opts?: {
       `DELETE FROM fitav_sync_reports WHERE id NOT IN (SELECT id FROM fitav_sync_reports ORDER BY checked_at DESC LIMIT 15)`
     );
 
-    if (opts?.sendNotifications && (totalUpdates > 0 || totalNew > 0)) {
+    let emailSent = false;
+    let emailRecipients: string[] = [];
+
+    if (opts?.sendNotifications) {
+      const hasChanges = totalUpdates > 0 || totalNew > 0;
       const { rows: adminUsers } = await pool.query(
         `SELECT id, name, email, language FROM users WHERE role = 'admin'`
       );
+
       if (adminUsers.length > 0) {
         const adminIds = adminUsers.map((a: any) => a.id);
         const parts: string[] = [];
@@ -9105,36 +9198,43 @@ const runWeeklyFitavSyncCheck = async (opts?: {
         await sendPushNotification(
           adminIds,
           {
-            it: 'Allineamento FITAV disponibile',
-            en: 'FITAV Alignment Available',
+            it: hasChanges ? 'Allineamento FITAV disponibile' : 'Allineamento FITAV completato',
+            en: hasChanges ? 'FITAV Alignment Available' : 'FITAV Alignment Complete',
           },
           {
-            it: `Trovati ${parts.join(' e ')} rispetto alla Banca Dati FITAV${protectedNote}. Apri Gestione Utenti per verificare.`,
-            en: `Found ${totalUpdates} to update and ${totalNew} new shooters vs FITAV database. Open User Management to review.`,
+            it: hasChanges
+              ? `Trovati ${parts.join(' e ')} rispetto alla Banca Dati FITAV${protectedNote}. Apri Gestione Utenti per verificare.`
+              : `Controllo settimanale completato: tutti i ${totalAppShootersChecked} tiratori e ${appSocietyCodes.size} società risultano allineati.`,
+            en: hasChanges
+              ? `Found ${totalUpdates} to update and ${totalNew} new shooters vs FITAV database. Open User Management to review.`
+              : `Weekly check completed: all ${totalAppShootersChecked} shooters and ${appSocietyCodes.size} clubs are up to date.`,
           },
           '/admin'
         );
+      }
 
-        const adminEmails = getAdminNotificationEmails();
-        await Promise.all(
-          adminEmails.map((adminEmail) =>
-            sendFitavWeeklyAlertEmail(
-              adminEmail,
-              'Admin',
-              {
-                totalUpdates,
-                totalNew,
-                totalProtected,
-                totalAppShooters: totalAppShootersChecked,
-                totalAppSocieties: appSocietyCodes.size,
-                previewItems: items,
-              },
-              opts?.host,
-              'it'
-            )
+      emailRecipients = getFitavWeeklyNotificationEmails();
+      const sendResults = await Promise.all(
+        emailRecipients.map((adminEmail) =>
+          sendFitavWeeklyAlertEmail(
+            adminEmail,
+            'Admin',
+            {
+              totalUpdates,
+              totalNew,
+              totalProtected,
+              totalAppShooters: totalAppShootersChecked,
+              totalAppSocieties: appSocietyCodes.size,
+              previewItems: items,
+            },
+            opts?.host,
+            'it'
           )
-        );
+        )
+      );
+      emailSent = sendResults.some(Boolean);
 
+      if (emailSent || adminUsers.length > 0) {
         await pool.query(
           `UPDATE fitav_sync_reports SET notified_at = CURRENT_TIMESTAMP WHERE id = $1`,
           [savedReport.id]
@@ -9143,10 +9243,92 @@ const runWeeklyFitavSyncCheck = async (opts?: {
       }
     }
 
-    console.log(`✅ FITAV sync check (${triggerType}) completed: ${totalUpdates} updates, ${totalNew} new, ${totalProtected} protected (${totalAppShootersChecked} app shooters, ${appSocietyCodes.size} clubs).`);
-    return await buildLiveFitavSyncReportResponse(savedReport);
+    console.log(`✅ FITAV sync check (${triggerType}) completed: ${totalUpdates} updates, ${totalNew} new, ${totalProtected} protected (${totalAppShootersChecked} app shooters, ${appSocietyCodes.size} clubs)${opts?.sendNotifications ? ` | emailSent=${emailSent} to [${emailRecipients.join(', ')}]` : ''}.`);
+    const reportResp = await buildLiveFitavSyncReportResponse(savedReport);
+    return {
+      ...reportResp,
+      email_sent: emailSent,
+      email_recipients: emailRecipients,
+    };
   } finally {
     isFitavSyncCheckRunning = false;
+  }
+};
+
+let lastFitavFailureReminderMondayMs = 0;
+
+const sendFitavSyncFailureReminder = async (errorMessage: string, mondayMs: number) => {
+  if (lastFitavFailureReminderMondayMs === mondayMs) return;
+  lastFitavFailureReminderMondayMs = mondayMs;
+  try {
+    const { rows: adminUsers } = await pool.query(`SELECT id FROM users WHERE role = 'admin'`);
+    if (adminUsers.length > 0) {
+      await sendPushNotification(
+        adminUsers.map((a: any) => a.id),
+        {
+          it: 'Verifica FITAV automatica non riuscita',
+          en: 'Automatic FITAV Check Failed',
+        },
+        {
+          it: 'Non è stato possibile completare l\'allineamento settimanale automatico con FITAV. Eseguilo manualmente da Gestione Utenti.',
+          en: 'The weekly automatic FITAV alignment could not complete. Please run it manually from User Management.',
+        },
+        '/admin'
+      );
+    }
+    if (isEmailConfigured()) {
+      const recipients = getFitavWeeklyNotificationEmails();
+      const safeErr = escapeHtml(errorMessage || 'Errore sconosciuto');
+      const actionUrl = `${getSafeAppUrl()}/admin`;
+      await Promise.all(
+        recipients.map((to) =>
+          sendAppEmail({
+            from: getMailFrom(),
+            replyTo: getMailReplyTo(),
+            to,
+            subject: 'Promemoria: verifica FITAV automatica non riuscita',
+            html: `
+              <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; background-color: #0f172a; color: #ffffff; padding: 28px; border-radius: 18px; border: 1px solid #1e293b;">
+                <h1 style="color: #ea580c; text-transform: uppercase; font-weight: 900; margin: 0 0 8px 0; font-size: 18px;">Clay Performance</h1>
+                <h2 style="color: #fbbf24; text-transform: uppercase; font-weight: 800; margin: 0 0 14px 0; font-size: 15px;">Promemoria Allineamento FITAV</h2>
+                <p style="font-size: 13px; color: #cbd5e1; margin: 0 0 12px 0;">
+                  Il controllo settimanale automatico del lunedì con la Banca Dati FITAV non è andato a buon fine. Esegui la verifica manualmente dalla console Admin → <strong>Gestione Utenti → Allineamento FITAV</strong>.
+                </p>
+                <p style="font-size: 11px; color: #94a3b8; background: #020617; border: 1px solid #1e293b; border-radius: 10px; padding: 10px 12px; margin: 0 0 20px 0;">
+                  Dettaglio tecnico: ${safeErr}
+                </p>
+                <div style="text-align: center;">
+                  <a href="${actionUrl}" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 900; font-size: 12px; text-transform: uppercase;">
+                    Apri Console Admin
+                  </a>
+                </div>
+              </div>
+            `,
+          }).catch((e: any) => console.error(`❌ Error sending FITAV failure reminder to ${to}:`, e?.message || e))
+        )
+      );
+    }
+  } catch (err: any) {
+    console.error('Error sending FITAV failure reminder:', err?.message || err);
+  }
+};
+
+const ensureWeeklyFitavSyncForCurrentWeek = async () => {
+  if (isFitavSyncCheckRunning) return;
+  const monday0800Rome = getMostRecentMonday0800Rome(new Date());
+  // If ANY check (automatic weekly OR manual) already ran since Monday 08:00 Rome time, no reminder/run is needed
+  const { rows } = await pool.query(
+    `SELECT checked_at FROM fitav_sync_reports ORDER BY checked_at DESC LIMIT 1`
+  );
+  const lastCheckAt = rows.length > 0 && rows[0].checked_at ? new Date(rows[0].checked_at) : null;
+  if (!lastCheckAt || lastCheckAt.getTime() < monday0800Rome.getTime()) {
+    console.log(`ℹ️ Missing FITAV sync report since ${monday0800Rome.toISOString()} (last: ${lastCheckAt ? lastCheckAt.toISOString() : 'none'}). Running weekly check now...`);
+    try {
+      await runWeeklyFitavSyncCheck({ triggerType: 'weekly', forceRefresh: true, sendNotifications: true });
+    } catch (err: any) {
+      console.error('Automatic weekly FITAV sync failed:', err?.message || err);
+      await sendFitavSyncFailureReminder(err?.message || 'Errore di connessione FITAV', monday0800Rome.getTime());
+    }
   }
 };
 
@@ -9168,13 +9350,19 @@ app.get('/api/admin/users/fitav-sync-report', authenticateToken, requireAdmin, a
 
 app.post('/api/admin/users/fitav-sync-run', authenticateToken, requireAdmin, async (req: any, res) => {
   try {
+    const sendNotifications = Boolean(req.body?.sendNotifications);
     const report = await runWeeklyFitavSyncCheck({
-      triggerType: 'manual',
+      triggerType: req.body?.triggerType === 'weekly' ? 'weekly' : 'manual',
       forceRefresh: req.body?.forceRefresh !== false,
-      sendNotifications: Boolean(req.body?.sendNotifications),
+      sendNotifications,
       host: req.get('host'),
     });
-    res.json({ success: true, report });
+    res.json({
+      success: true,
+      report,
+      emailSent: Boolean(report?.email_sent),
+      emailRecipients: report?.email_recipients || [],
+    });
   } catch (err: any) {
     console.error('Error running manual FITAV sync check:', err);
     res.status(500).json({ error: err?.message || 'Errore durante la verifica con la Banca Dati FITAV' });
@@ -18002,18 +18190,10 @@ async function startApp() {
         startLegacyShooterCodeMigration();
       }, 1500);
 
-      // Catch-up check: if a previous weekly report exists and is older than 7 days (e.g. restart skipped Monday 08:00), run it once
+      // Catch-up check: ensure a weekly FITAV sync report exists for the most recent Monday 08:00 Europe/Rome
       setTimeout(async () => {
         try {
-          const { rows } = await pool.query(`SELECT checked_at FROM fitav_sync_reports ORDER BY checked_at DESC LIMIT 1`);
-          if (rows.length > 0 && rows[0].checked_at) {
-            const ageMs = Date.now() - new Date(rows[0].checked_at).getTime();
-            const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
-            if (ageMs > sevenDaysMs) {
-              console.log('ℹ️ Last FITAV weekly check is older than 7 days, running catch-up check...');
-              await runWeeklyFitavSyncCheck({ triggerType: 'weekly', forceRefresh: true, sendNotifications: true });
-            }
-          }
+          await ensureWeeklyFitavSyncForCurrentWeek();
         } catch (err: any) {
           console.error('FITAV startup catch-up check warning:', err?.message || err);
         }
