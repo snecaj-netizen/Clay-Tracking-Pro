@@ -2475,6 +2475,23 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
       }
     }
 
+    // Persist prize settings detected during import (e.g. from PDF "1P") if present
+    if (prizeSettings.length > 0 && token) {
+      try {
+        await fetch(`/api/events/${event.id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ prize_settings: JSON.stringify(prizeSettings) })
+        });
+        if (onEventUpdate) onEventUpdate();
+      } catch (prizeErr) {
+        console.error('Error persisting prize settings after import:', prizeErr);
+      }
+    }
+
     setSaving(false);
     if (failCount === 0) {
       triggerToast(
@@ -2499,7 +2516,10 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
     fetchData();
     if (event.prize_settings) {
       try {
-        setPrizeSettings(JSON.parse(event.prize_settings));
+        const parsed = typeof event.prize_settings === 'string'
+          ? JSON.parse(event.prize_settings)
+          : event.prize_settings;
+        setPrizeSettings(Array.isArray(parsed) ? parsed : []);
       } catch {
         setPrizeSettings([]);
       }
@@ -3415,53 +3435,84 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
     }
   };
 
-  const getPrizeStatus = (result: any) => {
-    if (!prizeSettings || prizeSettings.length === 0) return false;
+  const normalizePrizeCategoryKey = (val?: string | null): string => {
+    const raw = String(val || '').trim();
+    if (!raw) return '';
+    return normalizeCategory(raw).toLowerCase();
+  };
 
-    const rCat = result.category_at_time || result.category;
-    const rQual = getShooterQualification(result);
-    
+  const normalizePrizeQualificationKey = (val?: string | null): string => {
+    const raw = String(val || '').trim();
+    if (!raw) return '';
+    const norm = normalizeQualificationName(raw).toLowerCase();
+    if (norm === 'cacciatori' || norm === 'ca' || norm === 'cac') return 'cacciatore';
+    if (norm === 'amatori' || norm === 'ama') return 'amatore';
+    return norm;
+  };
+
+  const normalizeRankingPref = (val?: string | null): 'categoria' | 'qualifica' => {
+    return String(val || '').toLowerCase().trim().includes('qualific') ? 'qualifica' : 'categoria';
+  };
+
+  const getPrizeStatus = (result: any) => {
+    if (!prizeSettings || prizeSettings.length === 0 || !result || result.is_registered_only) return false;
+
+    const rCatKey = normalizePrizeCategoryKey(result.category_at_time || result.category);
+    const rQualKey = normalizePrizeQualificationKey(getShooterQualification(result));
+
     // Priority: Event Override > Competition Override > Shooter Preference
-    let effectivePref = event.ranking_preference_override || result.ranking_preference_override || result.ranking_preference || 'categoria';
-    if (effectivePref === 'qualifica' && !rQual) {
+    let effectivePref = normalizeRankingPref(
+      event.ranking_preference_override || result.ranking_preference_override || result.ranking_preference
+    );
+    if (effectivePref === 'qualifica' && !rQualKey) {
       effectivePref = 'categoria';
     }
 
+    const activeResults = results.filter(r => !r.is_registered_only);
+
     // Calculate ranking in category
-    if (effectivePref === 'categoria') {
-      const categorySetting = prizeSettings.find(s => s.type === 'categoria' && s.name === rCat);
-      if (categorySetting) {
-        const catResults = results
+    if (effectivePref === 'categoria' && rCatKey) {
+      const categorySetting = prizeSettings.find(
+        s => s.type === 'categoria' && normalizePrizeCategoryKey(s.name) === rCatKey
+      );
+      if (categorySetting && Number(categorySetting.count) > 0) {
+        const catResults = activeResults
           .filter(r => {
-            const rQualLocal = getShooterQualification(r);
-            let rPref = event.ranking_preference_override || r.ranking_preference_override || r.ranking_preference || 'categoria';
-            if (rPref === 'qualifica' && !rQualLocal) {
+            const rQualLocalKey = normalizePrizeQualificationKey(getShooterQualification(r));
+            let rPref = normalizeRankingPref(
+              event.ranking_preference_override || r.ranking_preference_override || r.ranking_preference
+            );
+            if (rPref === 'qualifica' && !rQualLocalKey) {
               rPref = 'categoria';
             }
-            return (r.category_at_time || r.category) === rCat && rPref === 'categoria';
+            return normalizePrizeCategoryKey(r.category_at_time || r.category) === rCatKey && rPref === 'categoria';
           })
           .sort(sortResults);
         const rank = catResults.findIndex(r => r.id === result.id);
-        if (rank !== -1 && rank < categorySetting.count) return true;
+        if (rank !== -1 && rank < Number(categorySetting.count)) return true;
       }
     }
 
     // Calculate ranking in qualification
-    if (effectivePref === 'qualifica') {
-      const qualificationSetting = prizeSettings.find(s => s.type === 'qualifica' && s.name === rQual);
-      if (qualificationSetting) {
-        const qualResults = results
+    if (effectivePref === 'qualifica' && rQualKey) {
+      const qualificationSetting = prizeSettings.find(
+        s => s.type === 'qualifica' && normalizePrizeQualificationKey(s.name) === rQualKey
+      );
+      if (qualificationSetting && Number(qualificationSetting.count) > 0) {
+        const qualResults = activeResults
           .filter(r => {
-            const rQualLocal = getShooterQualification(r);
-            let rPref = event.ranking_preference_override || r.ranking_preference_override || r.ranking_preference || 'categoria';
-            if (rPref === 'qualifica' && !rQualLocal) {
+            const rQualLocalKey = normalizePrizeQualificationKey(getShooterQualification(r));
+            let rPref = normalizeRankingPref(
+              event.ranking_preference_override || r.ranking_preference_override || r.ranking_preference
+            );
+            if (rPref === 'qualifica' && !rQualLocalKey) {
               rPref = 'categoria';
             }
-            return rQualLocal === rQual && rPref === 'qualifica';
+            return rQualLocalKey === rQualKey && rPref === 'qualifica';
           })
           .sort(sortResults);
         const rank = qualResults.findIndex(r => r.id === result.id);
-        if (rank !== -1 && rank < qualificationSetting.count) return true;
+        if (rank !== -1 && rank < Number(qualificationSetting.count)) return true;
       }
     }
 
@@ -3797,7 +3848,8 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                         {categories.length === 0 ? (
                           <p className="text-[9px] text-slate-600 italic">{t('no_categories_found')}</p>
                         ) : categories.map(cat => {
-                          const setting = prizeSettings.find(s => s.type === 'categoria' && s.name === cat);
+                          const catKey = normalizePrizeCategoryKey(cat as string);
+                          const setting = prizeSettings.find(s => s.type === 'categoria' && normalizePrizeCategoryKey(s.name) === catKey);
                           return (
                             <div key={cat as string} className="flex items-center justify-between gap-2">
                               <span className="text-[11px] text-slate-300 truncate flex-1">{cat as string}</span>
@@ -3809,7 +3861,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                 onChange={(e) => {
                                   const count = e.target.value === '' ? 0 : parseInt(e.target.value) || 0;
                                   setPrizeSettings(prev => {
-                                    const filtered = prev.filter(s => !(s.type === 'categoria' && s.name === cat));
+                                    const filtered = prev.filter(s => !(s.type === 'categoria' && normalizePrizeCategoryKey(s.name) === catKey));
                                     if (count > 0) {
                                       return [...filtered, { type: 'categoria', name: cat as string, count }];
                                     }
@@ -3830,7 +3882,8 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                         {qualifications.length === 0 ? (
                           <p className="text-[9px] text-slate-600 italic">{t('no_qualifications_found')}</p>
                         ) : qualifications.map(qual => {
-                          const setting = prizeSettings.find(s => s.type === 'qualifica' && s.name === qual);
+                          const qualKey = normalizePrizeQualificationKey(qual as string);
+                          const setting = prizeSettings.find(s => s.type === 'qualifica' && normalizePrizeQualificationKey(s.name) === qualKey);
                           return (
                             <div key={qual as string} className="flex items-center justify-between gap-2">
                               <span className="text-[11px] text-slate-300 truncate flex-1">{qual as string}</span>
@@ -3842,7 +3895,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                 onChange={(e) => {
                                   const count = e.target.value === '' ? 0 : parseInt(e.target.value) || 0;
                                   setPrizeSettings(prev => {
-                                    const filtered = prev.filter(s => !(s.type === 'qualifica' && s.name === qual));
+                                    const filtered = prev.filter(s => !(s.type === 'qualifica' && normalizePrizeQualificationKey(s.name) === qualKey));
                                     if (count > 0) {
                                       return [...filtered, { type: 'qualifica', name: qual as string, count }];
                                     }
@@ -4940,7 +4993,17 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                         <React.Fragment key={r.id}>
                           <tr className="border-b border-slate-800/50 transition-colors">
                             <td className="p-2 sm:p-3 text-white font-bold text-xs sm:text-sm whitespace-nowrap">
-                              {idx + 1} {getPrizeStatus(r) && <span className="text-yellow-500 text-[10px] ml-1 font-black">(P)</span>}
+                              <span className="inline-flex items-center gap-1.5">
+                                <span>{idx + 1}</span>
+                                {getPrizeStatus(r) && (
+                                  <span
+                                    className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-amber-400/20 border border-amber-400/60 text-amber-500 dark:text-amber-300 text-[9px] font-black leading-none"
+                                    title="A premio (P)"
+                                  >
+                                    P
+                                  </span>
+                                )}
+                              </span>
                             </td>
                             <td className="p-2 sm:p-3 text-center text-orange-500 font-black text-xs sm:text-sm">
                               {r.bib_number || '-'}

@@ -1159,6 +1159,12 @@ const EventsManager: React.FC<EventsManagerProps> = ({
         if (filterActivation === 'to_activate' && isActivated) return false;
       }
       return true;
+    }).sort((a, b) => {
+      const dateCmp = String(b.start_date || '').localeCompare(String(a.start_date || ''));
+      if (dateCmp !== 0) return dateCmp;
+      const endCmp = String(b.end_date || '').localeCompare(String(a.end_date || ''));
+      if (endCmp !== 0) return endCmp;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'it', { sensitivity: 'base' });
     });
   }, [events, user, hasSocietaAccess, hasTiratoriAccess, filterSociety, filterDiscipline, filterYear, filterMonth, filterActivation]);
 

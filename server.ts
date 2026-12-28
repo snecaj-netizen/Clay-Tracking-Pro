@@ -15963,7 +15963,7 @@ app.post('/api/admin/society-requests/:id/status', authenticateToken, requireAdm
 
 app.get('/api/competitions', authenticateToken, async (req: any, res) => {
   try {
-    let query = "SELECT * FROM competitions WHERE user_id = $1 AND hidden_from_user = FALSE";
+    let query = "SELECT * FROM competitions WHERE user_id = $1 AND hidden_from_user = FALSE ORDER BY date DESC, id DESC";
     let params = [req.user.id];
 
     if (req.user.role === 'society') {
@@ -15973,6 +15973,7 @@ app.get('/api/competitions', authenticateToken, async (req: any, res) => {
         FROM competitions c
         JOIN users u ON c.user_id = u.id
         WHERE u.society = $1 AND c.totalscore > 0
+        ORDER BY c.date DESC, c.id DESC
       `;
       params = [req.user.society];
     } else if (req.user.role === 'admin') {

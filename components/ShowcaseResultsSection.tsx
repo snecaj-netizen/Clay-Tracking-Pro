@@ -167,14 +167,13 @@ export const ShowcaseResultsSection: React.FC<ShowcaseResultsSectionProps> = ({
     return events
       .filter((ev) => Boolean(ev.is_public))
       .sort((a, b) => {
-        const oa = isResultOngoing(a);
-        const ob = isResultOngoing(b);
-        if (oa !== ob) return oa ? -1 : 1;
-        return oa
-          ? String(a.start_date || '').localeCompare(String(b.start_date || ''))
-          : String(b.start_date || '').localeCompare(String(a.start_date || ''));
+        const dateCmp = String(b.start_date || '').localeCompare(String(a.start_date || ''));
+        if (dateCmp !== 0) return dateCmp;
+        const endCmp = String(b.end_date || '').localeCompare(String(a.end_date || ''));
+        if (endCmp !== 0) return endCmp;
+        return String(a.name || '').localeCompare(String(b.name || ''), 'it', { sensitivity: 'base' });
       });
-  }, [events, todayIso]);
+  }, [events]);
 
   const ongoingResultsCount = useMemo(
     () => resultsEvents.filter((ev) => isResultOngoing(ev)).length,
@@ -299,11 +298,13 @@ export const ShowcaseResultsSection: React.FC<ShowcaseResultsSectionProps> = ({
           .map((club) => ({
             ...club,
             events: [...club.events].sort((a, b) => {
-              const nameCmp = String(a.name || '').localeCompare(String(b.name || ''), 'it', {
+              const dateCmp = String(b.start_date || '').localeCompare(String(a.start_date || ''));
+              if (dateCmp !== 0) return dateCmp;
+              const endCmp = String(b.end_date || '').localeCompare(String(a.end_date || ''));
+              if (endCmp !== 0) return endCmp;
+              return String(a.name || '').localeCompare(String(b.name || ''), 'it', {
                 sensitivity: 'base',
               });
-              if (nameCmp !== 0) return nameCmp;
-              return String(b.start_date || '').localeCompare(String(a.start_date || ''));
             }),
           }))
           .sort((a, b) => a.name.localeCompare(b.name, 'it', { sensitivity: 'base' }));

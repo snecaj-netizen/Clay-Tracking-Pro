@@ -90,7 +90,7 @@ const HistoryList: React.FC<HistoryListProps> = ({
   const filterStatus = filterStatusProp || internalFilterStatus;
   const setFilterStatus = onFilterStatusChange || setInternalFilterStatus;
 
-  const [sortOrder, setSortOrder] = useState<'DESC' | 'ASC'>('ASC');
+  const [sortOrder, setSortOrder] = useState<'DESC' | 'ASC'>('DESC');
 
   // Estrazione opzioni filtri dai dati reali
   const uniqueLocations = useMemo(() => {
@@ -139,58 +139,20 @@ const HistoryList: React.FC<HistoryListProps> = ({
   }, [competitions]);
 
   const sortedCompetitions = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const upcoming = filteredCompetitions.filter(c => {
-      const start = new Date(c.date);
-      start.setHours(0, 0, 0, 0);
-      const end = c.endDate ? new Date(c.endDate) : start;
-      end.setHours(0, 0, 0, 0);
-      return end >= today;
+    return [...filteredCompetitions].sort((a, b) => {
+      const timeA = new Date(a.date).getTime() || 0;
+      const timeB = new Date(b.date).getTime() || 0;
+      if (timeA !== timeB) {
+        return sortOrder === 'DESC' ? timeB - timeA : timeA - timeB;
+      }
+      const endA = a.endDate ? new Date(a.endDate).getTime() || 0 : timeA;
+      const endB = b.endDate ? new Date(b.endDate).getTime() || 0 : timeB;
+      if (endA !== endB) {
+        return sortOrder === 'DESC' ? endB - endA : endA - endB;
+      }
+      return String(a.name || '').localeCompare(String(b.name || ''), 'it', { sensitivity: 'base' });
     });
-
-    const past = filteredCompetitions.filter(c => {
-      const start = new Date(c.date);
-      start.setHours(0, 0, 0, 0);
-      const end = c.endDate ? new Date(c.endDate) : start;
-      end.setHours(0, 0, 0, 0);
-      return end < today;
-    });
-
-    // Upcoming: closest to today first (ASC), with priority to ongoing
-    upcoming.sort((a, b) => {
-      const startA = new Date(a.date);
-      startA.setHours(0, 0, 0, 0);
-      const endA = a.endDate ? new Date(a.endDate) : startA;
-      endA.setHours(0, 0, 0, 0);
-      const isOngoingA = today >= startA && today <= endA;
-
-      const startB = new Date(b.date);
-      startB.setHours(0, 0, 0, 0);
-      const endB = b.endDate ? new Date(b.endDate) : startB;
-      endB.setHours(0, 0, 0, 0);
-      const isOngoingB = today >= startB && today <= endB;
-
-      if (isOngoingA && !isOngoingB) return -1;
-      if (!isOngoingA && isOngoingB) return 1;
-
-      // Then by next upcoming highlight
-      const isNextA = a.id === nextUpcomingCompId;
-      const isNextB = b.id === nextUpcomingCompId;
-      if (isNextA && !isNextB) return -1;
-      if (!isNextA && isNextB) return 1;
-
-      return new Date(a.date).getTime() - new Date(b.date).getTime();
-    });
-
-    // Past: most recent first (DESC)
-    past.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
-    // Respect manual sort order if user toggles it (reverses the entire smart list)
-    const result = [...upcoming, ...past];
-    return sortOrder === 'DESC' ? result.reverse() : result;
-  }, [filteredCompetitions, sortOrder, nextUpcomingCompId]);
+  }, [filteredCompetitions, sortOrder]);
 
   const isDateInRange = (checkDate: string, comp: Competition) => {
     if (!comp.endDate) return checkDate === comp.date;
@@ -898,14 +860,14 @@ const HistoryList: React.FC<HistoryListProps> = ({
             </div>
           </div>
 
-          { (filterDiscipline !== 'ALL' || filterLocation !== 'ALL' || filterStatus !== 'ALL' || sortOrder !== 'ASC') && (
+          { (filterDiscipline !== 'ALL' || filterLocation !== 'ALL' || filterStatus !== 'ALL' || sortOrder !== 'DESC') && (
             <div className="mt-4 pt-4 border-t border-slate-800/80 flex justify-end">
               <button
                 onClick={() => {
                   setFilterDiscipline('ALL');
                   setFilterLocation('ALL');
                   setFilterStatus('ALL');
-                  setSortOrder('ASC');
+                  setSortOrder('DESC');
                 }}
                 className="flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-850 hover:text-white text-slate-400 border border-slate-800 rounded-xl text-[10px] uppercase font-black tracking-widest transition-all cursor-pointer"
               >
