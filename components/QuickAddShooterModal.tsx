@@ -22,6 +22,23 @@ interface QuickAddShooterModalProps {
   };
 }
 
+const FITAV_PLACEHOLDER_DOMAIN = '@noemail.fitav.local';
+
+const isPlaceholderEmail = (val?: string | null): boolean => {
+  const clean = String(val || '').trim().toLowerCase();
+  return !clean || clean.endsWith(FITAV_PLACEHOLDER_DOMAIN);
+};
+
+const makePlaceholderEmail = (code?: string | null): string => {
+  const clean = String(code || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'tiratore';
+  return `${clean}${FITAV_PLACEHOLDER_DOMAIN}`;
+};
+
+const generateNonFitavCode = (prefix: 'CAC' | 'AMA'): string => {
+  const rand = Math.floor(100000 + Math.random() * 900000);
+  return `${prefix}-${rand}`;
+};
+
 const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, currentUser, societies, onClose, onSuccess, initialDetails }) => {
   const { triggerToast } = useUI();
   const { t } = useLanguage();
@@ -43,11 +60,24 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
   const isSociety = currentUser?.role === 'society';
   const initialAma = isInitiallyAmatore();
   const initialCac = isInitiallyCacciatore() || (isSociety && !initialAma);
+  const rawInitialCode = (initialDetails?.shooterCode || '').toUpperCase().trim();
+  const baseFitavCode = rawInitialCode && !/^(CT|CAC|AMA)-/i.test(rawInitialCode) ? rawInitialCode : '';
+  const resolveInitialShooterCode = () => {
+    if (initialCac) return /^CAC-/i.test(rawInitialCode) ? rawInitialCode : generateNonFitavCode('CAC');
+    if (initialAma) return /^AMA-/i.test(rawInitialCode) ? rawInitialCode : generateNonFitavCode('AMA');
+    return rawInitialCode;
+  };
+  const [initialComputedCode] = useState(resolveInitialShooterCode);
+  const initialEmailValue = (() => {
+    const rawMail = (initialDetails?.email || '').trim().toLowerCase();
+    if (rawMail && !isPlaceholderEmail(rawMail)) return rawMail;
+    return initialComputedCode ? makePlaceholderEmail(initialComputedCode) : '';
+  })();
 
   const [name, setName] = useState(initialDetails?.name || '');
   const [surname, setSurname] = useState(initialDetails?.surname || '');
-  const [email, setEmail] = useState(initialDetails?.email || '');
-  const [password, setPassword] = useState(isSociety ? '' : (initialDetails?.shooterCode || ''));
+  const [email, setEmail] = useState(initialEmailValue);
+  const [password, setPassword] = useState(isSociety ? '' : initialComputedCode);
   const [showPassword, setShowPassword] = useState(false);
   const [category, setCategory] = useState(
     initialCac ? 'Cacciatore' : initialAma ? 'Amatore' : (initialDetails?.category ? (initialDetails.category === 'Eccellenza' ? 'E' : initialDetails.category === 'Prima' ? '1*' : initialDetails.category === 'Seconda' ? '2*' : initialDetails.category === 'Terza' ? '3*' : initialDetails.category) : 'E')
@@ -64,7 +94,7 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
           ? 'Amatori'
           : (initialDetails?.society || '')
   );
-  const [shooterCode, setShooterCode] = useState(initialDetails?.shooterCode || '');
+  const [shooterCode, setShooterCode] = useState(initialComputedCode);
   const [birthDate, setBirthDate] = useState('');
   const [birthDateDisplay, setBirthDateDisplay] = useState('');
   const [phone, setPhone] = useState('');
@@ -73,6 +103,15 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
   const [isCacciatore, setIsCacciatore] = useState(initialCac);
   const [isAmatore, setIsAmatore] = useState(!initialCac && initialAma);
   const isNonFitav = isCacciatore || isAmatore;
+
+  const applyShooterCode = (nextCode: string, syncEmail = true) => {
+    const upper = nextCode.toUpperCase();
+    setShooterCode(upper);
+    if (!isSociety) setPassword(upper);
+    if (syncEmail && isPlaceholderEmail(email)) {
+      setEmail(upper ? makePlaceholderEmail(upper) : '');
+    }
+  };
 
   const handleBirthDateChange = (val: string) => {
     const clean = val.replace(/\D/g, '').slice(0, 8);
@@ -96,9 +135,7 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
   };
 
   const handleShooterCodeChange = (val: string) => {
-    const uppercaseVal = val.toUpperCase();
-    setShooterCode(uppercaseVal);
-    setPassword(uppercaseVal);
+    applyShooterCode(val, true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -135,18 +172,22 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
 
     setLoading(true);
 
+    const finalCode = shooterCode.trim().toUpperCase();
+    const trimmedEmail = email.trim().toLowerCase();
+    const finalEmail = trimmedEmail || (finalCode ? makePlaceholderEmail(finalCode) : '');
+
     const body = {
       name: name.trim(),
       surname: surname.trim(),
-      email: email.trim(),
+      email: finalEmail,
       role: 'user',
       category: isCacciatore ? 'Cacciatore' : isAmatore ? 'Amatore' : category,
       qualification: isCacciatore ? 'Cacciatori' : isAmatore ? 'Amatori' : (qualification || undefined),
       society: isSociety ? currentUser.society : isCacciatore ? 'Cacciatori' : isAmatore ? 'Amatori' : society,
-      shooter_code: isNonFitav ? undefined : (shooterCode || undefined),
+      shooter_code: finalCode || undefined,
       is_cacciatore: isCacciatore,
       is_amatore: !isCacciatore && isAmatore,
-      password: isSociety ? undefined : (password || shooterCode || undefined),
+      password: isSociety ? undefined : (isPlaceholderEmail(finalEmail) ? undefined : (password || finalCode || undefined)),
       birth_date: birthDate || undefined,
       phone: phone || undefined,
       discipline_categories: isNonFitav ? undefined : (disciplineCategories.trim() || undefined)
@@ -205,6 +246,9 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
                       setCategory('Cacciatore');
                       setQualification('Cacciatori');
                       setSociety(currentUser?.society || '');
+                      if (!/^CAC-/i.test(shooterCode)) {
+                        applyShooterCode(generateNonFitavCode('CAC'), true);
+                      }
                     }}
                     className={`py-2.5 px-3 rounded-lg text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer ${
                       isCacciatore ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-white'
@@ -221,6 +265,9 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
                       setCategory('Amatore');
                       setQualification('Amatori');
                       setSociety(currentUser?.society || '');
+                      if (!/^AMA-/i.test(shooterCode)) {
+                        applyShooterCode(generateNonFitavCode('AMA'), true);
+                      }
                     }}
                     className={`py-2.5 px-3 rounded-lg text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer ${
                       isAmatore ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-white'
@@ -248,10 +295,13 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
                         setSociety('Cacciatori');
                         setCategory('Cacciatore');
                         setQualification('Cacciatori');
+                        const nextCode = /^CAC-/i.test(shooterCode) ? shooterCode : generateNonFitavCode('CAC');
+                        applyShooterCode(nextCode, true);
                       } else {
-                        setSociety('');
-                        setCategory('E');
-                        setQualification('');
+                        setSociety(initialDetails?.society && initialDetails.society.toUpperCase() !== 'CACCIATORI' ? initialDetails.society : '');
+                        setCategory(initialDetails?.category && !initialDetails.category.toUpperCase().includes('CACCIATOR') ? initialDetails.category : 'E');
+                        setQualification(initialDetails?.qualification && !initialDetails.qualification.toUpperCase().includes('CACCIATOR') ? initialDetails.qualification : '');
+                        applyShooterCode(baseFitavCode || (rawInitialCode && !/^(CAC|AMA)-/i.test(rawInitialCode) ? rawInitialCode : ''), true);
                       }
                     }}
                     className={`w-10 h-5 rounded-full transition-all relative ${isCacciatore ? 'bg-orange-600' : 'bg-slate-700'}`}
@@ -274,10 +324,13 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
                         setSociety('Amatori');
                         setCategory('Amatore');
                         setQualification('Amatori');
+                        const nextCode = /^AMA-/i.test(shooterCode) ? shooterCode : generateNonFitavCode('AMA');
+                        applyShooterCode(nextCode, true);
                       } else {
-                        setSociety('');
-                        setCategory('E');
-                        setQualification('');
+                        setSociety(initialDetails?.society && initialDetails.society.toUpperCase() !== 'AMATORI' ? initialDetails.society : '');
+                        setCategory(initialDetails?.category && !initialDetails.category.toUpperCase().includes('AMATOR') ? initialDetails.category : 'E');
+                        setQualification(initialDetails?.qualification && !initialDetails.qualification.toUpperCase().includes('AMATOR') ? initialDetails.qualification : '');
+                        applyShooterCode(baseFitavCode || (rawInitialCode && !/^(CAC|AMA)-/i.test(rawInitialCode) ? rawInitialCode : ''), true);
                       }
                     }}
                     className={`w-10 h-5 rounded-full transition-all relative ${isAmatore ? 'bg-orange-600' : 'bg-slate-700'}`}
@@ -374,17 +427,30 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
             {/* Row 4: Email* - Password (nascosta per Società) */}
             <div className={`grid grid-cols-1 ${!isSociety ? 'md:grid-cols-2' : ''} gap-6`}>
               <div className="space-y-1">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('email_label')} *</label>
-                <input type="email" required value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" />
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('email_label')}</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder={shooterCode ? makePlaceholderEmail(shooterCode) : 'codice@noemail.fitav.local'}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all"
+                />
+                {isPlaceholderEmail(email) && (
+                  <p className="text-[10px] text-slate-500 font-medium mt-1 ml-1">
+                    Email placeholder: l&apos;utente verrà creato come <strong>precaricato</strong> e potrà attivare il profilo con la propria email.
+                  </p>
+                )}
               </div>
               {!isSociety && (
                 <div className="space-y-1">
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('password_label')} (Non modificabile)</label>
                   <div className="relative">
-                    <input type={showPassword ? "text" : "password"} readOnly value={password} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 pr-10 text-slate-400 cursor-not-allowed outline-none transition-all" />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors">
-                      <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
-                    </button>
+                    <input type={showPassword ? "text" : "password"} readOnly value={isPlaceholderEmail(email) ? '' : password} placeholder={isPlaceholderEmail(email) ? 'Account precaricato (attivazione utente)' : undefined} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 pr-10 text-slate-400 cursor-not-allowed outline-none transition-all" />
+                    {!isPlaceholderEmail(email) && (
+                      <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors">
+                        <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                      </button>
+                    )}
                   </div>
                 </div>
               )}

@@ -26,6 +26,18 @@ interface EventResultsManagerProps {
   themeMode?: 'light' | 'dark';
 }
 
+const FITAV_PLACEHOLDER_DOMAIN = '@noemail.fitav.local';
+
+const isPlaceholderEmail = (email?: string | null): boolean => {
+  const clean = String(email || '').trim().toLowerCase();
+  return !clean || clean.endsWith(FITAV_PLACEHOLDER_DOMAIN);
+};
+
+const makeFitavPlaceholderEmail = (shooterCode: string): string => {
+  const cleanCode = String(shooterCode || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'tiratore';
+  return `${cleanCode}${FITAV_PLACEHOLDER_DOMAIN}`;
+};
+
 const normalizeCategory = (catStr: any): string => {
   if (!catStr) return '2*';
   const upper = catStr.toString().toUpperCase().trim();
@@ -147,10 +159,15 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           !e.startsWith("INFO:")
         );
 
-        let finalShooterCode = row.shooterCode || (foundUser ? (foundUser.shooter_code || foundUser.shooterCode || '') : '');
+        const foundUserCode = foundUser ? (foundUser.shooter_code || foundUser.shooterCode || '') : '';
+        let finalShooterCode = (foundUser && (!row.shooterCode || /^CT-\d+/i.test(row.shooterCode) || foundUser.is_cacciatore || foundUser.is_amatore))
+          ? (foundUserCode || row.shooterCode || '')
+          : (row.shooterCode || foundUserCode || '');
         const surname = row.surname || (foundUser ? (foundUser.surname || foundUser.cognome || '') : '');
         const name = row.name || (foundUser ? (foundUser.name || foundUser.nome || '') : '');
-        let email = row.email || (foundUser ? (foundUser.email || '') : '');
+        let email = (foundUser && isPlaceholderEmail(row.email) && foundUser.email)
+          ? foundUser.email
+          : (row.email || (foundUser ? (foundUser.email || '') : ''));
 
         if (!finalShooterCode && !userFound) {
           const randSuffix = Math.round(100000 + Math.random() * 900000);
@@ -158,9 +175,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
         }
 
         if (!email) {
-          const cleanName = (surname || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '');
-          const cleanSurname = (name || 'auto').toLowerCase().replace(/[^a-z0-9]/g, '');
-          email = `${cleanName}.${cleanSurname}@gmail.com`;
+          email = makeFitavPlaceholderEmail(finalShooterCode);
         }
 
         const society = row.society || (foundUser ? (foundUser.society || '') : '') || '';
@@ -1263,9 +1278,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           }
 
           if (!email) {
-            const cleanName = (surname || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '');
-            const cleanSurname = (name || 'auto').toLowerCase().replace(/[^a-z0-9]/g, '');
-            email = `${cleanName}.${cleanSurname}@gmail.com`;
+            email = makeFitavPlaceholderEmail(finalShooterCode);
           }
 
           const society = (rawSociety || (foundUser ? foundUser.society : '') || '').toUpperCase().trim();
@@ -1644,9 +1657,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           }
 
           if (!email) {
-            const cleanName = (surname || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '');
-            const cleanSurname = (name || 'auto').toLowerCase().replace(/[^a-z0-9]/g, '');
-            email = `${cleanName}.${cleanSurname}@gmail.com`;
+            email = makeFitavPlaceholderEmail(finalShooterCode);
           }
 
           const shooterSociety = (rawShooterSociety || (foundUser ? foundUser.society : '') || '').toUpperCase().trim();
@@ -2052,12 +2063,14 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
       : parsedRows[target];
     if (!row) return;
 
+    const rowCode = row.shooterCode ? row.shooterCode.toUpperCase().trim() : '';
+    const rawRowEmail = row.email ? row.email.trim() : '';
     const initialDetails = {
       name: row.name ? row.name.trim() : '',
       surname: row.surname ? row.surname.trim() : '',
-      email: row.email ? row.email.trim() : '',
+      email: isPlaceholderEmail(rawRowEmail) ? (rowCode ? makeFitavPlaceholderEmail(rowCode) : '') : rawRowEmail,
       society: row.society ? row.society.trim() : '',
-      shooterCode: row.shooterCode ? row.shooterCode.toUpperCase().trim() : '',
+      shooterCode: rowCode,
       category: row.category || '',
       qualification: row.qualification || '',
       disciplineCategories: row.disciplineCategories || ''

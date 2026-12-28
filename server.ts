@@ -5764,9 +5764,11 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
   let finalDisciplineCategories = discipline_categories || null;
 
   if (effectiveIsCacciatore) {
-    if (!finalShooterCode) {
+    if (!finalShooterCode || /^CT-/i.test(String(finalShooterCode).trim()) || /^AMA-/i.test(String(finalShooterCode).trim())) {
       const rand = Math.round(100000 + Math.random() * 900000);
       finalShooterCode = `CAC-${rand}`;
+    } else {
+      finalShooterCode = String(finalShooterCode).toUpperCase().trim();
     }
     if (!finalSociety) {
       finalSociety = 'CACCIATORI';
@@ -5779,9 +5781,11 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
     }
     finalDisciplineCategories = null;
   } else if (effectiveIsAmatore) {
-    if (!finalShooterCode) {
+    if (!finalShooterCode || /^CT-/i.test(String(finalShooterCode).trim()) || /^CAC-/i.test(String(finalShooterCode).trim())) {
       const rand = Math.round(100000 + Math.random() * 900000);
       finalShooterCode = `AMA-${rand}`;
+    } else {
+      finalShooterCode = String(finalShooterCode).toUpperCase().trim();
     }
     if (!finalSociety) {
       finalSociety = 'AMATORI';
@@ -5793,6 +5797,8 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
       finalQualification = 'Amatori';
     }
     finalDisciplineCategories = null;
+  } else if (finalShooterCode) {
+    finalShooterCode = String(finalShooterCode).toUpperCase().trim();
   }
 
   const finalRole = req.user.role === 'admin' ? (role || 'user') : 'user';
@@ -5835,9 +5841,35 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
     }
   }
 
+  const rawEmail = String(email || '').trim().toLowerCase();
+  const usePlaceholderEmail = isPlaceholderEmail(rawEmail);
+  let finalEmail = rawEmail;
+
+  if (usePlaceholderEmail) {
+    const basePlaceholder = makeFitavPlaceholderEmail(finalShooterCode || `${name || 'tiratore'}_${surname || 'auto'}`);
+    const [localPart, domainPart] = basePlaceholder.split('@');
+    finalEmail = basePlaceholder;
+    let suffix = 1;
+    try {
+      while (true) {
+        const { rows: mailCheck } = await pool.query(
+          "SELECT id FROM users WHERE LOWER(email) = LOWER($1)",
+          [finalEmail]
+        );
+        if (mailCheck.length === 0) break;
+        finalEmail = `${localPart}_${suffix++}@${domainPart}`;
+      }
+    } catch {
+      // Proceed with generated placeholder
+    }
+  }
+
+  const finalStatus = finalRole === 'user' && usePlaceholderEmail ? 'preloaded' : 'active';
+  const finalEmailVerified = usePlaceholderEmail ? false : (req.user.role === 'admin' ? !!email_verified : false);
   const actualPassword = (req.user.role === 'admin' && password) ? password : crypto.randomBytes(10).toString('base64url');
-  const salt = bcrypt.genSaltSync(10);
-  const hash = bcrypt.hashSync(actualPassword, salt);
+  const hash = (finalStatus === 'preloaded')
+    ? `!PRELOADED:${crypto.randomBytes(12).toString('hex')}`
+    : bcrypt.hashSync(actualPassword, bcrypt.genSaltSync(10));
 
   const upperName = name ? name.toUpperCase().trim() : "";
   const upperSurname = surname ? surname.toUpperCase().trim() : "";
@@ -5847,8 +5879,8 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
     const { rows } = await pool.query(
       "INSERT INTO users (name, surname, email, password, role, category, qualification, society, shooter_code, avatar, birth_date, phone, status, is_international, is_cacciatore, is_amatore, nationality, international_id, original_club, email_verified, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $25, $16, $17, $18, $19, $20, $21, $22, $23, $24) RETURNING id",
       [
-        upperName, upperSurname, email, hash, finalRole, finalCategory, finalQualification, finalSociety, finalShooterCode, avatar || null, birth_date || null, phone || null, 'active',
-        !!is_international && !effectiveIsCacciatore && !effectiveIsAmatore, effectiveIsCacciatore, nationality || null, international_id || null, upperOriginalClub, req.user.role === 'admin' ? !!email_verified : false,
+        upperName, upperSurname, finalEmail, hash, finalRole, finalCategory, finalQualification, finalSociety, finalShooterCode, avatar || null, birth_date || null, phone || null, finalStatus,
+        !!is_international && !effectiveIsCacciatore && !effectiveIsAmatore, effectiveIsCacciatore, nationality || null, international_id || null, upperOriginalClub, finalEmailVerified,
         shotgun_brand || null, shotgun_model || null, cartridge_brand || null, cartridge_model || null, finalDisciplineCategories, effectiveIsAmatore
       ]
     );
@@ -5869,7 +5901,7 @@ app.post('/api/admin/users', authenticateToken, requireAdminOrSociety, async (re
     );
 
     res.json({ 
-      id: newUserId, name: upperName, surname: upperSurname, email, role: finalRole, category: finalCategory, qualification: finalQualification, society: finalSociety, shooter_code: finalShooterCode, avatar, birth_date, phone, status: 'active',
+      id: newUserId, name: upperName, surname: upperSurname, email: finalEmail, role: finalRole, category: finalCategory, qualification: finalQualification, society: finalSociety, shooter_code: finalShooterCode, avatar, birth_date, phone, status: finalStatus,
       is_cacciatore: effectiveIsCacciatore, is_amatore: effectiveIsAmatore,
       shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories: finalDisciplineCategories
     });
@@ -9487,10 +9519,15 @@ app.post('/api/admin/users/auto-register-shooters', authenticateToken, requireAd
         continue;
       }
 
-      // Auto-generate code if missing
-      if (!shooterCode) {
+      const rawCategoryUpper = String(s.category || '').toUpperCase().trim();
+      const rawQualUpper = String(s.qualification || '').toUpperCase().trim();
+      const isCacciatoreAuto = Boolean(s.is_cacciatore) || rawCategoryUpper.includes('CACCIATOR') || rawQualUpper.includes('CACCIATOR');
+      const isAmatoreAuto = !isCacciatoreAuto && (Boolean(s.is_amatore) || rawCategoryUpper.includes('AMATOR') || rawQualUpper.includes('AMATOR'));
+
+      // Auto-generate code if missing (or convert CT- for Cacciatore/Amatore)
+      if (!shooterCode || (isCacciatoreAuto && /^CT-/i.test(shooterCode)) || (isAmatoreAuto && /^CT-/i.test(shooterCode))) {
         const rand = Math.round(100000 + Math.random() * 900000);
-        shooterCode = `CT-${rand}`;
+        shooterCode = isCacciatoreAuto ? `CAC-${rand}` : isAmatoreAuto ? `AMA-${rand}` : `CT-${rand}`;
       }
 
       // Ensure shooter_code uniqueness
@@ -9506,35 +9543,35 @@ app.post('/api/admin/users/auto-register-shooters', authenticateToken, requireAd
       }
       shooterCode = codeAttempt;
 
-      // Auto-generate email: nome.cognome@gmail.com
-      let email = (s.email || '').toLowerCase().trim();
-      const cleanName = (upperName || 'tiratore').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const cleanSurname = (upperSurname || 'auto').toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (!email || !email.includes('@')) {
-        email = `${cleanName}.${cleanSurname}@gmail.com`;
-      }
+      // Auto-generate email using the new @noemail.fitav.local placeholder rule
+      const rawAutoEmail = (s.email || '').toLowerCase().trim();
+      const usePlaceholder = isPlaceholderEmail(rawAutoEmail) || !rawAutoEmail.includes('@');
+      let email = usePlaceholder ? makeFitavPlaceholderEmail(shooterCode) : rawAutoEmail;
 
-      // Ensure email uniqueness (appending suffix before @gmail.com if needed)
+      // Ensure email uniqueness
       let emailAttempt = email;
       let emailSuffix = 1;
+      const [baseLocal, baseDomain] = email.split('@');
       while (true) {
         const { rows: emailCheck } = await client.query(
           "SELECT id FROM users WHERE LOWER(email) = LOWER($1)",
           [emailAttempt]
         );
         if (emailCheck.length === 0) break;
-        emailAttempt = `${cleanName}.${cleanSurname}${emailSuffix++}@gmail.com`;
+        emailAttempt = `${baseLocal}_${emailSuffix++}@${baseDomain}`;
       }
       email = emailAttempt;
 
-      const finalCategory = s.category || '2*';
-      const finalQualification = s.qualification || getAutoQualification(s.birth_date, null, upperName);
-      const salt = bcrypt.genSaltSync(10);
-      const hash = bcrypt.hashSync(shooterCode, salt);
+      const finalCategory = isCacciatoreAuto ? 'Cacciatore' : isAmatoreAuto ? 'Amatore' : (s.category || '2*');
+      const finalQualification = isCacciatoreAuto ? 'Cacciatori' : isAmatoreAuto ? 'Amatori' : (s.qualification || getAutoQualification(s.birth_date, null, upperName));
+      const finalStatus = usePlaceholder ? 'preloaded' : 'active';
+      const hash = usePlaceholder
+        ? `!PRELOADED:${crypto.randomBytes(12).toString('hex')}`
+        : bcrypt.hashSync(shooterCode, bcrypt.genSaltSync(10));
 
       const { rows: inserted } = await client.query(
-        "INSERT INTO users (name, surname, email, password, role, category, qualification, society, shooter_code, status, discipline_categories) VALUES ($1, $2, $3, $4, 'user', $5, $6, $7, $8, 'active', $9) RETURNING id, name, surname, shooter_code, society, category, qualification, email",
-        [upperName, upperSurname, email, hash, finalCategory, finalQualification, societyName || null, shooterCode, s.discipline_categories || null]
+        "INSERT INTO users (name, surname, email, password, role, category, qualification, society, shooter_code, status, email_verified, is_cacciatore, is_amatore, discipline_categories) VALUES ($1, $2, $3, $4, 'user', $5, $6, $7, $8, $9, false, $10, $11, $12) RETURNING id, name, surname, shooter_code, society, category, qualification, email, status, is_cacciatore, is_amatore",
+        [upperName, upperSurname, email, hash, finalCategory, finalQualification, societyName || null, shooterCode, finalStatus, isCacciatoreAuto, isAmatoreAuto, (isCacciatoreAuto || isAmatoreAuto) ? null : (s.discipline_categories || null)]
       );
 
       registered.push({
@@ -9546,6 +9583,9 @@ app.post('/api/admin/users/auto-register-shooters', authenticateToken, requireAd
         category: inserted[0].category,
         qualification: inserted[0].qualification,
         email: inserted[0].email,
+        status: inserted[0].status,
+        is_cacciatore: inserted[0].is_cacciatore,
+        is_amatore: inserted[0].is_amatore,
         created: true
       });
     }
