@@ -1661,7 +1661,7 @@ const App: React.FC = () => {
               window.history.pushState({}, '', '/');
               setView('public-portal');
             }}
-            backLabel="Torna alla home"
+            backLabel={language === 'it' ? 'Torna alla home' : 'Back to home'}
           />
         </Suspense>
       );
@@ -1677,7 +1677,7 @@ const App: React.FC = () => {
               window.history.pushState({}, '', '/');
               setView('public-portal');
             }}
-            backLabel="Torna alla home"
+            backLabel={language === 'it' ? 'Torna alla home' : 'Back to home'}
           />
         </Suspense>
       );

@@ -103,6 +103,100 @@ Per esercitare i tuoi diritti scrivi a **[info@clayperformance.it](mailto:info@c
 
 La presente informativa può essere aggiornata nel tempo in caso di evoluzioni normative o tecniche del servizio. La data dell'ultimo aggiornamento è sempre indicata in alto nella pagina.`;
 
+export const DEFAULT_PRIVACY_MARKDOWN_EN = `## 1. Data Controller and Contact Details
+
+The Data Controller for personal data collected through the **Clay Performance** website (https://www.clayperformance.it) is:
+
+- **Controller:** Stefano Necaj
+- **Status:** Private individual
+- **Contact email:** [info@clayperformance.it](mailto:info@clayperformance.it)
+
+For any request regarding the management of your personal data or to exercise your rights under the GDPR, you may write at any time to the email address above.
+
+---
+
+## 2. Categories of Personal Data Processed
+
+Depending on the features used, the platform may process the following categories of data:
+
+- **Identity and account data:** first name, last name, email address, login credentials (password stored securely in encrypted hashed form), user role, and date of birth (where required to verify/activate the sports profile).
+- **Sports and club data:** affiliated clay target shooting club, shooter code, discipline, category/qualification, competition registrations, teams, scores, results, and personal statistics.
+- **User-uploaded content:** optional profile photo, club or sponsor logos, and personal notes on competitions, training sessions, or cartridges.
+- **Technical and session data:** essential authentication cookies, IP address in server security logs, and display preferences (light/dark theme, language) saved on the device.
+- **Push notifications (optional):** if you explicitly allow browser notifications, the technical push subscription tokens required to deliver your selected alerts are stored.
+- **Contact / club activation requests:** data voluntarily submitted through the dedicated forms.
+
+The platform is not intended for the intentional collection of health data or special categories of data pursuant to Art. 9 GDPR.
+
+---
+
+## 3. Purposes of Processing and Legal Bases
+
+Personal data is processed in compliance with Regulation (EU) 2016/679 (GDPR) exclusively for the following purposes:
+
+- **Service delivery and account management** (registration, login, personal profile, competition/training history, cartridge inventory, registrations): *performance of a contract or pre-contractual measures* (Art. 6(1)(b) GDPR).
+- **Management of standings, competitions, and live results portal:** *performance of the requested service and legitimate sports/organizational interest* (Art. 6(1)(b) and (f) GDPR).
+- **Service communications** (email verification, account approval, competition reminders, and notifications enabled by the user): *performance of the service and/or explicit consent for push notifications* (Art. 6(1)(a) and (b) GDPR).
+- **IT security and abuse prevention** (access control, rate limiting, session protection): *legitimate interest of the Controller* (Art. 6(1)(f) GDPR).
+- **Compliance with legal obligations or requests from competent authorities:** *legal obligation* (Art. 6(1)(c) GDPR).
+
+---
+
+## 4. Processing Methods, Retention, and Security
+
+Processing is carried out using electronic and digital tools, adopting appropriate technical and organizational measures to prevent unauthorized access, loss, or alteration of data (HTTPS encrypted connections, hashed passwords, protected session cookies, and role-based access controls).
+
+Data is retained only for as long as strictly necessary for the purposes for which it was collected:
+
+- account data and sports history are retained while the profile remains active or until deletion is requested;
+- contact data and activation requests are kept for the time needed to handle the request;
+- technical security logs are kept for the limited period required for technical monitoring.
+
+---
+
+## 5. Recipients and Technical Providers
+
+Data is **never sold or disclosed to third parties for advertising purposes**. For the technical operation of the service, external providers acting as data processors or authorized persons may be used:
+
+- **Hosting and database services** to deliver the web app and store data securely;
+- **Email service (SMTP)** to send automated registration, activation, and reminder communications;
+- **Map and web font services** to display shooting range locations and interface typography;
+- **Optional AI analysis services**, only when the user voluntarily enables the dedicated features.
+
+Some technical providers may process data outside the European Economic Area in compliance with GDPR safeguards (e.g., Standard Contractual Clauses or adequacy decisions).
+
+---
+
+## 6. Cookies and Local Storage
+
+**Clay Performance** uses **strictly essential technical cookies only** (to keep the login session active and secure) and browser local storage (\`localStorage\`) to remember interface preferences (such as theme and language).
+
+No advertising profiling cookies or third-party marketing tracking systems are used.
+
+---
+
+## 7. Data Subject Rights
+
+Under Articles 15–22 of the GDPR, you have the right to:
+
+- obtain confirmation as to whether your data is being processed and receive a copy (**right of access**);
+- request **rectification** or updating of inaccurate data;
+- request **erasure** of your personal data where permitted by law;
+- obtain **restriction** of processing or **object** to processing on legitimate grounds;
+- receive the data provided in a structured format (**data portability**);
+- withdraw any consent previously given at any time (for example, by disabling push notifications);
+- lodge a complaint with the **Italian Data Protection Authority (Garante per la protezione dei dati personali)** (https://www.garanteprivacy.it).
+
+To exercise your rights, write to **[info@clayperformance.it](mailto:info@clayperformance.it)**.
+
+---
+
+## 8. Independent Platform and Updates
+
+**Clay Performance** is an independent digital platform and is not affiliated with or endorsed by any sports federation.
+
+This policy may be updated over time following regulatory or technical changes to the service. The date of the latest update is always displayed at the top of the page.`;
+
 export const DEFAULT_PRIVACY_POLICY: PrivacyPolicyData = {
   title: 'Informativa Privacy',
   subtitle: 'Informativa sul trattamento dei dati personali ai sensi dell’art. 13 del Regolamento (UE) 2016/679 (GDPR)',
@@ -114,21 +208,60 @@ export const DEFAULT_PRIVACY_POLICY: PrivacyPolicyData = {
   markdownContent: DEFAULT_PRIVACY_MARKDOWN,
 };
 
-export function normalizePrivacyPolicy(raw: any): PrivacyPolicyData {
+export const DEFAULT_PRIVACY_POLICY_EN: PrivacyPolicyData = {
+  title: 'Privacy Policy',
+  subtitle: 'Information on the processing of personal data pursuant to Art. 13 of Regulation (EU) 2016/679 (GDPR)',
+  lastUpdated: '26/12/2026',
+  controllerName: 'Stefano Necaj',
+  controllerType: 'Private individual',
+  controllerEmail: 'info@clayperformance.it',
+  controllerAddress: '',
+  markdownContent: DEFAULT_PRIVACY_MARKDOWN_EN,
+};
+
+export function normalizePrivacyPolicy(raw: any, language: 'it' | 'en' = 'it'): PrivacyPolicyData {
+  const isEn = language === 'en';
+  const defaults = isEn ? DEFAULT_PRIVACY_POLICY_EN : DEFAULT_PRIVACY_POLICY;
   if (!raw || typeof raw !== 'object') {
-    return { ...DEFAULT_PRIVACY_POLICY };
+    return { ...defaults };
   }
+  const enOverride = isEn && raw.en && typeof raw.en === 'object' ? raw.en : null;
+  const rawControllerType = typeof raw.controllerType === 'string' && raw.controllerType.trim() ? raw.controllerType.trim() : '';
+  const controllerType = isEn
+    ? typeof enOverride?.controllerType === 'string' && enOverride.controllerType.trim()
+      ? enOverride.controllerType.trim()
+      : !rawControllerType || rawControllerType === DEFAULT_PRIVACY_POLICY.controllerType
+        ? DEFAULT_PRIVACY_POLICY_EN.controllerType
+        : rawControllerType
+    : rawControllerType || DEFAULT_PRIVACY_POLICY.controllerType;
+
   return {
-    title: typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim() : DEFAULT_PRIVACY_POLICY.title,
-    subtitle: typeof raw.subtitle === 'string' ? raw.subtitle : DEFAULT_PRIVACY_POLICY.subtitle,
-    lastUpdated: typeof raw.lastUpdated === 'string' && raw.lastUpdated.trim() ? raw.lastUpdated.trim() : DEFAULT_PRIVACY_POLICY.lastUpdated,
-    controllerName: typeof raw.controllerName === 'string' && raw.controllerName.trim() ? raw.controllerName.trim() : DEFAULT_PRIVACY_POLICY.controllerName,
-    controllerType: typeof raw.controllerType === 'string' && raw.controllerType.trim() ? raw.controllerType.trim() : DEFAULT_PRIVACY_POLICY.controllerType,
-    controllerEmail: typeof raw.controllerEmail === 'string' && raw.controllerEmail.trim() ? raw.controllerEmail.trim() : DEFAULT_PRIVACY_POLICY.controllerEmail,
+    title: isEn
+      ? typeof enOverride?.title === 'string' && enOverride.title.trim()
+        ? enOverride.title.trim()
+        : DEFAULT_PRIVACY_POLICY_EN.title
+      : typeof raw.title === 'string' && raw.title.trim()
+        ? raw.title.trim()
+        : DEFAULT_PRIVACY_POLICY.title,
+    subtitle: isEn
+      ? typeof enOverride?.subtitle === 'string'
+        ? enOverride.subtitle
+        : DEFAULT_PRIVACY_POLICY_EN.subtitle
+      : typeof raw.subtitle === 'string'
+        ? raw.subtitle
+        : DEFAULT_PRIVACY_POLICY.subtitle,
+    lastUpdated: typeof raw.lastUpdated === 'string' && raw.lastUpdated.trim() ? raw.lastUpdated.trim() : defaults.lastUpdated,
+    controllerName: typeof raw.controllerName === 'string' && raw.controllerName.trim() ? raw.controllerName.trim() : defaults.controllerName,
+    controllerType,
+    controllerEmail: typeof raw.controllerEmail === 'string' && raw.controllerEmail.trim() ? raw.controllerEmail.trim() : defaults.controllerEmail,
     controllerAddress: typeof raw.controllerAddress === 'string' ? raw.controllerAddress : '',
-    markdownContent:
-      typeof raw.markdownContent === 'string' && raw.markdownContent.trim()
+    markdownContent: isEn
+      ? typeof enOverride?.markdownContent === 'string' && enOverride.markdownContent.trim()
+        ? enOverride.markdownContent
+        : DEFAULT_PRIVACY_POLICY_EN.markdownContent
+      : typeof raw.markdownContent === 'string' && raw.markdownContent.trim()
         ? raw.markdownContent
         : DEFAULT_PRIVACY_POLICY.markdownContent,
   };
 }
+

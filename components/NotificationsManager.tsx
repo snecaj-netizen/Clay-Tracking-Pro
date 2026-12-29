@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import SocietySearch from './SocietySearch';
 import ShooterSearch from './ShooterSearch';
 import PushNotificationCard from './PushNotificationCard';

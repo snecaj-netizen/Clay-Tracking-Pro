@@ -2,6 +2,7 @@ import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import { PrivacyPolicyData, normalizePrivacyPolicy } from '../lib/privacyPolicy';
 import { normalizeTermsOfService } from '../lib/termsOfService';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface PrivacyPolicyViewProps {
   policy?: Partial<PrivacyPolicyData> | null;
@@ -12,6 +13,7 @@ interface PrivacyPolicyViewProps {
   embedded?: boolean;
   onBack?: () => void;
   backLabel?: string;
+  language?: 'it' | 'en';
 }
 
 const getSafeHref = (href?: string): string | undefined => {
@@ -29,10 +31,17 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
   isReleaseEnabled = false,
   embedded = false,
   onBack,
-  backLabel = 'Torna indietro',
+  backLabel,
+  language: languageProp,
 }) => {
+  const { language: contextLanguage } = useLanguage();
+  const activeLanguage: 'it' | 'en' = languageProp ?? (contextLanguage === 'en' ? 'en' : 'it');
+  const isEn = activeLanguage === 'en';
+  const resolvedBackLabel = backLabel ?? (isEn ? 'Go back' : 'Torna indietro');
   const isTerms = docKind === 'terms';
-  const data = isTerms ? normalizeTermsOfService(policy) : normalizePrivacyPolicy(policy);
+  const data = isTerms
+    ? normalizeTermsOfService(policy, activeLanguage)
+    : normalizePrivacyPolicy(policy, activeLanguage);
   const routePath = isTerms ? '/termini' : '/privacy';
   const isLight = theme === 'light';
 
@@ -67,13 +76,19 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
             <i className={`fas ${isReleaseEnabled ? 'fa-globe' : 'fa-eye-slash'}`}></i>
             <span>
               {isReleaseEnabled
-                ? `Anteprima Admin · Stato pubblico: ATTIVA (visibile ai visitatori su ${routePath})`
-                : 'Anteprima riservata Admin · Stato pubblico: BOZZA (Solo Admin, non visibile agli altri utenti)'}
+                ? isEn
+                  ? `Admin Preview · Public status: LIVE (visible to visitors at ${routePath})`
+                  : `Anteprima Admin · Stato pubblico: ATTIVA (visibile ai visitatori su ${routePath})`
+                : isEn
+                  ? 'Admin Preview · Public status: DRAFT (Admin only, hidden from other users)'
+                  : 'Anteprima riservata Admin · Stato pubblico: BOZZA (Solo Admin, non visibile agli altri utenti)'}
             </span>
           </div>
           {!isReleaseEnabled && (
             <span className="text-[11px] opacity-80">
-              Attivala da Rilascio Sezioni quando sei pronto
+              {isEn
+                ? 'Enable it from Section Releases when ready'
+                : 'Attivala da Rilascio Sezioni quando sei pronto'}
             </span>
           )}
         </div>
@@ -91,7 +106,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
               </div>
             </div>
             <div className={`text-xs font-semibold ${textMuted} tabular-nums`}>
-              Ultimo aggiornamento: <span className={textPrimary}>{data.lastUpdated}</span>
+              {isEn ? 'Last updated:' : 'Ultimo aggiornamento:'} <span className={textPrimary}>{data.lastUpdated}</span>
             </div>
           </div>
 
@@ -110,7 +125,13 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           <div className={`${subtleCard} border rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4`}>
             <div className="min-w-0">
               <div className={`text-[10px] font-bold uppercase tracking-wider ${textMuted}`}>
-                {isTerms ? 'Gestore / Titolare' : 'Titolare del trattamento'}
+                {isTerms
+                  ? isEn
+                    ? 'Operator / Controller'
+                    : 'Gestore / Titolare'
+                  : isEn
+                    ? 'Data Controller'
+                    : 'Titolare del trattamento'}
               </div>
               <div className={`text-sm font-bold mt-0.5 break-words ${textPrimary}`}>
                 {data.controllerName}
@@ -121,7 +142,13 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
             </div>
             <div className="min-w-0">
               <div className={`text-[10px] font-bold uppercase tracking-wider ${textMuted}`}>
-                {isTerms ? 'Contatto' : 'Contatto Privacy'}
+                {isTerms
+                  ? isEn
+                    ? 'Contact'
+                    : 'Contatto'
+                  : isEn
+                    ? 'Privacy Contact'
+                    : 'Contatto Privacy'}
               </div>
               <a
                 href={`mailto:${data.controllerEmail}`}
@@ -133,7 +160,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
             {data.controllerAddress.trim() && (
               <div className="min-w-0 sm:col-span-2 lg:col-span-1">
                 <div className={`text-[10px] font-bold uppercase tracking-wider ${textMuted}`}>
-                  Sede / Indirizzo
+                  {isEn ? 'Address' : 'Sede / Indirizzo'}
                 </div>
                 <div className={`text-sm font-semibold mt-0.5 break-words ${textPrimary}`}>
                   {data.controllerAddress}
@@ -202,7 +229,9 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
         </div>
 
         <footer className={`pt-6 border-t ${divider} flex flex-wrap items-center justify-between gap-3 text-xs ${textMuted}`}>
-          <span>© {new Date().getFullYear()} Clay Performance · Piattaforma indipendente</span>
+          <span>
+            © {new Date().getFullYear()} Clay Performance · {isEn ? 'Independent platform' : 'Piattaforma indipendente'}
+          </span>
           <span>www.clayperformance.it</span>
         </footer>
       </article>
@@ -232,7 +261,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
               }`}
             >
               <i className="fas fa-arrow-left text-[11px]"></i>
-              <span>{backLabel}</span>
+              <span>{resolvedBackLabel}</span>
             </button>
             <div className="flex items-center gap-2">
               <img src="/icon.svg" alt="Clay Performance" className="w-6 h-6 rounded-md" />

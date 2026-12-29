@@ -54,7 +54,7 @@ export interface ShowcaseMapSociety {
   regionLabel?: string;
   lat?: number | string | null;
   lng?: number | string | null;
-  navUrl: string;
+  navUrl?: string | null;
 }
 
 interface ShowcaseSocietiesMapProps {
@@ -136,16 +136,18 @@ export const ShowcaseSocietiesMap: React.FC<ShowcaseSocietiesMapProps> = ({
                     >
                       {isIt ? 'Scheda campo' : 'Club info'}
                     </button>
-                    <a
-                      href={soc.navUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="px-2.5 py-1.5 rounded-lg border border-blue-500/40 text-blue-500 text-[11px] font-bold inline-flex items-center gap-1"
-                    >
-                      <i className="fas fa-directions"></i>
-                      <span>{isIt ? 'Naviga' : 'Navigate'}</span>
-                    </a>
+                    {soc.navUrl && (
+                      <a
+                        href={soc.navUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="px-2.5 py-1.5 rounded-lg border border-blue-500/40 text-blue-500 text-[11px] font-bold inline-flex items-center gap-1"
+                      >
+                        <i className="fas fa-directions"></i>
+                        <span>{isIt ? 'Naviga' : 'Navigate'}</span>
+                      </a>
+                    )}
                   </div>
                 </div>
               </Popup>

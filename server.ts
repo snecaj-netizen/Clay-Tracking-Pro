@@ -440,6 +440,211 @@ function resolveCategoryForDisciplineBackend(
   return discCat ? normalizeCategoryBackend(discCat) : 'N/D';
 }
 
+const normalizeQualificationBackend = (qual: string | null | undefined): string => {
+  if (!qual) return '';
+  const upper = String(qual).toUpperCase().trim();
+  if (['SENIOR', 'SEN', 'SNR', 'SE'].includes(upper)) return 'Senior';
+  if (['VETERANI', 'VET', 'VE', 'V'].includes(upper)) return 'Veterani';
+  if (['MASTER', 'MAS', 'MA', 'M'].includes(upper)) return 'Master';
+  if (['JUNIOR', 'JUN', 'JUM', 'JUW', 'JU'].includes(upper)) return 'Junior';
+  if (['LADY', 'LAD', 'LA', 'L'].includes(upper)) return 'Lady';
+  if (['CACCIATORE', 'CA', 'CAC'].includes(upper)) return 'Cacciatore';
+  if (['AMATORE', 'AMATORI', 'AMA'].includes(upper)) return 'Amatore';
+  return String(qual).trim();
+};
+
+const getTargetsPerSeriesBackend = (disciplineStr: string | null | undefined): number => {
+  const norm = normalizeDisciplineBackend(disciplineStr);
+  if (norm === 'DCK') return 50;
+  if (norm === 'DT') return 30;
+  if (norm === 'TC') return 20;
+  if (norm === 'EL') return 12;
+  return 25;
+};
+
+const syncEventParticipantPositions = async (eventId: string | null | undefined): Promise<void> => {
+  if (!eventId) return;
+  try {
+    const { rows: eventRows } = await pool.query(
+      'SELECT id, discipline, type, ranking_preference_override FROM events WHERE id = $1',
+      [eventId]
+    );
+    if (eventRows.length === 0) return;
+    const event = eventRows[0];
+    const fallbackTargetsPerSeries = getTargetsPerSeriesBackend(event.discipline);
+    const isInternational = event.type === 'Internazionale';
+
+    const { rows: comps } = await pool.query(
+      `SELECT
+         c.id, c.user_id, c.discipline, c.totalscore, c.scores, c.detailedscores, c.shoot_off,
+         c.category_at_time, c.qualification_at_time, c.society_at_time,
+         c.ranking_preference, c.ranking_preference_override, c.position,
+         u.name as user_name, u.surname as user_surname,
+         u.category as user_category, u.discipline_categories, u.is_cacciatore, u.is_amatore,
+         u.qualification as user_qualification, u.society as user_society
+       FROM competitions c
+       JOIN users u ON c.user_id = u.id
+       WHERE c.event_id = $1`,
+      [eventId]
+    );
+    if (comps.length === 0) return;
+
+    const parseJsonArray = (val: any): any[] | null => {
+      if (!val) return null;
+      if (Array.isArray(val)) return val;
+      if (typeof val === 'string') {
+        try {
+          const parsed = JSON.parse(val);
+          return Array.isArray(parsed) ? parsed : null;
+        } catch {
+          return null;
+        }
+      }
+      return null;
+    };
+
+    const enriched = comps.map((c: any) => {
+      const parsedScores = parseJsonArray(c.scores) || [];
+      const parsedDetailed = parseJsonArray(c.detailedscores);
+      const totalScore = typeof c.totalscore === 'number' ? c.totalscore : parseInt(String(c.totalscore || 0), 10) || 0;
+      const hasShootOff = c.shoot_off !== null && c.shoot_off !== undefined && String(c.shoot_off).trim() !== '';
+      const hasPositiveSeries = parsedScores.some((s: any) => Number(s) > 0);
+      const hasDetailedTargets = Array.isArray(parsedDetailed) && parsedDetailed.some((s: any) => Array.isArray(s) && s.length > 0);
+      const hasResult = totalScore > 0 || hasShootOff || hasPositiveSeries || hasDetailedTargets;
+
+      const discCat = resolveCategoryForDisciplineBackend(
+        {
+          is_cacciatore: c.is_cacciatore,
+          is_amatore: c.is_amatore,
+          discipline_categories: c.discipline_categories,
+        },
+        c.discipline || event.discipline || ''
+      );
+      const rawCat = c.category_at_time && c.category_at_time !== 'N/D' ? c.category_at_time : discCat;
+      const normCat = normalizeCategoryBackend(rawCat);
+      const effCat = normCat && normCat !== 'N/D' ? normCat : '';
+
+      const socLower = String(c.society_at_time || c.user_society || '').trim().toLowerCase();
+      let effQual = '';
+      if (effCat === 'Cacciatore' || socLower === 'cacciatori') {
+        effQual = 'Cacciatore';
+      } else if (effCat === 'Amatore' || socLower === 'amatori') {
+        effQual = 'Amatore';
+      } else {
+        const rawQual = c.qualification_at_time || c.user_qualification || '';
+        if (rawQual && (isInternational || String(rawQual).toUpperCase().trim() !== 'MAN')) {
+          effQual = normalizeQualificationBackend(rawQual);
+        }
+      }
+
+      const rawPref = event.ranking_preference_override || c.ranking_preference_override || c.ranking_preference || 'categoria';
+      const effectivePref: 'categoria' | 'qualifica' =
+        String(rawPref).toLowerCase().includes('qualific') && effQual ? 'qualifica' : 'categoria';
+
+      return {
+        ...c,
+        _totalScore: totalScore,
+        _parsedDetailed: parsedDetailed,
+        _hasResult: hasResult,
+        _effCat: effCat,
+        _effQual: effQual,
+        _effectivePref: effectivePref,
+      };
+    });
+
+    const sortEventResults = (a: any, b: any) => {
+      if (b._totalScore !== a._totalScore) return b._totalScore - a._totalScore;
+
+      const aShootOffRaw = a.shoot_off !== null && a.shoot_off !== undefined && String(a.shoot_off).trim() !== ''
+        ? parseInt(String(a.shoot_off), 10)
+        : -1;
+      const bShootOffRaw = b.shoot_off !== null && b.shoot_off !== undefined && String(b.shoot_off).trim() !== ''
+        ? parseInt(String(b.shoot_off), 10)
+        : -1;
+      const aShootOff = isNaN(aShootOffRaw) ? -1 : aShootOffRaw;
+      const bShootOff = isNaN(bShootOffRaw) ? -1 : bShootOffRaw;
+      if (bShootOff !== aShootOff) return bShootOff - aShootOff;
+
+      const aDetailed = a._parsedDetailed;
+      const bDetailed = b._parsedDetailed;
+      if (Array.isArray(aDetailed) && Array.isArray(bDetailed)) {
+        const maxSeries = Math.max(aDetailed.length, bDetailed.length);
+        for (let sIdx = maxSeries - 1; sIdx >= 0; sIdx--) {
+          const aSeries = Array.isArray(aDetailed[sIdx]) ? aDetailed[sIdx] : [];
+          const bSeries = Array.isArray(bDetailed[sIdx]) ? bDetailed[sIdx] : [];
+          const targetsToCompare = Math.max(aSeries.length, bSeries.length, fallbackTargetsPerSeries);
+          for (let tIdx = targetsToCompare - 1; tIdx >= 0; tIdx--) {
+            const aHit = aSeries[tIdx] === true;
+            const bHit = bSeries[tIdx] === true;
+            if (aHit !== bHit) return aHit ? -1 : 1;
+          }
+        }
+      }
+
+      return `${a.user_surname || ''} ${a.user_name || ''}`.localeCompare(`${b.user_surname || ''} ${b.user_name || ''}`);
+    };
+
+    const scored = enriched.filter((r: any) => r._hasResult);
+    const absolute = [...scored].sort(sortEventResults);
+    const byCategory: Record<string, any[]> = {};
+    const byQualification: Record<string, any[]> = {};
+
+    for (const r of scored) {
+      if (r._effectivePref === 'qualifica' && r._effQual) {
+        if (!byQualification[r._effQual]) byQualification[r._effQual] = [];
+        byQualification[r._effQual].push(r);
+      } else if (r._effCat) {
+        if (!byCategory[r._effCat]) byCategory[r._effCat] = [];
+        byCategory[r._effCat].push(r);
+      } else if (r._effQual) {
+        if (!byQualification[r._effQual]) byQualification[r._effQual] = [];
+        byQualification[r._effQual].push(r);
+      }
+    }
+
+    Object.keys(byCategory).forEach((cat) => byCategory[cat].sort(sortEventResults));
+    Object.keys(byQualification).forEach((qual) => byQualification[qual].sort(sortEventResults));
+
+    const idsToUpdate: string[] = [];
+    const positionsToUpdate: (number | null)[] = [];
+
+    for (const r of enriched) {
+      let nextPos: number | null = null;
+      if (r._hasResult) {
+        let computed = 0;
+        if (r._effectivePref === 'categoria' && r._effCat && byCategory[r._effCat]) {
+          computed = byCategory[r._effCat].findIndex((x: any) => x.id === r.id) + 1;
+        } else if (r._effectivePref === 'qualifica' && r._effQual && byQualification[r._effQual]) {
+          computed = byQualification[r._effQual].findIndex((x: any) => x.id === r.id) + 1;
+        } else if (r._effCat && byCategory[r._effCat]) {
+          computed = byCategory[r._effCat].findIndex((x: any) => x.id === r.id) + 1;
+        } else {
+          computed = absolute.findIndex((x: any) => x.id === r.id) + 1;
+        }
+        nextPos = computed > 0 ? computed : null;
+      }
+
+      const currentPos = r.position !== null && r.position !== undefined ? Number(r.position) : null;
+      if (currentPos !== nextPos) {
+        idsToUpdate.push(String(r.id));
+        positionsToUpdate.push(nextPos);
+      }
+    }
+
+    if (idsToUpdate.length > 0) {
+      await pool.query(
+        `UPDATE competitions AS c
+         SET position = v.pos
+         FROM UNNEST($1::TEXT[], $2::INTEGER[]) AS v(id, pos)
+         WHERE c.id = v.id`,
+        [idsToUpdate, positionsToUpdate]
+      );
+    }
+  } catch (err) {
+    console.error(`Error syncing participant positions for event ${eventId}:`, err);
+  }
+};
+
 
 // Email configuration
 const transporter = nodemailer.createTransport({
@@ -1668,6 +1873,8 @@ const sendUserApprovedEmail = async (email: string, name: string, lang: string =
   }
 };
 
+let isDatabaseReady = false;
+
 const initDB = async () => {
   if (!process.env.DATABASE_URL) {
     console.warn('⚠️ DATABASE_URL environment variable is missing. Database will not be initialized.');
@@ -2601,6 +2808,23 @@ const initDB = async () => {
       console.error("❌ Error normalizing competitions' categories:", err);
     }
 
+    // Backfill participant category positions for all events with linked competitions
+    try {
+      const { rows: eventIds } = await pool.query(
+        "SELECT DISTINCT event_id FROM competitions WHERE event_id IS NOT NULL"
+      );
+      for (const row of eventIds) {
+        if (row.event_id) {
+          await syncEventParticipantPositions(row.event_id);
+        }
+      }
+      if (eventIds.length > 0) {
+        console.log(`✅ Synced participant positions across ${eventIds.length} events.`);
+      }
+    } catch (err) {
+      console.error("❌ Error syncing participant positions at startup:", err);
+    }
+
     // Migration: Cleanup extra 0 series for competitions and sync event targets
     try {
       const { rows: targetEvents } = await pool.query(
@@ -2738,13 +2962,16 @@ const initDB = async () => {
     } catch (discMigErr) {
       console.error("❌ Error normalizing discipline codes:", discMigErr);
     }
+    isDatabaseReady = true;
   } catch (err) {
+    isDatabaseReady = false;
     console.error('Error initializing database', err);
   }
 };
 
   // Setup cron job for upcoming events (2 days before)
   cron.schedule('0 10 * * *', async () => {
+    if (!process.env.DATABASE_URL || !isDatabaseReady) return;
     try {
       const targetDate = new Date();
       targetDate.setDate(targetDate.getDate() + 2);
@@ -2788,7 +3015,11 @@ const initDB = async () => {
   });
 
   // Setup cron job for scheduled broadcasts
+  let isProcessingScheduledBroadcasts = false;
+  let lastBroadcastDbErrorAt = 0;
   cron.schedule('* * * * *', async () => {
+    if (!process.env.DATABASE_URL || !isDatabaseReady || isProcessingScheduledBroadcasts) return;
+    isProcessingScheduledBroadcasts = true;
     try {
       const now = new Date();
       const { rows: pendingBroadcasts } = await pool.query(
@@ -2820,13 +3051,30 @@ const initDB = async () => {
           console.error('Error processing scheduled broadcast:', err);
         }
       }
-    } catch (err) {
-      console.error("Error in cron job for scheduled broadcasts:", err);
+    } catch (err: any) {
+      const msg = String(err?.message || err || '');
+      const isConnTimeout =
+        msg.includes('timeout') ||
+        msg.includes('ECONNRESET') ||
+        msg.includes('ETIMEDOUT') ||
+        msg.includes('terminated');
+      const nowMs = Date.now();
+      if (isConnTimeout) {
+        if (nowMs - lastBroadcastDbErrorAt > 5 * 60 * 1000) {
+          lastBroadcastDbErrorAt = nowMs;
+          console.warn(`Scheduled broadcasts check skipped due to transient DB connection issue: ${msg}`);
+        }
+      } else {
+        console.error("Error in cron job for scheduled broadcasts:", err);
+      }
+    } finally {
+      isProcessingScheduledBroadcasts = false;
     }
   });
 
   // Check hourly (at :01 past each hour) if any scheduled category updates reached their effective date in Europe/Rome
   cron.schedule('1 * * * *', async () => {
+    if (!process.env.DATABASE_URL || !isDatabaseReady) return;
     try {
       await applyDueScheduledCategoryUpdates();
     } catch (err) {
@@ -2836,6 +3084,7 @@ const initDB = async () => {
 
   // Weekly FITAV directory alignment check: every Monday at 08:00 (Europe/Rome)
   cron.schedule('0 8 * * 1', async () => {
+    if (!process.env.DATABASE_URL || !isDatabaseReady) return;
     try {
       await ensureWeeklyFitavSyncForCurrentWeek();
     } catch (err: any) {
@@ -2846,6 +3095,7 @@ const initDB = async () => {
 
   // Safety-net check every 30 minutes in case a restart or missed cron tick skipped Monday 08:00 Europe/Rome
   cron.schedule('*/30 * * * *', async () => {
+    if (!process.env.DATABASE_URL || !isDatabaseReady) return;
     try {
       await ensureWeeklyFitavSyncForCurrentWeek();
     } catch (err) {
@@ -2855,6 +3105,7 @@ const initDB = async () => {
 
   // Setup cron job for competition reminders (at 8 PM)
   cron.schedule('0 20 * * *', async () => {
+    if (!process.env.DATABASE_URL || !isDatabaseReady) return;
     try {
       const today = new Date();
       const todayStr = today.toISOString().split('T')[0];
@@ -6566,19 +6817,18 @@ const applyDueScheduledCategoryUpdates = async () => {
 
 const resolveHistoricalUserCategory = async (
   userId: number,
-  currentCategory: string | null,
+  _currentCategory: string | null,
   currentDisciplineCategories: string | null,
   discipline: string | null | undefined,
   compDateStr: string | null | undefined
 ): Promise<string | null> => {
-  let effectiveCat = currentCategory || null;
   let effectiveDiscCats = currentDisciplineCategories || null;
 
   const cleanDate = compDateStr ? String(compDateStr).split('T')[0].trim() : '';
   if (cleanDate && /^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
     try {
       const { rows } = await pool.query(
-        `SELECT previous_category, previous_discipline_categories
+        `SELECT previous_discipline_categories
          FROM scheduled_category_updates
          WHERE user_id = $1 AND status = 'applied' AND effective_date > $2
          ORDER BY effective_date ASC, id ASC
@@ -6586,7 +6836,6 @@ const resolveHistoricalUserCategory = async (
         [userId, cleanDate]
       );
       if (rows.length > 0) {
-        effectiveCat = rows[0].previous_category ?? effectiveCat;
         effectiveDiscCats = rows[0].previous_discipline_categories ?? effectiveDiscCats;
       }
     } catch {
@@ -13236,23 +13485,19 @@ app.post('/api/events/:id/teams', authenticateToken, async (req: any, res) => {
     // Check if event exists and user has permission
     const eventCheck = await client.query('SELECT * FROM events WHERE id = $1', [eventId]);
     if (eventCheck.rows.length === 0) {
-      client.release();
       return res.status(404).json({ error: 'Evento non trovato' });
     }
     
     const event = eventCheck.rows[0];
     if (!event.is_management_enabled && req.user.role !== 'admin') {
-      client.release();
       return res.status(403).json({ error: 'La gestione squadre per questa gara non è attiva.' });
     }
     
     if (event.status === 'validated' && req.user.role !== 'admin') {
-      client.release();
       return res.status(403).json({ error: 'Questa gara è stata convalidata e le squadre non possono più essere modificate.' });
     }
     
     if (req.user.role !== 'admin' && event.created_by !== req.user.id && event.location !== req.user.society) {
-      client.release();
       return res.status(403).json({ error: 'Non hai i permessi per gestire le squadre di questo evento' });
     }
 
@@ -13320,18 +13565,15 @@ app.put('/api/events/:id/teams/:teamId', authenticateToken, async (req: any, res
     
     const eventCheck = await client.query('SELECT * FROM events WHERE id = $1', [eventId]);
     if (eventCheck.rows.length === 0) {
-      client.release();
       return res.status(404).json({ error: 'Evento non trovato' });
     }
     
     const event = eventCheck.rows[0];
     if (event.status === 'validated' && req.user.role !== 'admin') {
-      client.release();
       return res.status(403).json({ error: 'Questa gara è stata convalidata e le squadre non possono più essere modificate.' });
     }
     
     if (req.user.role !== 'admin' && event.created_by !== req.user.id && event.location !== req.user.society) {
-      client.release();
       return res.status(403).json({ error: 'Non hai i permessi per gestire le squadre di questo evento' });
     }
 
@@ -13355,7 +13597,6 @@ app.put('/api/events/:id/teams/:teamId', authenticateToken, async (req: any, res
 
     if (updatedTeam.rows.length === 0) {
       await client.query('ROLLBACK');
-      client.release();
       return res.status(404).json({ error: 'Squadra non trovata' });
     }
 
@@ -13722,19 +13963,16 @@ app.delete('/api/events/:id/teams/:teamId', authenticateToken, async (req: any, 
     
     const eventCheck = await client.query('SELECT * FROM events WHERE id = $1', [eventId]);
     if (eventCheck.rows.length === 0) {
-      client.release();
       return res.status(404).json({ error: 'Evento non trovato' });
     }
     
     const event = eventCheck.rows[0];
     if (event.status === 'validated' && req.user.role !== 'admin') {
-      client.release();
       return res.status(403).json({ error: 'Questa gara è stata convalidata e le squadre non possono più essere modificate.' });
     }
     
     if (req.user.role !== 'admin' && event.created_by !== req.user.id && event.location !== req.user.society) {
-      client.release();
-      return res.status(403).json({ error: 'Non hai i permessi per gestire le squadre di questo evento' });
+      return res.status(403).json({ error: 'Non autorizzato a eliminare la squadra' });
     }
 
     await client.query('BEGIN');
@@ -13750,7 +13988,6 @@ app.delete('/api/events/:id/teams/:teamId', authenticateToken, async (req: any, 
 
     if (deleted.rows.length === 0) {
       await client.query('ROLLBACK');
-      client.release();
       return res.status(404).json({ error: 'Squadra non trovata' });
     }
 
@@ -13871,16 +14108,13 @@ app.delete('/api/events/:id/teams/all', authenticateToken, async (req: any, res)
     const eventId = req.params.id;
     const eventRes = await client.query('SELECT name, location, created_by, status FROM events WHERE id = $1', [eventId]);
     if (eventRes.rows.length === 0) {
-      client.release();
       return res.status(404).json({ error: 'Evento non trovato' });
     }
     const ev = eventRes.rows[0];
     if (ev.status === 'validated' && req.user.role !== 'admin') {
-      client.release();
       return res.status(403).json({ error: 'Questa gara è convalidata e le squadre non possono essere modificate.' });
     }
     if (req.user.role !== 'admin' && ev.location !== req.user.society && ev.created_by !== req.user.id) {
-      client.release();
       return res.status(403).json({ error: 'Non autorizzato a eliminare le squadre di questa gara.' });
     }
 
@@ -14389,6 +14623,7 @@ app.put('/api/events/:eventId/registrations/:registrationId', authenticateToken,
         'UPDATE competitions SET ranking_preference = $1 WHERE event_id = $2 AND user_id = $3',
         [updatedRankingPref, eventId, regCheck.rows[0].user_id]
       );
+      await syncEventParticipantPositions(eventId);
     } catch (syncPrefErr) {
       console.error('Error syncing ranking_preference on registration update:', syncPrefErr);
     }
@@ -15459,6 +15694,10 @@ app.put('/api/events/:id', authenticateToken, async (req: any, res) => {
       ]
     );
 
+    if (ranking_preference_override !== undefined || discipline !== undefined || type !== undefined) {
+      await syncEventParticipantPositions(req.params.id);
+    }
+
     // Use fallbacks for notification logic (for partial updates where body might be missing these fields)
     const notificationName = name || currentEvent[0].name;
     const notificationVisibility = visibility || currentEvent[0].visibility;
@@ -15592,81 +15831,7 @@ app.post('/api/events/:id/validate', authenticateToken, async (req: any, res) =>
     await pool.query('UPDATE events SET status = $1 WHERE id = $2', ['validated', id]);
 
     // Sync positions for all participants
-    const { rows: comps } = await pool.query('SELECT * FROM competitions WHERE event_id = $1', [id]);
-    
-    if (comps.length > 0) {
-      const sortResults = (a: any, b: any) => {
-        if (b.totalscore !== a.totalscore) return (b.totalscore || 0) - (a.totalscore || 0);
-        const aShootOff = a.shoot_off ?? -1;
-        const bShootOff = b.shoot_off ?? -1;
-        if (bShootOff !== aShootOff) return bShootOff - aShootOff;
-        
-        let aDetailed = a.detailedscores;
-        let bDetailed = b.detailedscores;
-        
-        try {
-          if (typeof aDetailed === 'string') aDetailed = JSON.parse(aDetailed);
-          if (typeof bDetailed === 'string') bDetailed = JSON.parse(bDetailed);
-        } catch (_e) {
-          // Ignore parse errors
-        }
-        
-        if (Array.isArray(aDetailed) && Array.isArray(bDetailed)) {
-          const maxSeries = Math.max(aDetailed.length, bDetailed.length);
-          for (let sIdx = maxSeries - 1; sIdx >= 0; sIdx--) {
-            const aSeries = aDetailed[sIdx] || [];
-            const bSeries = bDetailed[sIdx] || [];
-            // Assuming 25 targets per series
-            for (let tIdx = 24; tIdx >= 0; tIdx--) {
-              const aHit = aSeries[tIdx] === true;
-              const bHit = bSeries[tIdx] === true;
-              if (aHit !== bHit) return aHit ? -1 : 1;
-            }
-          }
-        }
-        return 0;
-      };
-
-      // Group by category and qualification
-      const byCategory: Record<string, any[]> = {};
-      const byQualification: Record<string, any[]> = {};
-      const absolute = [...comps].sort(sortResults);
-
-      comps.forEach(c => {
-        const cat = c.category_at_time || '';
-        const qual = c.qualification_at_time || '';
-        if (cat) {
-          if (!byCategory[cat]) byCategory[cat] = [];
-          byCategory[cat].push(c);
-        }
-        if (qual) {
-          if (!byQualification[qual]) byQualification[qual] = [];
-          byQualification[qual].push(c);
-        }
-      });
-
-      // Sort each group
-      Object.keys(byCategory).forEach(cat => byCategory[cat].sort(sortResults));
-      Object.keys(byQualification).forEach(qual => byQualification[qual].sort(sortResults));
-
-      // Update positions
-      for (const c of comps) {
-        const effectivePref = event.ranking_preference_override || c.ranking_preference_override || c.ranking_preference || 'categoria';
-        let position = 0;
-
-        if (effectivePref === 'categoria' && c.category_at_time && byCategory[c.category_at_time]) {
-          position = byCategory[c.category_at_time].findIndex(r => r.id === c.id) + 1;
-        } else if (effectivePref === 'qualifica' && c.qualification_at_time && byQualification[c.qualification_at_time]) {
-          position = byQualification[c.qualification_at_time].findIndex(r => r.id === c.id) + 1;
-        } else {
-          position = absolute.findIndex(r => r.id === c.id) + 1;
-        }
-
-        if (position > 0) {
-          await pool.query('UPDATE competitions SET position = $1 WHERE id = $2', [position, c.id]);
-        }
-      }
-    }
+    await syncEventParticipantPositions(id);
 
     // Send push notification indicating results have been published
     const notificationName = event.name;
@@ -16598,6 +16763,10 @@ app.post('/api/competitions', authenticateToken, async (req: any, res) => {
       ]
     );
 
+    if (c.eventId) {
+      await syncEventParticipantPositions(c.eventId);
+    }
+
     // Send push notification to user if result was entered by someone else
     if (targetUserId !== req.user.id) {
       await sendPushNotification(
@@ -16874,6 +17043,18 @@ app.put('/api/competitions/:id', authenticateToken, async (req: any, res) => {
       return res.status(404).json({ error: 'Gara non trovata o non autorizzato.' });
     }
 
+    if (
+      compEventId &&
+      (isEventManagement ||
+        c.scores !== undefined ||
+        c.totalScore !== undefined ||
+        c.shootOff !== undefined ||
+        c.ranking_preference !== undefined ||
+        c.ranking_preference_override !== undefined)
+    ) {
+      await syncEventParticipantPositions(compEventId);
+    }
+
     // Send push notification to user if result was updated by someone else
     if (targetUserId !== req.user.id) {
       await sendPushNotification(
@@ -16979,6 +17160,10 @@ app.delete('/api/competitions/:id', authenticateToken, async (req: any, res) => 
         }
       }
     }
+    if (compEventId && isEventManagement && result.rowCount && result.rowCount > 0) {
+      await syncEventParticipantPositions(compEventId);
+    }
+
     console.log(`DELETE competition result: rowCount=${result.rowCount}`);
     res.json({ success: true, rowCount: result.rowCount });
   } catch (err: any) {
@@ -18435,25 +18620,30 @@ async function startApp() {
     });
 
     // Initialize DB asynchronously in background so startup is non-blocking
-    initDB().then(() => {
-      console.log('✅ Database schema verified & ready');
+    if (process.env.DATABASE_URL) {
+      initDB().then(() => {
+        if (!isDatabaseReady) return;
+        console.log('✅ Database schema verified & ready');
 
-      // Resumable non-blocking worker migration for legacy shooter-code password accounts
-      setTimeout(() => {
-        startLegacyShooterCodeMigration();
-      }, 1500);
+        // Resumable non-blocking worker migration for legacy shooter-code password accounts
+        setTimeout(() => {
+          startLegacyShooterCodeMigration();
+        }, 1500);
 
-      // Catch-up check: ensure a weekly FITAV sync report exists for the most recent Monday 08:00 Europe/Rome
-      setTimeout(async () => {
-        try {
-          await ensureWeeklyFitavSyncForCurrentWeek();
-        } catch (err: any) {
-          console.error('FITAV startup catch-up check warning:', err?.message || err);
-        }
-      }, 30000);
-    }).catch((err) => {
-      console.error('⚠️ Database init background warning:', err);
-    });
+        // Catch-up check: ensure a weekly FITAV sync report exists for the most recent Monday 08:00 Europe/Rome
+        setTimeout(async () => {
+          try {
+            await ensureWeeklyFitavSyncForCurrentWeek();
+          } catch (err: any) {
+            console.error('FITAV startup catch-up check warning:', err?.message || err);
+          }
+        }, 30000);
+      }).catch((err) => {
+        console.error('⚠️ Database init background warning:', err);
+      });
+    } else {
+      console.warn('⚠️ DATABASE_URL is not configured; skipping database initialization and background cron jobs.');
+    }
 
   } catch (error: any) {
     console.error('CRITICAL ERROR DURING STARTUP:', error);

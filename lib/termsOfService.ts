@@ -78,6 +78,82 @@ I presenti Termini sono regolati dalla legge italiana, fatti salvi gli eventuali
 
 Per domande o segnalazioni: **[info@clayperformance.it](mailto:info@clayperformance.it)**.`;
 
+export const DEFAULT_TERMS_MARKDOWN_EN = `## 1. Purpose and Nature of the Service
+
+**Clay Performance** (https://www.clayperformance.it) is an independent digital platform dedicated to clay target shooters and sports clubs for consulting competition calendars, results, personal statistics, and club management tools.
+
+The platform is **not affiliated with, operated by, or endorsed by any sports federation** and does not replace official governing bodies, regulations, or competition portals.
+
+- **Operator / Controller:** Stefano Necaj
+- **Status:** Private individual
+- **Contact email:** [info@clayperformance.it](mailto:info@clayperformance.it)
+
+---
+
+## 2. Account Registration, Activation, and Security
+
+To use restricted areas, you must register or activate an account providing accurate and up-to-date information. You are responsible for safeguarding your login credentials and for all activities performed through your account.
+
+If you suspect unauthorized access, you must promptly notify the operator by writing to [info@clayperformance.it](mailto:info@clayperformance.it).
+
+---
+
+## 3. Data, Standings, and Content Uploaded by Users and Clubs
+
+Sports clubs, administrators, and users may enter information related to competitions, entry lists, scores, standings, profile photos, logos, and personal notes.
+
+- Anyone uploading or publishing data and content represents that they hold the necessary authorizations (including legal bases for processing third-party data and usage rights for logos or images).
+- In the event of discrepancies between the results displayed on Clay Performance and official competition reports, **only the official documents** issued by the organizers and competent juries shall prevail.
+
+---
+
+## 4. Optional Analytics and AI Coach Features
+
+Advanced statistics, averages, and any suggestions generated via artificial intelligence features (**AI Coach**) are provided solely for informational purposes and to support personal training. They do not constitute medical or professional advice or official technical certifications.
+
+---
+
+## 5. Permitted Use and Prohibited Conduct
+
+Users agree to use the platform lawfully and respectfully. It is prohibited to:
+
+- enter false, offensive, defamatory content or content infringing third-party rights;
+- attempt to access unauthorized accounts, data, or sections;
+- compromise the security, stability, or technical operation of the site or APIs;
+- scrape or extract content in bulk automatically without authorization.
+
+---
+
+## 6. Service Availability and Limitation of Liability
+
+**Clay Performance** is provided on an "*as is*" basis. The operator strives to keep the service efficient and secure, but does not guarantee an absolute absence of interruptions, extraordinary maintenance, or clerical errors.
+
+To the fullest extent permitted by law, the operator shall not be liable for any indirect damages arising from technical interruptions, errors in data entered by third parties, or improper use of the platform.
+
+---
+
+## 7. Intellectual Property
+
+The graphics, code, interface structure, and the **Clay Performance** name are protected under applicable intellectual property laws. Any trademarks, names, and logos of clubs or manufacturers mentioned remain the exclusive property of their respective owners.
+
+---
+
+## 8. Suspension, Deletion, and Amendments
+
+The operator may suspend or remove accounts that violate these Terms or jeopardize platform security.
+
+Users may request deletion of their account and related data at any time by writing to [info@clayperformance.it](mailto:info@clayperformance.it).
+
+These Terms may be updated over time; the date of the latest revision is always shown at the top of the page.
+
+---
+
+## 9. Governing Law and Contacts
+
+These Terms are governed by Italian law, without prejudice to any mandatory consumer rights under applicable legislation.
+
+For questions or reports: **[info@clayperformance.it](mailto:info@clayperformance.it)**.`;
+
 export const DEFAULT_TERMS_OF_SERVICE: TermsOfServiceData = {
   title: "Termini e Condizioni d'uso",
   subtitle: 'Regole di utilizzo della piattaforma indipendente Clay Performance',
@@ -89,21 +165,60 @@ export const DEFAULT_TERMS_OF_SERVICE: TermsOfServiceData = {
   markdownContent: DEFAULT_TERMS_MARKDOWN,
 };
 
-export function normalizeTermsOfService(raw: any): TermsOfServiceData {
+export const DEFAULT_TERMS_OF_SERVICE_EN: TermsOfServiceData = {
+  title: 'Terms and Conditions of Use',
+  subtitle: 'Rules for using the independent Clay Performance platform',
+  lastUpdated: '26/12/2026',
+  controllerName: 'Stefano Necaj',
+  controllerType: 'Private individual',
+  controllerEmail: 'info@clayperformance.it',
+  controllerAddress: '',
+  markdownContent: DEFAULT_TERMS_MARKDOWN_EN,
+};
+
+export function normalizeTermsOfService(raw: any, language: 'it' | 'en' = 'it'): TermsOfServiceData {
+  const isEn = language === 'en';
+  const defaults = isEn ? DEFAULT_TERMS_OF_SERVICE_EN : DEFAULT_TERMS_OF_SERVICE;
   if (!raw || typeof raw !== 'object') {
-    return { ...DEFAULT_TERMS_OF_SERVICE };
+    return { ...defaults };
   }
+  const enOverride = isEn && raw.en && typeof raw.en === 'object' ? raw.en : null;
+  const rawControllerType = typeof raw.controllerType === 'string' && raw.controllerType.trim() ? raw.controllerType.trim() : '';
+  const controllerType = isEn
+    ? typeof enOverride?.controllerType === 'string' && enOverride.controllerType.trim()
+      ? enOverride.controllerType.trim()
+      : !rawControllerType || rawControllerType === DEFAULT_TERMS_OF_SERVICE.controllerType
+        ? DEFAULT_TERMS_OF_SERVICE_EN.controllerType
+        : rawControllerType
+    : rawControllerType || DEFAULT_TERMS_OF_SERVICE.controllerType;
+
   return {
-    title: typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim() : DEFAULT_TERMS_OF_SERVICE.title,
-    subtitle: typeof raw.subtitle === 'string' ? raw.subtitle : DEFAULT_TERMS_OF_SERVICE.subtitle,
-    lastUpdated: typeof raw.lastUpdated === 'string' && raw.lastUpdated.trim() ? raw.lastUpdated.trim() : DEFAULT_TERMS_OF_SERVICE.lastUpdated,
-    controllerName: typeof raw.controllerName === 'string' && raw.controllerName.trim() ? raw.controllerName.trim() : DEFAULT_TERMS_OF_SERVICE.controllerName,
-    controllerType: typeof raw.controllerType === 'string' && raw.controllerType.trim() ? raw.controllerType.trim() : DEFAULT_TERMS_OF_SERVICE.controllerType,
-    controllerEmail: typeof raw.controllerEmail === 'string' && raw.controllerEmail.trim() ? raw.controllerEmail.trim() : DEFAULT_TERMS_OF_SERVICE.controllerEmail,
+    title: isEn
+      ? typeof enOverride?.title === 'string' && enOverride.title.trim()
+        ? enOverride.title.trim()
+        : DEFAULT_TERMS_OF_SERVICE_EN.title
+      : typeof raw.title === 'string' && raw.title.trim()
+        ? raw.title.trim()
+        : DEFAULT_TERMS_OF_SERVICE.title,
+    subtitle: isEn
+      ? typeof enOverride?.subtitle === 'string'
+        ? enOverride.subtitle
+        : DEFAULT_TERMS_OF_SERVICE_EN.subtitle
+      : typeof raw.subtitle === 'string'
+        ? raw.subtitle
+        : DEFAULT_TERMS_OF_SERVICE.subtitle,
+    lastUpdated: typeof raw.lastUpdated === 'string' && raw.lastUpdated.trim() ? raw.lastUpdated.trim() : defaults.lastUpdated,
+    controllerName: typeof raw.controllerName === 'string' && raw.controllerName.trim() ? raw.controllerName.trim() : defaults.controllerName,
+    controllerType,
+    controllerEmail: typeof raw.controllerEmail === 'string' && raw.controllerEmail.trim() ? raw.controllerEmail.trim() : defaults.controllerEmail,
     controllerAddress: typeof raw.controllerAddress === 'string' ? raw.controllerAddress : '',
-    markdownContent:
-      typeof raw.markdownContent === 'string' && raw.markdownContent.trim()
+    markdownContent: isEn
+      ? typeof enOverride?.markdownContent === 'string' && enOverride.markdownContent.trim()
+        ? enOverride.markdownContent
+        : DEFAULT_TERMS_OF_SERVICE_EN.markdownContent
+      : typeof raw.markdownContent === 'string' && raw.markdownContent.trim()
         ? raw.markdownContent
         : DEFAULT_TERMS_OF_SERVICE.markdownContent,
   };
 }
+

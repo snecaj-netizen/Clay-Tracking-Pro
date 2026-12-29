@@ -366,11 +366,6 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
   const currentYearStr = useMemo(() => String(new Date().getFullYear()), []);
   const nextYearStr = useMemo(() => String(new Date().getFullYear() + 1), []);
 
-  const isResultOngoing = (ev: SocietyEvent) => {
-    const endDate = String(ev.end_date || ev.start_date || '').split('T')[0];
-    return Boolean(endDate) && endDate >= todayIso;
-  };
-
   const resultsEvents = useMemo(() => {
     return publicEvents
       .filter((ev) => Boolean(ev.is_public))
@@ -1810,16 +1805,18 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
                         </div>
 
                         <div className={`flex flex-wrap items-center gap-2 pt-2.5 border-t ${t.divider}`}>
-                          <a
-                            href={soc.navUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className={`min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-semibold ${t.ghostBtn} whitespace-nowrap inline-flex items-center gap-1.5`}
-                          >
-                            <i className="fas fa-directions text-[11px]"></i>
-                            <span>{isIt ? 'Naviga' : 'Navigate'}</span>
-                          </a>
+                          {soc.navUrl && (
+                            <a
+                              href={soc.navUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className={`min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-semibold ${t.ghostBtn} whitespace-nowrap inline-flex items-center gap-1.5`}
+                            >
+                              <i className="fas fa-directions text-[11px]"></i>
+                              <span>{isIt ? 'Naviga' : 'Navigate'}</span>
+                            </a>
+                          )}
 
                           {soc.safeWebsite && (
                             <a
@@ -2427,15 +2424,17 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
             <div className="p-5 sm:p-6 space-y-5">
               {/* Primary Shooter Actions: Navigate + Website */}
               <div className="flex flex-wrap gap-2.5">
-                <a
-                  href={viewingSociety.navUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`flex-1 min-w-[140px] min-h-[44px] px-4 rounded-xl text-xs font-bold ${t.accentBg} flex items-center justify-center gap-2 whitespace-nowrap`}
-                >
-                  <i className="fas fa-directions"></i>
-                  <span>{isIt ? 'Naviga al campo' : 'Navigate to club'}</span>
-                </a>
+                {viewingSociety.navUrl && (
+                  <a
+                    href={viewingSociety.navUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`flex-1 min-w-[140px] min-h-[44px] px-4 rounded-xl text-xs font-bold ${t.accentBg} flex items-center justify-center gap-2 whitespace-nowrap`}
+                  >
+                    <i className="fas fa-directions"></i>
+                    <span>{isIt ? 'Naviga al campo' : 'Navigate to club'}</span>
+                  </a>
+                )}
                 {viewingSociety.safeWebsite && (
                   <a
                     href={viewingSociety.safeWebsite}

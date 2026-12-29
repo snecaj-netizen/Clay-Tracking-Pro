@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, lazy, Suspense, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { AdminProvider, useAdmin } from '../../contexts/AdminContext';
 import { useUI } from '../../contexts/UIContext';
@@ -181,8 +181,8 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
   token,
   competitions,
   cartridges,
-  cartridgeTypes,
-  onImport,
+  cartridgeTypes: _cartridgeTypes,
+  onImport: _onImport,
   onEditCompetition,
   onDeleteCompetition,
   onNavigate,
@@ -208,7 +208,6 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
     events,
     allResults,
     fetchAllResults,
-    fetchUsers,
     fetchSocieties,
     showUserForm,
     setShowUserForm,

@@ -283,7 +283,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   user, token, societies, userRegistrations = [], onParticipate, onCreateTeam, onEditRegistration,
   restrictToSociety, initialEventId, onInitialEventHandled, initialViewMode, 
   onInitialViewModeHandled, hideViewSwitcher = false, hideManagementInSwitcher = false, filterRegistrationOpen = false, 
-  appSettings, onToggleFAB, isSubPage = false, fullWidthMobile = false, hideHeader = false,
+  appSettings, onToggleFAB, isSubPage = false, fullWidthMobile: _fullWidthMobile = false, hideHeader = false,
   initialEvents,
   viewMode: externalViewMode, onViewModeChange, showFilters: externalShowFilters, onShowFiltersChange,
   exportTrigger, importTrigger, templateTrigger, fitav2027Trigger, newEventTrigger,
@@ -1142,31 +1142,6 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   const portalEvents = React.useMemo(() => {
     return managedEvents.filter(ev => ev.is_public);
   }, [managedEvents]);
-
-  const resultsEvents = React.useMemo(() => {
-    const canViewResults = user?.role === 'admin' || (user?.role === 'society' && hasSocietaAccess) || (user?.role === 'user' && hasTiratoriAccess);
-    if (!canViewResults) return [];
-
-    return events.filter(ev => {
-      if (ev.status !== 'validated' && (!ev.result_count || Number(ev.result_count) === 0)) return false;
-      if (filterSociety && ev.location?.toLowerCase().trim() !== filterSociety.toLowerCase().trim()) return false;
-      if (filterDiscipline && normalizeDisciplineCode(ev.discipline) !== normalizeDisciplineCode(filterDiscipline)) return false;
-      if (filterYear && ev.start_date && ev.start_date.slice(0, 4) !== filterYear) return false;
-      if (filterMonth && ev.start_date && ev.start_date.slice(0, 7) !== filterMonth) return false;
-      if (user?.role === 'admin' && filterActivation) {
-        const isActivated = !!ev.is_management_enabled;
-        if (filterActivation === 'activated' && !isActivated) return false;
-        if (filterActivation === 'to_activate' && isActivated) return false;
-      }
-      return true;
-    }).sort((a, b) => {
-      const dateCmp = String(b.start_date || '').localeCompare(String(a.start_date || ''));
-      if (dateCmp !== 0) return dateCmp;
-      const endCmp = String(b.end_date || '').localeCompare(String(a.end_date || ''));
-      if (endCmp !== 0) return endCmp;
-      return String(a.name || '').localeCompare(String(b.name || ''), 'it', { sensitivity: 'base' });
-    });
-  }, [events, user, hasSocietaAccess, hasTiratoriAccess, filterSociety, filterDiscipline, filterYear, filterMonth, filterActivation]);
 
   const visibleEventsCount = React.useMemo(() => {
     if (viewMode === 'managed' || viewMode === 'results') {
