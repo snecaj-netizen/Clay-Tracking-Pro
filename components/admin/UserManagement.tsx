@@ -401,14 +401,17 @@ const UserManagement: React.FC<UserManagementProps> = ({
   const [fitavSyncSearch, setFitavSyncSearch] = useState('');
   const [fitavSyncVisibleLimit, setFitavSyncVisibleLimit] = useState(80);
   const [canApproveActivations, setCanApproveActivations] = useState<boolean>(currentUser?.role === 'admin');
+  const [canFitavImport, setCanFitavImport] = useState<boolean>(true);
 
   useEffect(() => {
     if (currentUser?.role === 'admin') {
       setCanApproveActivations(true);
+      setCanFitavImport(true);
       return;
     }
     if (currentUser?.role !== 'society') {
       setCanApproveActivations(false);
+      setCanFitavImport(false);
       return;
     }
     let cancelled = false;
@@ -417,10 +420,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
       .then((data) => {
         if (!cancelled && data) {
           setCanApproveActivations(hasSectionAccess(data, 'society_approve_activations', currentUser));
+          setCanFitavImport(hasSectionAccess(data, 'society_fitav_import', currentUser));
         }
       })
       .catch(() => {
-        if (!cancelled) setCanApproveActivations(false);
+        if (!cancelled) {
+          setCanApproveActivations(false);
+          setCanFitavImport(true);
+        }
       });
     return () => {
       cancelled = true;
@@ -2440,6 +2447,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
     autoSearch?: boolean;
   }) => {
     const isSocietyUser = currentUser?.role === 'society';
+    if (isSocietyUser && !canFitavImport) return;
     const nextQuery = prefill?.query ?? '';
     const nextRegion = isSocietyUser ? '' : (prefill?.region ?? '');
     const nextSociety = isSocietyUser ? getSocietyDisplayLabel(currentUser?.society) : (prefill?.societyInput ?? '');
@@ -2739,7 +2747,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
             )}
           </div>
         )}
-        {currentUser?.role === 'society' && !showUserForm && (
+        {currentUser?.role === 'society' && !showUserForm && canFitavImport && (
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/60">
             <span className="text-[11px] text-slate-400">
               Per aggiungere o aggiornare tiratori tesserati FITAV della tua società usa la Banca Dati ufficiale.
@@ -2927,7 +2935,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     setUsersPage(1);
                   }}
                 />
-                {(currentUser?.role === 'admin' || currentUser?.role === 'society') && userSearchTerm.trim().length >= 2 && (
+                {(currentUser?.role === 'admin' || (currentUser?.role === 'society' && canFitavImport)) && userSearchTerm.trim().length >= 2 && (
                   <button
                     type="button"
                     onClick={() =>
@@ -5402,21 +5410,26 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     <div className="flex items-start gap-2.5 text-xs text-slate-300">
                       <i className="fas fa-info-circle text-cyan-400 mt-0.5 shrink-0"></i>
                       <span>
-                        Da questo modulo puoi inserire manualmente solo un <strong className="text-white">Cacciatore (CA)</strong> o un <strong className="text-white">Amatore (AMA)</strong>. Per aggiungere un tiratore con codice FITAV, usa la ricerca ufficiale.
+                        Da questo modulo puoi inserire manualmente solo un <strong className="text-white">Cacciatore (CA)</strong> o un <strong className="text-white">Amatore (AMA)</strong>.
+                        {canFitavImport
+                          ? ' Per aggiungere un tiratore con codice FITAV, usa la ricerca ufficiale.'
+                          : " Per aggiungere un tiratore con codice FITAV, contatta l'amministratore."}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowUserForm(false);
-                        setEditingUser(null);
-                        openFitavImportModal({ showUnchanged: false, autoSearch: true });
-                      }}
-                      className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-[10px] font-black uppercase tracking-wider shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <i className="fas fa-cloud-download-alt"></i>
-                      <span>Importa da FITAV</span>
-                    </button>
+                    {canFitavImport && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowUserForm(false);
+                          setEditingUser(null);
+                          openFitavImportModal({ showUnchanged: false, autoSearch: true });
+                        }}
+                        className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-[10px] font-black uppercase tracking-wider shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <i className="fas fa-cloud-download-alt"></i>
+                        <span>Importa da FITAV</span>
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -6136,7 +6149,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 <td colSpan={currentUser?.role === 'society' ? 7 : 8} className="py-8 px-4 text-center text-slate-400 text-sm">
                   <div className="flex flex-col items-center justify-center gap-3">
                     <span className="italic">{t('no_users_found')}</span>
-                    {(currentUser?.role === 'admin' || currentUser?.role === 'society') && !loading && (userSearchTerm.trim().length >= 2 || (currentUser?.role === 'admin' && userFilterSociety.trim().length > 0)) && (
+                    {(currentUser?.role === 'admin' || (currentUser?.role === 'society' && canFitavImport)) && !loading && (userSearchTerm.trim().length >= 2 || (currentUser?.role === 'admin' && userFilterSociety.trim().length > 0)) && (
                       <button
                         type="button"
                         onClick={() =>

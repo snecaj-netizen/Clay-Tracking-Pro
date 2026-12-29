@@ -18,7 +18,8 @@ export type SectionKey =
   | 'society_results_rte'
   | 'society_teams'
   | 'society_halloffame'
-  | 'society_approve_activations';
+  | 'society_approve_activations'
+  | 'society_fitav_import';
 
 export interface RoleReleaseRule {
   enabled: boolean;
@@ -311,6 +312,19 @@ export const APP_SECTIONS: AppSectionDefinition[] = [
       globalEnabled: false,
       tiratori: makeRule(false, 'all'),
       societa: makeRule(false, 'all'),
+    },
+  },
+  {
+    key: 'society_fitav_import',
+    label: 'Importa da FITAV (Console Società)',
+    description: 'Consente alle società abilitate di utilizzare il tasto "Importa da FITAV" per importare o aggiornare i propri tiratori tesserati. Attivo per tutte di default; imposta "Singole Società" o disattiva per limitarlo.',
+    group: 'societa',
+    supportsTiratori: false,
+    supportsSocieta: true,
+    defaultConfig: {
+      globalEnabled: true,
+      tiratori: makeRule(false, 'all'),
+      societa: makeRule(true, 'all'),
     },
   },
 ];

@@ -918,6 +918,31 @@ const canSocietyApproveActivationsBackend = async (user: any): Promise<boolean> 
   }
 };
 
+const canSocietyFitavImportBackend = async (user: any): Promise<boolean> => {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  if (user.role !== 'society') return false;
+  try {
+    const { rows } = await pool.query("SELECT value FROM app_settings WHERE key = 'section_releases' LIMIT 1");
+    if (rows.length === 0 || !rows[0]?.value) return true;
+    const releases = typeof rows[0].value === 'string' ? JSON.parse(rows[0].value) : rows[0].value;
+    const cfg = releases?.society_fitav_import;
+    if (!cfg || typeof cfg !== 'object') return true;
+    if (cfg.globalEnabled === false) return false;
+    const rule = cfg.societa;
+    if (!rule || !rule.enabled) return false;
+    if (rule.mode === 'all') return true;
+    const socNorm = String(user.society || '').trim().toLowerCase();
+    return Boolean(
+      socNorm &&
+      Array.isArray(rule.allowedSocieties) &&
+      rule.allowedSocieties.some((s: string) => String(s || '').trim().toLowerCase() === socNorm)
+    );
+  } catch {
+    return false;
+  }
+};
+
 const sendVerificationEmail = async (
   email: string,
   name: string,
@@ -8473,6 +8498,9 @@ const buildFitavDiffChangesBackend = (
 };
 
 app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
+  if (req.user.role === 'society' && !(await canSocietyFitavImportBackend(req.user))) {
+    return res.status(403).json({ error: 'Funzione "Importa da FITAV" non abilitata per la tua società.' });
+  }
   const {
     query = '',
     societyCode = '',
@@ -8824,6 +8852,9 @@ app.post('/api/admin/users/fitav-search-directory', authenticateToken, requireAd
 });
 
 app.post('/api/admin/users/fitav-create', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
+  if (req.user.role === 'society' && !(await canSocietyFitavImportBackend(req.user))) {
+    return res.status(403).json({ error: 'Funzione "Importa da FITAV" non abilitata per la tua società.' });
+  }
   const { shooters } = req.body || {};
   if (!Array.isArray(shooters) || shooters.length === 0) {
     return res.status(400).json({ error: 'Nessun tiratore selezionato' });
