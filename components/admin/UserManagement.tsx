@@ -1896,7 +1896,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
   };
 
   const handleConfirmUpdateCategories = async () => {
-    if (!categoryModalData) return;
+    if (!categoryModalData || isImporting) return;
 
     if (categoryModalData.scope === 'specific' && categoryModalData.selectedDisciplines.length === 0) {
       if (triggerToast) triggerToast('Seleziona almeno una disciplina da aggiornare.', 'error');

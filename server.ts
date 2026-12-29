@@ -6930,6 +6930,7 @@ Restituisci esclusivamente JSON valido conforme allo schema richiesto.`
     const suggestedEffectiveDate =
       detectedYear && detectedYear > currentYear ? `${detectedYear}-01-01` : null;
 
+    const seenPdfCodes = new Set<string>();
     const rows = Array.isArray(parsed.shooters)
       ? parsed.shooters
           .map((s: any) => ({
@@ -6938,7 +6939,11 @@ Restituisci esclusivamente JSON valido conforme allo schema richiesto.`
             name: String(s.name || '').trim().toUpperCase(),
             category: normalizeOptionalCategoryBackend(s.category) || String(s.category || '').trim().toUpperCase(),
           }))
-          .filter((s: any) => Boolean(s.shooter_code))
+          .filter((s: any) => {
+            if (!s.shooter_code || seenPdfCodes.has(s.shooter_code)) return false;
+            seenPdfCodes.add(s.shooter_code);
+            return true;
+          })
       : [];
 
     res.json({
@@ -7210,6 +7215,54 @@ app.post('/api/admin/users/update-categories', authenticateToken, requireAdminOr
     await client.query('BEGIN');
     const { rows: societies } = await client.query('SELECT name, code FROM societies');
     const societyMap = new Map(societies.map((s) => [s.code?.toLowerCase(), s.name]));
+    const selectedDisciplinesJson = JSON.stringify(targetStorageKeys);
+    const seenScheduledKeys = new Set<string>();
+
+    const insertScheduledIfNotExists = async (
+      userId: number,
+      rawCategory: any,
+      rawDisciplineCategories: any
+    ): Promise<boolean> => {
+      const normCat = normalizeOptionalCategoryBackend(rawCategory);
+      const discCats = rawDisciplineCategories || null;
+      const dedupeKey = `${userId}|${cleanEffectiveDate}|${effectiveScope}|${selectedDisciplinesJson}|${normCat || ''}|${discCats || ''}`;
+      if (seenScheduledKeys.has(dedupeKey)) return false;
+
+      const { rows: existingPending } = await client.query(
+        `SELECT id FROM scheduled_category_updates
+         WHERE user_id = $1
+           AND status = 'pending'
+           AND effective_date = $2
+           AND scope = $3
+           AND COALESCE(selected_disciplines, '') = COALESCE($4, '')
+           AND COALESCE(new_category, '') = COALESCE($5, '')
+           AND COALESCE(new_discipline_categories, '') = COALESCE($6, '')
+         LIMIT 1`,
+        [userId, cleanEffectiveDate, effectiveScope, selectedDisciplinesJson, normCat, discCats]
+      );
+      if (existingPending.length > 0) {
+        seenScheduledKeys.add(dedupeKey);
+        return false;
+      }
+
+      await client.query(
+        `INSERT INTO scheduled_category_updates
+           (user_id, effective_date, scope, selected_disciplines, new_category, new_discipline_categories, source_label, status, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8)`,
+        [
+          userId,
+          cleanEffectiveDate,
+          effectiveScope,
+          selectedDisciplinesJson,
+          normCat,
+          discCats,
+          sourceLabel || null,
+          req.user.id,
+        ]
+      );
+      seenScheduledKeys.add(dedupeKey);
+      return true;
+    };
 
     for (const item of items) {
       const action = item?.action || 'ignore';
@@ -7254,22 +7307,13 @@ app.post('/api/admin/users/update-categories', authenticateToken, requireAdminOr
         }
 
         if (isScheduledFuture) {
-          await client.query(
-            `INSERT INTO scheduled_category_updates
-               (user_id, effective_date, scope, selected_disciplines, new_category, new_discipline_categories, source_label, status, created_by)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8)`,
-            [
-              existingRow.id,
-              cleanEffectiveDate,
-              effectiveScope,
-              JSON.stringify(targetStorageKeys),
-              normalizeOptionalCategoryBackend(item.category),
-              item.discipline_categories || null,
-              sourceLabel || null,
-              req.user.id,
-            ]
+          const inserted = await insertScheduledIfNotExists(
+            existingRow.id,
+            item.category,
+            item.discipline_categories
           );
-          results.scheduled++;
+          if (inserted) results.scheduled++;
+          else results.skipped++;
         } else {
           const { disciplineCategories, mainCategory } = buildUpdatedCategoriesMapBackend(
             existingRow.discipline_categories,
@@ -7294,22 +7338,13 @@ app.post('/api/admin/users/update-categories', authenticateToken, requireAdminOr
         if (dupCode.length > 0) {
           const existingRow = dupCode[0];
           if (isScheduledFuture) {
-            await client.query(
-              `INSERT INTO scheduled_category_updates
-                 (user_id, effective_date, scope, selected_disciplines, new_category, new_discipline_categories, source_label, status, created_by)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8)`,
-              [
-                existingRow.id,
-                cleanEffectiveDate,
-                effectiveScope,
-                JSON.stringify(targetStorageKeys),
-                normalizeOptionalCategoryBackend(item.category),
-                item.discipline_categories || null,
-                sourceLabel || null,
-                req.user.id,
-              ]
+            const inserted = await insertScheduledIfNotExists(
+              existingRow.id,
+              item.category,
+              item.discipline_categories
             );
-            results.scheduled++;
+            if (inserted) results.scheduled++;
+            else results.skipped++;
           } else {
             const { disciplineCategories, mainCategory } = buildUpdatedCategoriesMapBackend(
               existingRow.discipline_categories,
