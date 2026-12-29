@@ -909,20 +909,20 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
   return (
     <div className="space-y-4">
       {/* HEADER BAR */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/40 p-4 rounded-2xl border border-slate-800/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#ffffff] dark:bg-neutral-900 p-4 rounded-2xl border border-neutral-200 dark:border-neutral-800">
         <div>
-          <h3 className="text-base font-black text-white flex items-center gap-2">
-            <i className="fas fa-user-friends text-orange-500"></i>
+          <h3 className="text-base font-extrabold text-neutral-900 dark:text-[#ffffff] flex items-center gap-2">
+            <i className="fas fa-user-friends text-orange-600 dark:text-orange-400"></i>
             Sfide tra Amici
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
             Tieni traccia in tempo reale delle sfide con i tuoi amici.
           </p>
         </div>
         {viewState === 'list' && (
           <button
             onClick={() => navigateToViewState('create')}
-            className="flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-600 to-amber-600 text-white font-black uppercase text-[10px] tracking-wider rounded-xl shadow-lg shadow-orange-950/20 hover:opacity-90 active:scale-95 transition"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-orange-600 hover:bg-orange-500 text-white font-bold uppercase text-xs tracking-wider rounded-xl shadow-sm active:scale-95 transition"
           >
             <i className="fas fa-plus"></i>
             Crea Sfida
@@ -943,7 +943,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                 navigateToViewState('list');
               }
             }}
-            className="flex items-center justify-center gap-2 px-3 py-2 bg-slate-950 hover:bg-slate-900 border border-slate-800 text-slate-400 font-bold text-xs rounded-xl transition"
+            className="flex items-center justify-center gap-2 px-3.5 py-2 bg-neutral-100 dark:bg-neutral-950 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300 font-bold text-xs rounded-xl transition"
           >
             <i className="fas fa-arrow-left"></i>
             Torna all'elenco
@@ -964,37 +964,37 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
             {isLoading ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse">
                 {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="p-5 bg-slate-950 border border-slate-900/80 rounded-2xl flex flex-col justify-between space-y-4 min-h-[140px]">
+                  <div key={i} className="p-5 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl flex flex-col justify-between space-y-4 min-h-[140px]">
                     <div className="flex items-start justify-between">
                       <div className="space-y-2 w-full">
                         <div className="flex items-center gap-2">
-                          <div className="h-4 w-1/2 bg-slate-800 rounded"></div>
-                          <div className="h-4 w-16 bg-slate-800/50 rounded-full"></div>
+                          <div className="h-4 w-1/2 bg-neutral-200 dark:bg-neutral-800 rounded"></div>
+                          <div className="h-4 w-16 bg-neutral-200 dark:bg-neutral-800 rounded-full"></div>
                         </div>
-                        <div className="h-3 w-1/3 bg-slate-800/30 rounded"></div>
+                        <div className="h-3 w-1/3 bg-neutral-100 dark:bg-neutral-800/60 rounded"></div>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between border-t border-slate-900 pt-3">
-                      <div className="h-3.5 w-24 bg-slate-800/40 rounded"></div>
-                      <div className="h-4 w-10 bg-slate-800/50 rounded"></div>
+                    <div className="flex items-center justify-between border-t border-neutral-200 dark:border-neutral-800 pt-3">
+                      <div className="h-3.5 w-24 bg-neutral-200 dark:bg-neutral-800/60 rounded"></div>
+                      <div className="h-4 w-10 bg-neutral-200 dark:bg-neutral-800/60 rounded"></div>
                     </div>
                   </div>
                 ))}
               </div>
             ) : visibleChallenges.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-12 bg-slate-950 border border-slate-900 rounded-3xl text-center space-y-4">
-                <div className="w-14 h-14 bg-slate-900 border border-slate-800 flex items-center justify-center rounded-2xl text-slate-400">
-                  <i className="fas fa-bullseye text-2xl text-slate-600"></i>
+              <div className="flex flex-col items-center justify-center p-10 sm:p-12 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl text-center space-y-4">
+                <div className="w-14 h-14 bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 flex items-center justify-center rounded-2xl text-neutral-500 dark:text-neutral-400">
+                  <i className="fas fa-bullseye text-2xl"></i>
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-300">Nessuna sfida registrata</h4>
-                  <p className="text-xs text-slate-500 max-w-sm mt-1">
+                  <h4 className="text-sm font-bold text-neutral-900 dark:text-neutral-100">Nessuna sfida registrata</h4>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 max-w-sm mt-1">
                     Crea la tua prima sfida tra amici per iniziare a registrare i piattelli in tempo reale.
                   </p>
                 </div>
                 <button
                   onClick={() => navigateToViewState('create')}
-                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-orange-500 text-[10px] uppercase font-black tracking-wider rounded-xl transition"
+                  className="px-4 py-2.5 bg-orange-600 hover:bg-orange-500 text-white text-xs uppercase font-bold tracking-wider rounded-xl transition active:scale-95"
                 >
                   Nuova sfida in batteria
                 </button>
@@ -1027,41 +1027,42 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                         setResultsRoundFilter('global');
                         navigateToViewState(isOngoing ? 'shoot' : 'results');
                       }}
-                      className="p-5 bg-slate-950 border border-slate-900/80 hover:border-slate-800 rounded-2xl cursor-pointer hover:shadow-xl transition-all relative flex flex-col justify-between space-y-4"
+                      className="group p-5 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 dark:hover:border-orange-500/40 rounded-2xl cursor-pointer hover:shadow-md transition-all relative flex flex-col justify-between space-y-4"
                     >
-                      <div className="flex items-start justify-between">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-black text-white hover:text-orange-500 transition line-clamp-1">{c.name}</span>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-extrabold text-neutral-900 dark:text-[#ffffff] group-hover:text-orange-600 dark:group-hover:text-orange-400 transition line-clamp-1">{c.name}</span>
                             {isOngoing ? (
-                              <span className="inline-flex items-center gap-1 text-[8px] font-black uppercase bg-orange-500/10 text-orange-500 px-2 py-0.5 rounded-full border border-orange-500/20">
-                                <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse"></span>
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400 px-2 py-0.5 rounded-full border border-orange-200 dark:border-orange-800/50">
+                                <span className="w-1.5 h-1.5 rounded-full bg-orange-600 dark:bg-orange-400"></span>
                                 In corso
                               </span>
                             ) : (
-                              <span className="inline-block text-[8px] font-black uppercase bg-emerald-500/10 text-emerald-500 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                                Conclusa 🏆
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/50">
+                                <i className="fas fa-check text-[9px]"></i>
+                                Conclusa
                               </span>
                             )}
                           </div>
-                          <p className="text-[10px] text-slate-500 flex items-center gap-2">
-                            <span>{getDisciplineAcronym(c.discipline)}</span>
-                            <span className="text-slate-700">•</span>
-                            <span>{c.location}</span>
+                          <p className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5 truncate">
+                            <span className="font-semibold text-neutral-700 dark:text-neutral-300">{getDisciplineAcronym(c.discipline)}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="truncate">{c.location}</span>
                           </p>
                         </div>
                         {isCreator && (
-                          <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                             <button
                               onClick={(e) => handleStartEditChallenge(c, e)}
-                              className="p-2 text-slate-600 hover:text-orange-500 transition rounded-lg hover:bg-orange-500/10"
+                              className="p-2 text-neutral-400 dark:text-neutral-500 hover:text-orange-600 dark:hover:text-orange-400 transition rounded-lg hover:bg-orange-50 dark:hover:bg-orange-950/30"
                               title="Modifica sfida"
                             >
                               <i className="fas fa-edit text-xs"></i>
                             </button>
                             <button
                               onClick={(e) => handleDeleteChallenge(c.id, e)}
-                              className="p-2 text-slate-600 hover:text-red-500 transition rounded-lg hover:bg-red-500/10"
+                              className="p-2 text-neutral-400 dark:text-neutral-500 hover:text-red-600 dark:hover:text-red-400 transition rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30"
                               title="Elimina sfida"
                             >
                               <i className="fas fa-trash-alt text-xs"></i>
@@ -1070,28 +1071,28 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                         )}
                       </div>
 
-                      <div className="bg-slate-900/50 rounded-xl p-3 border border-slate-900/80 flex items-center justify-between text-xs">
+                      <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-xl p-3 border border-neutral-200/80 dark:border-neutral-800 flex items-center justify-between text-xs tabular-nums">
                         <div className="space-y-0.5">
-                          <p className="text-[10px] text-slate-500 uppercase tracking-widest font-black">Membri batteria</p>
-                          <p className="font-extrabold text-slate-300">{totalShooters} Tiratori</p>
+                          <p className="text-[10px] text-neutral-500 dark:text-neutral-400 uppercase tracking-wider font-bold">Membri batteria</p>
+                          <p className="font-bold text-neutral-900 dark:text-neutral-200">{totalShooters} Tiratori</p>
                         </div>
                         {topShooter && (
-                          <div className="text-right space-y-0.5">
-                            <p className="text-[10px] text-slate-500 uppercase tracking-widest font-black">
+                          <div className="text-right space-y-0.5 min-w-0">
+                            <p className="text-[10px] text-neutral-500 dark:text-neutral-400 uppercase tracking-wider font-bold">
                               {isOngoing ? 'Miglior Punteggio' : 'Vincitore'}
                             </p>
-                            <p className="font-extrabold text-orange-500">
-                              {topShooter.name} ({topShooterHits} hits)
+                            <p className="font-bold text-orange-600 dark:text-orange-400 truncate max-w-[160px] sm:max-w-[200px]">
+                              {topShooter.name} ({topShooterHits})
                             </p>
                           </div>
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-slate-400">
+                      <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 tabular-nums">
                         <span>{new Date(c.created_at).toLocaleDateString('it-IT')}</span>
-                        <div className="flex items-center gap-1.5 text-orange-500 font-extrabold">
+                        <div className="flex items-center gap-1.5 text-orange-600 dark:text-orange-400 font-bold">
                           <span>{isOngoing ? 'Entra in pedana' : 'Vedi Classifica'}</span>
-                          <i className="fas fa-arrow-right text-[8px]"></i>
+                          <i className="fas fa-arrow-right text-[10px]"></i>
                         </div>
                       </div>
                     </div>
@@ -1109,13 +1110,13 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
-            className="bg-slate-950 border border-slate-900 rounded-3xl p-6 shadow-2xl relative"
+            className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 shadow-sm relative"
           >
-            <div className="border-b border-slate-900 pb-4 mb-5">
-              <h4 className="text-sm font-black text-white uppercase tracking-wider">
+            <div className="border-b border-neutral-200 dark:border-neutral-800 pb-4 mb-5">
+              <h4 className="text-sm font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase tracking-wider">
                 {editingChallengeId ? 'Modifica Batteria Sfida' : 'Nuova Batteria Sfida'}
               </h4>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
                 {editingChallengeId ? 'Aggiorna i dettagli e i tiratori presenti in pedana.' : 'Compila i dati e aggiungi i tiratori presenti in pedana.'}
               </p>
             </div>
@@ -1124,24 +1125,24 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Nome Sfida */}
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Nome Sfida *</label>
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Nome Sfida *</label>
                   <input
                     type="text"
                     required
                     value={challengeName}
                     onChange={(e) => setChallengeName(e.target.value)}
                     placeholder="Es: Sfida del Sabato, Trofeo del Prosciuttino, ..."
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white focus:border-orange-600 outline-none transition-all"
+                    className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-orange-500 outline-none transition-all"
                   />
                 </div>
 
                 {/* Disciplina */}
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Disciplina</label>
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Disciplina</label>
                   <select
                     value={discipline}
                     onChange={(e) => setDiscipline(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white focus:border-orange-600 outline-none transition-all"
+                    className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none transition-all"
                   >
                     {DISCIPLINES.map(d => (
                       <option key={d} value={d}>{d}</option>
@@ -1151,45 +1152,45 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
 
                 {/* Campo/TAV */}
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Campo da Tiro (TAV)</label>
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Campo da Tiro (TAV)</label>
                   <SocietySearch
                     value={location}
                     onChange={(val) => setLocation(val)}
                     societies={societies || []}
                     placeholder="Cerca o inserisci una Società TAV..."
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:border-orange-600 outline-none transition-all"
+                    className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none transition-all"
                   />
                 </div>
 
                 {/* Raggruppa per Categoria */}
-                <div className="flex items-center justify-between p-4 bg-slate-900/50 rounded-2xl border border-slate-900 mt-2">
-                  <div className="space-y-0.5">
-                    <p className="text-[11px] font-black text-slate-300">Raggruppa per Categoria</p>
-                    <p className="text-[10px] text-slate-500">Organizza i podi e la finale in base alla categoria.</p>
+                <div className="flex items-center justify-between p-4 bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl border border-neutral-200 dark:border-neutral-800 mt-1">
+                  <div className="space-y-0.5 pr-3">
+                    <p className="text-xs font-bold text-neutral-900 dark:text-neutral-200">Raggruppa per Categoria</p>
+                    <p className="text-[11px] text-neutral-500 dark:text-neutral-400">Organizza i podi e la finale in base alla categoria.</p>
                   </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
                     <input
                       type="checkbox"
                       checked={groupByCategory}
                       onChange={(e) => setGroupByCategory(e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-300 after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-600"></div>
+                    <div className="w-11 h-6 bg-neutral-300 dark:bg-neutral-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-600"></div>
                   </label>
                 </div>
               </div>
 
               {/* SEZIONE TIRATORI */}
-              <div className="border-t border-slate-900 pt-5 space-y-4">
+              <div className="border-t border-neutral-200 dark:border-neutral-800 pt-5 space-y-4">
                 <div>
-                  <h5 className="text-xs font-black text-white uppercase tracking-wider">Tiratori in Batteria</h5>
-                  <p className="text-[10px] text-slate-500">Inserisci i tesserati dell'app o aggiungi nomi a mano libera.</p>
+                  <h5 className="text-xs font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase tracking-wider">Tiratori in Batteria</h5>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">Inserisci i tesserati dell'app o aggiungi nomi a mano libera.</p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Ricerca Tesserati Registrati */}
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Cerca Tesserati Registrati</label>
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Cerca Tesserati Registrati</label>
                     <ShooterSearch
                       value={searchShootersValue}
                       onChange={handleShooterSelectChange}
@@ -1200,20 +1201,20 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                   </div>
 
                   {/* manual shooter manual addition */}
-                  <div className="bg-slate-900/40 p-4 rounded-xl border border-slate-900/80 space-y-3">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">Aggiungi Terzo a Mano Libera</label>
+                  <div className="bg-neutral-50 dark:bg-neutral-950/60 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-3">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 block">Aggiungi Terzo a Mano Libera</label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <input
                         type="text"
                         value={manualShooterName}
                         onChange={(e) => setManualShooterName(e.target.value)}
                         placeholder="Cognome Nome..."
-                        className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-orange-500"
+                        className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3 py-2 text-xs text-neutral-900 dark:text-[#ffffff] outline-none focus:border-orange-500"
                       />
                       <select
                         value={manualShooterCategory}
                         onChange={(e) => setManualShooterCategory(e.target.value)}
-                        className="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-300 outline-none focus:border-orange-500"
+                        className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl px-2.5 py-2 text-xs text-neutral-800 dark:text-neutral-200 outline-none focus:border-orange-500"
                       >
                         {CATEGORIES.map(cat => (
                           <option key={cat} value={cat}>{cat}</option>
@@ -1223,31 +1224,31 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                     <button
                       type="button"
                       onClick={handleAddManualShooter}
-                      className="w-full py-1.5 bg-slate-900 hover:bg-slate-850 text-orange-500 text-[9px] uppercase font-black tracking-widest border border-slate-800 hover:border-orange-500/20 rounded-lg transition"
+                      className="w-full py-2 bg-[#ffffff] dark:bg-neutral-900 hover:bg-orange-50 dark:hover:bg-orange-950/30 text-orange-600 dark:text-orange-400 text-[11px] uppercase font-bold tracking-wider border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 rounded-xl transition"
                     >
-                      <i className="fas fa-plus mr-1"></i> Aggiungi Tiratore Esterno
+                      <i className="fas fa-plus mr-1.5"></i> Aggiungi Tiratore Esterno
                     </button>
                   </div>
                 </div>
 
                 {/* Lista tiratori aggiunti */}
                 <div className="space-y-2">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-500/80">Lista di Partenza: ({selectedShooters.length})</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 tabular-nums">Lista di Partenza ({selectedShooters.length})</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                     {selectedShooters.map((s, idx) => (
                       <div
                         key={idx}
-                        className={`flex items-center justify-between p-3 rounded-xl border ${s.id === user.id ? 'bg-orange-650/10 border-orange-650/30' : 'bg-slate-900 border-slate-850'} text-xs font-bold text-slate-300`}
+                        className={`flex items-center justify-between p-3 rounded-xl border ${s.id === user.id ? 'bg-orange-50 dark:bg-orange-950/25 border-orange-200 dark:border-orange-800/50' : 'bg-neutral-50 dark:bg-neutral-950/60 border-neutral-200 dark:border-neutral-800'} text-xs font-bold`}
                       >
-                        <div className="space-y-0.5">
-                          <p className="text-white font-extrabold">{idx + 1}. {s.name}</p>
-                          <p className="text-[9px] text-slate-500 uppercase font-black">{s.category}</p>
+                        <div className="space-y-0.5 min-w-0">
+                          <p className="text-neutral-900 dark:text-[#ffffff] font-bold truncate">{idx + 1}. {s.name}</p>
+                          <p className="text-[10px] text-neutral-500 dark:text-neutral-400 uppercase font-semibold truncate">{s.category}</p>
                         </div>
                         {s.id !== user.id && (
                           <button
                             type="button"
                             onClick={() => handleRemoveShooter(idx)}
-                            className="p-1 px-2 hover:bg-red-500/10 text-slate-500 hover:text-red-500 rounded-lg transition"
+                            className="p-1.5 hover:bg-red-50 dark:hover:bg-red-950/30 text-neutral-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg transition shrink-0"
                           >
                             <i className="fas fa-times"></i>
                           </button>
@@ -1259,19 +1260,20 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
               </div>
 
               {/* Bottoni submit */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-900">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
                 <button
                   type="button"
                   onClick={handleCancelEditOrCreate}
-                  className="px-4 py-2 text-slate-500 hover:text-white font-bold text-xs"
+                  className="px-4 py-2.5 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-xl font-bold text-xs transition"
                 >
                   Annulla
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white text-[10px] uppercase font-black tracking-widest rounded-xl transition shadow-lg shadow-orange-950/20"
+                  className="flex items-center gap-2 px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white text-xs uppercase font-bold tracking-wider rounded-xl transition shadow-sm active:scale-95"
                 >
-                  {editingChallengeId ? 'Salva Modifiche 💾' : 'Inizia Sfida ! 🚀'}
+                  <i className={`fas ${editingChallengeId ? 'fa-save' : 'fa-play'} text-[11px]`}></i>
+                  {editingChallengeId ? 'Salva Modifiche' : 'Inizia Sfida'}
                 </button>
               </div>
             </form>
@@ -1285,18 +1287,20 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
-            className="space-y-5"
+            className="space-y-4"
           >
             {/* Header sfida attiva */}
-            <div className="bg-slate-950 border border-slate-900 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div>
-                <p className="text-[10px] font-black uppercase text-orange-500 tracking-widest flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
+                <p className="text-[11px] font-bold uppercase text-orange-600 dark:text-orange-400 tracking-wider flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-orange-600 dark:bg-orange-400"></span>
                   Gara Attiva in Pedana
                 </p>
-                <h4 className="text-sm font-black text-white uppercase tracking-wider">{selectedChallenge.name}</h4>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {getDisciplineAcronym(selectedChallenge.discipline)} • {selectedChallenge.location}
+                <h4 className="text-base font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight mt-0.5">{selectedChallenge.name}</h4>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5 flex items-center gap-1.5">
+                  <span className="font-semibold text-neutral-700 dark:text-neutral-300">{getDisciplineAcronym(selectedChallenge.discipline)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{selectedChallenge.location}</span>
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
@@ -1314,12 +1318,12 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                     }
                   }}
                   disabled={isSavingChallenge}
-                  className="w-full sm:w-auto px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-orange-500 hover:text-orange-400 font-black uppercase text-[10px] tracking-wider rounded-xl transition shadow-lg flex items-center justify-center gap-1.5"
+                  className="w-full sm:w-auto px-4 py-2.5 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-100 font-bold uppercase text-[11px] tracking-wider rounded-xl transition flex items-center justify-center gap-1.5"
                 >
                   {isSavingChallenge ? (
-                    <i className="fas fa-spinner fa-spin"></i>
+                    <i className="fas fa-spinner fa-spin text-orange-600 dark:text-orange-400"></i>
                   ) : (
-                    <i className="fas fa-save"></i>
+                    <i className="fas fa-save text-orange-600 dark:text-orange-400"></i>
                   )}
                   {isSavingChallenge ? 'Salvataggio...' : 'Salva Serie'}
                 </button>
@@ -1330,24 +1334,24 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                     setResultsRoundFilter('global');
                     navigateToViewState('results');
                   }}
-                  className="w-full sm:w-auto px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-orange-500 hover:text-orange-400 font-black uppercase text-[10px] tracking-wider rounded-xl transition shadow-lg flex items-center justify-center gap-1.5"
+                  className="w-full sm:w-auto px-4 py-2.5 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-100 font-bold uppercase text-[11px] tracking-wider rounded-xl transition flex items-center justify-center gap-1.5"
                 >
-                  <i className="fas fa-chart-bar"></i> Classifica Provvisoria
+                  <i className="fas fa-chart-bar text-orange-600 dark:text-orange-400"></i> Classifica Provvisoria
                 </button>
                 <button
                   type="button"
                   onClick={handleFinishChallenge}
-                  className="w-full sm:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase text-[10px] tracking-wider rounded-xl transition shadow-lg shadow-emerald-950/20"
+                  className="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold uppercase text-[11px] tracking-wider rounded-xl transition shadow-sm flex items-center justify-center gap-1.5"
                 >
-                  <i className="fas fa-check mr-1.5"></i> Termina &amp; Classifica
+                  <i className="fas fa-check"></i> Termina &amp; Classifica
                 </button>
               </div>
             </div>
 
             {/* Series selector tabs */}
-            <div className="bg-slate-950 border border-slate-900 rounded-2xl p-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+            <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
               <div className="flex flex-wrap gap-2 items-center">
-                <span className="text-[10px] font-black uppercase text-slate-500 tracking-widest mr-2">Seleziona Serie:</span>
+                <span className="text-[11px] font-bold uppercase text-neutral-500 dark:text-neutral-400 tracking-wider mr-1">Seleziona Serie:</span>
                 {selectedChallenge.shooters[0]?.hit_misses.map((_, rIdx) => (
                   <button
                     key={rIdx}
@@ -1355,7 +1359,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                       setActiveRoundIdx(rIdx);
                       setActiveTargetIdx(0);
                     }}
-                    className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition border ${activeRoundIdx === rIdx ? 'bg-orange-600 border-orange-500 text-white shadow-lg' : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'}`}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition border tabular-nums ${activeRoundIdx === rIdx ? 'bg-orange-600 border-orange-600 text-white shadow-sm' : 'bg-neutral-100 dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
                   >
                     Serie {rIdx + 1}
                   </button>
@@ -1363,19 +1367,19 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
               </div>
               <button
                 onClick={handleAddNewRound}
-                className="w-full sm:w-auto px-4 py-2 bg-slate-950 hover:bg-slate-900 border border-dashed border-slate-800 text-orange-500 font-black text-[10px] uppercase tracking-wider rounded-xl transition flex items-center justify-center gap-1.5"
+                className="w-full sm:w-auto px-4 py-2.5 bg-neutral-50 dark:bg-neutral-950 hover:bg-orange-50 dark:hover:bg-orange-950/20 border border-dashed border-neutral-300 dark:border-neutral-700 text-orange-600 dark:text-orange-400 font-bold text-xs uppercase tracking-wider rounded-xl transition flex items-center justify-center gap-1.5"
               >
                 <i className="fas fa-plus"></i> Inserisci Nuova Serie
               </button>
             </div>
 
             {/* SELECTION OF ACTIVE SHOOTER IN THE SQUAD BATTERY */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
               
               {/* BATTERY ROSTER */}
-              <div className="lg:col-span-1 bg-slate-950 border border-slate-900 rounded-3xl p-4 space-y-3">
-                <h5 className="text-[10px] font-black text-slate-500 uppercase tracking-widest border-b border-slate-900 pb-2">Lista tiratori in pedana</h5>
-                <div className="space-y-2 max-h-[350px] overflow-y-auto custom-scrollbar">
+              <div className="lg:col-span-1 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 space-y-3">
+                <h5 className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider border-b border-neutral-200 dark:border-neutral-800 pb-2">Lista tiratori in pedana</h5>
+                <div className="space-y-2 max-h-[360px] overflow-y-auto custom-scrollbar">
                   {selectedChallenge.shooters.map((s, idx) => {
                     const isActive = idx === activeShooterIdx;
                     const hits = s.hit_misses[activeRoundIdx]?.filter(x => x === 1).length || 0;
@@ -1390,17 +1394,17 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                           const unshot = s.hit_misses[activeRoundIdx]?.findIndex(x => x === -1);
                           setActiveTargetIdx(unshot !== -1 ? unshot : 0);
                         }}
-                        className={`w-full text-left p-3 rounded-xl border flex items-center justify-between transition-all ${isActive ? 'bg-orange-600/10 border-orange-500 text-white font-black shadow-lg shadow-orange-950/10' : 'bg-slate-900/50 border-slate-900 hover:border-slate-800 text-slate-400 font-bold'}`}
+                        className={`w-full text-left p-3 rounded-xl border flex items-center justify-between transition-all ${isActive ? 'bg-orange-50 dark:bg-orange-950/25 border-orange-500 text-neutral-900 dark:text-[#ffffff] font-bold shadow-sm' : 'bg-neutral-50 dark:bg-neutral-950/60 border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 text-neutral-700 dark:text-neutral-300 font-semibold'}`}
                       >
-                        <div className="space-y-0.5">
-                          <p className={`text-xs ${isActive ? 'text-white font-black' : 'text-slate-300'}`}>
+                        <div className="space-y-0.5 min-w-0 pr-2">
+                          <p className={`text-xs truncate ${isActive ? 'text-neutral-900 dark:text-[#ffffff] font-extrabold' : 'text-neutral-800 dark:text-neutral-200'}`}>
                             {idx + 1}. {s.name}
                           </p>
-                          <p className="text-[9px] text-slate-500 uppercase font-black">{s.category}</p>
+                          <p className="text-[10px] text-neutral-500 dark:text-neutral-400 uppercase font-semibold truncate">{s.category}</p>
                         </div>
-                        <div className="text-right space-y-0.5">
-                          <p className="text-sm font-black text-orange-500">{hits} <span className="text-[10px] text-slate-500 font-bold">/ 25</span></p>
-                          <p className="text-[8px] text-slate-500 uppercase font-bold">{totalShot} spari</p>
+                        <div className="text-right space-y-0.5 shrink-0 tabular-nums">
+                          <p className="text-sm font-extrabold text-orange-600 dark:text-orange-400">{hits} <span className="text-[10px] text-neutral-500 dark:text-neutral-400 font-semibold">/ 25</span></p>
+                          <p className="text-[10px] text-neutral-500 dark:text-neutral-400 font-semibold">{totalShot} spari</p>
                         </div>
                       </button>
                     );
@@ -1408,19 +1412,19 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                 </div>
 
                 {/* INLINE ADD SHOOTER PANEL */}
-                <div className="border-t border-slate-900 pt-3 mt-2">
+                <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3 mt-2">
                   {!isAddingShooterInline ? (
                     <button
                       type="button"
                       onClick={() => setIsAddingShooterInline(true)}
-                      className="w-full py-2 bg-slate-900 hover:bg-slate-850 text-orange-500 hover:text-orange-400 text-[10px] font-black uppercase tracking-widest border border-dashed border-slate-800 rounded-xl transition flex items-center justify-center gap-1.5"
+                      className="w-full py-2.5 bg-neutral-50 dark:bg-neutral-950 hover:bg-orange-50 dark:hover:bg-orange-950/20 text-orange-600 dark:text-orange-400 text-[11px] font-bold uppercase tracking-wider border border-dashed border-neutral-300 dark:border-neutral-700 rounded-xl transition flex items-center justify-center gap-1.5"
                     >
                       <i className="fas fa-user-plus text-xs"></i> Aggiungi Tiratore
                     </button>
                   ) : (
-                    <div className="space-y-3 bg-slate-900/30 p-3 rounded-2xl border border-slate-900">
+                    <div className="space-y-3 bg-neutral-50 dark:bg-neutral-950/60 p-3.5 rounded-2xl border border-neutral-200 dark:border-neutral-800">
                       <div className="flex items-center justify-between">
-                        <span className="text-[9px] font-black uppercase text-slate-400">Nuovo Tiratore in Pedana</span>
+                        <span className="text-[10px] font-bold uppercase text-neutral-600 dark:text-neutral-400">Nuovo Tiratore in Pedana</span>
                         <button
                           type="button"
                           onClick={() => {
@@ -1428,7 +1432,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                             setInlineSearchValue([]);
                             setInlineManualName('');
                           }}
-                          className="text-slate-500 hover:text-white transition"
+                          className="p-1 text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] transition"
                         >
                           <i className="fas fa-times text-xs"></i>
                         </button>
@@ -1436,7 +1440,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
 
                       {/* Dropdown search */}
                       <div className="space-y-1">
-                        <label className="text-[8px] font-black uppercase tracking-widest text-slate-500">Cerca Tesserato</label>
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Cerca Tesserato</label>
                         <ShooterSearch
                           value={inlineSearchValue}
                           onChange={(val) => {
@@ -1451,12 +1455,12 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                         />
                       </div>
 
-                      <div className="text-center text-slate-600 text-[9px] font-bold">-- OPPURE INSERISCI A MANO --</div>
+                      <div className="text-center text-neutral-400 dark:text-neutral-500 text-[10px] font-bold">-- OPPURE INSERISCI A MANO --</div>
 
                       {/* Manual entries */}
                       <div className="space-y-2">
                         <div className="space-y-1">
-                          <label className="text-[8px] font-black uppercase tracking-widest text-slate-500">Cognome Nome</label>
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Cognome Nome</label>
                           <input
                             type="text"
                             value={inlineManualName}
@@ -1467,16 +1471,16 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                               }
                             }}
                             placeholder="Cognome Nome..."
-                            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-white outline-none focus:border-orange-500"
+                            className="w-full bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl px-2.5 py-2 text-xs text-neutral-900 dark:text-[#ffffff] outline-none focus:border-orange-500"
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-[8px] font-black uppercase tracking-widest text-slate-500">Categoria</label>
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Categoria</label>
                           <select
                             value={inlineManualCategory}
                             onChange={(e) => setInlineManualCategory(e.target.value)}
-                            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-300 outline-none focus:border-orange-500"
+                            className="w-full bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl px-2.5 py-2 text-xs text-neutral-800 dark:text-neutral-200 outline-none focus:border-orange-500"
                           >
                             {CATEGORIES.map(cat => (
                               <option key={cat} value={cat}>{cat}</option>
@@ -1488,7 +1492,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                       <button
                         type="button"
                         onClick={handleAddShooterInline}
-                        className="w-full py-2 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white text-[9px] uppercase font-black tracking-widest rounded-xl transition shadow-md"
+                        className="w-full py-2.5 bg-orange-600 hover:bg-orange-500 text-white text-[11px] uppercase font-bold tracking-wider rounded-xl transition shadow-sm"
                       >
                         Conferma Aggiunta
                       </button>
@@ -1498,19 +1502,19 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
               </div>
 
               {/* CURRENT ACTIVE SHOOTER CONTROLLER PANEL */}
-              <div className="lg:col-span-2 bg-slate-950 border border-slate-900 rounded-3xl p-6 flex flex-col justify-between space-y-6">
+              <div className="lg:col-span-2 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-6">
                 
                 {/* Active Info */}
-                <div className="flex justify-between items-start border-b border-slate-900 pb-4">
-                  <div>
-                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">Tiratore Attivo</span>
-                    <h5 className="text-base font-black text-white uppercase">{selectedChallenge.shooters[activeShooterIdx].name}</h5>
-                    <p className="text-[10px] text-slate-400 font-extrabold uppercase mt-0.5">
-                      Categoria: <span className="text-orange-500">{selectedChallenge.shooters[activeShooterIdx].category}</span>
+                <div className="flex justify-between items-start border-b border-neutral-200 dark:border-neutral-800 pb-4 gap-3">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Tiratore Attivo</span>
+                    <h5 className="text-base font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase truncate">{selectedChallenge.shooters[activeShooterIdx].name}</h5>
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400 font-semibold uppercase mt-0.5">
+                      Categoria: <span className="text-orange-600 dark:text-orange-400 font-bold">{selectedChallenge.shooters[activeShooterIdx].category}</span>
                     </p>
                   </div>
-                  <div className="text-center bg-slate-900 border border-slate-850 px-3 py-1.5 rounded-xl flex flex-col items-center justify-center">
-                    <span className="text-[9px] font-black text-slate-500 uppercase block mb-0.5">Punteggio</span>
+                  <div className="text-center bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 px-3 py-1.5 rounded-xl flex flex-col items-center justify-center shrink-0">
+                    <span className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 uppercase block mb-0.5">Punteggio</span>
                     {(() => {
                       const currentScore = selectedChallenge.shooters[activeShooterIdx].hit_misses[activeRoundIdx]?.filter(x => x === 1).length || 0;
                       return (
@@ -1545,7 +1549,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                           onClick={(e) => {
                             (e.target as HTMLInputElement).select();
                           }}
-                          className="w-16 text-center bg-slate-950 border border-slate-800 rounded-lg text-lg font-black text-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+                          className="w-16 text-center bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-lg font-extrabold text-orange-600 dark:text-orange-400 tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500/40"
                         />
                       );
                     })()}
@@ -1554,9 +1558,9 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
 
                 {/* VISUAL ROUND MATRIX OF 25 TARGETS */}
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <p className="text-[10px] font-black uppercase text-slate-500 tracking-wider">Tabellone Piattelli Serie ({activeRoundIdx + 1}° Serie)</p>
-                    <p className="text-[10px] font-extrabold text-slate-400 italic">Clicca per cambiare manualmente</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] font-bold uppercase text-neutral-500 dark:text-neutral-400 tracking-wider tabular-nums">Tabellone Piattelli ({activeRoundIdx + 1}° Serie)</p>
+                    <p className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">Tocca un piattello per modificarlo</p>
                   </div>
                   
                   {/* Partitioned grid by disciplines layout */}
@@ -1577,8 +1581,8 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                       });
 
                       return targetGroupsList.map((group, groupIdx) => (
-                        <div key={groupIdx} className="bg-slate-900/40 p-3 rounded-2xl border border-slate-900/80 space-y-2">
-                          <p className="text-[9px] font-black uppercase text-orange-500 tracking-widest">
+                        <div key={groupIdx} className="bg-neutral-50 dark:bg-neutral-950/60 p-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 space-y-2">
+                          <p className="text-[10px] font-bold uppercase text-orange-600 dark:text-orange-400 tracking-wider">
                             {group.label}
                           </p>
                           <div className="flex flex-wrap gap-1.5">
@@ -1586,9 +1590,9 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                               const state = selectedChallenge.shooters[activeShooterIdx].hit_misses[activeRoundIdx]?.[idx] ?? -1;
                               const isTargetActive = idx === activeTargetIdx;
 
-                              let bgClass = 'bg-slate-900/60 border-slate-800 text-slate-500';
-                              if (state === 1) bgClass = 'bg-emerald-600 border-emerald-500 text-white shadow-lg shadow-emerald-950/25';
-                              if (state === 0) bgClass = 'bg-red-600 border-red-500 text-white shadow-lg shadow-red-950/25';
+                              let bgClass = 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400';
+                              if (state === 1) bgClass = 'bg-emerald-600 border-emerald-600 text-white shadow-sm';
+                              if (state === 0) bgClass = 'bg-red-600 border-red-600 text-white shadow-sm';
 
                               return (
                                 <button
@@ -1598,10 +1602,10 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                                     setActiveTargetIdx(idx);
                                     handleToggleTargetSlot(activeShooterIdx, idx);
                                   }}
-                                  className={`w-9 h-9 border rounded-xl flex flex-col items-center justify-center text-[10px] font-black transition relative ${bgClass} ${isTargetActive ? 'ring-2 ring-orange-500 scale-105' : ''}`}
+                                  className={`w-9 h-9 sm:w-10 sm:h-10 border rounded-xl flex flex-col items-center justify-center text-[11px] font-extrabold tabular-nums transition relative ${bgClass} ${isTargetActive ? 'ring-2 ring-orange-500 scale-105' : ''}`}
                                 >
                                   <span>{idx + 1}</span>
-                                  <span className="text-[6px] tracking-tight hover:opacity-100 opacity-90 block">
+                                  <span className="text-[7px] tracking-tight opacity-90 block leading-none">
                                     {state === 1 ? 'COLP' : state === 0 ? 'ZERO' : '-'}
                                   </span>
                                 </button>
@@ -1615,32 +1619,32 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                 </div>
 
                 {/* ENTRY CONTROL BUTTONS */}
-                <div className="space-y-4">
-                  <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest text-center">Registra Piattello Instantaneo (Tempo Reale)</p>
+                <div className="space-y-3">
+                  <p className="text-[11px] font-bold uppercase text-neutral-500 dark:text-neutral-400 tracking-wider text-center">Registra Piattello Istantaneo</p>
                   
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4">
                     {/* HIT BUTTON */}
                     <button
                       onClick={() => handleTargetShot(true)}
-                      className="py-4 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black uppercase tracking-wider rounded-2xl transition shadow-lg shadow-emerald-950/20 flex flex-col items-center justify-center space-y-1"
+                      className="py-4 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold uppercase text-xs tracking-wider rounded-2xl transition shadow-sm flex flex-col items-center justify-center space-y-1"
                     >
                       <i className="fas fa-check-circle text-lg"></i>
-                      <span>Colpito (Verde)</span>
+                      <span>Colpito</span>
                     </button>
 
                     {/* MISS BUTTON */}
                     <button
                       onClick={() => handleTargetShot(false)}
-                      className="py-4 bg-red-600 hover:bg-red-500 active:scale-95 text-white font-black uppercase tracking-wider rounded-2xl transition shadow-lg shadow-red-950/20 flex flex-col items-center justify-center space-y-1"
+                      className="py-4 bg-red-600 hover:bg-red-500 active:scale-95 text-white font-bold uppercase text-xs tracking-wider rounded-2xl transition shadow-sm flex flex-col items-center justify-center space-y-1"
                     >
                       <i className="fas fa-times-circle text-lg"></i>
-                      <span>Zero (Rosso)</span>
+                      <span>Zero</span>
                     </button>
                   </div>
                 </div>
 
                 {/* CYCLING BTNS */}
-                <div className="flex items-center justify-between border-t border-slate-900 pt-4 text-xs font-bold">
+                <div className="flex items-center justify-between border-t border-neutral-200 dark:border-neutral-800 pt-4 text-xs font-bold gap-2">
                   <button
                     onClick={() => {
                       const totalShooters = selectedChallenge.shooters.length;
@@ -1652,10 +1656,10 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                       const firstUnshot = unshotIdx !== undefined && unshotIdx !== -1 ? unshotIdx : 0;
                       setActiveTargetIdx(firstUnshot);
                     }}
-                    className="flex items-center gap-1.5 px-4 py-2.5 bg-slate-900 border border-slate-800 hover:bg-slate-800 hover:text-white rounded-xl transition text-slate-300"
+                    className="flex items-center gap-1.5 px-4 py-2.5 bg-neutral-100 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-800 rounded-xl transition text-neutral-700 dark:text-neutral-200"
                   >
                     <i className="fas fa-chevron-left text-[10px]"></i>
-                    Precedente Tiratore
+                    Precedente
                   </button>
 
                   <button
@@ -1669,9 +1673,9 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                       const firstUnshot = unshotIdx !== undefined && unshotIdx !== -1 ? unshotIdx : 0;
                       setActiveTargetIdx(firstUnshot);
                     }}
-                    className="flex items-center gap-1.5 px-4 py-2.5 bg-slate-900 border border-slate-800 hover:bg-slate-800 hover:text-white rounded-xl transition text-slate-300"
+                    className="flex items-center gap-1.5 px-4 py-2.5 bg-neutral-100 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-800 rounded-xl transition text-neutral-700 dark:text-neutral-200"
                   >
-                    Prossimo Tiratore
+                    Prossimo
                     <i className="fas fa-chevron-right text-[10px]"></i>
                   </button>
                 </div>
@@ -1681,34 +1685,35 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
           </motion.div>
         )}
 
-        {/* VIEW 4: LES RESULTS / STANDING PODIUM */}
+        {/* VIEW 4: RESULTS / STANDING PODIUM */}
         {viewState === 'results' && selectedChallenge && (
           <motion.div
             key="results"
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
-            className="space-y-6"
+            className="space-y-4"
           >
             {/* Header / Info bar */}
-            <div className="bg-slate-950 border border-slate-900 rounded-3xl p-5 shadow-xl relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="space-y-1">
                 {isProvisionalStanding ? (
-                  <span className="inline-flex items-center gap-1.5 text-[10px] uppercase font-black tracking-widest text-orange-500 px-2 py-0.5 bg-orange-500/10 rounded-full border border-orange-500/20">
-                    <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse"></span>
-                    Classifica Provvisoria 📊
+                  <span className="inline-flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-wider text-orange-700 dark:text-orange-400 px-2.5 py-0.5 bg-orange-50 dark:bg-orange-950/40 rounded-full border border-orange-200 dark:border-orange-800/50">
+                    <span className="w-1.5 h-1.5 rounded-full bg-orange-600 dark:bg-orange-400"></span>
+                    Classifica Provvisoria
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 text-[10px] uppercase font-black tracking-widest text-emerald-500 px-2 py-0.5 bg-emerald-500/10 rounded-full border border-emerald-500/20">
-                    Partita Conclusa 🏆
+                  <span className="inline-flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-wider text-emerald-700 dark:text-emerald-400 px-2.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/40 rounded-full border border-emerald-200 dark:border-emerald-800/50">
+                    <i className="fas fa-trophy text-[9px]"></i>
+                    Partita Conclusa
                   </span>
                 )}
-                <h4 className="text-base font-black text-white uppercase tracking-wider">{selectedChallenge.name}</h4>
-                <p className="text-xs text-slate-500 flex items-center gap-3">
-                  <span>{getDisciplineAcronym(selectedChallenge.discipline)}</span>
-                  <span>•</span>
+                <h4 className="text-base font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight pt-0.5">{selectedChallenge.name}</h4>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 flex flex-wrap items-center gap-2 tabular-nums">
+                  <span className="font-semibold text-neutral-700 dark:text-neutral-300">{getDisciplineAcronym(selectedChallenge.discipline)}</span>
+                  <span aria-hidden="true">·</span>
                   <span>{selectedChallenge.location}</span>
-                  <span>•</span>
+                  <span aria-hidden="true">·</span>
                   <span>{new Date(selectedChallenge.created_at).toLocaleDateString('it-IT')}</span>
                 </p>
               </div>
@@ -1719,9 +1724,9 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                     setIsProvisionalStanding(false);
                     navigateToViewState('shoot');
                   }}
-                  className="px-4 py-2 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white border border-orange-500/30 rounded-xl text-[10px] font-black uppercase tracking-wider transition flex items-center gap-1.5 shadow-lg"
+                  className="px-4 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition flex items-center gap-1.5 shadow-sm"
                 >
-                  <i className="fas fa-arrow-left"></i> Torna alla Pedana 🎯
+                  <i className="fas fa-arrow-left"></i> Torna alla Pedana
                 </button>
               ) : (
                 <button
@@ -1737,25 +1742,25 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                       }
                     );
                   }}
-                  className="px-4 py-2 bg-slate-900 hover:bg-slate-850 text-orange-500 border border-slate-800 rounded-xl text-[10px] font-black uppercase tracking-wider transition"
+                  className="px-4 py-2.5 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-orange-600 dark:text-orange-400 border border-neutral-200 dark:border-neutral-700 rounded-xl text-xs font-bold uppercase tracking-wider transition flex items-center gap-1.5"
                 >
-                  Riapri Sfida 🔄
+                  <i className="fas fa-redo text-[11px]"></i> Riapri Sfida
                 </button>
               )}
             </div>
 
-            {/* CLASSCLASSIFICA */}
-            <div className="bg-slate-950 border border-slate-900 rounded-3xl p-6 space-y-6">
+            {/* STANDINGS CARD */}
+            <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 space-y-6">
               
               {/* Filter and toggle options */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Filter round results selection */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-900/30 p-4 rounded-2xl border border-slate-900">
-                  <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Visualizza Classifica:</span>
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-neutral-50 dark:bg-neutral-950/60 p-4 rounded-2xl border border-neutral-200 dark:border-neutral-800">
+                  <span className="text-[11px] font-bold uppercase text-neutral-500 dark:text-neutral-400 tracking-wider">Visualizza:</span>
                   <div className="flex flex-wrap gap-2">
                     <button
                       onClick={() => setResultsRoundFilter('global')}
-                      className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition border ${resultsRoundFilter === 'global' ? 'bg-orange-600 border-orange-500 text-white shadow-lg' : 'bg-slate-950 border-slate-900 text-slate-400 hover:text-white'}`}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider transition border ${resultsRoundFilter === 'global' ? 'bg-orange-600 border-orange-600 text-white shadow-sm' : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
                     >
                       Totale Generale
                     </button>
@@ -1763,7 +1768,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                       <button
                         key={rIdx}
                         onClick={() => setResultsRoundFilter(rIdx)}
-                        className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition border ${resultsRoundFilter === rIdx ? 'bg-orange-600 border-orange-500 text-white shadow-lg' : 'bg-slate-950 border-slate-900 text-slate-400 hover:text-white'}`}
+                        className={`px-3 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider transition border tabular-nums ${resultsRoundFilter === rIdx ? 'bg-orange-600 border-orange-600 text-white shadow-sm' : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
                       >
                         Serie {rIdx + 1}
                       </button>
@@ -1772,20 +1777,20 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                 </div>
 
                 {/* Grouping Toggle */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-900/30 p-4 rounded-2xl border border-slate-900">
-                  <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Raggruppamento Classifica:</span>
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-neutral-50 dark:bg-neutral-950/60 p-4 rounded-2xl border border-neutral-200 dark:border-neutral-800">
+                  <span className="text-[11px] font-bold uppercase text-neutral-500 dark:text-neutral-400 tracking-wider">Classifica:</span>
                   <div className="flex gap-2">
                     <button
                       onClick={() => setUseCategoryGrouping(false)}
-                      className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition border ${!useCategoryGrouping ? 'bg-orange-600 border-orange-500 text-white shadow-lg' : 'bg-slate-950 border-slate-900 text-slate-400 hover:text-white'}`}
+                      className={`px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider transition border ${!useCategoryGrouping ? 'bg-orange-600 border-orange-600 text-white shadow-sm' : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
                     >
-                      Generale 🌐
+                      Generale
                     </button>
                     <button
                       onClick={() => setUseCategoryGrouping(true)}
-                      className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition border ${useCategoryGrouping ? 'bg-orange-600 border-orange-500 text-white shadow-lg' : 'bg-slate-950 border-slate-900 text-slate-400 hover:text-white'}`}
+                      className={`px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider transition border ${useCategoryGrouping ? 'bg-orange-600 border-orange-600 text-white shadow-sm' : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
                     >
-                      Per Categoria 🏷️
+                      Per Categoria
                     </button>
                   </div>
                 </div>
@@ -1793,46 +1798,46 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
 
               {/* Podium graphic for generic classification */}
               {!useCategoryGrouping && (
-                <div className="flex flex-row justify-center items-end gap-1.5 sm:gap-4 py-8 border-b border-slate-900">
+                <div className="flex flex-row justify-center items-end gap-2 sm:gap-5 py-6 sm:py-8 border-b border-neutral-200 dark:border-neutral-800 tabular-nums">
                   
                   {/* 2nd Place */}
                   {getSortedStandings()[1] && (
-                    <div className="flex flex-col items-center order-1 scale-85 sm:scale-95 origin-bottom">
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-slate-400 bg-slate-900 flex items-center justify-center text-slate-300 font-extrabold text-sm sm:text-lg shadow-xl shadow-slate-950/50">
+                    <div className="flex flex-col items-center order-1">
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-neutral-400 dark:border-neutral-500 bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center font-extrabold text-sm sm:text-lg shadow-sm">
                         🥈
                       </div>
-                      <p className="mt-2 text-[10px] sm:text-xs font-black text-white text-center truncate max-w-[80px] sm:max-w-[120px]">{getSortedStandings()[1].name}</p>
-                      <p className="text-[9px] sm:text-[10px] font-extrabold text-orange-500">{getSortedStandings()[1].totalHits} hits</p>
-                      <div className="w-20 sm:w-24 h-20 sm:h-28 bg-gradient-to-t from-slate-900 to-slate-800/60 mt-2 rounded-t-xl border border-slate-700 flex items-center justify-center">
-                        <span className="text-slate-200 font-black text-[10px] sm:text-sm">2° Posto</span>
+                      <p className="mt-2 text-[11px] sm:text-xs font-extrabold text-neutral-900 dark:text-[#ffffff] text-center truncate max-w-[85px] sm:max-w-[130px]">{getSortedStandings()[1].name}</p>
+                      <p className="text-[10px] sm:text-xs font-bold text-orange-600 dark:text-orange-400">{getSortedStandings()[1].totalHits} pt</p>
+                      <div className="w-20 sm:w-24 h-20 sm:h-24 bg-neutral-100 dark:bg-neutral-800/80 mt-2 rounded-t-xl border border-neutral-300 dark:border-neutral-700 flex items-center justify-center">
+                        <span className="text-neutral-700 dark:text-neutral-200 font-extrabold text-xs sm:text-sm">2°</span>
                       </div>
                     </div>
                   )}
 
                   {/* 1st Place */}
                   {getSortedStandings()[0] && (
-                    <div className="flex flex-col items-center order-2 origin-bottom">
-                      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border-4 border-amber-500 bg-slate-900 flex items-center justify-center text-amber-500 font-extrabold text-xl sm:text-2xl shadow-2xl shadow-orange-950/25 animate-bounce">
-                        👑
+                    <div className="flex flex-col items-center order-2">
+                      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/50 flex items-center justify-center text-amber-600 dark:text-amber-400 font-extrabold text-lg sm:text-2xl shadow-sm">
+                        🥇
                       </div>
-                      <p className="mt-2 text-xs sm:text-sm font-black text-white text-center truncate max-w-[100px] sm:max-w-[140px]">{getSortedStandings()[0].name}</p>
-                      <p className="text-[10px] sm:text-xs font-black text-orange-500">{getSortedStandings()[0].totalHits} hits</p>
-                      <div className="w-24 sm:w-28 h-28 sm:h-36 bg-gradient-to-t from-slate-900 to-amber-950/30 border border-amber-500/40 mt-2 rounded-t-xl flex items-center justify-center relative">
-                        <span className="text-amber-400 font-black text-[11px] sm:text-sm">Vincitore 🏆</span>
+                      <p className="mt-2 text-xs sm:text-sm font-extrabold text-neutral-900 dark:text-[#ffffff] text-center truncate max-w-[100px] sm:max-w-[150px]">{getSortedStandings()[0].name}</p>
+                      <p className="text-xs font-extrabold text-orange-600 dark:text-orange-400">{getSortedStandings()[0].totalHits} pt</p>
+                      <div className="w-24 sm:w-28 h-28 sm:h-32 bg-amber-50 dark:bg-amber-950/35 border border-amber-400 dark:border-amber-600/50 mt-2 rounded-t-xl flex items-center justify-center">
+                        <span className="text-amber-700 dark:text-amber-400 font-extrabold text-xs sm:text-sm">1° Vincitore</span>
                       </div>
                     </div>
                   )}
 
                   {/* 3rd Place */}
                   {getSortedStandings()[2] && (
-                    <div className="flex flex-col items-center order-3 scale-75 sm:scale-90 origin-bottom">
-                      <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full border-2 border-amber-700 bg-slate-905 flex items-center justify-center text-amber-600 font-extrabold text-xs sm:text-sm shadow-xl shadow-slate-950/40">
+                    <div className="flex flex-col items-center order-3">
+                      <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full border-2 border-orange-400 dark:border-orange-700 bg-orange-50 dark:bg-orange-950/40 flex items-center justify-center font-extrabold text-xs sm:text-base shadow-sm">
                         🥉
                       </div>
-                      <p className="mt-2 text-[10px] sm:text-xs font-black text-white text-center truncate max-w-[70px] sm:max-w-[110px]">{getSortedStandings()[2].name}</p>
-                      <p className="text-[9px] sm:text-[10px] font-extrabold text-orange-500">{getSortedStandings()[2].totalHits} hits</p>
-                      <div className="w-20 sm:w-24 h-14 sm:h-20 bg-gradient-to-t from-slate-900 to-amber-900/30 mt-2 rounded-t-xl border border-amber-700/30 flex items-center justify-center">
-                        <span className="text-amber-500 font-black text-[9px] sm:text-xs">3° Posto</span>
+                      <p className="mt-2 text-[11px] sm:text-xs font-extrabold text-neutral-900 dark:text-[#ffffff] text-center truncate max-w-[80px] sm:max-w-[120px]">{getSortedStandings()[2].name}</p>
+                      <p className="text-[10px] sm:text-xs font-bold text-orange-600 dark:text-orange-400">{getSortedStandings()[2].totalHits} pt</p>
+                      <div className="w-20 sm:w-24 h-14 sm:h-18 bg-orange-50 dark:bg-orange-950/25 mt-2 rounded-t-xl border border-orange-300 dark:border-orange-800/50 flex items-center justify-center">
+                        <span className="text-orange-700 dark:text-orange-400 font-extrabold text-xs">3°</span>
                       </div>
                     </div>
                   )}
@@ -1843,54 +1848,56 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
               <div className="space-y-6">
                 {Object.entries(groupedStandings()).map(([groupName, list]) => (
                   <div key={groupName} className="space-y-3">
-                    <div className="flex items-center gap-2 border-l-4 border-orange-500 pl-3">
-                      <h5 className="text-xs font-black text-white uppercase tracking-wider">{groupName}</h5>
-                      <span className="text-[10px] font-extrabold text-slate-500">({list.length} Tiratori)</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <h5 className="text-xs font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase tracking-wider">{groupName}</h5>
+                      <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 tabular-nums">{list.length} Tiratori</span>
                     </div>
 
-                    <div className="bg-slate-900/50 rounded-2xl border border-slate-900/80 overflow-hidden">
-                      <div className="grid grid-cols-12 bg-slate-950/50 p-3 text-[10px] font-black uppercase tracking-wider text-slate-500 border-b border-slate-850">
-                        <div className="col-span-1 text-center">Pos</div>
-                        <div className="col-span-4">Tiratore</div>
-                        <div className="col-span-2">Categoria</div>
-                        <div className="col-span-3 text-center">Punteggio</div>
-                        <div className="col-span-2 text-right">Percentuale</div>
-                      </div>
+                    <div className="bg-neutral-50 dark:bg-neutral-950/50 rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto">
+                      <div className="min-w-[520px]">
+                        <div className="grid grid-cols-12 bg-neutral-100 dark:bg-neutral-900 px-3.5 py-2.5 text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 border-b border-neutral-200 dark:border-neutral-800">
+                          <div className="col-span-1 text-center">Pos</div>
+                          <div className="col-span-4">Tiratore</div>
+                          <div className="col-span-2">Categoria</div>
+                          <div className="col-span-3 text-center">Punteggio</div>
+                          <div className="col-span-2 text-right">Percentuale</div>
+                        </div>
 
-                      <div className="divide-y divide-slate-850">
-                        {list.map((s, idx) => {
-                          const percentage = s.totalShot > 0 ? ((s.totalHits / s.totalShot) * 100).toFixed(0) : '0';
-                          return (
-                            <div key={idx} className="grid grid-cols-12 items-center p-3 text-xs font-bold text-slate-300">
-                              <div className="col-span-1 text-center">
-                                {idx === 0 ? (
-                                  <span className="text-base">🥇</span>
-                                ) : idx === 1 ? (
-                                  <span className="text-base">🥈</span>
-                                ) : idx === 2 ? (
-                                  <span className="text-base">🥉</span>
-                                ) : (
-                                  `${idx + 1}°`
-                                )}
+                        <div className="divide-y divide-neutral-200 dark:divide-neutral-800 tabular-nums">
+                          {list.map((s, idx) => {
+                            const percentage = s.totalShot > 0 ? ((s.totalHits / s.totalShot) * 100).toFixed(0) : '0';
+                            return (
+                              <div key={idx} className="grid grid-cols-12 items-center px-3.5 py-3 text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                                <div className="col-span-1 text-center">
+                                  {idx === 0 ? (
+                                    <span className="text-base">🥇</span>
+                                  ) : idx === 1 ? (
+                                    <span className="text-base">🥈</span>
+                                  ) : idx === 2 ? (
+                                    <span className="text-base">🥉</span>
+                                  ) : (
+                                    <span className="text-neutral-500 dark:text-neutral-400 font-bold">{idx + 1}°</span>
+                                  )}
+                                </div>
+                                <div className="col-span-4 pr-2">
+                                  <p className="text-neutral-900 dark:text-[#ffffff] font-bold truncate">{s.name}</p>
+                                </div>
+                                <div className="col-span-2 pr-2">
+                                  <span className="inline-block text-[10px] text-neutral-600 dark:text-neutral-300 font-bold uppercase tracking-wider bg-[#ffffff] dark:bg-neutral-900 px-2 py-0.5 rounded-md border border-neutral-200 dark:border-neutral-800 truncate max-w-full">
+                                    {s.category}
+                                  </span>
+                                </div>
+                                <div className="col-span-3 text-center">
+                                  <span className="text-sm font-extrabold text-orange-600 dark:text-orange-400">{s.totalHits}</span>
+                                  <span className="text-neutral-500 dark:text-neutral-400"> / {s.totalShot}</span>
+                                </div>
+                                <div className="col-span-2 text-right font-bold text-neutral-600 dark:text-neutral-400">
+                                  {percentage}%
+                                </div>
                               </div>
-                              <div className="col-span-4">
-                                <p className="text-white font-extrabold">{s.name}</p>
-                              </div>
-                              <div className="col-span-2">
-                                <span className="text-[10px] text-slate-400 font-black uppercase tracking-widest bg-slate-800/40 px-2 py-0.5 rounded border border-slate-800">
-                                  {s.category}
-                                </span>
-                              </div>
-                              <div className="col-span-3 text-center">
-                                <span className="text-sm font-black text-orange-500">{s.totalHits}</span>
-                                <span className="text-slate-500"> / {s.totalShot} in totale</span>
-                              </div>
-                              <div className="col-span-2 text-right font-black text-slate-400">
-                                {percentage}%
-                              </div>
-                            </div>
-                          );
-                        })}
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   </div>

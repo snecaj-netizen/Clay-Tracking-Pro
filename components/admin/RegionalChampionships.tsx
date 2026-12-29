@@ -955,7 +955,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
     return (
       <div className="flex flex-col items-center justify-center p-12 min-h-[300px]">
         <Loader2 className="w-8 h-8 text-orange-600 animate-spin mb-4" />
-        <span className="text-xs text-slate-400 font-mono">Elaborazione campionati regionali in corso...</span>
+        <span className="text-xs text-neutral-500 dark:text-neutral-400 font-semibold">Elaborazione campionati regionali in corso...</span>
       </div>
     );
   }
@@ -965,43 +965,43 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
     return (
       <div className="space-y-6 animate-pulse">
         {/* Header navigation skeleton */}
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-slate-900/80 p-4 rounded-xl border border-slate-800/80 backdrop-blur">
+        <div className="flex flex-wrap items-center justify-between gap-4 bg-[#ffffff] dark:bg-neutral-900 p-4 rounded-2xl border border-neutral-200 dark:border-neutral-800">
           <div className="flex items-center gap-3 w-full sm:w-auto">
-            <div className="w-9 h-9 bg-slate-800 rounded-lg shrink-0" />
+            <div className="w-9 h-9 bg-neutral-200 dark:bg-neutral-800 rounded-xl shrink-0" />
             <div className="space-y-2 flex-1 sm:flex-initial">
               <div className="flex gap-2">
-                <div className="w-16 h-3.5 bg-slate-800 rounded-full" />
-                <div className="w-16 h-3.5 bg-slate-800 rounded-full" />
-                <div className="w-10 h-3.5 bg-slate-800 rounded-full" />
+                <div className="w-16 h-3.5 bg-neutral-200 dark:bg-neutral-800 rounded-full" />
+                <div className="w-16 h-3.5 bg-neutral-200 dark:bg-neutral-800 rounded-full" />
+                <div className="w-10 h-3.5 bg-neutral-200 dark:bg-neutral-800 rounded-full" />
               </div>
-              <div className="w-48 h-4 bg-slate-800 rounded" />
+              <div className="w-48 h-4 bg-neutral-200 dark:bg-neutral-800 rounded" />
             </div>
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-            <div className="w-36 h-8 bg-slate-800 rounded-lg" />
-            <div className="w-36 h-8 bg-slate-800 rounded-lg" />
+            <div className="w-36 h-8 bg-neutral-200 dark:bg-neutral-800 rounded-xl" />
+            <div className="w-36 h-8 bg-neutral-200 dark:bg-neutral-800 rounded-xl" />
           </div>
         </div>
 
         {/* Info Box Skeleton */}
-        <div className="bg-slate-900/40 border border-slate-800 p-4 rounded-xl space-y-2">
-          <div className="w-40 h-4 bg-slate-800 rounded" />
+        <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 rounded-2xl space-y-2">
+          <div className="w-40 h-4 bg-neutral-200 dark:bg-neutral-800 rounded" />
           <div className="space-y-1.5 pt-1">
-            <div className="w-full h-3 bg-slate-800/60 rounded" />
-            <div className="w-5/6 h-3 bg-slate-800/60 rounded" />
-            <div className="w-4/5 h-3 bg-slate-800/60 rounded" />
+            <div className="w-full h-3 bg-neutral-100 dark:bg-neutral-800/60 rounded" />
+            <div className="w-5/6 h-3 bg-neutral-100 dark:bg-neutral-800/60 rounded" />
+            <div className="w-4/5 h-3 bg-neutral-100 dark:bg-neutral-800/60 rounded" />
           </div>
         </div>
 
         {/* Trials Map Skeleton */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[1, 2, 3].map((idx) => (
-            <div key={idx} className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl flex items-start gap-3.5">
-              <div className="w-9 h-9 bg-slate-800 rounded-lg shrink-0" />
+            <div key={idx} className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-3.5 rounded-2xl flex items-start gap-3.5">
+              <div className="w-9 h-9 bg-neutral-200 dark:bg-neutral-800 rounded-xl shrink-0" />
               <div className="space-y-2 flex-1">
-                <div className="w-24 h-2.5 bg-slate-800 rounded" />
-                <div className="w-full h-4 bg-slate-800 rounded" />
-                <div className="w-32 h-2.5 bg-slate-800/60 rounded" />
+                <div className="w-24 h-2.5 bg-neutral-200 dark:bg-neutral-800 rounded" />
+                <div className="w-full h-4 bg-neutral-200 dark:bg-neutral-800 rounded" />
+                <div className="w-32 h-2.5 bg-neutral-100 dark:bg-neutral-800/60 rounded" />
               </div>
             </div>
           ))}
@@ -1009,51 +1009,51 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
 
         {/* Rankings Section Skeleton */}
         <div className="space-y-4">
-          <div className="w-56 h-4 bg-slate-800 rounded" />
-          <div className="bg-slate-900/50 rounded-xl border border-slate-800 overflow-hidden">
+          <div className="w-56 h-4 bg-neutral-200 dark:bg-neutral-800 rounded" />
+          <div className="bg-[#ffffff] dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
             {/* Header */}
-            <div className="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-              <div className="w-40 h-4 bg-slate-800 rounded" />
-              <div className="w-28 h-3 bg-slate-800 rounded" />
+            <div className="bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 px-4 py-3 flex items-center justify-between">
+              <div className="w-40 h-4 bg-neutral-200 dark:bg-neutral-800 rounded" />
+              <div className="w-28 h-3 bg-neutral-200 dark:bg-neutral-800 rounded" />
             </div>
 
             {/* Podium Skeleton */}
-            <div className="p-4 bg-slate-900/20 border-b border-slate-800/50 flex justify-center items-end py-8 gap-6">
+            <div className="p-4 bg-neutral-50/70 dark:bg-neutral-950/60 border-b border-neutral-200 dark:border-neutral-800 flex justify-center items-end py-8 gap-6">
               {/* 2nd */}
               <div className="flex flex-col items-center space-y-2">
-                <div className="w-16 h-3 bg-slate-800 rounded" />
-                <div className="w-12 h-2.5 bg-slate-800/60 rounded" />
-                <div className="w-12 h-4 bg-slate-800 rounded" />
-                <div className="w-16 bg-slate-800 rounded-t-lg h-10" />
+                <div className="w-16 h-3 bg-neutral-200 dark:bg-neutral-800 rounded" />
+                <div className="w-12 h-2.5 bg-neutral-100 dark:bg-neutral-800/60 rounded" />
+                <div className="w-12 h-4 bg-neutral-200 dark:bg-neutral-800 rounded" />
+                <div className="w-16 bg-neutral-200 dark:bg-neutral-800 rounded-t-lg h-10" />
               </div>
               {/* 1st */}
               <div className="flex flex-col items-center space-y-2">
                 <div className="w-5 h-5 bg-amber-500/20 rounded-full" />
-                <div className="w-20 h-3 bg-slate-800 rounded" />
-                <div className="w-14 h-2.5 bg-slate-800/60 rounded" />
-                <div className="w-14 h-4 bg-slate-800 rounded" />
-                <div className="w-20 bg-slate-800 rounded-t-lg h-14" />
+                <div className="w-20 h-3 bg-neutral-200 dark:bg-neutral-800 rounded" />
+                <div className="w-14 h-2.5 bg-neutral-100 dark:bg-neutral-800/60 rounded" />
+                <div className="w-14 h-4 bg-neutral-200 dark:bg-neutral-800 rounded" />
+                <div className="w-20 bg-neutral-200 dark:bg-neutral-800 rounded-t-lg h-14" />
               </div>
               {/* 3rd */}
               <div className="flex flex-col items-center space-y-2">
-                <div className="w-16 h-3 bg-slate-800 rounded" />
-                <div className="w-12 h-2.5 bg-slate-800/60 rounded" />
-                <div className="w-12 h-4 bg-slate-800 rounded" />
-                <div className="w-16 bg-slate-800 rounded-t-lg h-8" />
+                <div className="w-16 h-3 bg-neutral-200 dark:bg-neutral-800 rounded" />
+                <div className="w-12 h-2.5 bg-neutral-100 dark:bg-neutral-800/60 rounded" />
+                <div className="w-12 h-4 bg-neutral-200 dark:bg-neutral-800 rounded" />
+                <div className="w-16 bg-neutral-200 dark:bg-neutral-800 rounded-t-lg h-8" />
               </div>
             </div>
 
             {/* Table skeleton */}
-            <div className="divide-y divide-slate-800/60">
+            <div className="divide-y divide-neutral-200 dark:divide-neutral-800">
               {[1, 2, 3, 4, 5].map((idx) => (
                 <div key={idx} className="px-4 py-3.5 flex items-center gap-4">
-                  <div className="w-6 h-4 bg-slate-800 rounded shrink-0" />
-                  <div className="w-28 h-4 bg-slate-800 rounded" />
-                  <div className="w-40 h-4 bg-slate-800 rounded" />
-                  <div className="w-12 h-4 bg-slate-800 rounded ml-auto" />
-                  <div className="w-10 h-4 bg-slate-800 rounded" />
-                  <div className="w-10 h-4 bg-slate-800 rounded" />
-                  <div className="w-10 h-4 bg-slate-800 rounded" />
+                  <div className="w-6 h-4 bg-neutral-200 dark:bg-neutral-800 rounded shrink-0" />
+                  <div className="w-28 h-4 bg-neutral-200 dark:bg-neutral-800 rounded" />
+                  <div className="w-40 h-4 bg-neutral-200 dark:bg-neutral-800 rounded" />
+                  <div className="w-12 h-4 bg-neutral-200 dark:bg-neutral-800 rounded ml-auto" />
+                  <div className="w-10 h-4 bg-neutral-200 dark:bg-neutral-800 rounded" />
+                  <div className="w-10 h-4 bg-neutral-200 dark:bg-neutral-800 rounded" />
+                  <div className="w-10 h-4 bg-neutral-200 dark:bg-neutral-800 rounded" />
                 </div>
               ))}
             </div>
@@ -1103,28 +1103,28 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
     return (
       <div className="space-y-6">
         {/* Header navigation */}
-        <div id="regional-admin-top" className="flex flex-wrap items-center justify-between gap-4 bg-slate-900/80 p-4 rounded-xl border border-slate-800/80 backdrop-blur">
-          <div className="flex items-center gap-3">
+        <div id="regional-admin-top" className="flex flex-wrap items-center justify-between gap-4 bg-[#ffffff] dark:bg-neutral-900 p-4 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
+          <div className="flex items-center gap-3 min-w-0">
             <button 
               onClick={closeRanking}
-              className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+              className="p-2.5 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition cursor-pointer shrink-0"
               title="Indietro ai Campionati"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-[9px] font-black uppercase bg-orange-600/20 text-orange-400 px-2.5 py-0.5 rounded-full border border-orange-500/20">{getDisciplineAcronym(rc.discipline)}</span>
-                <span className="text-[9px] font-black uppercase bg-blue-600/20 text-blue-400 px-2.5 py-0.5 rounded-full border border-blue-500/20">{rc.region}</span>
-                <span className="text-[9px] font-mono text-slate-500">{rc.year}</span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <span className="text-[10px] font-bold uppercase bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400 px-2.5 py-0.5 rounded-full border border-orange-200 dark:border-orange-800/50">{getDisciplineAcronym(rc.discipline)}</span>
+                <span className="text-[10px] font-bold uppercase bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 px-2.5 py-0.5 rounded-full border border-blue-200 dark:border-blue-800/50">{rc.region}</span>
+                <span className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 tabular-nums">{rc.year}</span>
               </div>
-              <h2 className="text-sm font-black text-white uppercase tracking-wider">{rc.name}</h2>
+              <h2 className="text-sm sm:text-base font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight truncate">{rc.name}</h2>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button 
               onClick={downloadExcel}
-              className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/10 cursor-pointer active:scale-95"
+              className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3.5 sm:px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all shadow-sm cursor-pointer active:scale-95"
               style={{ cursor: 'pointer', pointerEvents: 'auto' }}
             >
               <FileSpreadsheet className="w-4 h-4 shrink-0" />
@@ -1133,7 +1133,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
             </button>
             <button 
               onClick={downloadPDF}
-              className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-all shadow-lg shadow-rose-500/10 cursor-pointer active:scale-95"
+              className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3.5 sm:px-4 py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all shadow-sm cursor-pointer active:scale-95"
               style={{ cursor: 'pointer', pointerEvents: 'auto' }}
             >
               <FileText className="w-4 h-4 shrink-0" />
@@ -1144,18 +1144,18 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
         </div>
 
         {/* Info Box about Rules */}
-        <div className="bg-slate-900/40 border border-slate-800 p-4 rounded-xl text-xs text-slate-400 space-y-2">
-          <p className="font-bold text-slate-300">💡 Regolamento Classifica FITAV:</p>
-          <ul className="list-disc pl-5 space-y-1 text-slate-400">
-            <li>Sono previste {trialsCountUI} prove regionali. Per entrare in classifica finale è necessario disputare <b>almeno {requiredTrialsUI} {requiredTrialsUI === 1 ? 'prova' : 'prove'}</b>.</li>
-            <li>Se un tiratore effettua più delle prove richieste, <b>i punteggi peggiori vengono scartati</b>.</li>
+        <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 rounded-2xl text-xs text-neutral-600 dark:text-neutral-400 space-y-2">
+          <p className="font-bold text-neutral-900 dark:text-neutral-200">Regolamento Classifica FITAV:</p>
+          <ul className="list-disc pl-5 space-y-1 text-neutral-600 dark:text-neutral-400">
+            <li>Sono previste {trialsCountUI} prove regionali. Per entrare in classifica finale è necessario disputare <b className="text-neutral-900 dark:text-neutral-200">almeno {requiredTrialsUI} {requiredTrialsUI === 1 ? 'prova' : 'prove'}</b>.</li>
+            <li>Se un tiratore effettua più delle prove richieste, <b className="text-neutral-900 dark:text-neutral-200">i punteggi peggiori vengono scartati</b>.</li>
             <li>Le penalità di ogni prova rappresentano la differenza di piattelli rispetto al primo classificato di quella specifica Categoria/Qualifica nel medesimo round.</li>
             <li>Il tiratore mantiene per tutto il campionato il vincolo di qualifica o categoria stabilito nella sua prima gara disputata.</li>
           </ul>
         </div>
 
         {/* THE TRIALS MAP */}
-        <div className={`grid gap-4 ${
+        <div className={`grid gap-3 sm:gap-4 ${
           rc.season === 'Estivo' 
             ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' 
             : 'grid-cols-1 sm:grid-cols-3'
@@ -1168,32 +1168,32 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
             return (
               <div 
                 key={trialIdx} 
-                className={`border p-3.5 rounded-xl flex items-start gap-3.5 transition-all ${
+                className={`border p-4 rounded-2xl flex items-start gap-3.5 transition-all ${
                   isDisputed 
-                    ? 'bg-emerald-500/10 border-emerald-500/30 shadow-[0_0_12px_rgba(16,185,129,0.03)]' 
-                    : 'bg-slate-900/60 border-slate-800'
+                    ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/50' 
+                    : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800'
                 }`}
               >
-                <span className="p-2.5 rounded-lg text-xs font-mono font-black shrink-0 bg-slate-800 text-slate-400">
+                <span className="p-2.5 rounded-xl text-xs font-extrabold tabular-nums shrink-0 bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700">
                   {trialIdx}°
                 </span>
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[9px] font-black uppercase tracking-wider block text-slate-500">
-                      Regionale - Prova {trialIdx}
+                    <span className="text-[10px] font-bold uppercase tracking-wider block text-neutral-500 dark:text-neutral-400">
+                      Prova {trialIdx}
                     </span>
                     {isDisputed && (
-                      <span className="text-[7px] font-black uppercase tracking-widest bg-emerald-500/20 text-emerald-400 px-1 py-0.2 rounded">Disputata</span>
+                      <span className="text-[9px] font-bold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 px-1.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/50">Disputata</span>
                     )}
                   </div>
-                  <p className="text-xs font-bold leading-snug break-words text-slate-200">
+                  <p className="text-xs font-bold leading-snug break-words text-neutral-900 dark:text-neutral-100">
                     {trialName || 'Non Configurato'}
                   </p>
                   {evObj && (
-                    <span className="text-[10px] font-mono block leading-normal text-slate-400">
-                      📍 {evObj.location} <br />
-                      📅 {formatEventDates(evObj.start_date, evObj.end_date, evObj.date)}
-                    </span>
+                    <div className="text-[11px] font-medium block leading-normal text-neutral-500 dark:text-neutral-400 tabular-nums space-y-0.5 pt-0.5">
+                      <p className="truncate flex items-center gap-1"><MapPin className="w-3 h-3 shrink-0" /> {evObj.location}</p>
+                      <p>{formatEventDates(evObj.start_date, evObj.end_date, evObj.date)}</p>
+                    </div>
                   )}
                 </div>
               </div>
@@ -1204,38 +1204,38 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
         {/* VISUAL SECTIONS (TIRATORI O SOCIETÀ TABS) */}
         <div className="space-y-8">
           <div>
-            <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-              <Trophy className="w-4 h-4 text-orange-500" /> Classifiche Individuali per Categoria / Qualifica
+            <h3 className="text-xs font-extrabold text-neutral-700 dark:text-neutral-300 uppercase tracking-wider mb-4 flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-orange-600 dark:text-orange-400" /> Classifiche Individuali per Categoria / Qualifica
             </h3>
 
             {/* NAV / FILTER BUTTONS BAR */}
             {allGroupKeys.length > 0 && (
-              <div className="bg-slate-900/80 border border-slate-800 p-3.5 rounded-2xl mb-6 space-y-3 shadow-lg backdrop-blur-sm">
-                <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-800/80">
+              <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 rounded-2xl mb-6 space-y-3 shadow-sm">
+                <div className="flex items-center justify-between flex-wrap gap-2 pb-2.5 border-b border-neutral-200 dark:border-neutral-800">
                   <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-lg bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-400 text-xs">
-                      <Compass className="w-3.5 h-3.5" />
+                    <div className="w-7 h-7 rounded-lg bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/50 flex items-center justify-center text-orange-600 dark:text-orange-400 text-xs">
+                      <Compass className="w-4 h-4" />
                     </div>
-                    <span className="text-xs font-black uppercase tracking-wider text-slate-200">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-neutral-900 dark:text-[#ffffff]">
                       Filtri & Navigazione Rapida
                     </span>
                   </div>
-                  <span className="text-[10px] text-slate-400 font-medium">
-                    Clicca un pulsante per filtrare o raggiungere subito la classifica desiderata
+                  <span className="text-[11px] text-neutral-500 dark:text-neutral-400 font-medium">
+                    Filtra o raggiungi subito la classifica desiderata
                   </span>
                 </div>
 
                 {/* Filter Mode Tabs */}
-                <div className="flex flex-wrap items-center gap-1.5 bg-slate-950/60 p-1 rounded-xl border border-slate-800">
+                <div className="flex flex-wrap items-center gap-1.5 bg-neutral-100 dark:bg-neutral-950 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800">
                   <button
                     onClick={() => setRankingFilter('ALL')}
-                    className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                    className={`px-3 py-2 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer tabular-nums ${
                       rankingFilter === 'ALL'
-                        ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                        ? 'bg-orange-600 text-white shadow-sm'
+                        : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60'
                     }`}
                   >
-                    Tutte le Sezioni ({allGroupKeys.length + (societies.length > 0 ? 1 : 0)})
+                    Tutte ({allGroupKeys.length + (societies.length > 0 ? 1 : 0)})
                   </button>
 
                   {categoryKeys.length > 0 && (
@@ -1244,10 +1244,10 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                         setRankingFilter('CATEGORIA');
                         setTimeout(() => scrollToSection(`group-${categoryKeys[0]}`), 50);
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                      className={`px-3 py-2 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer tabular-nums ${
                         rankingFilter === 'CATEGORIA'
-                          ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                          ? 'bg-orange-600 text-white shadow-sm'
+                          : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60'
                       }`}
                     >
                       Solo Categorie ({categoryKeys.length})
@@ -1260,10 +1260,10 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                         setRankingFilter('QUALIFICA');
                         setTimeout(() => scrollToSection(`group-${qualificaKeys[0]}`), 50);
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                      className={`px-3 py-2 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer tabular-nums ${
                         rankingFilter === 'QUALIFICA'
-                          ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                          ? 'bg-blue-600 text-white shadow-sm'
+                          : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60'
                       }`}
                     >
                       Solo Qualifiche ({qualificaKeys.length})
@@ -1276,20 +1276,21 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                         setRankingFilter('SOCIETY');
                         setTimeout(() => scrollToSection('section-societies'), 50);
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                      className={`px-3 py-2 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer tabular-nums flex items-center gap-1.5 ${
                         rankingFilter === 'SOCIETY'
-                          ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                          ? 'bg-emerald-600 text-white shadow-sm'
+                          : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60'
                       }`}
                     >
-                      🏆 Solo Società ({societies.length})
+                      <Building className="w-3.5 h-3.5" />
+                      Solo Società ({societies.length})
                     </button>
                   )}
                 </div>
 
-                {/* Direct Jump Pills */}
+                {/* Direct Jump Buttons */}
                 <div className="flex flex-wrap gap-1.5 pt-1">
-                  {/* Categorie Pills */}
+                  {/* Categorie */}
                   {categoryKeys.map((gKey) => {
                     const [_, val] = gKey.split('_');
                     const isSelected = rankingFilter === gKey;
@@ -1302,13 +1303,13 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                           }
                           setTimeout(() => scrollToSection(`group-${gKey}`), 50);
                         }}
-                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase transition flex items-center gap-1.5 border cursor-pointer ${
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold uppercase transition flex items-center gap-1.5 border cursor-pointer ${
                           isSelected
-                            ? 'bg-orange-500/20 text-orange-400 border-orange-500/50'
-                            : 'bg-slate-950/80 text-slate-300 hover:text-orange-400 hover:bg-slate-850 border-slate-800 hover:border-orange-500/30'
+                            ? 'bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 border-orange-300 dark:border-orange-700'
+                            : 'bg-neutral-50 dark:bg-neutral-950 text-neutral-700 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-orange-400 border-neutral-200 dark:border-neutral-800 hover:border-orange-400/50'
                         }`}
                       >
-                        <span className="text-[8px] font-black px-1 rounded bg-orange-500/20 text-orange-400 font-mono">
+                        <span className="text-[9px] font-bold px-1 rounded bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-400">
                           Cat.
                         </span>
                         {val}
@@ -1316,7 +1317,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                     );
                   })}
 
-                  {/* Qualifiche Pills */}
+                  {/* Qualifiche */}
                   {qualificaKeys.map((gKey) => {
                     const [_, val] = gKey.split('_');
                     const isSelected = rankingFilter === gKey;
@@ -1329,13 +1330,13 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                           }
                           setTimeout(() => scrollToSection(`group-${gKey}`), 50);
                         }}
-                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase transition flex items-center gap-1.5 border cursor-pointer ${
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold uppercase transition flex items-center gap-1.5 border cursor-pointer ${
                           isSelected
-                            ? 'bg-blue-500/20 text-blue-400 border-blue-500/50'
-                            : 'bg-slate-950/80 text-slate-300 hover:text-blue-400 hover:bg-slate-850 border-slate-800 hover:border-blue-500/30'
+                            ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border-blue-300 dark:border-blue-700'
+                            : 'bg-neutral-50 dark:bg-neutral-950 text-neutral-700 dark:text-neutral-300 hover:text-blue-600 dark:hover:text-blue-400 border-neutral-200 dark:border-neutral-800 hover:border-blue-400/50'
                         }`}
                       >
-                        <span className="text-[8px] font-black px-1 rounded bg-blue-500/20 text-blue-400 font-mono">
+                        <span className="text-[9px] font-bold px-1 rounded bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400">
                           Qual.
                         </span>
                         {val}
@@ -1343,7 +1344,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                     );
                   })}
 
-                  {/* Society Pill */}
+                  {/* Society Shortcut */}
                   {societies.length > 0 && (
                     <button
                       onClick={() => {
@@ -1352,10 +1353,10 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                         }
                         setTimeout(() => scrollToSection('section-societies'), 50);
                       }}
-                      className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase transition flex items-center gap-1.5 border bg-slate-950/80 text-slate-300 hover:text-emerald-400 hover:bg-slate-850 border-slate-800 hover:border-emerald-500/30 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold uppercase transition flex items-center gap-1.5 border bg-neutral-50 dark:bg-neutral-950 text-neutral-700 dark:text-neutral-300 hover:text-emerald-600 dark:hover:text-emerald-400 border-neutral-200 dark:border-neutral-800 hover:border-emerald-400/50 cursor-pointer"
                     >
-                      <span className="text-[8px] font-black px-1 rounded bg-emerald-500/20 text-emerald-400 font-mono">
-                        🏆
+                      <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400">
+                        <Building className="w-3 h-3 inline" />
                       </span>
                       Classifica Società
                     </button>
@@ -1365,11 +1366,11 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
             )}
 
             {filteredGroupKeys.length === 0 && rankingFilter !== 'SOCIETY' ? (
-              <div className="bg-slate-900/30 border border-slate-800 p-8 rounded-xl text-center text-slate-500 text-xs">
-                Nessun risultato trovato per questo filtro. <button onClick={() => setRankingFilter('ALL')} className="text-orange-400 underline font-bold ml-1">Mostra Tutti</button>
+              <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-8 rounded-2xl text-center text-neutral-500 dark:text-neutral-400 text-xs">
+                Nessun risultato trovato per questo filtro. <button onClick={() => setRankingFilter('ALL')} className="text-orange-600 dark:text-orange-400 underline font-bold ml-1">Mostra Tutti</button>
               </div>
             ) : (
-              <div className="space-y-8">
+              <div className="space-y-6">
                 {filteredGroupKeys.map((groupKey) => {
                   const shootersInGroup = groupedRankings[groupKey];
                   const [mode, value] = groupKey.split('_');
@@ -1378,29 +1379,28 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                   const top3 = shootersInGroup[2];
 
                   return (
-                    <div key={groupKey} id={`group-${groupKey}`} className="bg-slate-900/50 rounded-xl border border-slate-800 overflow-hidden shadow-xl shadow-slate-950/20 scroll-mt-6">
+                    <div key={groupKey} id={`group-${groupKey}`} className="bg-[#ffffff] dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden shadow-sm scroll-mt-6">
                       {/* Group Header */}
-                      <div className="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-                        <span className="text-xs font-black uppercase text-orange-400 tracking-widest flex items-center gap-2">
+                      <div className="bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 px-4 py-3 flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold uppercase text-orange-600 dark:text-orange-400 tracking-wider flex items-center gap-2">
                           <Award className="w-4 h-4" /> {mode === 'categoria' ? 'Categoria' : 'Qualifica'}: {value}
                         </span>
-                        <span className="text-[10px] font-mono text-slate-400">{shootersInGroup.length} tesserati classificati</span>
+                        <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 tabular-nums">{shootersInGroup.length} tesserati classificati</span>
                       </div>
 
-                      {/* Display Podium for Group if exists at least one */}
-                      <div className="p-4 bg-white border-b border-slate-200 flex justify-center items-end py-8 gap-3 sm:gap-6">
+                      {/* Display Podium for Group */}
+                      <div className="p-4 bg-neutral-50/70 dark:bg-neutral-950/60 border-b border-neutral-200 dark:border-neutral-800 flex justify-center items-end py-7 sm:py-8 gap-3 sm:gap-6 tabular-nums">
                         {/* 2nd Place */}
                         {top2 && (
                           <div className="flex flex-col items-center">
-                            <span className="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider text-center">{top2.surname} {top2.name.substring(0, 1)}.</span>
-                            <span className="text-[9px] font-semibold text-slate-500 mb-1 line-clamp-1 max-w-[90px] text-center">{top2.society}</span>
-                            <span className="text-xs font-black text-slate-800 bg-slate-100 px-2 py-0.5 rounded border border-slate-300 flex items-center gap-1 mb-1 shadow-sm">
-                              <span className="text-orange-600">{top2.totalPenalties}</span>
-                              <span className="text-[8px] text-slate-500 font-normal uppercase">pen.</span>
+                            <span className="text-[11px] font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase tracking-wider text-center">{top2.surname} {top2.name.substring(0, 1)}.</span>
+                            <span className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 mb-1 line-clamp-1 max-w-[90px] text-center">{top2.society}</span>
+                            <span className="text-xs font-extrabold text-neutral-800 dark:text-neutral-200 bg-[#ffffff] dark:bg-neutral-900 px-2 py-0.5 rounded-md border border-neutral-300 dark:border-neutral-700 flex items-center gap-1 mb-1 shadow-sm">
+                              <span className="text-orange-600 dark:text-orange-400">{top2.totalPenalties}</span>
+                              <span className="text-[9px] text-neutral-500 dark:text-neutral-400 font-normal uppercase">pen.</span>
                             </span>
-                            <div className="w-14 sm:w-20 bg-gradient-to-t from-slate-200 to-slate-100 border border-slate-300 rounded-t-lg h-14 flex items-center justify-center shadow relative overflow-hidden group">
-                              <span className="text-sm font-black font-mono text-slate-700">2°</span>
-                              <div className="absolute inset-0 bg-white/40 skew-x-12 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
+                            <div className="w-14 sm:w-20 bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-t-lg h-14 flex items-center justify-center shadow-sm">
+                              <span className="text-sm font-extrabold text-neutral-700 dark:text-neutral-200">2°</span>
                             </div>
                           </div>
                         )}
@@ -1408,16 +1408,15 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                         {/* 1st Place */}
                         {top1 && (
                           <div className="flex flex-col items-center">
-                            <Trophy className="w-5 h-5 text-amber-500 animate-bounce mb-1 drop-shadow-[0_2px_4px_rgba(245,158,11,0.2)]" />
-                            <span className="text-xs font-black text-amber-800 uppercase tracking-wider text-center">{top1.surname} {top1.name.substring(0, 1)}.</span>
-                            <span className="text-[9px] font-extrabold text-slate-500 mb-1 line-clamp-1 max-w-[110px] text-center">{top1.society}</span>
-                            <span className="text-xs font-black text-slate-800 bg-yellow-50 px-2 py-0.5 rounded border border-yellow-300 flex items-center gap-1 mb-1 shadow-sm">
-                              <span className="text-amber-600">{top1.totalPenalties}</span>
-                              <span className="text-[8px] text-amber-700 font-normal uppercase">pen.</span>
+                            <Trophy className="w-5 h-5 text-amber-500 mb-1" />
+                            <span className="text-xs font-extrabold text-amber-800 dark:text-amber-400 uppercase tracking-wider text-center">{top1.surname} {top1.name.substring(0, 1)}.</span>
+                            <span className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 mb-1 line-clamp-1 max-w-[110px] text-center">{top1.society}</span>
+                            <span className="text-xs font-extrabold text-neutral-900 dark:text-neutral-100 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-300 dark:border-amber-700/60 flex items-center gap-1 mb-1 shadow-sm">
+                              <span className="text-amber-700 dark:text-amber-400">{top1.totalPenalties}</span>
+                              <span className="text-[9px] text-amber-700 dark:text-amber-400 font-normal uppercase">pen.</span>
                             </span>
-                            <div className="w-16 sm:w-24 bg-gradient-to-t from-yellow-200 to-amber-100 border-2 border-yellow-400 rounded-t-lg h-20 flex items-center justify-center shadow-md relative overflow-hidden group">
-                              <span className="text-lg font-black font-mono text-amber-800">1°</span>
-                              <div className="absolute inset-0 bg-white/40 skew-x-12 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
+                            <div className="w-16 sm:w-24 bg-amber-100 dark:bg-amber-950/40 border-2 border-amber-400 dark:border-amber-600/60 rounded-t-lg h-20 flex items-center justify-center shadow-sm">
+                              <span className="text-lg font-extrabold text-amber-800 dark:text-amber-300">1°</span>
                             </div>
                           </div>
                         )}
@@ -1425,15 +1424,14 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                         {/* 3rd Place */}
                         {top3 && (
                           <div className="flex flex-col items-center">
-                            <span className="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider text-center">{top3.surname} {top3.name.substring(0, 1)}.</span>
-                            <span className="text-[9px] font-semibold text-slate-500 mb-1 line-clamp-1 max-w-[90px] text-center">{top3.society}</span>
-                            <span className="text-xs font-black text-slate-800 bg-orange-50 px-2 py-0.5 rounded border border-orange-200 flex items-center gap-1 mb-1 shadow-sm">
-                              <span className="text-orange-600">{top3.totalPenalties}</span>
-                              <span className="text-[8px] text-slate-500 font-normal uppercase">pen.</span>
+                            <span className="text-[11px] font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase tracking-wider text-center">{top3.surname} {top3.name.substring(0, 1)}.</span>
+                            <span className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 mb-1 line-clamp-1 max-w-[90px] text-center">{top3.society}</span>
+                            <span className="text-xs font-extrabold text-neutral-900 dark:text-neutral-100 bg-orange-50 dark:bg-orange-950/40 px-2 py-0.5 rounded-md border border-orange-200 dark:border-orange-800/60 flex items-center gap-1 mb-1 shadow-sm">
+                              <span className="text-orange-600 dark:text-orange-400">{top3.totalPenalties}</span>
+                              <span className="text-[9px] text-neutral-500 dark:text-neutral-400 font-normal uppercase">pen.</span>
                             </span>
-                            <div className="w-14 sm:w-20 bg-gradient-to-t from-orange-200 to-orange-100 border border-orange-300 rounded-t-lg h-10 flex items-center justify-center shadow relative overflow-hidden group">
-                              <span className="text-sm font-black font-mono text-orange-800">3°</span>
-                              <div className="absolute inset-0 bg-white/40 skew-x-12 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
+                            <div className="w-14 sm:w-20 bg-orange-100 dark:bg-orange-950/35 border border-orange-300 dark:border-orange-800/60 rounded-t-lg h-10 flex items-center justify-center shadow-sm">
+                              <span className="text-sm font-extrabold text-orange-800 dark:text-orange-300">3°</span>
                             </div>
                           </div>
                         )}
@@ -1443,7 +1441,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                       <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse text-xs">
                           <thead>
-                            <tr className="bg-slate-900 text-[9px] font-black uppercase text-slate-400 tracking-wider">
+                            <tr className="bg-neutral-100 dark:bg-neutral-900/90 text-[10px] font-bold uppercase text-neutral-500 dark:text-neutral-400 tracking-wider border-b border-neutral-200 dark:border-neutral-800">
                               <th className="py-2.5 px-4 text-center">Pos</th>
                               <th className="py-2.5 px-2">Tiratore</th>
                               <th className="py-2.5 px-2">TAV Società</th>
@@ -1455,80 +1453,80 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                               <th className="py-2.5 px-4 text-center">Hits Totali</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-800 bg-slate-950/30">
+                          <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800 bg-[#ffffff] dark:bg-neutral-900 tabular-nums">
                             {shootersInGroup.map((s: any) => {
                               return (
-                                <tr key={s.shooterId} className="hover:bg-slate-900/30 transition text-slate-300">
-                                  <td className="py-2.5 px-4 font-mono font-black text-center text-slate-400">
+                                <tr key={s.shooterId} className="hover:bg-neutral-50 dark:hover:bg-neutral-800/40 transition text-neutral-700 dark:text-neutral-300">
+                                  <td className="py-2.5 px-4 font-extrabold text-center text-neutral-600 dark:text-neutral-400">
                                     {s.position === 1 ? '🥇 1' : s.position === 2 ? '🥈 2' : s.position === 3 ? '🥉 3' : `${s.position}°`}
                                   </td>
-                                  <td className="py-2.5 px-2 font-bold text-white">
+                                  <td className="py-2.5 px-2 font-bold text-neutral-900 dark:text-[#ffffff]">
                                     <div className="flex flex-wrap items-center gap-1.5">
                                       <span>{s.surname} {s.name}</span>
                                       {!s.isClassified && (
-                                        <span className="text-[7.5px] font-black uppercase tracking-wider bg-orange-600/20 text-orange-400 border border-orange-500/20 px-1 py-0.5 rounded-sm">
+                                        <span className="text-[9px] font-bold uppercase tracking-wider bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400 border border-orange-200 dark:border-orange-800/50 px-1.5 py-0.5 rounded">
                                           {s.participatedCount}/{requiredTrialsUI} prove
                                         </span>
                                       )}
                                     </div>
-                                    <span className="text-[8px] font-mono text-slate-500 block">Code: {s.shooter_code || '---'}</span>
+                                    <span className="text-[10px] font-medium text-neutral-500 dark:text-neutral-400 block">Code: {s.shooter_code || '---'}</span>
                                   </td>
-                                  <td className="py-2.5 px-2 text-slate-400">{s.society || '---'}</td>
-                                  <td className="py-2.5 px-2 text-center font-black text-orange-400">{s.totalPenalties}</td>
+                                  <td className="py-2.5 px-2 text-neutral-600 dark:text-neutral-400">{s.society || '---'}</td>
+                                  <td className="py-2.5 px-2 text-center font-extrabold text-orange-600 dark:text-orange-400">{s.totalPenalties}</td>
 
                                   {/* Render Trial 1 */}
-                                  <td className="py-2.5 px-2 text-center font-mono">
+                                  <td className="py-2.5 px-2 text-center">
                                     {s.trialScores.trial1 !== null ? (
-                                      <div className={`${s.discardedTrialIdx === 1 ? 'line-through text-slate-500' : ''}`}>
-                                        <span className="font-semibold text-slate-300">{s.trialScores.trial1}</span>
-                                        <span className="text-[9px] text-slate-500 ml-1">({s.trialPenalties.trial1}p)</span>
-                                        {s.discardedTrialIdx === 1 && <span className="text-[8px] font-bold text-red-500 block">Scartata</span>}
+                                      <div className={`${s.discardedTrialIdx === 1 ? 'line-through text-neutral-400 dark:text-neutral-500' : ''}`}>
+                                        <span className="font-semibold text-neutral-900 dark:text-neutral-200">{s.trialScores.trial1}</span>
+                                        <span className="text-[10px] text-neutral-500 dark:text-neutral-400 ml-1">({s.trialPenalties.trial1}p)</span>
+                                        {s.discardedTrialIdx === 1 && <span className="text-[9px] font-bold text-red-600 dark:text-red-400 block">Scartata</span>}
                                       </div>
                                     ) : (
-                                      <span className="text-slate-600">-</span>
+                                      <span className="text-neutral-400 dark:text-neutral-600">-</span>
                                     )}
                                   </td>
 
                                   {/* Render Trial 2 */}
-                                  <td className="py-2.5 px-2 text-center font-mono">
+                                  <td className="py-2.5 px-2 text-center">
                                     {s.trialScores.trial2 !== null ? (
-                                      <div className={`${s.discardedTrialIdx === 2 ? 'line-through text-slate-500' : ''}`}>
-                                        <span className="font-semibold text-slate-300">{s.trialScores.trial2}</span>
-                                        <span className="text-[9px] text-slate-500 ml-1">({s.trialPenalties.trial2}p)</span>
-                                        {s.discardedTrialIdx === 2 && <span className="text-[8px] font-bold text-red-500 block">Scartata</span>}
+                                      <div className={`${s.discardedTrialIdx === 2 ? 'line-through text-neutral-400 dark:text-neutral-500' : ''}`}>
+                                        <span className="font-semibold text-neutral-900 dark:text-neutral-200">{s.trialScores.trial2}</span>
+                                        <span className="text-[10px] text-neutral-500 dark:text-neutral-400 ml-1">({s.trialPenalties.trial2}p)</span>
+                                        {s.discardedTrialIdx === 2 && <span className="text-[9px] font-bold text-red-600 dark:text-red-400 block">Scartata</span>}
                                       </div>
                                     ) : (
-                                      <span className="text-slate-600">-</span>
+                                      <span className="text-neutral-400 dark:text-neutral-600">-</span>
                                     )}
                                   </td>
 
                                   {/* Render Trial 3 */}
-                                  <td className="py-2.5 px-2 text-center font-mono">
+                                  <td className="py-2.5 px-2 text-center">
                                     {s.trialScores.trial3 !== null ? (
-                                      <div className={`${s.discardedTrialIdx === 3 ? 'line-through text-slate-500' : ''}`}>
-                                        <span className="font-semibold text-slate-300">{s.trialScores.trial3}</span>
-                                        <span className="text-[9px] text-slate-500 ml-1">({s.trialPenalties.trial3}p)</span>
-                                        {s.discardedTrialIdx === 3 && <span className="text-[8px] font-bold text-red-500 block">Scartata</span>}
+                                      <div className={`${s.discardedTrialIdx === 3 ? 'line-through text-neutral-400 dark:text-neutral-500' : ''}`}>
+                                        <span className="font-semibold text-neutral-900 dark:text-neutral-200">{s.trialScores.trial3}</span>
+                                        <span className="text-[10px] text-neutral-500 dark:text-neutral-400 ml-1">({s.trialPenalties.trial3}p)</span>
+                                        {s.discardedTrialIdx === 3 && <span className="text-[9px] font-bold text-red-600 dark:text-red-400 block">Scartata</span>}
                                       </div>
                                     ) : (
-                                      <span className="text-slate-600">-</span>
+                                      <span className="text-neutral-400 dark:text-neutral-600">-</span>
                                     )}
                                   </td>
 
                                   {/* Render Trial 4 */}
-                                  <td className="py-2.5 px-2 text-center font-mono">
+                                  <td className="py-2.5 px-2 text-center">
                                     {s.trialScores.trial4 !== null ? (
-                                      <div className={`${s.discardedTrialIdx === 4 ? 'line-through text-slate-500' : ''}`}>
-                                        <span className="font-semibold text-slate-300">{s.trialScores.trial4}</span>
-                                        <span className="text-[9px] text-slate-500 ml-1">({s.trialPenalties.trial4}p)</span>
-                                        {s.discardedTrialIdx === 4 && <span className="text-[8px] font-bold text-red-500 block">Scartata</span>}
+                                      <div className={`${s.discardedTrialIdx === 4 ? 'line-through text-neutral-400 dark:text-neutral-500' : ''}`}>
+                                        <span className="font-semibold text-neutral-900 dark:text-neutral-200">{s.trialScores.trial4}</span>
+                                        <span className="text-[10px] text-neutral-500 dark:text-neutral-400 ml-1">({s.trialPenalties.trial4}p)</span>
+                                        {s.discardedTrialIdx === 4 && <span className="text-[9px] font-bold text-red-600 dark:text-red-400 block">Scartata</span>}
                                       </div>
                                     ) : (
-                                      <span className="text-slate-600">-</span>
+                                      <span className="text-neutral-400 dark:text-neutral-600">-</span>
                                     )}
                                   </td>
 
-                                  <td className="py-2.5 px-4 text-center font-mono text-slate-400 font-bold">{s.totalTargetsHit}</td>
+                                  <td className="py-2.5 px-4 text-center text-neutral-700 dark:text-neutral-300 font-bold">{s.totalTargetsHit}</td>
                                 </tr>
                               );
                             })}
@@ -1545,25 +1543,25 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
           {/* SOCIETIES SECTION */}
           {showSocieties && (
             <div id="section-societies" className="scroll-mt-6">
-              <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                <Building className="w-4 h-4 text-orange-500" /> Classifica Campionato Società TAV
+              <h3 className="text-xs font-extrabold text-neutral-700 dark:text-neutral-300 uppercase tracking-wider mb-4 flex items-center gap-2">
+                <Building className="w-4 h-4 text-orange-600 dark:text-orange-400" /> Classifica Campionato Società TAV
               </h3>
 
             {societies.length === 0 ? (
-              <div className="bg-slate-900/30 border border-slate-800 p-8 rounded-xl text-center text-slate-500 text-xs">
+              <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-8 rounded-2xl text-center text-neutral-500 dark:text-neutral-400 text-xs">
                 Nessun punteggio per le società registrato finora.
               </div>
             ) : (
-              <div className="bg-slate-900/50 rounded-xl border border-slate-800 overflow-hidden shadow-xl shadow-slate-950/20">
-                <div className="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-                  <span className="text-xs font-black uppercase text-blue-400 tracking-widest">Classifica TAV Regionale</span>
-                  <span className="text-[10px] font-mono text-slate-400">Top {isTrapDiscipline(rc.discipline) ? '6' : '3'} Tiratori per prova</span>
+              <div className="bg-[#ffffff] dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden shadow-sm">
+                <div className="bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 px-4 py-3 flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold uppercase text-blue-600 dark:text-blue-400 tracking-wider">Classifica TAV Regionale</span>
+                  <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 tabular-nums">Top {isTrapDiscipline(rc.discipline) ? '6' : '3'} Tiratori per prova</span>
                 </div>
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-slate-900 text-[9px] font-black uppercase text-slate-400 tracking-wider">
+                      <tr className="bg-neutral-100 dark:bg-neutral-900/90 text-[10px] font-bold uppercase text-neutral-500 dark:text-neutral-400 tracking-wider border-b border-neutral-200 dark:border-neutral-800">
                         <th className="py-2.5 px-4 text-center">Pos</th>
                         <th className="py-2.5 px-2">Società</th>
                         <th className="py-2.5 px-2 text-center">Totale Penalità</th>
@@ -1574,28 +1572,28 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                         <th className="py-2.5 px-4 text-center">Punti Totali</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800 bg-slate-950/30 text-slate-300">
+                    <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800 bg-[#ffffff] dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 tabular-nums">
                       {societies.map((soc: any) => {
                         return (
-                          <tr key={soc.societyName} className="hover:bg-slate-900/30 transition">
-                            <td className="py-2.5 px-4 font-mono font-black text-center text-slate-400">
+                          <tr key={soc.societyName} className="hover:bg-neutral-50 dark:hover:bg-neutral-800/40 transition">
+                            <td className="py-2.5 px-4 font-extrabold text-center text-neutral-600 dark:text-neutral-400">
                               {soc.position === 1 ? '🥇 1' : soc.position === 2 ? '🥈 2' : soc.position === 3 ? '🥉 3' : `${soc.position}°`}
                             </td>
-                            <td className="py-2.5 px-2 font-bold text-white">
+                            <td className="py-2.5 px-2 font-bold text-neutral-900 dark:text-[#ffffff]">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span>{soc.societyName}</span>
                                 {!soc.isClassified && (
-                                  <span className="text-[7.5px] font-black uppercase tracking-wider bg-blue-600/20 text-blue-400 border border-blue-500/20 px-1 py-0.5 rounded-sm">
+                                  <span className="text-[9px] font-bold uppercase tracking-wider bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800/50 px-1.5 py-0.5 rounded">
                                     {soc.participatedCount}/{requiredTrialsUI} prove
                                   </span>
                                 )}
                               </div>
                             </td>
-                            <td className="py-2.5 px-2 text-center font-black text-orange-400">{soc.totalPenalties}</td>
+                            <td className="py-2.5 px-2 text-center font-extrabold text-orange-600 dark:text-orange-400">{soc.totalPenalties}</td>
 
                             {/* Render Trial 1 */}
                             <td 
-                              className={`py-2.5 px-2 text-center font-mono ${soc.trialScores.trial1 !== null ? 'cursor-pointer hover:bg-slate-800/30 rounded transition-colors' : ''}`}
+                              className={`py-2.5 px-2 text-center ${soc.trialScores.trial1 !== null ? 'cursor-pointer hover:bg-orange-50/70 dark:hover:bg-neutral-800/50 rounded transition-colors' : ''}`}
                               onClick={() => {
                                 if (soc.trialScores.trial1 !== null) {
                                   setSelectedTrialDetails({
@@ -1609,19 +1607,19 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                               title={soc.trialScores.trial1 !== null ? "Clicca per visualizzare i dettagli dei tiratori" : undefined}
                             >
                               {soc.trialScores.trial1 !== null ? (
-                                <div className={`${soc.discardedTrialIdx === 1 ? 'line-through text-slate-500' : ''}`}>
-                                  <span className="font-semibold text-orange-400 hover:text-orange-300 underline decoration-dashed decoration-orange-500/40 underline-offset-2">{soc.trialScores.trial1}</span>
-                                  <span className="text-[9px] text-slate-400 ml-1">({soc.trialPenalties.trial1}p)</span>
-                                  {soc.discardedTrialIdx === 1 && <span className="text-[8px] font-bold text-red-500 block">Scartata</span>}
+                                <div className={`${soc.discardedTrialIdx === 1 ? 'line-through text-neutral-400 dark:text-neutral-500' : ''}`}>
+                                  <span className="font-semibold text-orange-600 dark:text-orange-400 hover:underline decoration-dashed underline-offset-2">{soc.trialScores.trial1}</span>
+                                  <span className="text-[10px] text-neutral-500 dark:text-neutral-400 ml-1">({soc.trialPenalties.trial1}p)</span>
+                                  {soc.discardedTrialIdx === 1 && <span className="text-[9px] font-bold text-red-600 dark:text-red-400 block">Scartata</span>}
                                 </div>
                               ) : (
-                                <span className="text-slate-600">-</span>
+                                <span className="text-neutral-400 dark:text-neutral-600">-</span>
                               )}
                             </td>
 
                             {/* Render Trial 2 */}
                             <td 
-                              className={`py-2.5 px-2 text-center font-mono ${soc.trialScores.trial2 !== null ? 'cursor-pointer hover:bg-slate-800/30 rounded transition-colors' : ''}`}
+                              className={`py-2.5 px-2 text-center ${soc.trialScores.trial2 !== null ? 'cursor-pointer hover:bg-orange-50/70 dark:hover:bg-neutral-800/50 rounded transition-colors' : ''}`}
                               onClick={() => {
                                 if (soc.trialScores.trial2 !== null) {
                                   setSelectedTrialDetails({
@@ -1635,19 +1633,19 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                               title={soc.trialScores.trial2 !== null ? "Clicca per visualizzare i dettagli dei tiratori" : undefined}
                             >
                               {soc.trialScores.trial2 !== null ? (
-                                <div className={`${soc.discardedTrialIdx === 2 ? 'line-through text-slate-500' : ''}`}>
-                                  <span className="font-semibold text-orange-400 hover:text-orange-300 underline decoration-dashed decoration-orange-500/40 underline-offset-2">{soc.trialScores.trial2}</span>
-                                  <span className="text-[9px] text-slate-400 ml-1">({soc.trialPenalties.trial2}p)</span>
-                                  {soc.discardedTrialIdx === 2 && <span className="text-[8px] font-bold text-red-500 block">Scartata</span>}
+                                <div className={`${soc.discardedTrialIdx === 2 ? 'line-through text-neutral-400 dark:text-neutral-500' : ''}`}>
+                                  <span className="font-semibold text-orange-600 dark:text-orange-400 hover:underline decoration-dashed underline-offset-2">{soc.trialScores.trial2}</span>
+                                  <span className="text-[10px] text-neutral-500 dark:text-neutral-400 ml-1">({soc.trialPenalties.trial2}p)</span>
+                                  {soc.discardedTrialIdx === 2 && <span className="text-[9px] font-bold text-red-600 dark:text-red-400 block">Scartata</span>}
                                 </div>
                               ) : (
-                                <span className="text-slate-600">-</span>
+                                <span className="text-neutral-400 dark:text-neutral-600">-</span>
                               )}
                             </td>
 
                             {/* Render Trial 3 */}
                             <td 
-                              className={`py-2.5 px-2 text-center font-mono ${soc.trialScores.trial3 !== null ? 'cursor-pointer hover:bg-slate-800/30 rounded transition-colors' : ''}`}
+                              className={`py-2.5 px-2 text-center ${soc.trialScores.trial3 !== null ? 'cursor-pointer hover:bg-orange-50/70 dark:hover:bg-neutral-800/50 rounded transition-colors' : ''}`}
                               onClick={() => {
                                 if (soc.trialScores.trial3 !== null) {
                                   setSelectedTrialDetails({
@@ -1661,19 +1659,19 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                               title={soc.trialScores.trial3 !== null ? "Clicca per visualizzare i dettagli dei tiratori" : undefined}
                             >
                               {soc.trialScores.trial3 !== null ? (
-                                <div className={`${soc.discardedTrialIdx === 3 ? 'line-through text-slate-500' : ''}`}>
-                                  <span className="font-semibold text-orange-400 hover:text-orange-300 underline decoration-dashed decoration-orange-500/40 underline-offset-2">{soc.trialScores.trial3}</span>
-                                  <span className="text-[9px] text-slate-400 ml-1">({soc.trialPenalties.trial3}p)</span>
-                                  {soc.discardedTrialIdx === 3 && <span className="text-[8px] font-bold text-red-500 block">Scartata</span>}
+                                <div className={`${soc.discardedTrialIdx === 3 ? 'line-through text-neutral-400 dark:text-neutral-500' : ''}`}>
+                                  <span className="font-semibold text-orange-600 dark:text-orange-400 hover:underline decoration-dashed underline-offset-2">{soc.trialScores.trial3}</span>
+                                  <span className="text-[10px] text-neutral-500 dark:text-neutral-400 ml-1">({soc.trialPenalties.trial3}p)</span>
+                                  {soc.discardedTrialIdx === 3 && <span className="text-[9px] font-bold text-red-600 dark:text-red-400 block">Scartata</span>}
                                 </div>
                               ) : (
-                                <span className="text-slate-600">-</span>
+                                <span className="text-neutral-400 dark:text-neutral-600">-</span>
                               )}
                             </td>
 
                             {/* Render Trial 4 */}
                             <td 
-                              className={`py-2.5 px-2 text-center font-mono ${soc.trialScores.trial4 !== null ? 'cursor-pointer hover:bg-slate-800/30 rounded transition-colors' : ''}`}
+                              className={`py-2.5 px-2 text-center ${soc.trialScores.trial4 !== null ? 'cursor-pointer hover:bg-orange-50/70 dark:hover:bg-neutral-800/50 rounded transition-colors' : ''}`}
                               onClick={() => {
                                 if (soc.trialScores.trial4 !== null) {
                                   setSelectedTrialDetails({
@@ -1687,17 +1685,17 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                               title={soc.trialScores.trial4 !== null ? "Clicca per visualizzare i dettagli dei tiratori" : undefined}
                             >
                               {soc.trialScores.trial4 !== null ? (
-                                <div className={`${soc.discardedTrialIdx === 4 ? 'line-through text-slate-500' : ''}`}>
-                                  <span className="font-semibold text-orange-400 hover:text-orange-300 underline decoration-dashed decoration-orange-500/40 underline-offset-2">{soc.trialScores.trial4}</span>
-                                  <span className="text-[9px] text-slate-400 ml-1">({soc.trialPenalties.trial4}p)</span>
-                                  {soc.discardedTrialIdx === 4 && <span className="text-[8px] font-bold text-red-500 block">Scartata</span>}
+                                <div className={`${soc.discardedTrialIdx === 4 ? 'line-through text-neutral-400 dark:text-neutral-500' : ''}`}>
+                                  <span className="font-semibold text-orange-600 dark:text-orange-400 hover:underline decoration-dashed underline-offset-2">{soc.trialScores.trial4}</span>
+                                  <span className="text-[10px] text-neutral-500 dark:text-neutral-400 ml-1">({soc.trialPenalties.trial4}p)</span>
+                                  {soc.discardedTrialIdx === 4 && <span className="text-[9px] font-bold text-red-600 dark:text-red-400 block">Scartata</span>}
                                 </div>
                               ) : (
-                                <span className="text-slate-600">-</span>
+                                <span className="text-neutral-400 dark:text-neutral-600">-</span>
                               )}
                             </td>
 
-                            <td className="py-2.5 px-4 text-center font-mono text-slate-400 font-bold">{soc.totalScoreSum}</td>
+                            <td className="py-2.5 px-4 text-center text-neutral-700 dark:text-neutral-300 font-bold">{soc.totalScoreSum}</td>
                           </tr>
                         );
                       })}
@@ -1711,11 +1709,11 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
 
           {/* UNCLASSIFIED SECTION */}
           {showUnclassified && (
-            <div id="section-unclassified" className="bg-slate-900/20 border border-slate-800/60 p-4 rounded-xl scroll-mt-6">
-              <span className="text-xs font-black text-slate-500 uppercase tracking-widest block mb-2">Tiratori Iscritti in Attesa di Qualificazione (meno prove di quelle richieste):</span>
-              <div className="flex flex-wrap gap-2">
+            <div id="section-unclassified" className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 rounded-2xl scroll-mt-6">
+              <span className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider block mb-2.5">Tiratori Iscritti in Attesa di Qualificazione (meno prove di quelle richieste):</span>
+              <div className="flex flex-wrap gap-2 tabular-nums">
                 {unclassifiedSec.map((s: any) => (
-                  <span key={s.shooterId} className="px-2.5 py-1 bg-slate-900/60 text-slate-400 rounded-lg text-xs font-medium border border-slate-800">
+                  <span key={s.shooterId} className="px-2.5 py-1 bg-neutral-50 dark:bg-neutral-950 text-neutral-700 dark:text-neutral-300 rounded-lg text-xs font-medium border border-neutral-200 dark:border-neutral-800">
                     {s.surname} {s.name} ({s.participatedCount} prove)
                   </span>
                 ))}
@@ -1725,18 +1723,16 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
 
           {/* --- POPUP DETTAGLI SQUADRA SOCIETÀ PER PROVA --- */}
           {selectedTrialDetails && (
-            <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-[9999]">
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md shadow-2xl p-6 space-y-4 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-orange-600/5 rounded-full blur-2xl"></div>
-
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="fixed inset-0 bg-neutral-950/60 dark:bg-neutral-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-[9999]">
+              <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-md shadow-2xl p-6 space-y-4 relative overflow-hidden">
+                <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-3">
                   <div>
-                    <h4 className="text-xs font-black text-orange-400 uppercase tracking-widest">Dettaglio Punteggio</h4>
-                    <p className="text-[10px] font-bold text-white mt-0.5">{selectedTrialDetails.societyName}</p>
+                    <h4 className="text-xs font-extrabold text-orange-600 dark:text-orange-400 uppercase tracking-wider">Dettaglio Punteggio</h4>
+                    <p className="text-xs font-bold text-neutral-900 dark:text-[#ffffff] mt-0.5">{selectedTrialDetails.societyName}</p>
                   </div>
                   <button 
                     onClick={() => setSelectedTrialDetails(null)}
-                    className="text-slate-400 hover:text-white p-1 hover:bg-slate-800 rounded transition cursor-pointer"
+                    className="text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] p-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition cursor-pointer"
                   >
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -1745,56 +1741,56 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                 </div>
 
                 <div className="space-y-3">
-                  <div className="bg-slate-950/60 p-3.5 rounded-xl border border-slate-850 flex items-center justify-between">
+                  <div className="bg-neutral-50 dark:bg-neutral-950/60 p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 flex items-center justify-between tabular-nums">
                     <div>
-                      <span className="text-[9px] font-black uppercase text-slate-500 tracking-wider">Prova Selezionata</span>
-                      <p className="text-xs font-bold text-slate-300 mt-0.5">{selectedTrialDetails.trialLabel}</p>
+                      <span className="text-[10px] font-bold uppercase text-neutral-500 dark:text-neutral-400 tracking-wider">Prova Selezionata</span>
+                      <p className="text-xs font-bold text-neutral-900 dark:text-neutral-200 mt-0.5">{selectedTrialDetails.trialLabel}</p>
                     </div>
                     <div className="text-right">
-                      <span className="text-[9px] font-black uppercase text-slate-500 tracking-wider">Punteggio Totale</span>
-                      <p className="text-lg font-black text-orange-500">{selectedTrialDetails.score}</p>
+                      <span className="text-[10px] font-bold uppercase text-neutral-500 dark:text-neutral-400 tracking-wider">Punteggio Totale</span>
+                      <p className="text-lg font-extrabold text-orange-600 dark:text-orange-400">{selectedTrialDetails.score}</p>
                     </div>
                   </div>
 
                   <div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-slate-500" /> Tiratori Contribuenti (Top {isTrapDiscipline(rc.discipline) ? '6' : '3'})
+                    <p className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500" /> Tiratori Contribuenti (Top {isTrapDiscipline(rc.discipline) ? '6' : '3'})
                     </p>
 
                     {selectedTrialDetails.shooters.length === 0 ? (
-                      <p className="text-xs text-slate-500 italic p-3 text-center bg-slate-950/30 rounded-lg">
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400 italic p-3 text-center bg-neutral-50 dark:bg-neutral-950/40 rounded-xl">
                         Nessun tiratore ha contribuito a questo punteggio per questa prova.
                       </p>
                     ) : (
-                      <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
+                      <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1 tabular-nums">
                         {selectedTrialDetails.shooters.map((s, idx) => (
                           <div 
                             key={s.id || idx} 
-                            className="bg-slate-950/40 border border-slate-800 p-2.5 rounded-lg flex items-center justify-between hover:bg-slate-950/70 transition"
+                            className="bg-neutral-50 dark:bg-neutral-950/60 border border-neutral-200 dark:border-neutral-800 p-2.5 rounded-xl flex items-center justify-between"
                           >
-                            <div className="flex items-center gap-2.5">
-                              <span className="w-5 h-5 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center font-mono text-[9px] font-bold">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="w-5 h-5 rounded-full bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 flex items-center justify-center text-[10px] font-bold shrink-0">
                                 {idx + 1}
                               </span>
-                              <div>
-                                <span className="text-xs font-bold text-white uppercase">{s.surname} {s.name}</span>
+                              <div className="min-w-0">
+                                <span className="text-xs font-bold text-neutral-900 dark:text-[#ffffff] uppercase truncate block">{s.surname} {s.name}</span>
                                 <div className="flex items-center gap-1.5 mt-0.5">
                                   {s.category && (
-                                    <span className="text-[8px] font-bold uppercase tracking-wider bg-slate-800 text-slate-400 border border-slate-700 px-1 py-0.2 rounded">
+                                    <span className="text-[9px] font-bold uppercase tracking-wider bg-[#ffffff] dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 px-1.5 py-0.5 rounded">
                                       {s.category}
                                     </span>
                                   )}
                                   {s.mode && (
-                                    <span className="text-[7.5px] text-slate-500 font-mono">
+                                    <span className="text-[10px] text-neutral-500 dark:text-neutral-400">
                                       ({s.mode === 'categoria' ? 'Categoria' : 'Qualifica'})
                                     </span>
                                   )}
                                 </div>
                               </div>
                             </div>
-                            <div className="text-right">
-                              <span className="text-xs font-black text-orange-400">{s.score}</span>
-                              <span className="text-[8px] text-slate-500 block">centrati</span>
+                            <div className="text-right shrink-0 pl-2">
+                              <span className="text-xs font-extrabold text-orange-600 dark:text-orange-400">{s.score}</span>
+                              <span className="text-[9px] text-neutral-500 dark:text-neutral-400 block">centrati</span>
                             </div>
                           </div>
                         ))}
@@ -1803,10 +1799,10 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-800 flex justify-end">
+                <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 flex justify-end">
                   <button 
                     onClick={() => setSelectedTrialDetails(null)}
-                    className="px-4 py-2 bg-slate-850 hover:bg-slate-800 text-slate-300 text-[10px] font-black uppercase tracking-wider rounded-lg transition cursor-pointer"
+                    className="px-4 py-2 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 text-xs font-bold uppercase tracking-wider rounded-xl transition cursor-pointer"
                   >
                     Chiudi
                   </button>
@@ -1826,7 +1822,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
               }}
-              className="fixed bottom-6 right-6 md:bottom-8 md:right-8 z-[3200] bg-orange-500 hover:bg-orange-600 text-white font-black text-xs px-4 py-2.5 rounded-full shadow-2xl shadow-orange-500/40 border border-orange-400/40 flex items-center gap-2 transition-all transform hover:scale-105 active:scale-95 cursor-pointer animate-fade-in group"
+              className="fixed bottom-6 right-6 md:bottom-8 md:right-8 z-[3200] bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 transition-all hover:scale-105 active:scale-95 cursor-pointer group"
               title="Torna in cima alla pagina"
             >
               <ArrowUp className="w-4 h-4 transition-transform group-hover:-translate-y-0.5" />
@@ -1844,21 +1840,21 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
       {/* Header layout */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center shrink-0">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800/50 flex items-center justify-center shrink-0">
               <Trophy className="w-5 h-5" />
             </div>
             <span>Campionati Regionali FITAV</span>
           </h2>
-          <p className="text-sm text-slate-500 font-medium mt-1">Gestisci e traccia i campionati regionali italiani Invernale ed Estivo.</p>
+          <p className="text-sm text-neutral-500 dark:text-neutral-400 font-medium mt-1">Gestisci e traccia i campionati regionali italiani Invernale ed Estivo.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
-          <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5">
-            <span className="text-[10px] font-black uppercase text-slate-400">Anno:</span>
+          <div className="flex items-center gap-2 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3 py-2">
+            <span className="text-[11px] font-bold uppercase text-neutral-500 dark:text-neutral-400">Anno:</span>
             <select
               value={filterYear}
               onChange={(e) => setFilterYear(e.target.value)}
-              className="bg-transparent text-white text-xs font-bold outline-none cursor-pointer"
+              className="bg-transparent text-neutral-900 dark:text-[#ffffff] text-xs font-bold outline-none cursor-pointer tabular-nums"
             >
               <option value="">Tutti gli anni</option>
               {availableYears.map(y => (
@@ -1870,7 +1866,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
           {user?.role === 'admin' && (
             <button 
               onClick={openCreateForm}
-              className="flex items-center gap-2 px-3.5 sm:px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-[10px] font-black uppercase tracking-wider sm:tracking-widest transition shadow-lg shadow-orange-600/10"
+              className="flex items-center gap-2 px-4 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition shadow-sm active:scale-95"
             >
               <Plus className="w-4 h-4 shrink-0" /> Crea Campionato
             </button>
@@ -1880,20 +1876,20 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
 
       {/* Grid of existing championships */}
       {filteredChampionships.length === 0 ? (
-        <div className="bg-slate-900/40 border-2 border-dashed border-slate-800 p-12 rounded-xl text-center flex flex-col items-center justify-center space-y-3">
-          <Trash className="w-10 h-10 text-slate-600" />
-          <p className="text-xs text-slate-400">Nessun campionato regionale registrato per l'anno {filterYear || 'selezionato'}.</p>
+        <div className="bg-[#ffffff] dark:bg-neutral-900 border border-dashed border-neutral-300 dark:border-neutral-700 p-12 rounded-2xl text-center flex flex-col items-center justify-center space-y-3">
+          <Trophy className="w-10 h-10 text-neutral-400 dark:text-neutral-600" />
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">Nessun campionato regionale registrato per l'anno {filterYear || 'selezionato'}.</p>
           {user?.role === 'admin' && (
             <button 
               onClick={openCreateForm}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-750 text-slate-200 border border-slate-700 text-[10px] font-black uppercase tracking-wider rounded-lg"
+              className="px-4 py-2.5 bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition"
             >
               Crea Ora
             </button>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {filteredChampionships.map((rc) => {
             // Check if user is in this region
             const isUserInRegion = user?.society_region === rc.region || rc.region === 'Tutte';
@@ -1901,24 +1897,24 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
             return (
               <div key={rc.id} className="flex flex-col gap-2">
                 {user?.role === 'admin' && (
-                  <div className="flex items-center justify-end gap-1">
+                  <div className="flex items-center justify-end gap-1.5">
                     <button 
                       onClick={(e) => { e.stopPropagation(); toggleVisibility(rc.id); }}
-                      className={`p-1.5 bg-slate-800 ${rc.is_visible ? 'text-slate-300' : 'text-orange-500'} hover:text-white rounded-lg hover:bg-slate-700 transition`}
+                      className={`p-2 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 ${rc.is_visible ? 'text-neutral-600 dark:text-neutral-300' : 'text-orange-600 dark:text-orange-400'} hover:text-neutral-900 dark:hover:text-[#ffffff] rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition`}
                       title="Toggle Visibility"
                     >
                       {rc.is_visible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                     </button>
                     <button 
                       onClick={(e) => { e.stopPropagation(); openEditForm(rc); }}
-                      className="p-1.5 bg-slate-800 text-slate-300 hover:text-white rounded-lg hover:bg-slate-700 transition"
+                      className="p-2 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-[#ffffff] rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition"
                       title="Modifica"
                     >
                       <Edit className="w-3.5 h-3.5" />
                     </button>
                     <button 
                       onClick={(e) => deleteChampionship(rc.id, e)}
-                      className="p-1.5 bg-slate-800 text-red-400 hover:text-red-300 rounded-lg hover:bg-slate-700 transition"
+                      className="p-2 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl transition"
                       title="Elimina"
                     >
                       <Trash className="w-3.5 h-3.5" />
@@ -1927,34 +1923,35 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                 )}
                 <div 
                   onClick={() => selectChampionship(rc.id)}
-                  className="group cursor-pointer bg-slate-900/40 hover:bg-slate-900/60 border border-slate-800/80 hover:border-slate-700/80 p-5 rounded-xl transition-all shadow hover:shadow-xl hover:translate-y-[-2px] relative overflow-hidden"
+                  className="group cursor-pointer bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 dark:hover:border-orange-500/40 p-5 rounded-2xl transition-all shadow-sm hover:shadow-md flex flex-col justify-between h-full"
                 >
-                  <div className="absolute top-0 right-0 w-24 h-24 bg-orange-600/5 rounded-full blur-2xl group-hover:bg-orange-600/10 transition"></div>
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[9px] font-black text-slate-400 uppercase bg-slate-800/80 px-2 py-0.5 rounded-full border border-slate-700/50">
-                        {formatSeason(rc.season)}
-                      </span>
-                      <span className="text-[9px] font-mono text-slate-500">{rc.year}</span>
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold text-neutral-700 dark:text-neutral-300 uppercase bg-neutral-100 dark:bg-neutral-800 px-2.5 py-0.5 rounded-full border border-neutral-200 dark:border-neutral-700">
+                          {formatSeason(rc.season)}
+                        </span>
+                        <span className="text-xs font-bold text-neutral-500 dark:text-neutral-400 tabular-nums">{rc.year}</span>
+                      </div>
+                    </div>
+                    <h3 className="text-sm font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight group-hover:text-orange-600 dark:group-hover:text-orange-400 transition mb-4">{rc.name}</h3>
+                    <div className="space-y-2 text-xs text-neutral-500 dark:text-neutral-400">
+                      <div className="flex items-center gap-2">
+                         <MapPin className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 shrink-0" />
+                         <span>Regione: <b className="text-neutral-900 dark:text-neutral-200">{rc.region}</b></span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                         <Award className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 shrink-0" />
+                         <span>Disciplina: <b className="text-neutral-900 dark:text-neutral-200">{getDisciplineAcronym(rc.discipline)}</b></span>
+                      </div>
                     </div>
                   </div>
-                  <h3 className="text-xs font-black text-white uppercase tracking-wider group-hover:text-orange-400 transition mb-4">{rc.name}</h3>
-                  <div className="space-y-2.5 text-xs text-slate-400">
-                    <div className="flex items-center gap-2">
-                       <MapPin className="w-3.5 h-3.5 text-slate-500" />
-                       <span>Regione: <b className="text-slate-300">{rc.region}</b></span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                       <Award className="w-3.5 h-3.5 text-slate-500" />
-                       <span>Disciplina: <b className="text-slate-300">{getDisciplineAcronym(rc.discipline)}</b></span>
-                    </div>
-                  </div>
-                  <div className="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-[10px] font-black uppercase text-orange-400 tracking-wider">
-                    <span className="flex items-center gap-1">
+                  <div className="mt-5 pt-4 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between text-[11px] font-bold uppercase text-orange-600 dark:text-orange-400 tracking-wider">
+                    <span className="flex items-center gap-1.5">
                       <Eye className="w-3.5 h-3.5" /> Visualizza Classifiche
                     </span>
                     {isUserInRegion && (
-                      <span className="text-[9px] font-medium bg-emerald-600/10 text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/10">Tua Regione</span>
+                      <span className="text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/50 normal-case">Tua Regione</span>
                     )}
                   </div>
                 </div>
@@ -1967,85 +1964,97 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
 
       {/* --- CRUD DIALOG / FORM --- */}
       {isFormOpen && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-[9999]">
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-6">
-            <h3 className="text-sm font-black text-white uppercase tracking-wider">
-              {editingId ? '📝 Modifica Campionato Regionale' : '🏆 Nuovo Campionato Regionale'}
-            </h3>
+        <div className="fixed inset-0 bg-neutral-950/60 dark:bg-neutral-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-[9999]">
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border-t sm:border border-neutral-200 dark:border-neutral-800 rounded-t-3xl sm:rounded-2xl w-full max-w-2xl max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto shadow-2xl p-5 sm:p-6 space-y-6">
+            <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-3">
+              <h3 className="text-sm font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase tracking-wider">
+                {editingId ? 'Modifica Campionato Regionale' : 'Nuovo Campionato Regionale'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsFormOpen(false)}
+                className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 flex items-center justify-center transition"
+              >
+                <span className="sr-only">Chiudi</span>
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
 
             <form onSubmit={saveChampionship} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block">Nome del Campionato</label>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider block">Nome del Campionato</label>
                   <input 
                     type="text" 
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
                     placeholder="E.g. Campionato Regionale Lazio"
-                    className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500"
+                    className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:outline-none focus:border-orange-500"
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block">Anno</label>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider block">Anno</label>
                   <input 
                     type="number" 
                     placeholder={String(new Date().getFullYear())}
                     value={formYear === 0 ? '' : formYear}
                     onChange={(e) => setFormYear(e.target.value === '' ? 0 : parseInt(e.target.value) || 0)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500"
+                    className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] tabular-nums focus:outline-none focus:border-orange-500"
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block">Stagione</label>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider block">Stagione</label>
                   <select 
                     value={formSeason}
                     onChange={(e) => setFormSeason(e.target.value as any)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500"
+                    className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:outline-none focus:border-orange-500"
                   >
                     <option value="Invernale">Invernale</option>
-                    <option value="Estivo">Estivo (Estivo)</option>
+                    <option value="Estivo">Estivo</option>
                   </select>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block">Regione di tesseramento</label>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider block">Regione di tesseramento</label>
                   <select 
                     value={formRegion}
                     onChange={(e) => setFormRegion(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500"
+                    className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:outline-none focus:border-orange-500"
                   >
                     {regions.map(r => <option key={r} value={r}>{r}</option>)}
                   </select>
                 </div>
 
-                <div className="space-y-1 md:col-span-2">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block">Disciplina</label>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider block">Disciplina</label>
                   <select 
                     value={formDiscipline}
                     onChange={(e) => setFormDiscipline(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500"
+                    className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] focus:outline-none focus:border-orange-500"
                   >
                     {disciplines.map(d => <option key={d} value={d}>{d}</option>)}
                   </select>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block" title="Lascia 0 per auto-calcolo o prova unica">N. Prove Minime</label>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider block" title="Lascia 0 per auto-calcolo o prova unica">N. Prove Minime</label>
                   <input 
                     type="number"
                     min="0"
                     placeholder="0 (Automatico)"
                     value={formMinTrials === 0 ? '' : formMinTrials}
                     onChange={(e) => setFormMinTrials(e.target.value === '' ? 0 : parseInt(e.target.value) || 0)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500"
+                    className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] tabular-nums focus:outline-none focus:border-orange-500"
                   />
                 </div>
               </div>
 
               {/* 4 TRIALS SETUP */}
-              <div className="bg-slate-900/40 border border-slate-800/80 p-4 rounded-xl space-y-4 relative">
+              <div className="bg-neutral-50 dark:bg-neutral-950/60 border border-neutral-200 dark:border-neutral-800 p-4 rounded-2xl space-y-4 relative">
                 {activeDropdown !== null && (
                   <div 
                     className="fixed inset-0 z-[998]" 
@@ -2053,7 +2062,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                   />
                 )}
 
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block border-b border-slate-800 pb-2">
+                <span className="text-[11px] font-bold text-neutral-600 dark:text-neutral-300 uppercase tracking-wider block border-b border-neutral-200 dark:border-neutral-800 pb-2">
                   Prove Regionali (Configura fino a 4 Prove)
                 </span>
 
@@ -2062,9 +2071,9 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                   const selectedEvent = events.find(e => e.id === evId);
 
                   return (
-                    <div key={trialIdx} className="grid grid-cols-1 md:grid-cols-2 gap-3 items-end bg-slate-950/45 p-3 rounded-lg border border-slate-900 relative">
-                      <div className="space-y-1 relative">
-                        <label className="text-[9px] font-black text-orange-400 uppercase block">Gara Collegata {trialIdx}° Prova</label>
+                    <div key={trialIdx} className="grid grid-cols-1 md:grid-cols-2 gap-3 items-end bg-[#ffffff] dark:bg-neutral-900 p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 relative">
+                      <div className="space-y-1.5 relative">
+                        <label className="text-[10px] font-bold text-orange-600 dark:text-orange-400 uppercase block">Gara Collegata {trialIdx}° Prova</label>
                         
                         <div className="relative z-[999]">
                           <input 
@@ -2084,9 +2093,9 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                               setTrialSearches(prev => ({ ...prev, [trialIdx]: val }));
                               setActiveDropdown(trialIdx);
                             }}
-                            className="w-full bg-slate-900 border border-slate-800 rounded-lg pl-8 pr-8 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-orange-500"
+                            className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl pl-8 pr-8 py-2 text-xs text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-500 focus:outline-none focus:border-orange-500"
                           />
-                          <div className="absolute left-2.5 top-2.5 text-slate-500 font-sans">
+                          <div className="absolute left-2.5 top-2.5 text-neutral-400 dark:text-neutral-500 font-sans">
                             <Search className="w-3.5 h-3.5" />
                           </div>
                           
@@ -2097,7 +2106,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                                 handleEventSelect(trialIdx, '');
                                 setTrialSearches(prev => ({ ...prev, [trialIdx]: '' }));
                               }}
-                              className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-100 font-bold text-sm"
+                              className="absolute right-2.5 top-2 text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] font-bold text-sm"
                             >
                               ×
                             </button>
@@ -2105,7 +2114,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                         </div>
 
                         {activeDropdown === trialIdx && (
-                          <div className="absolute left-0 right-0 mt-1 max-h-48 overflow-y-auto bg-slate-950 border border-slate-800 rounded-lg shadow-2xl z-[1000] scrollbar-thin divide-y divide-slate-800/65">
+                          <div className="absolute left-0 right-0 mt-1 max-h-48 overflow-y-auto bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl shadow-2xl z-[1000] scrollbar-thin divide-y divide-neutral-200 dark:divide-neutral-800">
                             {(() => {
                               const searchTxt = (trialSearches[trialIdx] || '').toLowerCase().trim();
                               
@@ -2119,7 +2128,7 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
 
                               if (filtered.length === 0) {
                                 return (
-                                  <div className="p-3 text-center text-xs text-slate-500 font-medium">
+                                  <div className="p-3 text-center text-xs text-neutral-500 dark:text-neutral-400 font-medium">
                                     Nessuna gara trovata per "{formDiscipline}" ({formRegion})
                                   </div>
                                 );
@@ -2137,16 +2146,16 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                                       setActiveDropdown(null);
                                     }}
                                     className={`w-full text-left px-3 py-2 text-xs flex flex-col gap-0.5 transition ${
-                                      isSelected ? 'bg-orange-600/20 text-orange-400' : 'hover:bg-slate-900 text-slate-300'
+                                      isSelected ? 'bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400' : 'hover:bg-neutral-100 dark:hover:bg-neutral-900 text-neutral-700 dark:text-neutral-300'
                                     }`}
                                   >
                                     <div className="font-bold flex items-center justify-between gap-2">
                                       <span className="truncate">{e.name}</span>
-                                      {isSelected && <span className="text-[9px] bg-orange-600 text-white px-1.5 py-0.2 rounded font-black uppercase">Selezionato</span>}
+                                      {isSelected && <span className="text-[9px] bg-orange-600 text-white px-1.5 py-0.5 rounded font-bold uppercase shrink-0">Selezionato</span>}
                                     </div>
-                                    <div className="text-[10px] text-slate-500 font-medium flex items-center justify-between">
-                                      <span>📍 {e.location || 'N/A'}</span>
-                                      <span>📅 {formatEventDates(e.start_date, e.end_date, e.date)}</span>
+                                    <div className="text-[11px] text-neutral-500 dark:text-neutral-400 font-medium flex items-center justify-between gap-2 tabular-nums">
+                                      <span className="truncate flex items-center gap-1"><MapPin className="w-3 h-3 shrink-0" /> {e.location || 'N/A'}</span>
+                                      <span className="shrink-0">{formatEventDates(e.start_date, e.end_date, e.date)}</span>
                                     </div>
                                   </button>
                                 );
@@ -2156,8 +2165,8 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                         )}
                       </div>
 
-                      <div className="space-y-1">
-                        <label className="text-[9px] font-black text-slate-500 uppercase block">Nome Personalizzato {trialIdx}° Prova</label>
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 uppercase block">Nome Personalizzato {trialIdx}° Prova</label>
                         <input 
                           type="text"
                           value={trialIdx === 1 ? trial1Name : trialIdx === 2 ? trial2Name : trialIdx === 3 ? trial3Name : trial4Name}
@@ -2168,8 +2177,8 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
                             else if (trialIdx === 3) setTrial3Name(val);
                             else if (trialIdx === 4) setTrial4Name(val);
                           }}
-                          placeholder="Inserisci nome manuale o localita se non trovi la gara"
-                          className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-orange-500"
+                          placeholder="Nome manuale o località..."
+                          className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3 py-2 text-xs text-neutral-900 dark:text-[#ffffff] focus:outline-none focus:border-orange-500"
                         />
                       </div>
                     </div>
@@ -2178,17 +2187,17 @@ export const RegionalChampionships: React.FC<RegionalChampionshipsProps> = ({ us
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
                 <button 
                   type="button"
                   onClick={() => setIsFormOpen(false)}
-                  className="px-4 py-2 bg-slate-900 hover:bg-slate-850 text-slate-300 border border-slate-800 text-[10px] font-black uppercase tracking-widest rounded-lg transition"
+                  className="px-4 py-2.5 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700 text-xs font-bold uppercase tracking-wider rounded-xl transition"
                 >
                   Annulla
                 </button>
                 <button 
                   type="submit"
-                  className="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white text-[10px] font-black uppercase tracking-widest rounded-lg transition shadow-lg shadow-orange-600/10"
+                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition shadow-sm active:scale-95"
                 >
                   Salva Campionato
                 </button>

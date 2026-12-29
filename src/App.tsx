@@ -300,6 +300,7 @@ const App: React.FC = () => {
   const [previousView, setPreviousView] = useState<'home' | 'le-tue-gare' | 'gare' | 'la-mia-societa' | 'warehouse' | 'societies' | 'new' | 'settings' | 'profile' | 'notifications' | 'ai-coach' | 'dashboard' | 'history' | 'admin' | 'event-results' | 'admin-events' | 'admin-control' | 'public-portal' | 'privacy' | 'terms' | null>(null);
   const [editingCompetition, setEditingCompetition] = useState<Competition | null>(null);
   const [prefillCompetition, setPrefillCompetition] = useState<Partial<Competition> | null>(null);
+  const [isCompetitionModalOpen, setIsCompetitionModalOpen] = useState(false);
   const [editingRegistration, setEditingRegistration] = useState<any | null>(null);
   const [prefillTeamData, setPrefillTeamData] = useState<{ competition_name: string, discipline: string, society: string, date: string, location: string, targets?: number } | null>(null);
   const [initialEventId, setInitialEventId] = useState<string | null>(null);
@@ -543,7 +544,7 @@ const App: React.FC = () => {
         // Fallback for deep links (initial load or external links)
         // CRITICAL: only run if we are not in a transient state like 'new' 
         // and only on first mount or if it's a real navigation event (which it's not here as event is undefined)
-        if (view === 'new' || view === 'profile' || view === 'settings') return;
+        if (isCompetitionModalOpen || view === 'new' || view === 'profile' || view === 'settings') return;
 
         const path = window.location.pathname;
         const searchParams = new URLSearchParams(window.location.search);
@@ -631,7 +632,7 @@ const App: React.FC = () => {
           navigator.serviceWorker.removeEventListener('message', handleSwNavigate);
         }
       };
-    }, [user, view]);
+    }, [user, view, isCompetitionModalOpen]);
 
   // Fetch data from API
   const fetchData = useCallback(async (signal?: AbortSignal) => {
@@ -1053,9 +1054,7 @@ const App: React.FC = () => {
     };
     setEditingCompetition(null);
     setPrefillCompetition(newComp);
-    setPreviousView(view);
-    setView('new');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setIsCompetitionModalOpen(true);
   };
 
   const handleCreateTeamFromEvent = (event: any) => {
@@ -1137,13 +1136,14 @@ const App: React.FC = () => {
         triggerToast(t('offline_saved'), 'success');
         triggerOfflineStateUpdate();
         
-        // Close form and redirect
-        if (view === 'new' || editingCompetition) {
-          setView(previousView || 'history');
+        // Close form modal
+        setIsCompetitionModalOpen(false);
+        if (view === 'new') {
+          setView(previousView || 'le-tue-gare');
           setPreviousView(null);
-          setEditingCompetition(null);
-          setPrefillCompetition(null);
         }
+        setEditingCompetition(null);
+        setPrefillCompetition(null);
       } catch (err) {
         console.error('Error in offline save handler:', err);
       } finally {
@@ -1179,13 +1179,14 @@ const App: React.FC = () => {
         // Show success toast
         triggerToast(isEdit ? t('comp_updated') : t('comp_saved'), 'success');
         
-        // Only close the form and redirect if we were actually in the 'new' view or editing
-        if (view === 'new' || editingCompetition) {
-          setView(previousView || 'history');
+        // Close form modal
+        setIsCompetitionModalOpen(false);
+        if (view === 'new') {
+          setView(previousView || 'le-tue-gare');
           setPreviousView(null);
-          setEditingCompetition(null);
-          setPrefillCompetition(null);
         }
+        setEditingCompetition(null);
+        setPrefillCompetition(null);
       } else {
         const errorData = await res.json();
         console.error('Save error:', errorData);
@@ -1440,6 +1441,12 @@ const App: React.FC = () => {
   };
 
   const handleNavigate = (newView: any, tab?: string, eventId?: string) => {
+    if (newView === 'new') {
+      setEditingCompetition(null);
+      setPrefillCompetition(null);
+      setIsCompetitionModalOpen(true);
+      return;
+    }
     if (newView === 'ai-coach') {
       newView = 'le-tue-gare';
       tab = 'coach';
@@ -1835,10 +1842,9 @@ const App: React.FC = () => {
             societies={societies}
             onImport={handleImport}
             onEditCompetition={(comp) => {
-              setPreviousView('admin');
               setEditingCompetition(comp || null);
-              setView('new');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              setPrefillCompetition(null);
+              setIsCompetitionModalOpen(true);
             }}
             onDeleteCompetition={deleteCompetition}
             onNavigate={handleNavigate}
@@ -1868,10 +1874,9 @@ const App: React.FC = () => {
             societies={societies}
             onImport={handleImport}
             onEditCompetition={(comp) => {
-              setPreviousView('la-mia-societa');
               setEditingCompetition(comp || null);
-              setView('new');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              setPrefillCompetition(null);
+              setIsCompetitionModalOpen(true);
             }}
             onDeleteCompetition={deleteCompetition}
             onNavigate={handleNavigate}
@@ -1917,10 +1922,9 @@ const App: React.FC = () => {
                 appSettings={appSettings}
                 onDeleteCompetition={deleteCompetition}
                 onEditCompetition={(comp) => {
-                  setPreviousView('le-tue-gare');
                   setEditingCompetition(comp);
-                  setView('new');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  setPrefillCompetition(null);
+                  setIsCompetitionModalOpen(true);
                 }}
                 onUpdateCompetition={saveCompetition}
                 onSocietyClick={handleSocietyClick}
@@ -1930,27 +1934,6 @@ const App: React.FC = () => {
                 loading={loading}
               />
             </div>
-          )}
-          
-          {view === 'new' && (
-            <CompetitionForm 
-              currentUser={user}
-              onSubmit={saveCompetition} 
-              isSaving={isSavingComp}
-              onCancel={() => {
-                setView(previousView || 'le-tue-gare');
-                setPreviousView(null);
-                setEditingCompetition(null);
-                setPrefillCompetition(null);
-              }}
-              initialData={editingCompetition || undefined}
-              prefillData={prefillCompetition || undefined}
-              availableCartridges={cartridges}
-              cartridgeTypes={cartridgeTypes}
-              onNavigateToWarehouse={() => setView('warehouse')}
-              societies={societies}
-              knownLocations={Array.from(new Set(competitions.map(c => c.location).filter(Boolean)))}
-            />
           )}
           
           {view === 'warehouse' && user?.role !== 'society' && (
@@ -2003,10 +1986,9 @@ const App: React.FC = () => {
                 cartridgeTypes={cartridgeTypes}
                 societies={societies}
                 onEditCompetition={(comp: any) => {
-                  setPreviousView('la-mia-societa');
                   setEditingCompetition(comp || null);
-                  setView('new');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  setPrefillCompetition(null);
+                  setIsCompetitionModalOpen(true);
                 }}
                 onDeleteCompetition={deleteCompetition}
                 handleImport={handleImport}
@@ -2061,10 +2043,9 @@ const App: React.FC = () => {
                 cartridgeTypes={cartridgeTypes}
                 societies={societies}
                 onEditCompetition={(comp: any) => {
-                  setPreviousView('admin-events');
                   setEditingCompetition(comp || null);
-                  setView('new');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  setPrefillCompetition(null);
+                  setIsCompetitionModalOpen(true);
                 }}
                 onDeleteCompetition={deleteCompetition}
                 handleImport={handleImport}
@@ -2093,10 +2074,9 @@ const App: React.FC = () => {
                 cartridgeTypes={cartridgeTypes}
                 societies={societies}
                 onEditCompetition={(comp: any) => {
-                  setPreviousView('admin-control');
                   setEditingCompetition(comp || null);
-                  setView('new');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  setPrefillCompetition(null);
+                  setIsCompetitionModalOpen(true);
                 }}
                 onDeleteCompetition={deleteCompetition}
                 handleImport={handleImport}
@@ -2178,7 +2158,11 @@ const App: React.FC = () => {
                 userRegistrations={userRegistrations}
                 societies={societies}
                 events={events}
-                onAddClick={() => setView('new')}
+                onAddClick={() => {
+                  setEditingCompetition(null);
+                  setPrefillCompetition(null);
+                  setIsCompetitionModalOpen(true);
+                }}
                 onCoachClick={() => setView('ai-coach')}
                 onNavigate={handleNavigate}
                 onEditRegistration={handleEditRegistration}
@@ -2194,10 +2178,9 @@ const App: React.FC = () => {
                 societies={societies}
                 onDelete={deleteCompetition}
                 onEdit={(comp) => {
-                  setPreviousView('history');
                   setEditingCompetition(comp);
-                  setView('new');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  setPrefillCompetition(null);
+                  setIsCompetitionModalOpen(true);
                 }}
               />
             </div>
@@ -2213,10 +2196,9 @@ const App: React.FC = () => {
                 cartridgeTypes={cartridgeTypes}
                 societies={societies}
                 onEditCompetition={(comp: any) => {
-                  setPreviousView('profile');
                   setEditingCompetition(comp || null);
-                  setView('new');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  setPrefillCompetition(null);
+                  setIsCompetitionModalOpen(true);
                 }}
                 onDeleteCompetition={deleteCompetition}
                 handleImport={handleImport}
@@ -2243,10 +2225,9 @@ const App: React.FC = () => {
                 cartridgeTypes={cartridgeTypes}
                 societies={societies}
                 onEditCompetition={(comp: any) => {
-                  setPreviousView('settings');
                   setEditingCompetition(comp || null);
-                  setView('new');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  setPrefillCompetition(null);
+                  setIsCompetitionModalOpen(true);
                 }}
                 onDeleteCompetition={deleteCompetition}
                 handleImport={handleImport}
@@ -2277,37 +2258,60 @@ const App: React.FC = () => {
       </main>
       )}
 
-      {/* Floating Add Button - Only on Dashboard/History/New Page and not for society role */}
+      {(isCompetitionModalOpen || view === 'new') && user && (
+        <Suspense fallback={null}>
+          <CompetitionForm 
+            currentUser={user}
+            onSubmit={saveCompetition} 
+            isSaving={isSavingComp}
+            onCancel={() => {
+              setIsCompetitionModalOpen(false);
+              if (view === 'new') {
+                setView(previousView || 'le-tue-gare');
+                setPreviousView(null);
+              }
+              setEditingCompetition(null);
+              setPrefillCompetition(null);
+            }}
+            initialData={editingCompetition || undefined}
+            prefillData={prefillCompetition || undefined}
+            availableCartridges={cartridges}
+            cartridgeTypes={cartridgeTypes}
+            onNavigateToWarehouse={() => {
+              setIsCompetitionModalOpen(false);
+              setEditingCompetition(null);
+              setPrefillCompetition(null);
+              handleNavigate('warehouse');
+            }}
+            societies={societies}
+            knownLocations={Array.from(new Set(competitions.map(c => c.location).filter(Boolean)))}
+          />
+        </Suspense>
+      )}
+
+      {/* Floating Add Button - Only on Dashboard/History/Le tue gare and not while modal is open */}
       <ExpandingFAB 
-        show={!hideGlobalFAB && !isAdminConsoleActive && (
+        show={!hideGlobalFAB && !isAdminConsoleActive && !isCompetitionModalOpen && view !== 'new' && (
           view === 'dashboard' || 
           (view === 'le-tue-gare' && leTueGareTab === 'history') || 
-          view === 'new' || 
           (view === 'gare' && gareActiveTab === 'le-tue-gare' && user?.role === 'society') ||
           (view === 'gare' && gareActiveTab === 'gestione' && user?.role === 'society')
         )}
-        label={view === 'new' ? t('close_label') : (view === 'gare' && (gareActiveTab === 'gestione' || gareActiveTab === 'le-tue-gare') ? t('new_event') : t('new_competition'))}
-        isClose={view === 'new'}
+        label={view === 'gare' && (gareActiveTab === 'gestione' || gareActiveTab === 'le-tue-gare') ? t('new_event') : t('new_competition')}
+        isClose={false}
         onClick={() => { 
-          if (view === 'new') {
-            setView(previousView || 'history');
-            setPreviousView(null);
-            setEditingCompetition(null);
-            setPrefillCompetition(null);
-          } else if (view === 'gare') {
+          if (view === 'gare') {
             if (user?.role === 'society' && (gareActiveTab === 'gestione' || gareActiveTab === 'le-tue-gare')) {
               setGareCreateEvent(prev => prev + 1);
             } else {
-              setPreviousView(view);
-              setEditingCompetition(null); 
-              setView('new'); 
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              setEditingCompetition(null);
+              setPrefillCompetition(null);
+              setIsCompetitionModalOpen(true);
             }
           } else {
-            setPreviousView(view);
-            setEditingCompetition(null); 
-            setView('new'); 
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            setEditingCompetition(null);
+            setPrefillCompetition(null);
+            setIsCompetitionModalOpen(true);
           }
         }}
       />
