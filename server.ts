@@ -16223,6 +16223,8 @@ app.get('/api/public/events/:id/tv-board', async (req, res) => {
       `SELECT
          e.id, e.name, e.type, e.discipline, e.location, e.start_date, e.end_date,
          e.start_time, e.end_time, e.targets, e.total_fields, e.is_public, e.is_odt_public,
+         COALESCE(e.has_society_ranking, FALSE) as has_society_ranking,
+         COALESCE(e.has_team_ranking, FALSE) as has_team_ranking,
          s.id as society_id, s.name as society_name, s.code as society_code,
          s.city as society_city, s.logo as society_logo,
          COALESCE(s.plan, 'base') as society_plan,
@@ -16295,7 +16297,7 @@ app.get('/api/public/events/:id/tv-board', async (req, res) => {
     if (isAdmin || ev.is_public) {
       const { rows: resultRows } = await pool.query(
         `SELECT
-           c.id, c.discipline, c.totalscore, c.totaltargets, c.scores, c.detailedscores,
+           c.id, c.user_id, c.discipline, c.totalscore, c.totaltargets, c.scores, c.detailedscores,
            c.shoot_off, c.category_at_time, c.qualification_at_time, c.society_at_time,
            c.ranking_preference, c.ranking_preference_override, c.team_id, c.team_name,
            u.name as user_name, u.surname as user_surname, u.society,
@@ -16312,11 +16314,13 @@ app.get('/api/public/events/:id/tv-board', async (req, res) => {
         const effectiveQual = r.qualification_at_time || r.qualification || '';
         return {
           id: r.id,
+          user_id: r.user_id,
           user_name: r.user_name,
           user_surname: r.user_surname,
           society: r.society_at_time || r.society || '',
           category: effectiveCat,
           qualification: effectiveQual,
+          is_cacciatore: Boolean(r.is_cacciatore),
           totalscore: r.totalscore,
           totaltargets: r.totaltargets,
           scores: r.scores ? (typeof r.scores === 'string' ? JSON.parse(r.scores) : r.scores) : [],
@@ -16368,19 +16372,22 @@ app.get('/api/public/events/:id/tv-board', async (req, res) => {
     let teams: any[] = [];
     if (isAdmin || ev.is_public) {
       const { rows: teamRows } = await pool.query(
-        `SELECT t.id, t.name, t.society, t.type, t.discipline,
+        `SELECT t.id, t.name, t.society, t.type, t.team_type, t.discipline, t.size,
                 COALESCE(
                   json_agg(
                     json_build_object(
                       'id', u.id,
                       'first_name', u.name,
-                      'last_name', u.surname
+                      'last_name', u.surname,
+                      'qualification', u.qualification,
+                      'is_cacciatore', u.is_cacciatore
                     )
                   ) FILTER (WHERE u.id IS NOT NULL),
                   '[]'
-                ) as members
+                ) as members,
+                COALESCE(json_agg(tm.user_id) FILTER (WHERE tm.user_id IS NOT NULL), '[]') as member_ids
          FROM teams t
-         JOIN events e ON e.name = t.competition_name
+         JOIN events e ON (t.event_id = e.id::text OR e.name = t.competition_name)
          LEFT JOIN team_members tm ON t.id = tm.team_id
          LEFT JOIN users u ON tm.user_id = u.id
          WHERE e.id = $1
@@ -16406,6 +16413,8 @@ app.get('/api/public/events/:id/tv-board', async (req, res) => {
         total_fields: ev.total_fields,
         is_public: Boolean(ev.is_public),
         is_odt_public: Boolean(ev.is_odt_public),
+        has_society_ranking: Boolean(ev.has_society_ranking),
+        has_team_ranking: Boolean(ev.has_team_ranking),
       },
       society: ev.society_id
         ? {
