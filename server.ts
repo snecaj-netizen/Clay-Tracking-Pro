@@ -93,22 +93,31 @@ app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 3000;
 
 const SERVER_BOOT_ID = crypto.randomBytes(16).toString('hex');
-let CLIENT_BUILD_HASH = 'dev';
-try {
-  const indexPath = path.resolve(process.cwd(), 'dist/index.html');
-  if (fs.existsSync(indexPath)) {
-    const contents = fs.readFileSync(indexPath, 'utf8');
-    CLIENT_BUILD_HASH = crypto.createHash('md5').update(contents).digest('hex');
-  } else {
-    const rootIndexPath = path.resolve(process.cwd(), 'index.html');
-    if (fs.existsSync(rootIndexPath)) {
-      const contents = fs.readFileSync(rootIndexPath, 'utf8');
-      CLIENT_BUILD_HASH = crypto.createHash('md5').update(contents).digest('hex');
+let cachedBuildHash = 'dev';
+let cachedBuildKey = '';
+const getCurrentClientBuildHash = (): string => {
+  try {
+    const distIndex = path.resolve(process.cwd(), 'dist/index.html');
+    const rootIndex = path.resolve(process.cwd(), 'index.html');
+    const targetPath = fs.existsSync(distIndex)
+      ? distIndex
+      : fs.existsSync(rootIndex)
+        ? rootIndex
+        : '';
+    if (!targetPath) return cachedBuildHash;
+    const stat = fs.statSync(targetPath);
+    const key = `${targetPath}:${stat.mtimeMs}:${stat.size}`;
+    if (key !== cachedBuildKey) {
+      const contents = fs.readFileSync(targetPath, 'utf8');
+      cachedBuildHash = crypto.createHash('md5').update(contents).digest('hex');
+      cachedBuildKey = key;
     }
+  } catch (err) {
+    console.error('Error computing build hash:', err);
   }
-} catch (err) {
-  console.error('Error computing build hash on start:', err);
-}
+  return cachedBuildHash;
+};
+getCurrentClientBuildHash();
 
 // 1. IMMEDIATE HEALTH CHECK (Must be first)
 app.get('/ping', (_req, res) => res.send('pong'));
@@ -3255,9 +3264,10 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.get('/api/app-version', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.json({
     bootId: SERVER_BOOT_ID,
-    buildHash: CLIENT_BUILD_HASH,
+    buildHash: getCurrentClientBuildHash(),
     hasMajorUpdate: process.env.MAJOR_UPDATE === 'true',
     changeDescription: process.env.UPDATE_DESCRIPTION || ''
   });

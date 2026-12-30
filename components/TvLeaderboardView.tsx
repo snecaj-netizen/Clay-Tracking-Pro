@@ -127,16 +127,24 @@ interface TvBoardPayload {
   updatedAt?: string;
 }
 
-type SlideFilterMode = 'all' | 'standings' | 'odt';
+type SlideFilterMode = 'all' | 'standings' | 'teams_only' | 'odt';
+
+interface TvTeamMemberDetail {
+  name: string;
+  scores: (number | string | null)[];
+  score: number;
+  shootOff: number;
+}
 
 interface TvTeamRow {
   id: string | number;
   name: string;
   total: number;
   shootOff: number;
+  seriesTotals: (number | null)[];
   membersCount: number;
   expectedCount: number;
-  memberDetails: { name: string; score: number; shootOff: number }[];
+  memberDetails: TvTeamMemberDetail[];
 }
 
 interface TvSlide {
@@ -440,6 +448,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
   const controlBarRef = useRef<HTMLDivElement | null>(null);
   const hideControlsTimer = useRef<number | null>(null);
   const openMenuRef = useRef<'interval' | 'refresh' | null>(null);
+  const isHoveringControlsRef = useRef<boolean>(false);
   const manualScrollPauseRef = useRef<number>(0);
 
   openMenuRef.current = openMenu;
@@ -535,12 +544,12 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
   const revealControls = useCallback(() => {
     setControlsVisible(true);
     if (hideControlsTimer.current) window.clearTimeout(hideControlsTimer.current);
-    if (openMenuRef.current) return;
+    if (openMenuRef.current || isHoveringControlsRef.current) return;
     hideControlsTimer.current = window.setTimeout(() => {
-      if (!openMenuRef.current) {
+      if (!openMenuRef.current && !isHoveringControlsRef.current) {
         setControlsVisible(false);
       }
-    }, 3500);
+    }, 4500);
   }, []);
 
   useEffect(() => {
@@ -581,7 +590,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
 
   useEffect(() => {
     revealControls();
-    const events = ['mousemove', 'mousedown', 'touchstart', 'keydown'];
+    const events = ['mousemove', 'mousedown', 'touchstart', 'keydown', 'wheel'];
     events.forEach((ev) => window.addEventListener(ev, revealControls, { passive: true }));
     return () => {
       if (hideControlsTimer.current) window.clearTimeout(hideControlsTimer.current);
@@ -619,11 +628,15 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
     const teams = data.teams || [];
     const built: TvSlide[] = [];
 
-    if (mode === 'all' || mode === 'standings') {
+    const includeStandings = mode === 'all' || mode === 'standings' || mode === 'teams_only';
+    const includeCategories = mode === 'all' || mode === 'standings';
+    const includeTeams = mode === 'all' || mode === 'standings' || mode === 'teams_only';
+
+    if (includeStandings) {
       if (results.length > 0) {
         const sortedOverall = [...results].sort(sortResultsFitav);
 
-        // 1. Overall
+        // 1. Overall (always kept in teams_only mode too)
         built.push({
           id: 'overall',
           kind: 'standings',
@@ -633,78 +646,101 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
           rows: sortedOverall,
         });
 
-        // 2. Single Category (in official FITAV order)
-        const catMap = new Map<string, TvResult[]>();
-        for (const r of sortedOverall) {
-          if (r.ranking_preference === 'qualification') continue;
-          const catKey = normalizeCategoryKey(r.category);
-          if (!catKey) continue;
-          if (!catMap.has(catKey)) catMap.set(catKey, []);
-          catMap.get(catKey)!.push(r);
-        }
+        // 2. Single Category (in official FITAV order) — hidden in teams_only mode
+        if (includeCategories) {
+          const catMap = new Map<string, TvResult[]>();
+          for (const r of sortedOverall) {
+            if (r.ranking_preference === 'qualification') continue;
+            const catKey = normalizeCategoryKey(r.category);
+            if (!catKey) continue;
+            if (!catMap.has(catKey)) catMap.set(catKey, []);
+            catMap.get(catKey)!.push(r);
+          }
 
-        const catOrder = ['E', '1*', '2*', '3*', 'CACCIATORE', 'AMATORE'];
-        const sortedCats = Array.from(catMap.keys()).sort((a, b) => {
-          const ia = catOrder.indexOf(a);
-          const ib = catOrder.indexOf(b);
-          if (ia !== -1 && ib !== -1) return ia - ib;
-          if (ia !== -1) return -1;
-          if (ib !== -1) return 1;
-          return a.localeCompare(b);
-        });
+          const catOrder = ['E', '1*', '2*', '3*', 'CACCIATORE', 'AMATORE'];
+          const sortedCats = Array.from(catMap.keys()).sort((a, b) => {
+            const ia = catOrder.indexOf(a);
+            const ib = catOrder.indexOf(b);
+            if (ia !== -1 && ib !== -1) return ia - ib;
+            if (ia !== -1) return -1;
+            if (ib !== -1) return 1;
+            return a.localeCompare(b);
+          });
 
-        for (const catKey of sortedCats) {
-          const rows = catMap.get(catKey) || [];
-          if (rows.length > 0) {
-            const labels = getCategoryTitle(catKey, isIt);
-            built.push({
-              id: `cat-${catKey}`,
-              kind: 'standings',
-              shortLabel: labels.short,
-              title: labels.title,
-              subtitle: `${rows.length} ${isIt ? 'tiratori' : 'shooters'}`,
-              rows,
-            });
+          for (const catKey of sortedCats) {
+            const rows = catMap.get(catKey) || [];
+            if (rows.length > 0) {
+              const labels = getCategoryTitle(catKey, isIt);
+              built.push({
+                id: `cat-${catKey}`,
+                kind: 'standings',
+                shortLabel: labels.short,
+                title: labels.title,
+                subtitle: `${rows.length} ${isIt ? 'tiratori' : 'shooters'}`,
+                rows,
+              });
+            }
+          }
+
+          // 3. Qualifications (deduplicated canonical keys, excluding Senior and any category labels)
+          const qualOrder = ['LADY', 'SG', 'JUNIOR', 'VETERANI', 'MASTER', 'PARALIMPICI'];
+          const qualMap = new Map<string, TvResult[]>();
+          for (const r of sortedOverall) {
+            if (r.ranking_preference === 'category') continue;
+            const qualKey = normalizeQualificationKey(r.qualification);
+            if (!qualKey || qualKey === 'SENIOR') continue;
+            if (!qualMap.has(qualKey)) qualMap.set(qualKey, []);
+            qualMap.get(qualKey)!.push(r);
+          }
+
+          const sortedQuals = Array.from(qualMap.keys()).sort((a, b) => {
+            const ia = qualOrder.indexOf(a);
+            const ib = qualOrder.indexOf(b);
+            if (ia !== -1 && ib !== -1) return ia - ib;
+            if (ia !== -1) return -1;
+            if (ib !== -1) return 1;
+            return a.localeCompare(b);
+          });
+
+          for (const qualKey of sortedQuals) {
+            const rows = qualMap.get(qualKey) || [];
+            if (rows.length > 0) {
+              const labels = getQualificationTitle(qualKey, isIt);
+              built.push({
+                id: `qual-${qualKey}`,
+                kind: 'standings',
+                shortLabel: labels.short,
+                title: labels.title,
+                subtitle: `${rows.length} ${isIt ? 'tiratori' : 'shooters'}`,
+                rows,
+              });
+            }
           }
         }
 
-        // 3. Qualifications (deduplicated canonical keys, excluding Senior and any category labels)
-        const qualOrder = ['LADY', 'SG', 'JUNIOR', 'VETERANI', 'MASTER', 'PARALIMPICI'];
-        const qualMap = new Map<string, TvResult[]>();
-        for (const r of sortedOverall) {
-          if (r.ranking_preference === 'category') continue;
-          const qualKey = normalizeQualificationKey(r.qualification);
-          if (!qualKey || qualKey === 'SENIOR') continue;
-          if (!qualMap.has(qualKey)) qualMap.set(qualKey, []);
-          qualMap.get(qualKey)!.push(r);
-        }
-
-        const sortedQuals = Array.from(qualMap.keys()).sort((a, b) => {
-          const ia = qualOrder.indexOf(a);
-          const ib = qualOrder.indexOf(b);
-          if (ia !== -1 && ib !== -1) return ia - ib;
-          if (ia !== -1) return -1;
-          if (ib !== -1) return 1;
-          return a.localeCompare(b);
-        });
-
-        for (const qualKey of sortedQuals) {
-          const rows = qualMap.get(qualKey) || [];
-          if (rows.length > 0) {
-            const labels = getQualificationTitle(qualKey, isIt);
-            built.push({
-              id: `qual-${qualKey}`,
-              kind: 'standings',
-              shortLabel: labels.short,
-              title: labels.title,
-              subtitle: `${rows.length} ${isIt ? 'tiratori' : 'shooters'}`,
-              rows,
-            });
+        const computeSeriesTotals = (details: TvTeamMemberDetail[]): (number | null)[] => {
+          const maxLen = details.reduce((m, d) => Math.max(m, d.scores.length), 0);
+          const totals: (number | null)[] = [];
+          for (let sIdx = 0; sIdx < maxLen; sIdx++) {
+            let sum = 0;
+            let hasAny = false;
+            for (const d of details) {
+              const raw = d.scores[sIdx];
+              if (raw !== undefined && raw !== null && raw !== '') {
+                const n = Number(raw);
+                if (Number.isFinite(n)) {
+                  sum += n;
+                  hasAny = true;
+                }
+              }
+            }
+            totals.push(hasAny ? sum : null);
           }
-        }
+          return totals;
+        };
 
         // 4. Dedicated Society Ranking (exact portal rule: top 3 per society, max 1 E/1*)
-        if (data.event.has_society_ranking) {
+        if (includeTeams && data.event.has_society_ranking) {
           const socMap = new Map<string, TvResult[]>();
           for (const r of sortedOverall) {
             const rawSoc = String(r.society || '').trim();
@@ -733,18 +769,21 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
               }
               const total = top3.reduce((sum, s) => sum + (Number(s.totalscore ?? 0) || 0), 0);
               const shootOff = top3.reduce((sum, s) => sum + parseShootOffValue(s.shoot_off), 0);
+              const memberDetails: TvTeamMemberDetail[] = top3.map((s) => ({
+                name: `${s.user_surname} ${s.user_name}`.trim(),
+                scores: getSeriesList(s),
+                score: Number(s.totalscore ?? 0) || 0,
+                shootOff: parseShootOffValue(s.shoot_off),
+              }));
               return {
                 id: `soc-${normalizeToken(displaySocName)}`,
                 name: displaySocName,
                 total,
                 shootOff,
+                seriesTotals: computeSeriesTotals(memberDetails),
                 membersCount: top3.length,
                 expectedCount: 3,
-                memberDetails: top3.map((s) => ({
-                  name: `${s.user_surname} ${s.user_name}`.trim(),
-                  score: Number(s.totalscore ?? 0) || 0,
-                  shootOff: parseShootOffValue(s.shoot_off),
-                })),
+                memberDetails,
               };
             })
             .sort((a, b) => (b.total !== a.total ? b.total - a.total : b.shootOff - a.shootOff));
@@ -763,7 +802,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
         }
 
         // 5. Teams grouped strictly by team type (NO combined total slide when multiple types exist)
-        if (teams.length > 0 && data.event.has_team_ranking !== false) {
+        if (includeTeams && teams.length > 0 && data.event.has_team_ranking !== false) {
           const resultByUserId = new Map<string, TvResult>();
           const resultByName = new Map<string, TvResult>();
           for (const r of results) {
@@ -795,7 +834,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
             let total = 0;
             let shootOff = 0;
             let counted = 0;
-            const memberDetails: { name: string; score: number; shootOff: number }[] = [];
+            const memberDetails: TvTeamMemberDetail[] = [];
 
             const matchedIds = new Set<string>();
             for (const m of effectiveMembers) {
@@ -815,6 +854,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                 counted += 1;
                 memberDetails.push({
                   name: `${res.user_surname || m.last_name || ''} ${res.user_name || m.first_name || ''}`.trim(),
+                  scores: getSeriesList(res),
                   score: scoreVal,
                   shootOff: soVal,
                 });
@@ -833,6 +873,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                   counted += 1;
                   memberDetails.push({
                     name: `${res.user_surname} ${res.user_name}`.trim(),
+                    scores: getSeriesList(res),
                     score: scoreVal,
                     shootOff: soVal,
                   });
@@ -859,6 +900,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
               name: t.name,
               total,
               shootOff,
+              seriesTotals: computeSeriesTotals(memberDetails),
               membersCount: counted,
               expectedCount,
               memberDetails,
@@ -1055,10 +1097,43 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [slides.length, onExit]);
 
+  const hasTeamOrSocietySlides = useMemo(() => {
+    if (!data?.allowed || !data.event) return false;
+    const results = (data.results || []).filter((r) => (Number(r.totalscore ?? 0) || 0) >= 0);
+    if (results.length === 0) return false;
+    if (data.event.has_society_ranking) {
+      const socCounts = new Map<string, number>();
+      for (const r of results) {
+        const s = normalizeToken(r.society);
+        if (!s) continue;
+        socCounts.set(s, (socCounts.get(s) || 0) + 1);
+      }
+      if (Array.from(socCounts.values()).some((c) => c >= 3)) return true;
+    }
+    if (data.event.has_team_ranking !== false && (data.teams || []).length > 0) {
+      return true;
+    }
+    return false;
+  }, [data]);
+
+  useEffect(() => {
+    if (mode === 'teams_only' && !hasTeamOrSocietySlides && data?.allowed) {
+      setMode('all');
+      setSlideIndex(0);
+    }
+  }, [mode, hasTeamOrSocietySlides, data?.allowed]);
+
   const currentSlide = slides[slideIndex] || null;
   const maxSeriesCols = useMemo(() => {
     if (currentSlide?.kind !== 'standings' || !currentSlide.rows) return 0;
     return currentSlide.rows.reduce((max, r) => Math.max(max, getSeriesList(r).length), 0);
+  }, [currentSlide]);
+  const maxTeamSeriesCols = useMemo(() => {
+    if (currentSlide?.kind !== 'teams' || !currentSlide.teamRows) return 0;
+    return currentSlide.teamRows.reduce(
+      (max, tr) => Math.max(max, tr.seriesTotals.length),
+      0
+    );
   }, [currentSlide]);
 
   // Explicit hex palette so global `html.light-theme .text-white` overrides in src/index.css NEVER break TV readability
@@ -1069,6 +1144,8 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
         header: 'bg-[#141414] border-[#262626]',
         stickyHead: 'bg-[#0a0a0a] border-[#262626] text-[#a3a3a3]',
         rowDivider: 'border-[#262626]',
+        teamDivider: 'border-[#3f3f46]',
+        memberRowBg: 'bg-[#111111]',
         rowLeader: 'bg-[#2a1d08]',
         namePrimary: 'text-[#fafafa]',
         nameSecondary: 'text-[#d4d4d4]',
@@ -1087,6 +1164,8 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
         header: 'bg-[#ffffff] border-[#e5e5e5]',
         stickyHead: 'bg-[#fafafa] border-[#e5e5e5] text-[#525252]',
         rowDivider: 'border-[#e5e5e5]',
+        teamDivider: 'border-[#d4d4d4]',
+        memberRowBg: 'bg-[#f4f4f5]/60',
         rowLeader: 'bg-[#fffbeb]',
         namePrimary: 'text-[#171717]',
         nameSecondary: 'text-[#404040]',
@@ -1245,8 +1324,15 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
             </div>
           )}
 
-          <div className={`text-2xl lg:text-4xl font-black tracking-tight tabular-nums ${palette.namePrimary}`}>
-            {formattedTime}
+          <div className="text-right">
+            <div className={`text-2xl lg:text-4xl font-black tracking-tight tabular-nums leading-none ${palette.namePrimary}`}>
+              {formattedTime}
+            </div>
+            {!connectionLost && formattedUpdated && (
+              <div className={`sm:hidden text-[10px] font-semibold mt-0.5 tabular-nums ${palette.textMuted}`}>
+                {isIt ? 'Agg.' : 'Upd.'} {formattedUpdated}
+              </div>
+            )}
           </div>
         </div>
 
@@ -1423,19 +1509,23 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
               </div>
             )}
 
-            {/* Teams / Societies Table (grouped by type, member scores inline, no Società column) */}
+            {/* Teams / Societies Table (grouped by type, per-member per-series breakdown, no Società column) */}
             {currentSlide.kind === 'teams' && currentSlide.teamRows && (
               <div>
-                <table className="w-full border-collapse min-w-[460px]">
+                <table className="w-full border-collapse min-w-[520px]">
                   <thead className="sticky top-0 z-10">
                     <tr className={`text-xs lg:text-sm font-bold uppercase tracking-wider border-b ${palette.stickyHead}`}>
-                      <th className="py-3 pl-2 pr-3 text-left w-14 lg:w-16">#</th>
-                      <th className="py-3 px-3 text-left">
+                      <th className="py-3 pl-2 pr-2 text-left w-12 lg:w-16">#</th>
+                      <th className="py-3 px-2.5 text-left">
                         {currentSlide.columnHeader || (isIt ? 'Squadra' : 'Team')}
                       </th>
-                      <th className="py-3 px-3 text-center w-24 lg:w-28">{isIt ? 'Tiratori' : 'Shooters'}</th>
-                      <th className="py-3 px-3 text-right w-24 lg:w-32">{isIt ? 'Totale' : 'Total'}</th>
-                      <th className="py-3 pl-2 pr-3 text-right w-16 lg:w-20">SO</th>
+                      {Array.from({ length: maxTeamSeriesCols }).map((_, idx) => (
+                        <th key={idx} className="py-3 px-1.5 text-center w-12 lg:w-16 tabular-nums">
+                          S{idx + 1}
+                        </th>
+                      ))}
+                      <th className="py-3 px-2.5 text-right w-20 lg:w-28">{isIt ? 'Tot' : 'Tot'}</th>
+                      <th className="py-3 pl-1.5 pr-2 text-right w-14 lg:w-20">SO</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1451,46 +1541,75 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                               ? 'text-[#fb923c]'
                               : palette.textMuted;
                       return (
-                        <tr
-                          key={tr.id}
-                          className={`border-b ${palette.rowDivider} ${
-                            rank === 1 ? palette.rowLeader : ''
-                          }`}
-                        >
-                          <td className={`py-3.5 pl-2 pr-3 text-xl lg:text-2xl font-black tabular-nums align-top ${rankColor}`}>
-                            {rank}
-                          </td>
-                          <td className="py-3.5 px-3">
-                            <div className={`text-lg lg:text-2xl leading-tight ${isPodium ? 'font-black' : 'font-bold'} ${palette.namePrimary}`}>
-                              {tr.name}
-                            </div>
-                            {tr.memberDetails.length > 0 && (
-                              <div className={`mt-1 text-xs lg:text-sm font-medium leading-snug ${palette.textMuted}`}>
-                                {tr.memberDetails.map((md, mIdx) => (
-                                  <span key={`${tr.id}-md-${mIdx}`}>
-                                    {mIdx > 0 && <span className="mx-1.5 opacity-50">·</span>}
-                                    <span className={palette.nameSecondary}>{md.name}</span>{' '}
-                                    <span className="font-bold tabular-nums text-[#f97316]">
-                                      {md.score}
-                                    </span>
-                                    {md.shootOff > 0 && (
-                                      <span className="tabular-nums opacity-80"> (+{md.shootOff})</span>
-                                    )}
-                                  </span>
-                                ))}
+                        <React.Fragment key={tr.id}>
+                          {/* Team / Society Header Row with Series Totals */}
+                          <tr
+                            className={`${i > 0 ? `border-t-2 ${palette.teamDivider}` : ''} border-b ${palette.rowDivider} ${
+                              rank === 1 ? palette.rowLeader : ''
+                            }`}
+                          >
+                            <td className={`py-3 pl-2 pr-2 text-lg lg:text-2xl font-black tabular-nums ${rankColor}`}>
+                              {rank}
+                            </td>
+                            <td className="py-3 px-2.5">
+                              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                                <span className={`text-lg lg:text-2xl leading-tight ${isPodium ? 'font-black' : 'font-bold'} ${palette.namePrimary}`}>
+                                  {tr.name}
+                                </span>
+                                <span className={`text-xs lg:text-sm font-semibold tabular-nums ${palette.textMuted}`}>
+                                  {tr.membersCount}/{tr.expectedCount}
+                                </span>
                               </div>
-                            )}
-                          </td>
-                          <td className={`py-3.5 px-3 text-center text-base lg:text-lg tabular-nums align-top ${palette.textMuted}`}>
-                            {tr.membersCount}/{tr.expectedCount}
-                          </td>
-                          <td className="py-3.5 px-3 text-right text-2xl lg:text-3xl font-black tabular-nums text-[#f97316] align-top">
-                            {tr.total}
-                          </td>
-                          <td className={`py-3.5 pl-2 pr-3 text-right text-base lg:text-lg font-bold tabular-nums align-top ${palette.textMuted}`}>
-                            {tr.shootOff > 0 ? tr.shootOff : '—'}
-                          </td>
-                        </tr>
+                            </td>
+                            {Array.from({ length: maxTeamSeriesCols }).map((_, sIdx) => {
+                              const val = tr.seriesTotals[sIdx];
+                              return (
+                                <td
+                                  key={sIdx}
+                                  className={`py-3 px-1.5 text-center text-sm lg:text-lg font-black tabular-nums ${palette.namePrimary}`}
+                                >
+                                  {val !== undefined && val !== null ? val : '—'}
+                                </td>
+                              );
+                            })}
+                            <td className="py-3 px-2.5 text-right text-xl lg:text-3xl font-black tabular-nums text-[#f97316]">
+                              {tr.total}
+                            </td>
+                            <td className={`py-3 pl-1.5 pr-2 text-right text-sm lg:text-lg font-bold tabular-nums ${palette.textMuted}`}>
+                              {tr.shootOff > 0 ? tr.shootOff : '—'}
+                            </td>
+                          </tr>
+
+                          {/* Per-component Per-series Detail Rows */}
+                          {tr.memberDetails.map((md, mIdx) => (
+                            <tr
+                              key={`${tr.id}-md-${mIdx}`}
+                              className={`border-b ${palette.rowDivider} ${palette.memberRowBg}`}
+                            >
+                              <td className="py-1.5 pl-2 pr-2" />
+                              <td className={`py-1.5 pl-7 pr-2.5 text-sm lg:text-base font-medium whitespace-nowrap ${palette.nameSecondary}`}>
+                                {md.name}
+                              </td>
+                              {Array.from({ length: maxTeamSeriesCols }).map((_, sIdx) => {
+                                const val = md.scores[sIdx];
+                                return (
+                                  <td
+                                    key={sIdx}
+                                    className={`py-1.5 px-1.5 text-center text-xs lg:text-base font-semibold tabular-nums ${palette.textMuted}`}
+                                  >
+                                    {val !== undefined && val !== null && val !== '' ? val : '—'}
+                                  </td>
+                                );
+                              })}
+                              <td className={`py-1.5 px-2.5 text-right text-sm lg:text-base font-bold tabular-nums ${palette.namePrimary}`}>
+                                {md.score}
+                              </td>
+                              <td className={`py-1.5 pl-1.5 pr-2 text-right text-xs lg:text-sm font-semibold tabular-nums ${palette.textMuted}`}>
+                                {md.shootOff > 0 ? md.shootOff : '—'}
+                              </td>
+                            </tr>
+                          ))}
+                        </React.Fragment>
                       );
                     })}
                   </tbody>
@@ -1617,6 +1736,15 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
       {/* Auto-hiding floating control bar */}
       <div
         ref={controlBarRef}
+        onMouseEnter={() => {
+          isHoveringControlsRef.current = true;
+          setControlsVisible(true);
+          if (hideControlsTimer.current) window.clearTimeout(hideControlsTimer.current);
+        }}
+        onMouseLeave={() => {
+          isHoveringControlsRef.current = false;
+          if (!openMenuRef.current) revealControls();
+        }}
         className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 max-w-[96vw] ${
           controlsVisible || openMenu ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none'
         }`}
@@ -1667,10 +1795,13 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
 
           <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-[#737373]/15">
             {([
-              { id: 'all', label: isIt ? 'Tutto' : 'All' },
-              { id: 'standings', label: isIt ? 'Classifiche' : 'Standings' },
-              { id: 'odt', label: 'ODT' },
-            ] as const).map((opt) => (
+              { id: 'all' as const, label: isIt ? 'Tutto' : 'All' },
+              { id: 'standings' as const, label: isIt ? 'Classifiche' : 'Standings' },
+              ...(hasTeamOrSocietySlides
+                ? [{ id: 'teams_only' as const, label: isIt ? 'Squadre' : 'Teams' }]
+                : []),
+              { id: 'odt' as const, label: 'ODT' },
+            ]).map((opt) => (
               <button
                 key={opt.id}
                 type="button"
@@ -1678,7 +1809,14 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                   setMode(opt.id);
                   setSlideIndex(0);
                 }}
-                className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                title={
+                  opt.id === 'teams_only'
+                    ? isIt
+                      ? 'Mostra Generale e classifiche Squadre/Società senza categorie individuali'
+                      : 'Show Overall and Team/Club standings without individual categories'
+                    : undefined
+                }
+                className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors whitespace-nowrap ${
                   mode === opt.id ? 'bg-[#ea580c] text-[#ffffff]' : palette.tabInactive
                 }`}
               >
@@ -1690,7 +1828,10 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
           <div className="relative">
             <button
               type="button"
-              onClick={() => setOpenMenu((m) => (m === 'interval' ? null : 'interval'))}
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpenMenu((m) => (m === 'interval' ? null : 'interval'));
+              }}
               aria-label={isIt ? 'Intervallo rotazione' : 'Slide interval'}
               aria-expanded={openMenu === 'interval'}
               className={`h-9 px-2.5 rounded-xl text-xs font-bold border flex items-center gap-1 transition-colors ${palette.select} ${palette.controlHover}`}
@@ -1700,7 +1841,8 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
             </button>
             {openMenu === 'interval' && (
               <div
-                className={`absolute bottom-full mb-2 left-1/2 -translate-x-1/2 min-w-[92px] rounded-xl border shadow-2xl p-1 z-[60] ${palette.card}`}
+                onClick={(e) => e.stopPropagation()}
+                className={`absolute bottom-full mb-2 right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 min-w-[96px] rounded-xl border shadow-2xl p-1 z-[70] ${palette.card}`}
               >
                 {[8, 12, 20, 30].map((sec) => (
                   <button
@@ -1727,7 +1869,10 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
           <div className="relative">
             <button
               type="button"
-              onClick={() => setOpenMenu((m) => (m === 'refresh' ? null : 'refresh'))}
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpenMenu((m) => (m === 'refresh' ? null : 'refresh'));
+              }}
               aria-label={isIt ? 'Aggiornamento dati' : 'Auto refresh'}
               aria-expanded={openMenu === 'refresh'}
               className={`h-9 px-2.5 rounded-xl text-xs font-bold border flex items-center gap-1 transition-colors ${palette.select} ${palette.controlHover}`}
@@ -1739,7 +1884,8 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
             </button>
             {openMenu === 'refresh' && (
               <div
-                className={`absolute bottom-full mb-2 left-1/2 -translate-x-1/2 min-w-[112px] rounded-xl border shadow-2xl p-1 z-[60] ${palette.card}`}
+                onClick={(e) => e.stopPropagation()}
+                className={`absolute bottom-full mb-2 right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 min-w-[118px] rounded-xl border shadow-2xl p-1 z-[70] ${palette.card}`}
               >
                 {[
                   { value: 30, label: 'Sync 30s' },

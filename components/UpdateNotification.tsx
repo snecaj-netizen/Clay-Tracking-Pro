@@ -137,7 +137,7 @@ const UpdateNotification: React.FC = () => {
           transition={{ type: 'spring', stiffness: 350, damping: 25 }}
           className="fixed bottom-24 left-4 right-4 sm:left-auto sm:right-8 sm:w-96 z-[10000]"
         >
-          <div className="bg-slate-900 border border-orange-500/40 rounded-2xl p-5 shadow-2xl shadow-orange-950/40 backdrop-blur-xl relative overflow-hidden">
+          <div className="bg-[#0f172a] border border-orange-500/40 rounded-2xl p-5 shadow-2xl shadow-orange-950/40 backdrop-blur-xl relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-orange-500/5 blur-3xl rounded-full -mr-16 -mt-16 pointer-events-none" />
             
             <div className="flex items-start gap-4">
@@ -148,7 +148,7 @@ const UpdateNotification: React.FC = () => {
               </div>
               
               <div className="flex-1 min-w-0">
-                <h4 className="text-white font-bold text-sm tracking-tight mb-1">Nuova Versione Disponibile</h4>
+                <h4 className="text-[#ffffff] font-bold text-sm tracking-tight mb-1">Nuova Versione Disponibile</h4>
                 
                 {updateInfo?.hasMajorUpdate && updateInfo.changeDescription ? (
                   <>
@@ -173,7 +173,7 @@ const UpdateNotification: React.FC = () => {
                     type="button"
                     onClick={handleUpdate}
                     disabled={isUpdating}
-                    className="flex-1 bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition duration-150 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-orange-600/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70"
+                    className="flex-1 bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-xs font-bold py-2.5 px-4 rounded-xl transition duration-150 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-orange-600/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70"
                   >
                     <span>{isUpdating ? 'Aggiornamento...' : 'Aggiorna Ora'}</span>
                     {!isUpdating && (
@@ -186,7 +186,7 @@ const UpdateNotification: React.FC = () => {
                     type="button"
                     onClick={() => setUpdateAvailable(false)}
                     disabled={isUpdating}
-                    className="px-3.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium py-2.5 rounded-xl transition duration-150 border border-slate-700/50 hover:text-white disabled:opacity-50"
+                    className="px-3.5 bg-slate-800 hover:bg-slate-700 text-[#cbd5e1] text-xs font-medium py-2.5 rounded-xl transition duration-150 border border-slate-700/50 hover:text-[#ffffff] disabled:opacity-50"
                   >
                     Dopo
                   </button>
