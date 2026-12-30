@@ -15,6 +15,7 @@ import {
   Check,
   Tv,
   AlertCircle,
+  X,
 } from 'lucide-react';
 import { getDisciplineAcronym } from '../types';
 import { shortenCategoryName, formatQualificationDisplay } from '../ratingUtils';
@@ -449,6 +450,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
   const hideControlsTimer = useRef<number | null>(null);
   const openMenuRef = useRef<'interval' | 'refresh' | null>(null);
   const isHoveringControlsRef = useRef<boolean>(false);
+  const suppressRevealUntilRef = useRef<number>(0);
   const manualScrollPauseRef = useRef<number>(0);
 
   openMenuRef.current = openMenu;
@@ -542,6 +544,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
   }, []);
 
   const revealControls = useCallback(() => {
+    if (Date.now() < suppressRevealUntilRef.current) return;
     setControlsVisible(true);
     if (hideControlsTimer.current) window.clearTimeout(hideControlsTimer.current);
     if (openMenuRef.current || isHoveringControlsRef.current) return;
@@ -552,11 +555,20 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
     }, 4500);
   }, []);
 
+  const handleDismissControls = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    suppressRevealUntilRef.current = Date.now() + 900;
+    isHoveringControlsRef.current = false;
+    if (hideControlsTimer.current) window.clearTimeout(hideControlsTimer.current);
+    setOpenMenu(null);
+    setControlsVisible(false);
+  }, []);
+
   useEffect(() => {
     if (openMenu) {
       setControlsVisible(true);
       if (hideControlsTimer.current) window.clearTimeout(hideControlsTimer.current);
-    } else {
+    } else if (Date.now() >= suppressRevealUntilRef.current) {
       revealControls();
     }
   }, [openMenu, revealControls]);
@@ -1737,6 +1749,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
       <div
         ref={controlBarRef}
         onMouseEnter={() => {
+          if (Date.now() < suppressRevealUntilRef.current) return;
           isHoveringControlsRef.current = true;
           setControlsVisible(true);
           if (hideControlsTimer.current) window.clearTimeout(hideControlsTimer.current);
@@ -1950,6 +1963,18 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
             title={isFullscreen ? (isIt ? 'Esci da schermo intero' : 'Exit fullscreen') : (isIt ? 'Schermo intero' : 'Fullscreen')}
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+
+          <div className={`w-px h-5 ${palette.dividerV}`} />
+
+          <button
+            type="button"
+            onClick={handleDismissControls}
+            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${palette.controlHover}`}
+            title={isIt ? 'Nascondi barra comandi' : 'Hide controls'}
+            aria-label={isIt ? 'Nascondi barra comandi' : 'Hide controls'}
+          >
+            <X className="w-4 h-4" />
           </button>
         </div>
       </div>
