@@ -19,7 +19,8 @@ export type SectionKey =
   | 'society_teams'
   | 'society_halloffame'
   | 'society_approve_activations'
-  | 'society_fitav_import';
+  | 'society_fitav_import'
+  | 'society_tv_board';
 
 export interface RoleReleaseRule {
   enabled: boolean;
@@ -43,6 +44,7 @@ export interface AppSectionDefinition {
   group: 'tiratori' | 'gare' | 'societa';
   supportsTiratori: boolean;
   supportsSocieta: boolean;
+  proOnlySocieties?: boolean;
   defaultConfig: SectionReleaseConfig;
 }
 
@@ -327,6 +329,20 @@ export const APP_SECTIONS: AppSectionDefinition[] = [
       societa: makeRule(true, 'all'),
     },
   },
+  {
+    key: 'society_tv_board',
+    label: 'Tabellone TV / Kiosk Live',
+    description: 'Schermo intero per TV o monitor in club house con rotazione automatica di classifiche, ordine di tiro, QR code e sponsor. Spento di default (solo Admin); rilasciabile esclusivamente a società con piano PRO.',
+    group: 'societa',
+    supportsTiratori: false,
+    supportsSocieta: true,
+    proOnlySocieties: true,
+    defaultConfig: {
+      globalEnabled: false,
+      tiratori: makeRule(false, 'all'),
+      societa: makeRule(false, 'specific'),
+    },
+  },
 ];
 
 const normalizeRoleRule = (raw: any, fallback: RoleReleaseRule): RoleReleaseRule => {
@@ -433,3 +449,32 @@ export function buildLegacyEventResultsAccess(config: SectionReleaseConfig) {
     societa: toLegacy(config.societa),
   };
 }
+
+export function isSocietyPlanPro(
+  societyName: string | null | undefined,
+  societies: any[] = []
+): boolean {
+  const norm = String(societyName || '').trim().toLowerCase();
+  if (!norm) return false;
+  const match = (societies || []).find(
+    (s: any) => String(s?.name || '').trim().toLowerCase() === norm
+  );
+  return String(match?.plan || 'base').toLowerCase() === 'pro';
+}
+
+export function canAccessTvBoard(
+  appSettings: any,
+  user: any,
+  societies: any[] = [],
+  eventLocation?: string | null,
+  simulatedRole?: 'admin' | 'user' | 'society' | null
+): boolean {
+  const effectiveRole = simulatedRole || user?.role || 'user';
+  if (effectiveRole === 'admin') return true;
+  if (effectiveRole !== 'society') return false;
+  const targetSociety = eventLocation || user?.society;
+  if (!isSocietyPlanPro(user?.society, societies)) return false;
+  if (eventLocation && !isSocietyPlanPro(targetSociety, societies)) return false;
+  return hasSectionAccess(appSettings, 'society_tv_board', user, simulatedRole);
+}
+

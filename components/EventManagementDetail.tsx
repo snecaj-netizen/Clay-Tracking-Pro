@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Users, RefreshCw, Save, Clock, Target, 
   ChevronLeft, Mail, Phone, User, Calendar,
-  Download, Trash2, Edit3, Search, Plus, AlertCircle, Printer, Lock, Unlock, X, Copy, AlertTriangle
+  Download, Trash2, Edit3, Search, Plus, AlertCircle, Printer, Lock, Unlock, X, Copy, AlertTriangle, Tv
 } from 'lucide-react';
 import { SocietyEvent, EventSquad, EventRegistration } from '../types';
 import * as XLSX from 'xlsx';
@@ -14,6 +14,7 @@ import { BibPrintModal } from './BibPrintModal';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { resolveCategoryForDiscipline, formatQualificationDisplay, INTERNATIONAL_CODES as SHARED_INTL_CODES } from '../ratingUtils';
+import { canAccessTvBoard } from '../lib/sectionAccess';
 
 interface EventManagementDetailProps {
   event: SocietyEvent;
@@ -22,6 +23,7 @@ interface EventManagementDetailProps {
   user?: any;
   token?: string;
   societies?: any[];
+  appSettings?: any;
   setManagingResultsEvent?: (ev: SocietyEvent | null) => void;
   setViewingResultsEvent?: (ev: SocietyEvent | null) => void;
   onRegisterShooter?: () => void;
@@ -36,6 +38,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
   user,
   token,
   societies = [],
+  appSettings = null,
   setManagingResultsEvent,
   setViewingResultsEvent,
   onRegisterShooter,
@@ -56,6 +59,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
   const [roundsCount, setRoundsCount] = useState(event.total_fields || 1);
   const [useFieldsCapacity, setUseFieldsCapacity] = useState(event.use_fields_capacity || false);
   const [genDay, setGenDay] = useState<'all' | string>('all');
+  const [printField, setPrintField] = useState<'all' | number>('all');
 
   const normalizeDate = (d: any) => {
     if (!d || d === 'all') return 'all';
@@ -101,6 +105,47 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
     if (normalizedGenDay === 'all') return squads;
     return squads.filter(s => normalizeDate(s.squad_day) === normalizedGenDay);
   }, [squads, genDay]);
+
+  const availablePrintFields = useMemo(() => {
+    const set = new Set<number>();
+    displayedSquads.forEach(s => {
+      if (s.field_number !== undefined && s.field_number !== null && Number.isFinite(Number(s.field_number))) {
+        set.add(Number(s.field_number));
+      }
+    });
+    return Array.from(set).sort((a, b) => a - b);
+  }, [displayedSquads]);
+
+  useEffect(() => {
+    if (printField !== 'all' && !availablePrintFields.includes(printField)) {
+      setPrintField('all');
+    }
+  }, [availablePrintFields, printField]);
+
+  const filteredPrintSquads = useMemo(() => {
+    if (printField === 'all') return displayedSquads;
+    return displayedSquads.filter(s => Number(s.field_number) === printField);
+  }, [displayedSquads, printField]);
+
+  const filteredPrintBibShooters = useMemo(() => {
+    const seen = new Set<string>();
+    const list: any[] = [];
+    filteredPrintSquads.forEach(s => {
+      (s.members || []).forEach((m: any) => {
+        const key = String(m.registration_id ?? `${m.bib_number}-${m.last_name}-${m.first_name}`);
+        if (!seen.has(key)) {
+          seen.add(key);
+          list.push(m);
+        }
+      });
+    });
+    return list.sort((a, b) => {
+      const ba = Number(a.bib_number);
+      const bb = Number(b.bib_number);
+      if (Number.isFinite(ba) && Number.isFinite(bb) && ba !== bb) return ba - bb;
+      return String(a.last_name || '').localeCompare(String(b.last_name || ''));
+    });
+  }, [filteredPrintSquads]);
 
   const unassignedRegistrations = useMemo(() => {
     const assignedRegistrationIds = new Set(squads.flatMap(s => s.members.map(m => m.registration_id)));
@@ -835,6 +880,20 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
               <span className="px-3 py-1 rounded-full bg-orange-500/10 text-orange-500 text-[10px] font-black uppercase tracking-widest border border-orange-500/20">
                 Gestione Gara
               </span>
+              {canAccessTvBoard(appSettings, user, societies, event.location) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    window.dispatchEvent(
+                      new CustomEvent('open-tv-board', { detail: { eventId: event.id } })
+                    )
+                  }
+                  className="px-3 py-1 rounded-full bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-colors"
+                >
+                  <Tv className="w-3 h-3" />
+                  Tabellone TV
+                </button>
+              )}
             </div>
             <h1 className="text-xl md:text-2xl font-black text-white uppercase tracking-tight leading-none">
               {event.name}
@@ -1228,15 +1287,33 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                     <RefreshCw className={`w-3.5 h-3.5 ${isGenerating || isSaving ? 'animate-spin' : ''}`} />
                     {isSaving ? 'Salvataggio...' : 'Genera'}
                   </button>
+                  {availablePrintFields.length > 1 && (
+                    <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 [.light-theme_&]:bg-white [.light-theme_&]:border-slate-200">
+                      <Target className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                      <select
+                        value={printField}
+                        onChange={(e) =>
+                          setPrintField(e.target.value === 'all' ? 'all' : Number(e.target.value))
+                        }
+                        aria-label="Filtra stampa per campo"
+                        className="bg-transparent text-[10px] font-black uppercase tracking-widest text-white [.light-theme_&]:text-slate-900 focus:outline-none cursor-pointer"
+                      >
+                        <option value="all" className="bg-slate-950 text-white">Tutti i campi</option>
+                        {availablePrintFields.map((f) => (
+                          <option key={f} value={f} className="bg-slate-950 text-white">
+                            Campo {f}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                   <button
                     onClick={() => {
-                      const normalizedGenDay = normalizeDate(genDay);
-                      const targetSquads = normalizedGenDay === 'all' ? squads : squads.filter(s => normalizeDate(s.squad_day) === normalizedGenDay);
-                      setOrderPreviewSquads(targetSquads);
+                      setOrderPreviewSquads(filteredPrintSquads);
                       setAutoAction('print');
                       setShowOrderPreview(true);
                     }}
-                    disabled={displayedSquads.length === 0 || isSaving}
+                    disabled={filteredPrintSquads.length === 0 || isSaving}
                     className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-800 text-white font-black text-[10px] uppercase tracking-widest hover:bg-slate-700 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -1244,7 +1321,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                   </button>
                   <button 
                     onClick={() => {
-                      const allTeamsData = displayedSquads
+                      const allTeamsData = filteredPrintSquads
                           .filter(s => s.members && s.members.length > 0)
                           .map(s => ({
                           id: String(s.id),
@@ -1265,7 +1342,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                           society: event.location,
                           date: s.squad_day || event.start_date,
                           startTime: s.start_time,
-                          roundNumber: s.round_number
+                          roundNumber: s.round_number,
+                          fieldNumber: s.field_number
                         }));
                         
                         if (allTeamsData.length === 0) {
@@ -1276,23 +1354,27 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                         setAutoAction('print');
                         setSelectedSquadsForSheet(allTeamsData);
                       }}
-                      disabled={displayedSquads.length === 0}
+                      disabled={filteredPrintSquads.length === 0}
                       className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-blue-600 text-white font-black text-[10px] uppercase tracking-widest hover:bg-blue-500 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-600/20"
                     >
                       <Printer className="w-3.5 h-3.5" />
-                      Stampa Statini
+                      Stampa Statini ({filteredPrintSquads.filter(s => s.members && s.members.length > 0).length})
                     </button>
 
                     <button 
                       onClick={() => {
-                        const shootersList = squads.flatMap(s => s.members);
+                        if (filteredPrintBibShooters.length === 0) {
+                          triggerToast?.('Nessun pettorale da stampare con i filtri selezionati', 'error');
+                          return;
+                        }
                         setAutoAction('print');
-                        setSelectedShootersForBibsSheet(shootersList);
+                        setSelectedShootersForBibsSheet(filteredPrintBibShooters);
                       }}
-                      className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-orange-600 text-white font-black text-[10px] uppercase tracking-widest hover:bg-orange-500 transition-all flex items-center justify-center gap-2 shadow-lg shadow-orange-600/20"
+                      disabled={filteredPrintBibShooters.length === 0}
+                      className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-orange-600 text-white font-black text-[10px] uppercase tracking-widest hover:bg-orange-500 transition-all flex items-center justify-center gap-2 shadow-lg shadow-orange-600/20 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Printer className="w-3.5 h-3.5" />
-                      Stampa Pettorali
+                      Stampa Pettorali ({filteredPrintBibShooters.length})
                     </button>
                 </div>
               </div>
@@ -1735,7 +1817,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                                 society: event.location,
                                                 date: squad.squad_day || event.start_date,
                                                 startTime: squad.start_time,
-                                                roundNumber: squad.round_number
+                                                roundNumber: squad.round_number,
+                                                fieldNumber: squad.field_number
                                               };
                                               setAutoAction('print');
                                               setSelectedSquadsForSheet([teamData]);
@@ -2159,6 +2242,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
           }}
           squadNumberMap={squadNumberMap}
           autoAction={autoAction}
+          selectedField={printField}
         />
       )}
 

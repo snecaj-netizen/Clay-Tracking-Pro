@@ -1848,6 +1848,24 @@ const syncAllSocietyPlansToReleases = async () => {
     };
   }
 
+  // Keep society_tv_board strictly restricted to PRO societies without auto-enabling it
+  if (currentReleases.society_tv_board && typeof currentReleases.society_tv_board === 'object') {
+    const prevTv = currentReleases.society_tv_board;
+    const prevTvSoc = prevTv.societa && typeof prevTv.societa === 'object' ? prevTv.societa : null;
+    if (prevTvSoc && Array.isArray(prevTvSoc.allowedSocieties)) {
+      const proSet = new Set(proSocietyNames.map((n) => n.toLowerCase()));
+      currentReleases.society_tv_board = {
+        ...prevTv,
+        societa: {
+          ...prevTvSoc,
+          allowedSocieties: prevTvSoc.allowedSocieties.filter((n: string) =>
+            proSet.has(String(n || '').trim().toLowerCase())
+          ),
+        },
+      };
+    }
+  }
+
   await pool.query(
     `INSERT INTO app_settings (key, value, updated_at)
      VALUES ('section_releases', $1, CURRENT_TIMESTAMP)
@@ -16165,6 +16183,251 @@ app.get('/api/public/events/:id/teams', async (req, res) => {
     res.json(normalizedTeams);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// Unified, non-PII endpoint for Club House TV / Kiosk live leaderboard
+app.get('/api/public/events/:id/tv-board', async (req, res) => {
+  const eventId = req.params.id;
+  try {
+    // Check optional JWT (same cookie + bearer resolution as authenticateToken) so Admin can always preview any event
+    let isAdmin = false;
+    const authHeader = req.headers['authorization'];
+    const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1]?.trim() : null;
+    const token = (bearerToken && bearerToken !== 'null' && bearerToken !== 'undefined' && bearerToken !== 'session')
+      ? bearerToken
+      : req.cookies?.auth_token;
+    if (token) {
+      try {
+        const decoded: any = jwt.verify(token, JWT_SECRET);
+        if (decoded?.id) {
+          const { rows: uRows } = await pool.query(
+            'SELECT role, is_super_admin, email FROM users WHERE id = $1 LIMIT 1',
+            [decoded.id]
+          );
+          const dbUser = uRows[0];
+          isAdmin = Boolean(
+            dbUser && (
+              dbUser.role === 'admin' ||
+              Boolean(dbUser.is_super_admin) ||
+              String(dbUser.email || '').trim().toLowerCase() === 'snecaj@gmail.com'
+            )
+          );
+        }
+      } catch {
+        isAdmin = false;
+      }
+    }
+
+    const { rows: evRows } = await pool.query(
+      `SELECT
+         e.id, e.name, e.type, e.discipline, e.location, e.start_date, e.end_date,
+         e.start_time, e.end_time, e.targets, e.total_fields, e.is_public, e.is_odt_public,
+         s.id as society_id, s.name as society_name, s.code as society_code,
+         s.city as society_city, s.logo as society_logo,
+         COALESCE(s.plan, 'base') as society_plan,
+         s.sponsor_name, s.sponsor_url, s.sponsor_logo
+       FROM events e
+       LEFT JOIN societies s ON (
+         LOWER(TRIM(e.location)) = LOWER(TRIM(s.name))
+         OR (TRIM(COALESCE(s.code, '')) <> '' AND LOWER(TRIM(e.location)) LIKE '%' || LOWER(TRIM(s.code)) || '%')
+       )
+       WHERE e.id = $1
+       ORDER BY CASE WHEN LOWER(TRIM(e.location)) = LOWER(TRIM(s.name)) THEN 0 ELSE 1 END
+       LIMIT 1`,
+      [eventId]
+    );
+
+    if (evRows.length === 0) {
+      return res.status(404).json({ allowed: false, reason: 'event_not_found' });
+    }
+
+    const ev = evRows[0];
+    const isSocietyPro = String(ev.society_plan || 'base').toLowerCase() === 'pro';
+
+    if (!isAdmin) {
+      if (!ev.is_public && !ev.is_odt_public) {
+        return res.json({ allowed: false, reason: 'event_not_public' });
+      }
+      if (!isSocietyPro) {
+        return res.json({ allowed: false, reason: 'not_pro' });
+      }
+
+      const { rows: srRows } = await pool.query(
+        "SELECT value FROM app_settings WHERE key = 'section_releases' LIMIT 1"
+      );
+      const rawVal = srRows[0]?.value;
+      const releases = rawVal
+        ? (typeof rawVal === 'string' ? JSON.parse(rawVal) : rawVal)
+        : {};
+      const tvCfg = releases?.society_tv_board;
+      if (!tvCfg || tvCfg.globalEnabled !== true || !tvCfg.societa?.enabled) {
+        return res.json({ allowed: false, reason: 'feature_disabled' });
+      }
+      if (tvCfg.societa.mode === 'specific') {
+        const compact = (v: string) => String(v || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+        const locNorm = String(ev.location || '').trim().toLowerCase();
+        const socNorm = String(ev.society_name || '').trim().toLowerCase();
+        const locCompact = compact(locNorm);
+        const socCompact = compact(socNorm);
+        const socCodeNorm = String(ev.society_code || '').trim().toLowerCase();
+        const allowedList = Array.isArray(tvCfg.societa.allowedSocieties)
+          ? tvCfg.societa.allowedSocieties
+          : [];
+        const matched = allowedList.some((name: string) => {
+          const n = String(name || '').trim().toLowerCase();
+          const nc = compact(n);
+          return Boolean(n) && (
+            n === locNorm ||
+            (socNorm && n === socNorm) ||
+            (socCodeNorm && n === socCodeNorm) ||
+            (nc && (nc === locCompact || (socCompact && nc === socCompact)))
+          );
+        });
+        if (!matched) {
+          return res.json({ allowed: false, reason: 'society_not_enabled' });
+        }
+      }
+    }
+
+    // Fetch non-PII results
+    let results: any[] = [];
+    if (isAdmin || ev.is_public) {
+      const { rows: resultRows } = await pool.query(
+        `SELECT
+           c.id, c.discipline, c.totalscore, c.totaltargets, c.scores, c.detailedscores,
+           c.shoot_off, c.category_at_time, c.qualification_at_time, c.society_at_time,
+           c.ranking_preference, c.ranking_preference_override, c.team_id, c.team_name,
+           u.name as user_name, u.surname as user_surname, u.society,
+           u.category, u.discipline_categories, u.is_cacciatore, u.is_amatore, u.qualification
+         FROM competitions c
+         JOIN users u ON c.user_id = u.id
+         WHERE c.event_id = $1
+         ORDER BY c.totalscore DESC`,
+        [eventId]
+      );
+      results = resultRows.map((r: any) => {
+        const discCat = resolveCategoryForDisciplineBackend(r, r.discipline || ev.discipline || '');
+        const effectiveCat = (r.category_at_time && r.category_at_time !== 'N/D') ? r.category_at_time : discCat;
+        const effectiveQual = r.qualification_at_time || r.qualification || '';
+        return {
+          id: r.id,
+          user_name: r.user_name,
+          user_surname: r.user_surname,
+          society: r.society_at_time || r.society || '',
+          category: effectiveCat,
+          qualification: effectiveQual,
+          totalscore: r.totalscore,
+          totaltargets: r.totaltargets,
+          scores: r.scores ? (typeof r.scores === 'string' ? JSON.parse(r.scores) : r.scores) : [],
+          detailedScores: r.detailedscores ? (typeof r.detailedscores === 'string' ? JSON.parse(r.detailedscores) : r.detailedscores) : null,
+          shoot_off: r.shoot_off,
+          team_id: r.team_id,
+          team_name: r.team_name,
+          ranking_preference: r.ranking_preference_override || r.ranking_preference || null,
+        };
+      });
+    }
+
+    // Fetch non-PII squads / ODT
+    let squads: any[] = [];
+    if (isAdmin || ev.is_odt_public) {
+      const { rows: squadRows } = await pool.query(
+        'SELECT id, squad_number, squad_day, field_number, start_time, round_number FROM event_squads WHERE event_id = $1 ORDER BY squad_day, start_time, field_number, squad_number',
+        [eventId]
+      );
+      for (const squad of squadRows) {
+        const { rows: members } = await pool.query(
+          `SELECT m.position, m.bib_number, r.registration_type,
+                  u.name as first_name, u.surname as last_name, u.society,
+                  u.category, u.discipline_categories, u.is_cacciatore, u.is_amatore, u.qualification
+           FROM event_squad_members m
+           JOIN event_registrations r ON m.registration_id = r.id
+           JOIN users u ON r.user_id = u.id
+           WHERE m.squad_id = $1
+           ORDER BY m.position`,
+          [squad.id]
+        );
+        squads.push({
+          ...squad,
+          members: members.map((m: any) => ({
+            position: m.position,
+            bib_number: m.bib_number,
+            registration_type: m.registration_type,
+            first_name: m.first_name,
+            last_name: m.last_name,
+            society: m.society || '',
+            category: resolveCategoryForDisciplineBackend(m, ev.discipline || ''),
+            qualification: m.qualification || '',
+          })),
+        });
+      }
+    }
+
+    // Fetch non-PII teams
+    let teams: any[] = [];
+    if (isAdmin || ev.is_public) {
+      const { rows: teamRows } = await pool.query(
+        `SELECT t.id, t.name, t.society, t.type, t.discipline,
+                COALESCE(
+                  json_agg(
+                    json_build_object(
+                      'id', u.id,
+                      'first_name', u.name,
+                      'last_name', u.surname
+                    )
+                  ) FILTER (WHERE u.id IS NOT NULL),
+                  '[]'
+                ) as members
+         FROM teams t
+         JOIN events e ON e.name = t.competition_name
+         LEFT JOIN team_members tm ON t.id = tm.team_id
+         LEFT JOIN users u ON tm.user_id = u.id
+         WHERE e.id = $1
+         GROUP BY t.id`,
+        [eventId]
+      );
+      teams = teamRows;
+    }
+
+    res.json({
+      allowed: true,
+      event: {
+        id: ev.id,
+        name: ev.name,
+        type: ev.type,
+        discipline: ev.discipline,
+        location: ev.location,
+        start_date: ev.start_date,
+        end_date: ev.end_date,
+        start_time: ev.start_time,
+        end_time: ev.end_time,
+        targets: ev.targets,
+        total_fields: ev.total_fields,
+        is_public: Boolean(ev.is_public),
+        is_odt_public: Boolean(ev.is_odt_public),
+      },
+      society: ev.society_id
+        ? {
+            id: ev.society_id,
+            name: ev.society_name,
+            code: ev.society_code,
+            city: ev.society_city,
+            logo: stripLogoForList(ev.society_logo, ev.society_id),
+            plan: ev.society_plan,
+            sponsor_name: ev.sponsor_name || null,
+            sponsor_url: ev.sponsor_url || null,
+            sponsor_logo: stripSponsorLogoForList(ev.sponsor_logo, ev.society_id),
+          }
+        : null,
+      results,
+      squads,
+      teams,
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (err: any) {
+    console.error('TV BOARD ERROR:', err.message);
+    res.status(500).json({ allowed: false, reason: 'server_error', error: err.message });
   }
 });
 

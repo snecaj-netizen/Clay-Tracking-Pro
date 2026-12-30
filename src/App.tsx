@@ -69,6 +69,7 @@ const SocietyDetailModal = lazy(() => import('../components/SocietyDetailModal')
 const NotificationsPage = lazy(() => import('../components/NotificationsPage'));
 const EventRegistrationModal = lazy(() => import('../components/EventRegistrationModal').then(m => ({ default: m.EventRegistrationModal })));
 const PublicPortal = lazy(() => import('../components/PublicPortal'));
+const TvLeaderboardView = lazy(() => import('../components/TvLeaderboardView'));
 const PublicShowcase = lazy(() => import('../components/PublicShowcase'));
 const PrivacyPolicyView = lazy(() => import('../components/PrivacyPolicyView'));
 import { hasSectionAccess, getSectionConfig } from '../lib/sectionAccess';
@@ -304,6 +305,15 @@ const App: React.FC = () => {
   const [editingRegistration, setEditingRegistration] = useState<any | null>(null);
   const [prefillTeamData, setPrefillTeamData] = useState<{ competition_name: string, discipline: string, society: string, date: string, location: string, targets?: number } | null>(null);
   const [initialEventId, setInitialEventId] = useState<string | null>(null);
+  const [tvEventId, setTvEventId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('tv') === '1' && params.get('eventId')) {
+      return params.get('eventId');
+    }
+    const match = window.location.pathname.match(/^\/tv\/([^/?#]+)/i);
+    return match ? decodeURIComponent(match[1]) : null;
+  });
   const [initialAdminTab, setInitialAdminTab] = useState<string | null>(user?.role === 'society' ? 'overview' : null);
   const [initialViewMode, setInitialViewMode] = useState<string | null>(null);
   const [initialSocietyName, setInitialSocietyName] = useState<string | null>(null);
@@ -548,6 +558,11 @@ const App: React.FC = () => {
 
         const path = window.location.pathname;
         const searchParams = new URLSearchParams(window.location.search);
+        const tvMatch = path.match(/^\/tv\/([^/?#]+)/i);
+        if ((searchParams.get('tv') === '1' && searchParams.get('eventId')) || tvMatch) {
+          setTvEventId(searchParams.get('eventId') || (tvMatch ? decodeURIComponent(tvMatch[1]) : null));
+          return;
+        }
         
         if (path === '/le-tue-gare') {
           setView('le-tue-gare');
@@ -1649,6 +1664,54 @@ const App: React.FC = () => {
   const isTermsOfServiceEnabled = Boolean(
     getSectionConfig(appSettings, 'terms_of_service').globalEnabled
   );
+  // Listen for in-app requests to launch TV / Kiosk mode (works cleanly inside iframes)
+  useEffect(() => {
+    const onOpenTv = (ev: Event) => {
+      const id = (ev as CustomEvent<{ eventId?: string }>).detail?.eventId;
+      if (!id) return;
+      const nextUrl = `/?tv=1&eventId=${encodeURIComponent(id)}`;
+      window.history.pushState({ tvEventId: id }, '', nextUrl);
+      setTvEventId(String(id));
+    };
+    const onPop = () => {
+      const params = new URLSearchParams(window.location.search);
+      const tvMatch = window.location.pathname.match(/^\/tv\/([^/?#]+)/i);
+      if (params.get('tv') === '1' && params.get('eventId')) {
+        setTvEventId(params.get('eventId'));
+      } else if (tvMatch) {
+        setTvEventId(decodeURIComponent(tvMatch[1]));
+      } else {
+        setTvEventId(null);
+      }
+    };
+    window.addEventListener('open-tv-board', onOpenTv);
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('open-tv-board', onOpenTv);
+      window.removeEventListener('popstate', onPop);
+    };
+  }, []);
+
+  // Standalone Club House TV / Kiosk mode (server enforces Admin or released PRO society)
+  if (tvEventId) {
+    return (
+      <Suspense fallback={<LoadingFallback />}>
+        <TvLeaderboardView
+          eventId={tvEventId}
+          token={token}
+          onExit={() => {
+            setTvEventId(null);
+            if (window.history.length > 1) {
+              window.history.back();
+            } else {
+              window.history.replaceState({}, '', '/');
+            }
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   if (!token) {
     if (!settingsLoaded) {
       return (
@@ -2105,7 +2168,12 @@ const App: React.FC = () => {
 
           {view === 'public-portal' && (
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 h-full">
-              <PublicPortal token={token || undefined} onPushState={handlePushPortalState} />
+              <PublicPortal
+                token={token || undefined}
+                user={user}
+                appSettings={appSettings}
+                onPushState={handlePushPortalState}
+              />
             </div>
           )}
 

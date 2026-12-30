@@ -193,12 +193,15 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
       }
     }
     if (sec.supportsSocieta && cfg.societa.enabled) {
+      const proSuffix = sec.proOnlySocieties ? ' PRO' : '';
       if (cfg.societa.mode === 'all') {
-        parts.push('Tutte le Società');
+        parts.push(`Tutte le Società${proSuffix}`);
       } else {
         const sCount = cfg.societa.allowedSocieties.length;
         parts.push(
-          sCount > 0 ? `${sCount} società specific${sCount === 1 ? 'a' : 'he'}` : 'Società (nessuna selezionata)'
+          sCount > 0
+            ? `${sCount} società${proSuffix} specific${sCount === 1 ? 'a' : 'he'}`
+            : `Società${proSuffix} (nessuna selezionata)`
         );
       }
     }
@@ -353,7 +356,12 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
 
           const socQueryKey = `${sec.key}_soc`;
           const socSearch = (societyQueryMap[socQueryKey] || '').trim().toLowerCase();
-          const matchingSocietiesForSocieta = sortedSocieties.filter((s: any) =>
+          const baseSocietiesForSocieta = sec.proOnlySocieties
+            ? sortedSocieties.filter(
+                (s: any) => String(s?.plan || 'base').toLowerCase() === 'pro'
+              )
+            : sortedSocieties;
+          const matchingSocietiesForSocieta = baseSocietiesForSocieta.filter((s: any) =>
             !socSearch
               ? true
               : String(s.name || '').toLowerCase().includes(socSearch) ||
@@ -373,6 +381,11 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
                     <span className="text-sm font-bold text-white group-hover:text-orange-400 transition-colors">
                       {sec.label}
                     </span>
+                    {sec.proOnlySocieties && (
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                        Solo PRO
+                      </span>
+                    )}
                     <span className="text-slate-600" aria-hidden="true">
                       ·
                     </span>
@@ -718,9 +731,13 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
                       <div className="border border-slate-800 rounded-xl p-3 sm:p-5 bg-slate-900/60 space-y-4">
                         <div className="flex items-center justify-between gap-3">
                           <div>
-                            <h4 className="text-sm font-bold text-white">Accesso Società</h4>
+                            <h4 className="text-sm font-bold text-white">
+                              {sec.proOnlySocieties ? 'Accesso Società PRO' : 'Accesso Società'}
+                            </h4>
                             <p className="text-xs text-slate-400 mt-0.5">
-                              Regole per account con ruolo Società
+                              {sec.proOnlySocieties
+                                ? 'Disponibile esclusivamente per società con piano PRO attivo'
+                                : 'Regole per account con ruolo Società'}
                             </p>
                           </div>
                           <button
@@ -761,8 +778,10 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
                                     : 'text-slate-400 hover:text-white'
                                 }`}
                               >
-                                <span className="sm:hidden">Tutte</span>
-                                <span className="hidden sm:inline">Tutte le Società</span>
+                                <span className="sm:hidden">{sec.proOnlySocieties ? 'Tutte PRO' : 'Tutte'}</span>
+                                <span className="hidden sm:inline">
+                                  {sec.proOnlySocieties ? 'Tutte le Società PRO' : 'Tutte le Società'}
+                                </span>
                               </button>
                               <button
                                 type="button"
@@ -778,8 +797,10 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
                                     : 'text-slate-400 hover:text-white'
                                 }`}
                               >
-                                <span className="sm:hidden">Singole</span>
-                                <span className="hidden sm:inline">Singole Società</span>
+                                <span className="sm:hidden">{sec.proOnlySocieties ? 'Singole PRO' : 'Singole'}</span>
+                                <span className="hidden sm:inline">
+                                  {sec.proOnlySocieties ? 'Singole Società PRO' : 'Singole Società'}
+                                </span>
                               </button>
                             </div>
 
@@ -817,6 +838,13 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
                                   className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-orange-600 outline-none"
                                 />
                                 <div className="max-h-64 overflow-y-auto border border-slate-800 rounded-lg divide-y divide-slate-800/60 bg-slate-950/60">
+                                  {matchingSocietiesForSocieta.length === 0 ? (
+                                    <div className="px-3 py-4 text-center text-xs text-slate-500">
+                                      {sec.proOnlySocieties
+                                        ? 'Nessuna società PRO trovata.'
+                                        : 'Nessuna società trovata.'}
+                                    </div>
+                                  ) : null}
                                   {matchingSocietiesForSocieta.map((soc: any) => {
                                     const checked = cfg.societa.allowedSocieties.includes(soc.name);
                                     return (

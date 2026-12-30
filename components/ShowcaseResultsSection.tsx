@@ -9,10 +9,13 @@ import { useLanguage } from '../contexts/LanguageContext';
 import EventResultsManager from './EventResultsManager';
 import ShootingOrderPreview from './ShootingOrderPreview';
 import ProBadge, { isSafeHttpUrl } from './ProBadge';
+import { canAccessTvBoard } from '../lib/sectionAccess';
 
 export interface ShowcaseResultsSectionProps {
   events: SocietyEvent[];
   societies?: any[];
+  user?: any;
+  appSettings?: any;
   loading?: boolean;
   themeMode?: 'light' | 'dark';
   isMobilePreview?: boolean;
@@ -67,6 +70,8 @@ const formatDateRange = (
 export const ShowcaseResultsSection: React.FC<ShowcaseResultsSectionProps> = ({
   events,
   societies = [],
+  user = null,
+  appSettings = null,
   loading = false,
   themeMode = 'light',
   isMobilePreview = false,
@@ -425,17 +430,33 @@ export const ShowcaseResultsSection: React.FC<ShowcaseResultsSectionProps> = ({
               </div>
             </div>
 
-            {Boolean(viewingResultEvent.is_odt_public) && (
-              <button
-                type="button"
-                onClick={() => handleViewShootingOrder(viewingResultEvent)}
-                disabled={fetchingOdtId === viewingResultEvent.id}
-                className={`min-h-[40px] px-4 rounded-xl border text-xs font-bold ${t.ghostBtn} whitespace-nowrap shrink-0 flex items-center justify-center gap-2 disabled:opacity-60`}
-              >
-                <i className={`fas ${fetchingOdtId === viewingResultEvent.id ? 'fa-spinner fa-spin' : 'fa-list-ol'} text-[11px]`}></i>
-                <span>{isIt ? 'Ordine di Tiro (ODT)' : 'Shooting Order'}</span>
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {canAccessTvBoard(appSettings, user, societies, viewingResultEvent.location) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    window.dispatchEvent(
+                      new CustomEvent('open-tv-board', { detail: { eventId: viewingResultEvent.id } })
+                    )
+                  }
+                  className="min-h-[40px] px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-xs font-bold whitespace-nowrap shrink-0 flex items-center justify-center gap-2 transition-colors"
+                >
+                  <i className="fas fa-tv text-[11px]"></i>
+                  <span>{isIt ? 'Modalità TV' : 'TV Mode'}</span>
+                </button>
+              )}
+              {Boolean(viewingResultEvent.is_odt_public) && (
+                <button
+                  type="button"
+                  onClick={() => handleViewShootingOrder(viewingResultEvent)}
+                  disabled={fetchingOdtId === viewingResultEvent.id}
+                  className={`min-h-[40px] px-4 rounded-xl border text-xs font-bold ${t.ghostBtn} whitespace-nowrap shrink-0 flex items-center justify-center gap-2 disabled:opacity-60`}
+                >
+                  <i className={`fas ${fetchingOdtId === viewingResultEvent.id ? 'fa-spinner fa-spin' : 'fa-list-ol'} text-[11px]`}></i>
+                  <span>{isIt ? 'Ordine di Tiro (ODT)' : 'Shooting Order'}</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {odtError && (

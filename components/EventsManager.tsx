@@ -14,7 +14,7 @@ import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { compressImage } from '../lib/imageCompressor';
 import { EventControlManager } from './EventControlManager';
-import { hasSectionAccess } from '../lib/sectionAccess';
+import { hasSectionAccess, canAccessTvBoard } from '../lib/sectionAccess';
 
 interface EventsManagerProps {
   user: any;
@@ -1603,6 +1603,21 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                               <span className="truncate">{ev.is_public ? t('remove_from_portal') : t('publish_to_portal')}</span>
                             </button>
                           </div>
+
+                          {canAccessTvBoard(appSettings, user, societies, ev.location) && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                window.dispatchEvent(
+                                  new CustomEvent('open-tv-board', { detail: { eventId: ev.id } })
+                                )
+                              }
+                              className="w-full py-2 px-2.5 rounded-xl text-[9px] font-bold uppercase tracking-wide transition-all border bg-orange-500/10 text-orange-500 border-orange-500/25 hover:bg-orange-600 hover:text-white flex items-center justify-center gap-1.5 whitespace-nowrap"
+                            >
+                              <i className="fas fa-tv text-[9px] shrink-0"></i>
+                              <span className="truncate">Tabellone TV</span>
+                            </button>
+                          )}
                         </>
                       );
                     })()}
@@ -1766,6 +1781,21 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                         <span className="truncate">{ev.is_public ? t('remove_from_portal') : t('publish_to_portal')}</span>
                       </button>
                     </div>
+
+                    {canAccessTvBoard(appSettings, user, societies, ev.location) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          window.dispatchEvent(
+                            new CustomEvent('open-tv-board', { detail: { eventId: ev.id } })
+                          )
+                        }
+                        className="w-full py-2 px-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all border bg-orange-500/10 text-orange-500 border-orange-500/25 hover:bg-orange-600 hover:text-white flex items-center justify-center gap-1.5"
+                      >
+                        <i className="fas fa-tv text-[9px]"></i>
+                        <span className="truncate">Tabellone TV</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -2929,6 +2959,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
           user={user}
           token={token}
           societies={societies}
+          appSettings={appSettings}
           setManagingResultsEvent={setManagingResultsEvent}
           setViewingResultsEvent={setViewingResultsEvent}
           onRegisterShooter={() => setRegisteringEvent(managingEventDetail)}

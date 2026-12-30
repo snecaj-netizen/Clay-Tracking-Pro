@@ -5,6 +5,8 @@ import ShowcaseResultsSection from './ShowcaseResultsSection';
 
 interface PublicPortalProps {
   token?: string;
+  user?: any;
+  appSettings?: any;
   embedded?: boolean;
   onPushState?: (subState: { portalView: string; name?: string; type?: string; eventId?: string }) => void;
 }
@@ -15,7 +17,7 @@ const getInitialLightTheme = (): 'light' | 'dark' => {
   return 'light';
 };
 
-const PublicPortal: React.FC<PublicPortalProps> = ({ embedded = false, onPushState }) => {
+const PublicPortal: React.FC<PublicPortalProps> = ({ user, appSettings, embedded = false, onPushState }) => {
   const { language, t } = useLanguage();
   const [events, setEvents] = useState<SocietyEvent[]>([]);
   const [societies, setSocieties] = useState<any[]>([]);
@@ -152,6 +154,8 @@ const PublicPortal: React.FC<PublicPortalProps> = ({ embedded = false, onPushSta
         <ShowcaseResultsSection
           events={events}
           societies={societies}
+          user={user}
+          appSettings={appSettings}
           loading={loading}
           themeMode={themeMode}
           containerClassName="py-4 sm:py-6 space-y-5"

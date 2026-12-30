@@ -11,9 +11,10 @@ interface ShootingOrderPreviewProps {
   onClose: () => void;
   squadNumberMap: Map<number | string, number>;
   autoAction?: 'print' | 'download' | null;
+  selectedField?: number | 'all';
 }
 
-const ShootingOrderPreview: React.FC<ShootingOrderPreviewProps> = ({ event, squads, onClose, squadNumberMap, autoAction }) => {
+const ShootingOrderPreview: React.FC<ShootingOrderPreviewProps> = ({ event, squads, onClose, squadNumberMap, autoAction, selectedField = 'all' }) => {
   const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -60,8 +61,9 @@ const ShootingOrderPreview: React.FC<ShootingOrderPreviewProps> = ({ event, squa
     });
 
     const maxField = event.total_fields || Math.max(...squads.map(s => s.field_number), 0);
-    const fields = Array.from({ length: maxField }, (_, i) => i + 1);
-    const isPortrait = maxField <= 3;
+    const allFields = Array.from({ length: maxField }, (_, i) => i + 1);
+    const fields = selectedField !== 'all' ? [Number(selectedField)] : allFields;
+    const isPortrait = fields.length <= 3;
     const slotsPerPage = isPortrait ? 5 : 3;
 
     return {
@@ -70,7 +72,7 @@ const ShootingOrderPreview: React.FC<ShootingOrderPreviewProps> = ({ event, squa
       isPortrait,
       slotsPerPage
     };
-  }, [squads, event.total_fields]);
+  }, [squads, event.total_fields, selectedField]);
 
   const days = Object.keys(dayData.grouped).sort();
 

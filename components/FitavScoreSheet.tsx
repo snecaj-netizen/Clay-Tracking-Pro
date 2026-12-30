@@ -12,6 +12,7 @@ interface FitavScoreSheetProps {
     date?: string;
     startTime?: string;
     roundNumber?: number;
+    fieldNumber?: number;
   }[];
   event?: SocietyEvent;
   onClose: () => void;
@@ -183,7 +184,18 @@ const FitavScoreSheet: React.FC<FitavScoreSheetProps> = ({ teams, event, onClose
               </div>
               <div className="flex items-end gap-2">
                 <span className="text-slate-500">Data:</span>
-                <span className="flex-1 border-b border-black pb-0.5 text-center">{team.date || (event?.start_date ? new Date(event.start_date).toLocaleDateString('it-IT') : '____/____/________')}</span>
+                <span className="flex-1 border-b border-black pb-0.5 text-center">
+                  {(() => {
+                    const raw = team.date || event?.start_date || '';
+                    const iso = String(raw).match(/^(\d{4})-(\d{2})-(\d{2})/);
+                    if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+                    if (raw) {
+                      const d = new Date(raw);
+                      if (!Number.isNaN(d.getTime())) return d.toLocaleDateString('it-IT');
+                    }
+                    return '____/____/________';
+                  })()}
+                </span>
               </div>
               <div className="flex items-end gap-2">
                 <span className="text-slate-500">Orario:</span>
@@ -191,7 +203,9 @@ const FitavScoreSheet: React.FC<FitavScoreSheetProps> = ({ teams, event, onClose
               </div>
               <div className="flex items-end gap-2">
                 <span className="text-slate-500">Campo:</span>
-                <span className="flex-1 border-b border-black pb-0.5 truncate">{team.society || event?.location || 'N.D.'}</span>
+                <span className="flex-1 border-b border-black pb-0.5 truncate">
+                  {team.fieldNumber ? `Campo ${team.fieldNumber}` : (team.society || event?.location || 'N.D.')}
+                </span>
               </div>
             </div>
 
