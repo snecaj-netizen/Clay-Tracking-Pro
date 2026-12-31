@@ -8,6 +8,7 @@ export interface TvBoardSettings {
   isPaused: boolean;
   pinnedSlideId: string | null;
   tickerMessage: string;
+  autoFullscreen: boolean;
 }
 
 export const DEFAULT_TV_SETTINGS: TvBoardSettings = {
@@ -18,6 +19,7 @@ export const DEFAULT_TV_SETTINGS: TvBoardSettings = {
   isPaused: false,
   pinnedSlideId: null,
   tickerMessage: '',
+  autoFullscreen: false,
 };
 
 const VALID_MODES: readonly TvSlideFilterMode[] = [
@@ -82,6 +84,9 @@ export function normalizeTvSettings(
       ? obj.tickerMessage.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 140)
       : fallback.tickerMessage;
 
+  const autoFullscreen =
+    typeof obj.autoFullscreen === 'boolean' ? obj.autoFullscreen : fallback.autoFullscreen;
+
   return {
     mode,
     intervalSec,
@@ -90,5 +95,6 @@ export function normalizeTvSettings(
     isPaused,
     pinnedSlideId,
     tickerMessage,
+    autoFullscreen,
   };
 }

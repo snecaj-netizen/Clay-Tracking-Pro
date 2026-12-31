@@ -463,7 +463,14 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
   const [mode, setMode] = useState<TvSlideFilterMode>(DEFAULT_TV_SETTINGS.mode);
   const [pinnedSlideId, setPinnedSlideId] = useState<string | null>(DEFAULT_TV_SETTINGS.pinnedSlideId);
   const [tickerMessage, setTickerMessage] = useState<string>(DEFAULT_TV_SETTINGS.tickerMessage);
+  const [autoFullscreen, setAutoFullscreen] = useState<boolean>(DEFAULT_TV_SETTINGS.autoFullscreen);
   const [recentlyUpdatedIds, setRecentlyUpdatedIds] = useState<Set<string>>(() => new Set());
+  const [fsPromptDismissed, setFsPromptDismissed] = useState(false);
+
+  const fsRequestedFromUrl = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('fs') === '1';
+  }, []);
 
   const [slideIndex, setSlideIndex] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -482,6 +489,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
   const manualScrollPauseRef = useRef<number>(0);
   const prevScoreSignatureRef = useRef<Map<string, string> | null>(null);
   const clearHighlightTimerRef = useRef<number | null>(null);
+  const triedAutoFsRef = useRef<boolean>(false);
 
   const canManage = Boolean(data?.canManage);
   openMenuRef.current = openMenu;
@@ -572,6 +580,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
           setIsPaused(synced.isPaused);
           setPinnedSlideId(synced.pinnedSlideId);
           setTickerMessage(synced.tickerMessage);
+          setAutoFullscreen(synced.autoFullscreen);
         }
 
         setData(json);
@@ -596,6 +605,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
       if (patch.isPaused !== undefined) setIsPaused(patch.isPaused);
       if (patch.pinnedSlideId !== undefined) setPinnedSlideId(patch.pinnedSlideId);
       if (patch.tickerMessage !== undefined) setTickerMessage(patch.tickerMessage);
+      if (patch.autoFullscreen !== undefined) setAutoFullscreen(patch.autoFullscreen);
 
       if (!canManage) return;
       try {
@@ -623,6 +633,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
             setIsPaused(synced.isPaused);
             setPinnedSlideId(synced.pinnedSlideId);
             setTickerMessage(synced.tickerMessage);
+            setAutoFullscreen(synced.autoFullscreen);
           }
         }
       } catch {
@@ -739,6 +750,23 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
       // Ignore if blocked by iframe/browser policy
     }
   };
+
+  // Attempt automatic fullscreen when launched with ?fs=1 (from TvConfigModal)
+  useEffect(() => {
+    if (!data?.allowed || triedAutoFsRef.current) return;
+    if (!fsRequestedFromUrl) return;
+    if (document.fullscreenElement) return;
+    triedAutoFsRef.current = true;
+    void document.documentElement.requestFullscreen?.().catch(() => {
+      // Browser blocked auto-fullscreen without user gesture; the one-click prompt will appear
+    });
+  }, [data?.allowed, fsRequestedFromUrl]);
+
+  const showFsPrompt =
+    Boolean(data?.allowed) &&
+    !isFullscreen &&
+    !fsPromptDismissed &&
+    (fsRequestedFromUrl || (canManage && autoFullscreen));
 
   const handleCopyTvLink = async () => {
     try {
@@ -2029,6 +2057,30 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
           )}
         </div>
       </footer>
+
+      {/* One-click fullscreen prompt when requested by TV config and blocked by browser policy */}
+      {showFsPrompt && (
+        <div className="fixed top-4 right-4 z-[60] flex items-center gap-1.5 rounded-full bg-[#ea580c] text-[#ffffff] shadow-xl border border-[#fb923c]/60 pl-3.5 pr-1.5 py-1.5 animate-in fade-in slide-in-from-top-2 duration-300">
+          <button
+            type="button"
+            onClick={() => {
+              void toggleFullscreen();
+            }}
+            className="flex items-center gap-2 text-xs font-bold whitespace-nowrap cursor-pointer"
+          >
+            <Maximize2 className="w-3.5 h-3.5" />
+            <span>{isIt ? 'Attiva schermo intero' : 'Enter fullscreen'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setFsPromptDismissed(true)}
+            className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-[#c2410c] transition-colors cursor-pointer"
+            aria-label={isIt ? 'Chiudi avviso' : 'Dismiss prompt'}
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Auto-hiding floating control bar — VISIBLE ONLY to Admin or hosting PRO Society */}
       {canManage && (

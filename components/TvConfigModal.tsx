@@ -14,6 +14,8 @@ import {
   RefreshCw,
   AlertCircle,
   Lock,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import {
   DEFAULT_TV_SETTINGS,
@@ -470,6 +472,45 @@ export const TvConfigModal: React.FC<TvConfigModalProps> = ({
                 </div>
               </div>
 
+              {/* Start in fullscreen option */}
+              <div className="space-y-1.5">
+                <div className="text-xs font-black uppercase tracking-wider text-[#525252]">
+                  {isIt ? 'Avvio a schermo intero' : 'Start in Fullscreen'}
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5]">
+                  {([
+                    { value: false, label: isIt ? 'Normale' : 'Normal' },
+                    { value: true, label: isIt ? 'Schermo intero' : 'Fullscreen' },
+                  ] as const).map((opt) => (
+                    <button
+                      key={String(opt.value)}
+                      type="button"
+                      disabled={!canManage}
+                      onClick={() => setSettings((prev) => ({ ...prev, autoFullscreen: opt.value }))}
+                      className={`py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60 ${
+                        settings.autoFullscreen === opt.value
+                          ? 'bg-[#ea580c] text-[#ffffff]'
+                          : 'text-[#525252] hover:text-[#171717]'
+                      }`}
+                    >
+                      {opt.value ? (
+                        <Maximize2 className="w-3.5 h-3.5" />
+                      ) : (
+                        <Minimize2 className="w-3.5 h-3.5" />
+                      )}
+                      <span>{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+                {settings.autoFullscreen && (
+                  <p className="text-[11px] text-[#737373] leading-snug">
+                    {isIt
+                      ? 'Per sicurezza i browser possono richiedere un clic nella nuova scheda per attivare lo schermo intero.'
+                      : 'For security, browsers may require one click in the new tab to enter fullscreen.'}
+                  </p>
+                )}
+              </div>
+
               {/* Optional secretariat announcement */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
@@ -570,7 +611,7 @@ export const TvConfigModal: React.FC<TvConfigModalProps> = ({
 
             {allowed && (
               <a
-                href={tvShareUrl}
+                href={settings.autoFullscreen ? `${tvShareUrl}&fs=1` : tvShareUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => {
