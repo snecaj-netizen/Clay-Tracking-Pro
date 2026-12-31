@@ -2750,33 +2750,6 @@ const initDB = async () => {
       console.log("✅ Admin user verified in database.");
     }
 
-    // Reset admin notifications and settings as requested (one-time)
-    if (!fs.existsSync('.admin_reset_done')) {
-      try {
-        const adminEmail = 'snecaj@gmail.com';
-        const { rows: adminRows } = await pool.query("SELECT id FROM users WHERE email = $1", [adminEmail]);
-        if (adminRows.length > 0) {
-          const adminId = adminRows[0].id;
-          // Delete all notifications for admin
-          await pool.query("DELETE FROM notifications WHERE user_id = $1", [adminId]);
-          // Reset settings: disable admin_notifications_enabled to stop getting others' notifications
-          await pool.query(`
-            INSERT INTO notification_settings (user_id, global_enabled, admin_notifications_enabled, muted_entities)
-            VALUES ($1, true, false, '[]'::jsonb)
-            ON CONFLICT (user_id) DO UPDATE SET 
-              global_enabled = true, 
-              admin_notifications_enabled = false, 
-              muted_entities = '[]'::jsonb
-          `, [adminId]);
-
-          fs.writeFileSync('.admin_reset_done', 'true');
-          console.log("Admin notifications and settings reset successfully for Stefano Necaj.");
-        }
-      } catch (e) {
-        console.log("Error resetting admin notifications:", e);
-      }
-    }
-
     // Note: automatic society seeding from free-text fields in users/teams/events/competitions was intentionally removed
     // so regional names (e.g. from Rappresentativa Regionale) and ad-hoc locations are not created as ghost societies.
 
