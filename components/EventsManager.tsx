@@ -15,6 +15,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { compressImage } from '../lib/imageCompressor';
 import { EventControlManager } from './EventControlManager';
 import { hasSectionAccess, canAccessTvBoard } from '../lib/sectionAccess';
+import EventCodeBadge from './EventCodeBadge';
 
 interface EventsManagerProps {
   user: any;
@@ -195,6 +196,7 @@ const EventCard = React.memo(({
             <span className={`text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter ${ev.visibility === 'Pubblica' ? 'bg-emerald-900/30 text-emerald-400 border border-emerald-900/50' : 'bg-slate-800 text-slate-400 border border-slate-700'}`}>
               {ev.visibility === 'Pubblica' ? t('public') : t('private')}
             </span>
+            <EventCodeBadge event={ev} user={user} />
           </div>
           <h3 className="text-sm font-black text-white truncate group-hover:text-orange-500 transition-colors uppercase italic tracking-tight">{ev.name}</h3>
           <p className="text-[9px] text-slate-400 mt-0.5 truncate">
@@ -645,6 +647,21 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   const [internalFilterActivation] = useState('');
   const filterActivation = externalFilterActivation !== undefined ? externalFilterActivation : internalFilterActivation;
 
+  const [filterSearch, setFilterSearch] = useState('');
+  const matchesEventSearch = React.useCallback((ev: SocietyEvent) => {
+    const q = filterSearch.trim().toLowerCase();
+    if (!q) return true;
+    const isAdminOrSoc = user?.role === 'admin' || user?.role === 'society';
+    return (
+      String(ev.name || '').toLowerCase().includes(q) ||
+      String(ev.location || '').toLowerCase().includes(q) ||
+      (isAdminOrSoc && (
+        String(ev.event_code || '').toLowerCase().includes(q) ||
+        String(ev.id || '').toLowerCase().includes(q)
+      ))
+    );
+  }, [filterSearch, user?.role]);
+
   const prevFilterMonthRef = React.useRef(filterMonth);
   const prevFilterYearRef = React.useRef(filterYear);
   const hasAutoJumpedCalendarRef = React.useRef(false);
@@ -697,7 +714,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     }
   }, [filterYear, filterMonth, viewMode, events]);
   
-  const hasActiveFilters = filterSociety !== '' || filterDiscipline !== '' || filterYear !== '' || filterMonth !== '' || filterActivation !== '';
+  const hasActiveFilters = filterSociety !== '' || filterDiscipline !== '' || filterYear !== '' || filterMonth !== '' || filterActivation !== '' || filterSearch.trim() !== '';
 
   const yearOptions = React.useMemo(() => {
     const currentYear = new Date().getFullYear();
@@ -860,9 +877,10 @@ const EventsManager: React.FC<EventsManagerProps> = ({
         const evEnd = cleanDateStr(ev.end_date || ev.start_date);
         if (evEnd && evEnd < todayIso) return false;
       }
+      if (!matchesEventSearch(ev)) return false;
       return true;
     });
-  }, [events, restrictToSociety, user, filterSociety, filterDiscipline, filterActivation, filterRegistrationOpen, todayIso]);
+  }, [events, restrictToSociety, user, filterSociety, filterDiscipline, filterActivation, filterRegistrationOpen, todayIso, matchesEventSearch]);
 
   const nextJumpEvent = React.useMemo(() => {
     return (
@@ -957,6 +975,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
         eventEnd.setHours(23, 59, 59, 999);
         if (eventEnd < today) return false;
       }
+      if (!matchesEventSearch(ev)) return false;
       return true;
     });
     
@@ -1009,7 +1028,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     }
 
     return sorted;
-  }, [events, filterSociety, filterDiscipline, filterYear, effectiveListYear, filterMonth, filterActivation, restrictToSociety, user, nextUpcomingEventId, viewMode, hasSocietaAccess, hasTiratoriAccess, filterRegistrationOpen, listPeriod, todayIso]);
+  }, [events, filterSociety, filterDiscipline, filterYear, effectiveListYear, filterMonth, filterActivation, restrictToSociety, user, nextUpcomingEventId, viewMode, hasSocietaAccess, hasTiratoriAccess, filterRegistrationOpen, listPeriod, todayIso, matchesEventSearch]);
 
   const eventsGroupedByMonth = React.useMemo(() => {
     const groupsMap = new Map<string, { key: string; label: string; shortLabel: string; year: string; events: any[] }>();
@@ -1099,6 +1118,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       }
       if (filterRegistrationOpen && !ev.is_management_enabled) return false;
 
+      if (!matchesEventSearch(ev)) return false;
       return true;
     });
 
@@ -1137,7 +1157,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       // 4. If both are future, sort ascending (closest future event first)
       return startA.getTime() - startB.getTime();
     });
-  }, [events, user, hasSocietaAccess, filterSociety, filterDiscipline, filterYear, filterMonth, filterActivation, filterRegistrationOpen]);
+  }, [events, user, hasSocietaAccess, filterSociety, filterDiscipline, filterYear, filterMonth, filterActivation, filterRegistrationOpen, matchesEventSearch]);
 
   const portalEvents = React.useMemo(() => {
     return managedEvents.filter(ev => ev.is_public);
@@ -1189,7 +1209,29 @@ const EventsManager: React.FC<EventsManagerProps> = ({
   };
 
   const renderFiltersPanel = () => (
-    <div className="p-4 sm:p-5 bg-[#ffffff] dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 animate-in fade-in slide-in-from-top-2 duration-200">
+    <div className="p-4 sm:p-5 bg-[#ffffff] dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 animate-in fade-in slide-in-from-top-2 duration-200 space-y-4">
+      {(user?.role === 'admin' || user?.role === 'society') && (
+        <div className="relative">
+          <i className="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-xs"></i>
+          <input
+            type="text"
+            value={filterSearch}
+            onChange={(e) => setFilterSearch(e.target.value)}
+            placeholder={language === 'it' ? 'Cerca per nome gara, società o codice (es. GAR-2026-0001)...' : 'Search by event name, club, or code (e.g. GAR-2026-0001)...'}
+            className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl pl-9 pr-8 py-2.5 text-neutral-900 dark:text-[#ffffff] text-xs font-semibold focus:border-orange-600 outline-none transition-colors"
+          />
+          {filterSearch && (
+            <button
+              type="button"
+              onClick={() => setFilterSearch('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-orange-500 text-xs"
+              aria-label={language === 'it' ? 'Pulisci ricerca' : 'Clear search'}
+            >
+              <i className="fas fa-times"></i>
+            </button>
+          )}
+        </div>
+      )}
       <div className={`grid grid-cols-1 ${restrictToSociety && user?.role === 'society' ? 'sm:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4'} gap-4`}>
         {!(restrictToSociety && user?.role === 'society') && (
           <div className="space-y-1.5">
@@ -1453,6 +1495,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                           Portale
                         </span>
                       )}
+                      <EventCodeBadge event={ev} user={user} />
                     </div>
                     {canEdit && (
                       <button
@@ -3072,7 +3115,29 @@ const EventsManager: React.FC<EventsManagerProps> = ({
 
       <div className={hideHeader ? "pt-0" : "pt-4"}>
         {!hideHeader && !showForm && showFilters && (
-          <div className="mt-4 p-5 bg-slate-950/50 rounded-2xl border border-slate-800/80 shadow-2xl backdrop-blur-xl animate-in slide-in-from-top-4 duration-300 mb-8">
+          <div className="mt-4 p-5 bg-slate-950/50 rounded-2xl border border-slate-800/80 shadow-2xl backdrop-blur-xl animate-in slide-in-from-top-4 duration-300 mb-8 space-y-4">
+            {(user?.role === 'admin' || user?.role === 'society') && (
+              <div className="relative">
+                <i className="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                <input
+                  type="text"
+                  value={filterSearch}
+                  onChange={(e) => setFilterSearch(e.target.value)}
+                  placeholder={language === 'it' ? 'Cerca per nome gara, società o codice (es. GAR-2026-0001)...' : 'Search by event name, club, or code (e.g. GAR-2026-0001)...'}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-8 py-2.5 text-white text-xs font-bold focus:border-orange-500 outline-none transition-all"
+                />
+                {filterSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setFilterSearch('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-orange-400 text-xs"
+                    aria-label={language === 'it' ? 'Pulisci ricerca' : 'Clear search'}
+                  >
+                    <i className="fas fa-times"></i>
+                  </button>
+                )}
+              </div>
+            )}
             <div className={`grid grid-cols-1 ${restrictToSociety && user?.role === 'society' ? 'sm:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4'} gap-6`}>
               {!(restrictToSociety && user?.role === 'society') && (
                 <div className="space-y-2">
@@ -3166,11 +3231,14 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       {showForm && createPortal(
           <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4">
             <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] w-full max-w-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">
-              <div className="p-6 sm:p-8 border-b border-slate-800 flex items-center justify-between bg-slate-900/50 shrink-0">
-                <h3 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
-                  <i className="fas fa-calendar-plus text-orange-500"></i>
-                  {editingEvent ? t('edit_competition') : t('new_event_title')}
-                </h3>
+              <div className="p-6 sm:p-8 border-b border-slate-800 flex items-center justify-between bg-slate-900/50 shrink-0 gap-3">
+                <div className="flex items-center gap-3 flex-wrap min-w-0">
+                  <h3 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+                    <i className="fas fa-calendar-plus text-orange-500"></i>
+                    {editingEvent ? t('edit_competition') : t('new_event_title')}
+                  </h3>
+                  {editingEvent && <EventCodeBadge event={editingEvent} user={user} />}
+                </div>
                 <button 
                   onClick={resetForm}
                   className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 hover:bg-red-600 hover:text-white transition-all flex items-center justify-center shadow-lg border border-slate-700"
@@ -3775,6 +3843,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                   <span className={`text-[9px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider ${selectedEvent.visibility === 'Pubblica' ? 'bg-emerald-900/40 text-emerald-400 border border-emerald-900/50' : 'bg-slate-800 text-slate-400 border border-slate-700'}`}>
                     {selectedEvent.visibility}
                   </span>
+                  <EventCodeBadge event={selectedEvent} user={user} />
                 </div>
                 <h2 className="text-xl sm:text-2xl font-black text-white leading-tight uppercase italic tracking-tighter break-words">
                   {selectedEvent.name}

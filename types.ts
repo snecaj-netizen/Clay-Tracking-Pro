@@ -316,6 +316,7 @@ export interface DashboardStats {
 
 export interface SocietyEvent {
   id: string;
+  event_code?: string;
   name: string;
   type: string; // Regionale, Nazionale, Internazionale
   visibility: string; // Gara di Società, Pubblica

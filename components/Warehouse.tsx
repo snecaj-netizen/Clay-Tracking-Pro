@@ -6,6 +6,11 @@ import { Cartridge, CartridgeType } from '../types';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { compressImage } from '../lib/imageCompressor';
+import {
+  LEAD_NUMBER_OPTIONS,
+  normalizeLeadNumber,
+  findCartridgeDuplicates,
+} from '../lib/cartridgeUtils';
 
 interface WarehouseProps {
   user: any;
@@ -33,7 +38,7 @@ const Warehouse: React.FC<WarehouseProps> = ({
   const [showForm, setShowForm] = useState(false);
   const [editingCart, setEditingCart] = useState<Cartridge | null>(null);
   const [editingType, setEditingType] = useState<CartridgeType | null>(null);
-  const [expandedProducers, setExpandedProducers] = useState<string[]>([]);
+  const [expandedProducer, setExpandedProducer] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'types' | 'inventory' | 'history'>('types');
   const tabsRef = useRef<HTMLDivElement>(null);
 
@@ -55,6 +60,7 @@ const Warehouse: React.FC<WarehouseProps> = ({
   const handleTabChange = (newTab: 'types' | 'inventory' | 'history') => {
     setActiveTab(newTab);
     setShowForm(false);
+    setExpandedProducer(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -76,9 +82,37 @@ const Warehouse: React.FC<WarehouseProps> = ({
   // Cartridge Type Form states
   const [typeProducer, setTypeProducer] = useState('');
   const [typeModel, setTypeModel] = useState('');
-  const [typeLeadNumber, setTypeLeadNumber] = useState('7.5');
+  const [typeLeadNumber, setTypeLeadNumber] = useState<string>('7 1/2');
   const [typeGrams, setTypeGrams] = useState<number>(28);
   const [typeImageUrl, setTypeImageUrl] = useState('');
+
+  const knownProducers = useMemo(() => {
+    const map = new Map<string, string>();
+    cartridgeTypes.forEach((ct) => {
+      const cleaned = (ct.producer || '').trim();
+      if (!cleaned) return;
+      const key = cleaned.toLowerCase();
+      if (!map.has(key)) map.set(key, cleaned);
+    });
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
+  }, [cartridgeTypes]);
+
+  const duplicateCheck = useMemo(
+    () =>
+      findCartridgeDuplicates(
+        {
+          producer: typeProducer,
+          model: typeModel,
+          leadNumber: typeLeadNumber,
+          grams: typeGrams > 0 ? typeGrams : null,
+        },
+        cartridgeTypes,
+        editingType?.id || null
+      ),
+    [typeProducer, typeModel, typeLeadNumber, typeGrams, cartridgeTypes, editingType?.id]
+  );
+
+  const hasExactDuplicate = Boolean(duplicateCheck.exactMatch);
 
   const stats = useMemo(() => {
     const filteredForStats = filterYear === 'ALL' 
@@ -228,11 +262,12 @@ const Warehouse: React.FC<WarehouseProps> = ({
 
   const handleTypeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (hasExactDuplicate) return;
     const newType: CartridgeType = {
       id: editingType?.id || crypto.randomUUID(),
       producer: typeProducer.trim(),
       model: typeModel.trim(),
-      leadNumber: typeLeadNumber,
+      leadNumber: normalizeLeadNumber(typeLeadNumber) || typeLeadNumber,
       grams: typeGrams,
       imageUrl: typeImageUrl
     };
@@ -307,7 +342,7 @@ const Warehouse: React.FC<WarehouseProps> = ({
   const resetTypeForm = () => {
     setTypeProducer('');
     setTypeModel('');
-    setTypeLeadNumber('7.5');
+    setTypeLeadNumber('7 1/2');
     setTypeGrams(28);
     setTypeImageUrl('');
     setShowForm(false);
@@ -315,11 +350,7 @@ const Warehouse: React.FC<WarehouseProps> = ({
   };
 
   const toggleProducer = (producer: string) => {
-    setExpandedProducers(prev => 
-      prev.includes(producer) 
-        ? prev.filter(p => p !== producer) 
-        : [...prev, producer]
-    );
+    setExpandedProducer((prev) => (prev === producer ? null : producer));
   };
 
   const startEdit = (c: Cartridge) => {
@@ -347,7 +378,7 @@ const Warehouse: React.FC<WarehouseProps> = ({
     setEditingType(t);
     setTypeProducer(t.producer);
     setTypeModel(t.model);
-    setTypeLeadNumber(t.leadNumber);
+    setTypeLeadNumber(normalizeLeadNumber(t.leadNumber) || '7 1/2');
     setTypeGrams(t.grams || 28);
     setTypeImageUrl(t.imageUrl || '');
     setShowForm(true);
@@ -450,25 +481,150 @@ const Warehouse: React.FC<WarehouseProps> = ({
                           </button>
                         </div>
 
-                        <div className="flex-1 grid grid-cols-1 gap-6">
+                        <div className="flex-1 grid grid-cols-1 gap-5">
                           <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('producer')}</label>
-                            <input type="text" required value={typeProducer} onChange={e => setTypeProducer(e.target.value)} placeholder={t('producer_placeholder')} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                            <label className="text-[10px] font-black text-neutral-500 dark:text-slate-400 uppercase tracking-widest ml-1">{t('producer')}</label>
+                            <input
+                              type="text"
+                              required
+                              list="warehouse-producers-list"
+                              value={typeProducer}
+                              onChange={e => setTypeProducer(e.target.value)}
+                              placeholder={t('producer_placeholder')}
+                              className="w-full bg-neutral-50 dark:bg-slate-950 border border-neutral-300 dark:border-slate-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-white text-sm focus:border-orange-600 outline-none transition-all"
+                            />
+                            <datalist id="warehouse-producers-list">
+                              {knownProducers.map((prod) => (
+                                <option key={prod} value={prod} />
+                              ))}
+                            </datalist>
                           </div>
                           <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('model')}</label>
-                            <input type="text" required value={typeModel} onChange={e => setTypeModel(e.target.value)} placeholder={t('model_placeholder')} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                            <label className="text-[10px] font-black text-neutral-500 dark:text-slate-400 uppercase tracking-widest ml-1">{t('model')}</label>
+                            <input
+                              type="text"
+                              required
+                              value={typeModel}
+                              onChange={e => setTypeModel(e.target.value)}
+                              placeholder={t('model_placeholder')}
+                              className="w-full bg-neutral-50 dark:bg-slate-950 border border-neutral-300 dark:border-slate-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-white text-sm focus:border-orange-600 outline-none transition-all"
+                            />
                           </div>
                           <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('lead_label')}</label>
-                              <input type="text" required value={typeLeadNumber} onChange={e => setTypeLeadNumber(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                              <label className="text-[10px] font-black text-neutral-500 dark:text-slate-400 uppercase tracking-widest ml-1">{t('lead_label')}</label>
+                              <div className="relative">
+                                <select
+                                  required
+                                  value={typeLeadNumber}
+                                  onChange={e => setTypeLeadNumber(e.target.value)}
+                                  className="w-full bg-neutral-50 dark:bg-slate-950 border border-neutral-300 dark:border-slate-800 rounded-xl px-4 py-3 pr-9 text-neutral-900 dark:text-white text-sm font-semibold focus:border-orange-600 outline-none transition-all appearance-none cursor-pointer"
+                                >
+                                  {!(LEAD_NUMBER_OPTIONS as readonly string[]).includes(typeLeadNumber) && typeLeadNumber && (
+                                    <option value={typeLeadNumber}>{typeLeadNumber}</option>
+                                  )}
+                                  {LEAD_NUMBER_OPTIONS.map((lead) => (
+                                    <option key={lead} value={lead}>{lead}</option>
+                                  ))}
+                                </select>
+                                <i className="fas fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] text-neutral-400 dark:text-slate-500 pointer-events-none"></i>
+                              </div>
                             </div>
                             <div className="space-y-2">
-                              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('grams_label')}</label>
-                              <input type="number" required placeholder="0" value={typeGrams === 0 ? '' : typeGrams} onChange={e => setTypeGrams(e.target.value === '' ? 0 : parseInt(e.target.value) || 0)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                              <label className="text-[10px] font-black text-neutral-500 dark:text-slate-400 uppercase tracking-widest ml-1">{t('grams_label')}</label>
+                              <input
+                                type="number"
+                                required
+                                min={1}
+                                placeholder="28"
+                                value={typeGrams === 0 ? '' : typeGrams}
+                                onChange={e => setTypeGrams(e.target.value === '' ? 0 : parseInt(e.target.value) || 0)}
+                                className="w-full bg-neutral-50 dark:bg-slate-950 border border-neutral-300 dark:border-slate-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-white text-sm focus:border-orange-600 outline-none transition-all"
+                              />
                             </div>
                           </div>
+
+                          {/* Live duplicate / similarity verification */}
+                          {duplicateCheck.exactMatch && (
+                            <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3.5 space-y-2">
+                              <div className="flex items-start gap-2.5 text-red-600 dark:text-red-400">
+                                <i className="fas fa-ban mt-0.5 text-sm shrink-0"></i>
+                                <div className="text-xs leading-snug">
+                                  <p className="font-bold">
+                                    {language === 'it'
+                                      ? 'Questa cartuccia esiste già in elenco.'
+                                      : 'This cartridge type already exists.'}
+                                  </p>
+                                  <p className="text-[11px] opacity-90 mt-0.5">
+                                    {language === 'it'
+                                      ? 'Non è necessario crearne un doppione: usa la voce già presente.'
+                                      : 'No need to create a duplicate: use the existing entry.'}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2.5 rounded-lg bg-[#ffffff]/80 dark:bg-neutral-950/70 border border-red-500/20 p-2">
+                                <div className="w-9 h-9 rounded-md bg-neutral-200 dark:bg-neutral-800 overflow-hidden shrink-0 flex items-center justify-center">
+                                  {duplicateCheck.exactMatch.imageUrl ? (
+                                    <img src={duplicateCheck.exactMatch.imageUrl} alt={duplicateCheck.exactMatch.model} className="w-full h-full object-cover" />
+                                  ) : (
+                                    <i className="fas fa-box text-neutral-400 text-xs"></i>
+                                  )}
+                                </div>
+                                <div className="min-w-0 text-xs">
+                                  <p className="font-bold text-neutral-900 dark:text-white truncate uppercase">
+                                    {duplicateCheck.exactMatch.producer} {duplicateCheck.exactMatch.model}
+                                  </p>
+                                  <p className="text-[11px] text-neutral-600 dark:text-neutral-400">
+                                    {t('lead_label')} {normalizeLeadNumber(duplicateCheck.exactMatch.leadNumber)} • {duplicateCheck.exactMatch.grams}g
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {!duplicateCheck.exactMatch && duplicateCheck.similarMatches.length > 0 && (
+                            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-2.5">
+                              <div className="flex items-start gap-2.5 text-amber-700 dark:text-amber-300">
+                                <i className="fas fa-triangle-exclamation mt-0.5 text-sm shrink-0"></i>
+                                <div className="text-xs leading-snug">
+                                  <p className="font-bold">
+                                    {language === 'it'
+                                      ? 'Forse questa cartuccia esiste già'
+                                      : 'This cartridge may already exist'}
+                                  </p>
+                                  <p className="text-[11px] opacity-90 mt-0.5">
+                                    {language === 'it'
+                                      ? 'Verifica le cartucce simili qui sotto prima di salvare:'
+                                      : 'Please check the similar entries below before saving:'}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="space-y-1.5">
+                                {duplicateCheck.similarMatches.map((m) => (
+                                  <div
+                                    key={m.id}
+                                    className="flex items-center gap-2.5 rounded-lg bg-[#ffffff]/80 dark:bg-neutral-950/70 border border-amber-500/20 p-2"
+                                  >
+                                    <div className="w-8 h-8 rounded-md bg-neutral-200 dark:bg-neutral-800 overflow-hidden shrink-0 flex items-center justify-center">
+                                      {m.imageUrl ? (
+                                        <img src={m.imageUrl} alt={m.model} className="w-full h-full object-cover" />
+                                      ) : (
+                                        <i className="fas fa-box text-neutral-400 text-[10px]"></i>
+                                      )}
+                                    </div>
+                                    <div className="min-w-0 flex-1 text-xs">
+                                      <p className="font-bold text-neutral-900 dark:text-white truncate uppercase">
+                                        {m.producer} {m.model}
+                                      </p>
+                                      <p className="text-[11px] text-neutral-600 dark:text-neutral-400">
+                                        {t('lead_label')} {normalizeLeadNumber(m.leadNumber)} • {m.grams}g
+                                      </p>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </form>
@@ -476,7 +632,12 @@ const Warehouse: React.FC<WarehouseProps> = ({
 
                   <div className="sticky bottom-0 bg-[#ffffff]/95 dark:bg-neutral-900/95 backdrop-blur-sm p-5 sm:p-6 border-t border-neutral-200 dark:border-neutral-800 flex justify-end gap-3 shrink-0">
                     <button type="button" onClick={resetTypeForm} className="px-5 py-2.5 rounded-xl text-xs font-bold uppercase transition-all bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700">{t('cancel')}</button>
-                    <button type="submit" form="type-form" className="px-5 py-2.5 rounded-xl text-xs font-bold uppercase transition-all bg-orange-600 text-white hover:bg-orange-700 dark:hover:bg-orange-500">
+                    <button
+                      type="submit"
+                      form="type-form"
+                      disabled={hasExactDuplicate}
+                      className="px-5 py-2.5 rounded-xl text-xs font-bold uppercase transition-all bg-orange-600 text-white hover:bg-orange-700 dark:hover:bg-orange-500 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
                       {editingType ? t('save') : t('create')}
                     </button>
                   </div>
@@ -595,7 +756,7 @@ const Warehouse: React.FC<WarehouseProps> = ({
             )}
 
             {activeTab === 'types' && (
-              <div className="space-y-6">
+              <div className="space-y-2.5">
                 {cartridgeTypes.length === 0 ? (
                   <div className="text-center py-20 text-neutral-500 dark:text-neutral-400 border border-dashed border-neutral-300 dark:border-neutral-800 rounded-2xl">
                     <i className="fas fa-tags text-4xl mb-3 opacity-30"></i>
@@ -603,65 +764,109 @@ const Warehouse: React.FC<WarehouseProps> = ({
                   </div>
                 ) : (
                   typesByProducer.map(([producer, types]) => {
-                    const isExpanded = expandedProducers.includes(producer);
+                    const isExpanded = expandedProducer === producer;
                     return (
-                      <div key={producer} className="space-y-3">
-                        <button 
+                      <div
+                        key={producer}
+                        className={`rounded-2xl border overflow-hidden transition-colors ${
+                          isExpanded
+                            ? 'bg-[#ffffff] dark:bg-neutral-900 border-orange-500/40 shadow-sm'
+                            : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700'
+                        }`}
+                      >
+                        <button
+                          type="button"
                           onClick={() => toggleProducer(producer)}
-                          className="w-full flex items-center justify-between px-2 group"
+                          aria-expanded={isExpanded}
+                          className={`w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors ${
+                            isExpanded
+                              ? 'bg-orange-500/5 dark:bg-orange-500/10'
+                              : 'hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
+                          }`}
                         >
-                          <h3 className="text-sm font-black text-white group-hover:text-orange-500 uppercase tracking-widest flex items-center gap-2 transition-colors">
-                            <span className={`w-1 h-4 rounded-full transition-colors ${isExpanded ? 'bg-orange-600' : 'bg-slate-700 group-hover:bg-orange-600/50'}`}></span>
-                            {producer}
-                          </h3>
-                          <div className="flex items-center gap-3">
-                            <span className="text-[10px] font-bold text-slate-500 group-hover:text-orange-500 uppercase bg-slate-900 px-2 py-0.5 rounded-md border border-slate-800 transition-colors">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className={`w-1 h-5 rounded-full shrink-0 transition-colors ${
+                                isExpanded ? 'bg-orange-500' : 'bg-neutral-300 dark:bg-neutral-700'
+                              }`}
+                            />
+                            <h3 className={`text-sm font-extrabold uppercase tracking-wide truncate transition-colors ${
+                              isExpanded ? 'text-[#c2410c] dark:text-[#fb923c]' : 'text-neutral-900 dark:text-[#ffffff]'
+                            }`}>
+                              {producer}
+                            </h3>
+                          </div>
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            <span className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded-lg tabular-nums ${
+                              isExpanded
+                                ? 'bg-orange-500/15 text-[#c2410c] dark:text-[#fb923c]'
+                                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
+                            }`}>
                               {types.length} {t('types_label')}
                             </span>
-                            <i className={`fas fa-chevron-down text-[8px] text-slate-600 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}></i>
+                            <span className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-200 ${
+                              isExpanded
+                                ? 'bg-orange-500/15 text-[#c2410c] dark:text-[#fb923c] rotate-180'
+                                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400'
+                            }`}>
+                              <i className="fas fa-chevron-down text-[10px]"></i>
+                            </span>
                           </div>
                         </button>
-                        
-                        <AnimatePresence>
+
+                        <AnimatePresence initial={false}>
                           {isExpanded && (
-                            <motion.div 
+                            <motion.div
                               initial={{ height: 0, opacity: 0 }}
                               animate={{ height: 'auto', opacity: 1 }}
                               exit={{ height: 0, opacity: 0 }}
-                              transition={{ duration: 0.3, ease: "easeInOut" }}
+                              transition={{ duration: 0.22, ease: 'easeInOut' }}
                               className="overflow-hidden"
                             >
-                              <div className="grid grid-cols-1 gap-3 pb-2">
+                              <div className="border-t border-neutral-200/80 dark:border-neutral-800 p-3 space-y-2 bg-neutral-50/70 dark:bg-neutral-950/50">
                                 {types.map(type => (
-                                  <div key={type.id} className="bg-slate-900 border border-slate-800 p-3 rounded-2xl flex items-center justify-between group hover:border-slate-700 transition-all">
-                                    <div className="flex items-center gap-3">
-                                      <div className="w-12 h-12 bg-slate-800 rounded-lg overflow-hidden flex-shrink-0">
-                                        {type.imageUrl ? <img src={type.imageUrl} alt={type.model} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><i className="fas fa-box text-slate-700 text-xs"></i></div>}
+                                  <div
+                                    key={type.id}
+                                    className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 py-2.5 rounded-xl flex items-center justify-between gap-3 hover:border-orange-500/30 transition-colors"
+                                  >
+                                    <div className="flex items-center gap-3 min-w-0">
+                                      <div className="w-11 h-11 bg-neutral-100 dark:bg-neutral-800 rounded-lg overflow-hidden shrink-0 flex items-center justify-center">
+                                        {type.imageUrl ? (
+                                          <img src={type.imageUrl} alt={type.model} className="w-full h-full object-cover" />
+                                        ) : (
+                                          <i className="fas fa-box text-neutral-400 dark:text-neutral-600 text-xs"></i>
+                                        )}
                                       </div>
-                                      <div>
-                                        <h4 className="font-bold text-white text-sm leading-tight uppercase">{type.producer}</h4>
-                                        <p className="text-[10px] text-orange-500 font-bold uppercase tracking-wider">{type.model} • {t('lead_label')} {type.leadNumber} • {type.grams}g</p>
+                                      <div className="min-w-0">
+                                        <h4 className="font-bold text-neutral-900 dark:text-[#ffffff] text-sm leading-tight uppercase truncate">
+                                          {type.model}
+                                        </h4>
+                                        <p className="text-[11px] text-[#c2410c] dark:text-[#fb923c] font-semibold mt-0.5 tabular-nums">
+                                          {t('lead_label')} {normalizeLeadNumber(type.leadNumber)}{type.grams ? ` · ${type.grams}g` : ''}
+                                        </p>
                                         {user?.role === 'admin' && type.createdByName && (
-                                          <p className="text-[9px] text-slate-500 font-medium mt-0.5 italic">
+                                          <p className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
                                             {t('uploaded_by')}: {type.createdByName} {type.createdBySurname}
                                           </p>
                                         )}
                                       </div>
                                     </div>
-                                    <div className="flex gap-1">
+                                    <div className="flex items-center gap-1.5 shrink-0">
                                       {(user?.role === 'admin' || type.createdBy === user?.id) && (
-                                        <button 
-                                          onClick={() => startEditType(type)} 
-                                          className="p-2 rounded-lg border border-slate-800 bg-slate-900 text-slate-500 hover:text-orange-500 hover:border-slate-700 transition-all"
+                                        <button
+                                          type="button"
+                                          onClick={() => startEditType(type)}
+                                          className="w-8 h-8 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 text-neutral-500 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-400 hover:border-orange-500/40 transition-colors flex items-center justify-center"
                                           title={t('edit')}
                                         >
                                           <i className="fas fa-edit text-xs"></i>
                                         </button>
                                       )}
                                       {user?.role === 'admin' && (
-                                        <button 
-                                          onClick={() => triggerConfirm(t('delete_type_title'), t('confirm_delete_type_desc'), () => onDeleteType(type.id), t('delete'), 'danger')} 
-                                          className="p-2 rounded-lg border border-slate-800 bg-slate-900 text-slate-500 hover:text-red-500 hover:border-slate-700 transition-all"
+                                        <button
+                                          type="button"
+                                          onClick={() => triggerConfirm(t('delete_type_title'), t('confirm_delete_type_desc'), () => onDeleteType(type.id), t('delete'), 'danger')}
+                                          className="w-8 h-8 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 text-neutral-500 dark:text-neutral-400 hover:text-red-600 dark:hover:text-red-400 hover:border-red-500/40 transition-colors flex items-center justify-center"
                                           title={t('delete')}
                                         >
                                           <i className="fas fa-trash text-xs"></i>
@@ -682,7 +887,7 @@ const Warehouse: React.FC<WarehouseProps> = ({
             )}
 
             {activeTab === 'inventory' && (
-              <div className="space-y-8">
+              <div className="space-y-2.5">
                 {groupedStock.length === 0 ? (
                   <div className="text-center py-20 text-neutral-500 dark:text-neutral-400 border border-dashed border-neutral-300 dark:border-neutral-800 rounded-2xl">
                     <i className="fas fa-box-open text-4xl mb-3 opacity-30"></i>
@@ -690,35 +895,66 @@ const Warehouse: React.FC<WarehouseProps> = ({
                   </div>
                 ) : (
                   inventoryByProducer.map(([producer, items]) => {
-                    const isExpanded = expandedProducers.includes(producer);
+                    const isExpanded = expandedProducer === producer;
                     return (
-                      <div key={producer} className="space-y-4">
-                        <button 
+                      <div
+                        key={producer}
+                        className={`rounded-2xl border overflow-hidden transition-colors ${
+                          isExpanded
+                            ? 'bg-[#ffffff] dark:bg-neutral-900 border-orange-500/40 shadow-sm'
+                            : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700'
+                        }`}
+                      >
+                        <button
+                          type="button"
                           onClick={() => toggleProducer(producer)}
-                          className="w-full flex items-center justify-between px-2 group"
+                          aria-expanded={isExpanded}
+                          className={`w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors ${
+                            isExpanded
+                              ? 'bg-orange-500/5 dark:bg-orange-500/10'
+                              : 'hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
+                          }`}
                         >
-                          <h3 className="text-sm font-black text-white group-hover:text-orange-500 uppercase tracking-widest flex items-center gap-2 transition-colors">
-                            <span className={`w-1 h-4 rounded-full transition-colors ${isExpanded ? 'bg-orange-600' : 'bg-slate-700 group-hover:bg-orange-600/50'}`}></span>
-                            {producer}
-                          </h3>
-                          <div className="flex items-center gap-3">
-                            <span className="text-[10px] font-bold text-slate-500 group-hover:text-orange-500 uppercase bg-slate-900 px-2 py-0.5 rounded-md border border-slate-800 transition-colors">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className={`w-1 h-5 rounded-full shrink-0 transition-colors ${
+                                isExpanded ? 'bg-orange-500' : 'bg-neutral-300 dark:bg-neutral-700'
+                              }`}
+                            />
+                            <h3 className={`text-sm font-extrabold uppercase tracking-wide truncate transition-colors ${
+                              isExpanded ? 'text-[#c2410c] dark:text-[#fb923c]' : 'text-neutral-900 dark:text-[#ffffff]'
+                            }`}>
+                              {producer}
+                            </h3>
+                          </div>
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            <span className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded-lg tabular-nums ${
+                              isExpanded
+                                ? 'bg-orange-500/15 text-[#c2410c] dark:text-[#fb923c]'
+                                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
+                            }`}>
                               {items.reduce((acc, curr) => acc + curr.total, 0)} {t('pieces_short')}
                             </span>
-                            <i className={`fas fa-chevron-down text-[8px] text-slate-600 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}></i>
+                            <span className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-200 ${
+                              isExpanded
+                                ? 'bg-orange-500/15 text-[#c2410c] dark:text-[#fb923c] rotate-180'
+                                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400'
+                            }`}>
+                              <i className="fas fa-chevron-down text-[10px]"></i>
+                            </span>
                           </div>
                         </button>
 
-                        <AnimatePresence>
+                        <AnimatePresence initial={false}>
                           {isExpanded && (
                             <motion.div
                               initial={{ height: 0, opacity: 0 }}
                               animate={{ height: 'auto', opacity: 1 }}
                               exit={{ height: 0, opacity: 0 }}
-                              transition={{ duration: 0.3, ease: "easeInOut" }}
+                              transition={{ duration: 0.22, ease: 'easeInOut' }}
                               className="overflow-hidden"
                             >
-                              <div className="grid grid-cols-1 gap-4 pb-2">
+                              <div className="border-t border-neutral-200/80 dark:border-neutral-800 p-3 space-y-3 bg-neutral-50/70 dark:bg-neutral-950/50">
                                 {items.map(type => (
                                   <div key={type.typeId || `${type.producer}-${type.model}-${type.leadNumber}-${type.grams || 0}`} className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl overflow-hidden group hover:border-orange-500/40 transition-all flex flex-col sm:flex-row sm:h-40">
                                     <div className="w-full sm:w-28 h-24 sm:h-full bg-slate-800 relative overflow-hidden flex-shrink-0">
@@ -850,6 +1086,7 @@ const Warehouse: React.FC<WarehouseProps> = ({
                     <i className="fas fa-euro-sign text-base sm:text-xl"></i>
                   </div>
                 </div>
+                <div className="space-y-2.5">
                 {historyByProducer.length === 0 ? (
                   <div className="text-center py-20 text-neutral-500 dark:text-neutral-400 border border-dashed border-neutral-300 dark:border-neutral-800 rounded-2xl">
                     <i className="fas fa-box-open text-4xl mb-3 opacity-30"></i>
@@ -857,36 +1094,67 @@ const Warehouse: React.FC<WarehouseProps> = ({
                   </div>
                 ) : (
                   historyByProducer.map(([producer, items]) => {
-                    const isExpanded = expandedProducers.includes(producer);
+                    const isExpanded = expandedProducer === producer;
                     const totalPurchasedForProducer = items.reduce((acc, c) => acc + (c.initialQuantity || c.quantity), 0);
                     return (
-                      <div key={producer} className="space-y-4">
-                        <button 
+                      <div
+                        key={producer}
+                        className={`rounded-2xl border overflow-hidden transition-colors ${
+                          isExpanded
+                            ? 'bg-[#ffffff] dark:bg-neutral-900 border-orange-500/40 shadow-sm'
+                            : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700'
+                        }`}
+                      >
+                        <button
+                          type="button"
                           onClick={() => toggleProducer(producer)}
-                          className="w-full flex items-center justify-between px-2 group"
+                          aria-expanded={isExpanded}
+                          className={`w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors ${
+                            isExpanded
+                              ? 'bg-orange-500/5 dark:bg-orange-500/10'
+                              : 'hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
+                          }`}
                         >
-                          <h3 className="text-sm font-black text-white group-hover:text-orange-500 uppercase tracking-widest flex items-center gap-2 transition-colors">
-                            <span className={`w-1 h-4 rounded-full transition-colors ${isExpanded ? 'bg-orange-600' : 'bg-slate-700 group-hover:bg-orange-600/50'}`}></span>
-                            {producer}
-                          </h3>
-                          <div className="flex items-center gap-3">
-                            <span className="text-[10px] font-bold text-slate-500 group-hover:text-orange-500 uppercase bg-slate-900 px-2 py-0.5 rounded-md border border-slate-800 transition-colors">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className={`w-1 h-5 rounded-full shrink-0 transition-colors ${
+                                isExpanded ? 'bg-orange-500' : 'bg-neutral-300 dark:bg-neutral-700'
+                              }`}
+                            />
+                            <h3 className={`text-sm font-extrabold uppercase tracking-wide truncate transition-colors ${
+                              isExpanded ? 'text-[#c2410c] dark:text-[#fb923c]' : 'text-neutral-900 dark:text-[#ffffff]'
+                            }`}>
+                              {producer}
+                            </h3>
+                          </div>
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            <span className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded-lg tabular-nums ${
+                              isExpanded
+                                ? 'bg-orange-500/15 text-[#c2410c] dark:text-[#fb923c]'
+                                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
+                            }`}>
                               {totalPurchasedForProducer} {t('pieces_short')}
                             </span>
-                            <i className={`fas fa-chevron-down text-[8px] text-slate-600 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}></i>
+                            <span className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-200 ${
+                              isExpanded
+                                ? 'bg-orange-500/15 text-[#c2410c] dark:text-[#fb923c] rotate-180'
+                                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400'
+                            }`}>
+                              <i className="fas fa-chevron-down text-[10px]"></i>
+                            </span>
                           </div>
                         </button>
 
-                        <AnimatePresence>
+                        <AnimatePresence initial={false}>
                           {isExpanded && (
                             <motion.div
                               initial={{ height: 0, opacity: 0 }}
                               animate={{ height: 'auto', opacity: 1 }}
                               exit={{ height: 0, opacity: 0 }}
-                              transition={{ duration: 0.3, ease: "easeInOut" }}
+                              transition={{ duration: 0.22, ease: 'easeInOut' }}
                               className="overflow-hidden"
                             >
-                              <div className="grid grid-cols-1 gap-3 pb-2">
+                              <div className="border-t border-neutral-200/80 dark:border-neutral-800 p-3 space-y-2 bg-neutral-50/70 dark:bg-neutral-950/50">
                                 {items.map(c => {
                                   const typeInfo = c.typeId ? cartridgeTypes.find(t => t.id === c.typeId) : null;
                                   const displayProducer = typeInfo?.producer || c.producer;
@@ -895,49 +1163,52 @@ const Warehouse: React.FC<WarehouseProps> = ({
                                   const displayImageUrl = typeInfo?.imageUrl || c.imageUrl;
 
                                   return (
-                                    <div key={c.id} className="bg-slate-900 border border-slate-800 p-3 rounded-2xl flex items-center justify-between group">
-                                      <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 bg-slate-800 rounded-lg overflow-hidden flex-shrink-0">
-                                          {displayImageUrl ? <img src={displayImageUrl} alt={displayModel} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><i className="fas fa-box text-slate-700 text-xs"></i></div>}
+                                    <div key={c.id} className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 py-2.5 rounded-xl flex items-center justify-between gap-3">
+                                      <div className="flex items-center gap-3 min-w-0">
+                                        <div className="w-10 h-10 bg-neutral-100 dark:bg-neutral-800 rounded-lg overflow-hidden shrink-0 flex items-center justify-center">
+                                          {displayImageUrl ? <img src={displayImageUrl} alt={displayModel} className="w-full h-full object-cover" /> : <i className="fas fa-box text-neutral-400 dark:text-neutral-600 text-xs"></i>}
                                         </div>
-                                        <div>
-                                          <h4 className="font-bold text-white text-xs leading-tight">{displayProducer} <span className="text-orange-500">{displayModel}</span> {displayGrams && <span className="text-slate-500">• {displayGrams}g</span>}</h4>
-                                          <p className="text-[9px] text-slate-600 font-bold uppercase">{new Date(c.purchaseDate).toLocaleDateString(language === 'it' ? 'it-IT' : 'en-US')} {c.armory && `• ${c.armory}`}</p>
+                                        <div className="min-w-0">
+                                          <h4 className="font-bold text-neutral-900 dark:text-[#ffffff] text-xs leading-tight truncate">{displayProducer} <span className="text-[#c2410c] dark:text-[#fb923c]">{displayModel}</span> {displayGrams && <span className="text-neutral-500 dark:text-neutral-400">· {displayGrams}g</span>}</h4>
+                                          <p className="text-[10px] text-neutral-500 dark:text-neutral-400 font-medium mt-0.5 truncate">{new Date(c.purchaseDate).toLocaleDateString(language === 'it' ? 'it-IT' : 'en-US')} {c.armory && `· ${c.armory}`}</p>
                                         </div>
                                       </div>
-                                      <div className="flex items-center gap-2">
-                                        <div className="text-right">
-                                          <p className="text-xs font-black text-white">{c.initialQuantity || c.quantity} <span className="text-[9px] text-slate-500">{t('pieces_short')}</span></p>
-                                          <p className="text-[9px] text-blue-500 font-bold">€{c.cost.toFixed(2)}</p>
+                                      <div className="flex items-center gap-2 shrink-0">
+                                        <div className="text-right tabular-nums">
+                                          <p className="text-xs font-bold text-neutral-900 dark:text-[#ffffff]">{c.initialQuantity || c.quantity} <span className="text-[9px] text-neutral-500">{t('pieces_short')}</span></p>
+                                          <p className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold">€{c.cost.toFixed(2)}</p>
                                         </div>
                                         <div className="flex gap-1">
-                                          <button 
-                                            onClick={() => startEdit(c)} 
-                                            className="p-2 rounded-lg border border-slate-800 bg-slate-900 text-slate-500 hover:text-orange-500 hover:border-slate-700 transition-all"
+                                          <button
+                                            type="button"
+                                            onClick={() => startEdit(c)}
+                                            className="w-8 h-8 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 text-neutral-500 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-400 hover:border-orange-500/40 transition-colors flex items-center justify-center"
                                             title={t('edit')}
                                           >
                                             <i className="fas fa-edit text-xs"></i>
                                           </button>
-                                          <button 
-                                            onClick={() => triggerConfirm(t('delete_stock_title'), t('confirm_delete_stock_desc'), () => onDelete(c.id), t('delete'), 'danger')} 
-                                            className="p-2 rounded-lg border border-slate-800 bg-slate-900 text-slate-500 hover:text-red-500 hover:border-slate-700 transition-all"
+                                          <button
+                                            type="button"
+                                            onClick={() => triggerConfirm(t('delete_stock_title'), t('confirm_delete_stock_desc'), () => onDelete(c.id), t('delete'), 'danger')}
+                                            className="w-8 h-8 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 text-neutral-500 dark:text-neutral-400 hover:text-red-600 dark:hover:text-red-400 hover:border-red-500/40 transition-colors flex items-center justify-center"
                                             title={t('delete')}
                                           >
                                             <i className="fas fa-trash text-xs"></i>
                                           </button>
                                         </div>
-                                        </div>
                                       </div>
-                                    );
-                                  })}
-                                </div>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-                      );
-                    })
-                  )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    );
+                  })
+                )}
+                </div>
               </div>
             )}
           </motion.div>

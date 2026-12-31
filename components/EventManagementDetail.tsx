@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Users, RefreshCw, Save, Clock, Target, 
-  ChevronLeft, Mail, Phone, User, Calendar,
+  ChevronLeft, User, Calendar,
   Download, Trash2, Edit3, Search, Plus, AlertCircle, Printer, Lock, Unlock, X, Copy, AlertTriangle, Tv
 } from 'lucide-react';
 import { SocietyEvent, EventSquad, EventRegistration } from '../types';
@@ -15,6 +15,8 @@ import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { resolveCategoryForDiscipline, formatQualificationDisplay, INTERNATIONAL_CODES as SHARED_INTL_CODES } from '../ratingUtils';
 import { canAccessTvBoard } from '../lib/sectionAccess';
+import EventCodeBadge from './EventCodeBadge';
+import MaskedContactReveal from './MaskedContactReveal';
 
 interface EventManagementDetailProps {
   event: SocietyEvent;
@@ -894,6 +896,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                   Tabellone TV
                 </button>
               )}
+              <EventCodeBadge event={event} user={user} />
             </div>
             <h1 className="text-xl md:text-2xl font-black text-white uppercase tracking-tight leading-none">
               {event.name}
@@ -1094,16 +1097,34 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                         <td className="px-4 py-3">
                           <div className="flex flex-col gap-1">
                             {reg.email && (
-                              <div className="flex items-center gap-1.5 text-slate-500 hover:text-orange-500 transition-colors">
-                                <Mail className="w-3 h-3 shrink-0" />
-                                <span className="text-[10px] font-medium whitespace-nowrap">{reg.email}</span>
-                              </div>
+                              <MaskedContactReveal
+                                value={reg.email}
+                                field="email"
+                                targetUserId={reg.user_id}
+                                targetName={`${reg.last_name || ''} ${reg.first_name || ''}`.trim()}
+                                eventId={event.id}
+                                registrationId={reg.id}
+                                canReveal={!!user?.is_super_admin || String(user?.email || '').trim().toLowerCase() === 'snecaj@gmail.com'}
+                                token={token}
+                                compact
+                                showIcon
+                                className="text-slate-500"
+                              />
                             )}
                             {reg.phone && (
-                              <div className="flex items-center gap-1.5 text-slate-500 hover:text-orange-500 transition-colors">
-                                <Phone className="w-3 h-3 shrink-0" />
-                                <span className="text-[10px] font-medium whitespace-nowrap">{reg.phone}</span>
-                              </div>
+                              <MaskedContactReveal
+                                value={reg.phone}
+                                field="phone"
+                                targetUserId={reg.user_id}
+                                targetName={`${reg.last_name || ''} ${reg.first_name || ''}`.trim()}
+                                eventId={event.id}
+                                registrationId={reg.id}
+                                canReveal={user?.role === 'admin' || user?.role === 'society'}
+                                token={token}
+                                compact
+                                showIcon
+                                className="text-slate-500"
+                              />
                             )}
                           </div>
                         </td>

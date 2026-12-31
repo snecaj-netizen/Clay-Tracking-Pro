@@ -5326,7 +5326,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                   {isAmateur && (
                     <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-black uppercase">Amatore</span>
                   )}
-                  {cand.status === 'preloaded' && (
+                  {user?.role !== 'society' && cand.status === 'preloaded' && (
                     <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[9px] font-black uppercase">Precaricato</span>
                   )}
                   {!candCode && (

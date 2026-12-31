@@ -1380,9 +1380,13 @@ const App: React.FC = () => {
       });
       if (res.ok) {
         fetchData(); // Re-fetch to get the canonical list from server
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        triggerToast(errData.error || 'Impossibile salvare il tipo di cartuccia', 'error');
       }
     } catch (err) {
       console.error('Error saving cartridge type:', err);
+      triggerToast('Errore di rete durante il salvataggio del tipo di cartuccia', 'error');
     }
   };
 

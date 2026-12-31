@@ -16,6 +16,16 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { Worker } from 'node:worker_threads';
 import zlib from 'node:zlib';
 import { normalizeTvSettings } from './lib/tvSettings';
+import {
+  normalizeLeadNumber,
+  compactCartridgeText,
+} from './lib/cartridgeUtils';
+import {
+  maskEmail,
+  maskPhone,
+  isMaskedValue,
+  isFitavPlaceholderEmail,
+} from './lib/privacyMask';
 
 let aiInstance: GoogleGenAI | null = null;
 function getGeminiClient(): GoogleGenAI {
@@ -251,6 +261,7 @@ const authLoginLimiter = createRateLimiter('auth_login', 15, 15 * 60 * 1000);
 const authRegisterLimiter = createRateLimiter('auth_register', 8, 60 * 60 * 1000);
 const authResendLimiter = createRateLimiter('auth_resend', 5, 15 * 60 * 1000);
 const settingsUnlockLimiter = createRateLimiter('settings_unlock', 10, 15 * 60 * 1000);
+const contactRevealLimiter = createRateLimiter('contact_reveal', 40, 10 * 60 * 1000);
 
 const normalizeCategoryBackend = (catStr: any): string => {
   if (!catStr) return 'N/D';
@@ -2422,6 +2433,46 @@ const initDB = async () => {
       await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS is_odt_public BOOLEAN DEFAULT FALSE`);
       await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS tv_settings TEXT`);
       await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS society_code TEXT`);
+      await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS event_code TEXT`);
+      await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_events_event_code ON events(event_code) WHERE event_code IS NOT NULL`);
+
+      // One-time backfill for existing events missing a human-readable GAR-YYYY-NNNN code
+      const { rows: missingCodeEvents } = await pool.query(`
+        SELECT id, start_date, created_at
+        FROM events
+        WHERE event_code IS NULL OR TRIM(event_code) = ''
+        ORDER BY start_date ASC NULLS LAST, created_at ASC NULLS LAST, id ASC
+      `);
+      if (missingCodeEvents.length > 0) {
+        const { rows: existingCodes } = await pool.query(`
+          SELECT event_code FROM events WHERE event_code ~ '^GAR-[0-9]{4}-[0-9]+$'
+        `);
+        const maxByYear = new Map<string, number>();
+        for (const r of existingCodes) {
+          const m = String(r.event_code).match(/^GAR-(\d{4})-(\d+)$/);
+          if (!m) continue;
+          const cur = maxByYear.get(m[1]) || 0;
+          const n = parseInt(m[2], 10);
+          if (n > cur) maxByYear.set(m[1], n);
+        }
+        const fallbackYear = new Date().getFullYear().toString();
+        for (const ev of missingCodeEvents) {
+          const sd = String(ev.start_date || '').trim();
+          const yearMatch = sd.match(/^(\d{4})/);
+          const year = yearMatch
+            ? yearMatch[1]
+            : ev.created_at
+              ? String(new Date(ev.created_at).getFullYear())
+              : fallbackYear;
+          const nextNum = (maxByYear.get(year) || 0) + 1;
+          maxByYear.set(year, nextNum);
+          const code = `GAR-${year}-${String(nextNum).padStart(4, '0')}`;
+          await pool.query(
+            `UPDATE events SET event_code = $1 WHERE id = $2 AND (event_code IS NULL OR TRIM(event_code) = '')`,
+            [code, ev.id]
+          );
+        }
+      }
     } catch (e) {
       console.log("Error adding columns to events:", e);
     }
@@ -2694,6 +2745,23 @@ const initDB = async () => {
       CREATE INDEX IF NOT EXISTS idx_data_snapshots_scope_soc ON data_snapshots (scope, society_id, created_at DESC);
     `).catch((err) => {
       console.error("Error creating data_snapshots table:", err);
+    });
+
+    // Audit log for explicit click-to-reveal contact actions (Super Admin email, Admin/Society phone)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS contact_reveal_logs (
+        id SERIAL PRIMARY KEY,
+        viewer_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        viewer_role TEXT NOT NULL,
+        target_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        field_type TEXT NOT NULL,
+        context TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_contact_reveal_logs_created_at ON contact_reveal_logs (created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_contact_reveal_logs_target_user ON contact_reveal_logs (target_user_id, created_at DESC);
+    `).catch((err) => {
+      console.error("Error creating contact_reveal_logs table:", err);
     });
 
     // Create friendly challenges table
@@ -3261,6 +3329,49 @@ const authenticateToken = (req: any, res: any, next: any) => {
 const isSuperAdminUser = (u: any): boolean => {
   if (!u) return false;
   return !!u.is_super_admin || String(u.email || '').trim().toLowerCase() === 'snecaj@gmail.com';
+};
+
+/**
+ * Masks sensitive contact fields (`email`, `pending_claim_email`, `phone`) for API responses.
+ * Always leaves a user's own record untouched when `viewerUserId` matches `row.id`.
+ */
+const maskUserContactsForResponse = (row: any, viewerUserId?: number | null) => {
+  if (!row) return row;
+  if (viewerUserId && Number(row.id) === Number(viewerUserId)) {
+    return {
+      ...row,
+      email_masked: false,
+      phone_masked: false,
+      has_real_email: !!row.email && !isFitavPlaceholderEmail(row.email),
+      has_phone: !!row.phone,
+    };
+  }
+  const rawEmail = row.email ? String(row.email).trim() : '';
+  const rawPendingEmail = row.pending_claim_email ? String(row.pending_claim_email).trim() : '';
+  const rawPhone = row.phone ? String(row.phone).trim() : '';
+  const hasRealEmail = !!rawEmail && !isFitavPlaceholderEmail(rawEmail);
+  return {
+    ...row,
+    ...(Object.prototype.hasOwnProperty.call(row, 'email')
+      ? {
+          email: rawEmail ? maskEmail(rawEmail) : row.email,
+          email_masked: hasRealEmail,
+          has_real_email: hasRealEmail,
+        }
+      : {}),
+    ...(Object.prototype.hasOwnProperty.call(row, 'pending_claim_email')
+      ? {
+          pending_claim_email: rawPendingEmail ? maskEmail(rawPendingEmail) : row.pending_claim_email,
+        }
+      : {}),
+    ...(Object.prototype.hasOwnProperty.call(row, 'phone')
+      ? {
+          phone: rawPhone ? maskPhone(rawPhone) : row.phone,
+          phone_masked: !!rawPhone,
+          has_phone: !!rawPhone,
+        }
+      : {}),
+  };
 };
 
 const requireAdmin = (req: any, res: any, next: any) => {
@@ -6907,11 +7018,12 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
     if (search && search.trim()) {
       const normalizedSearch = search.trim().replace(/\s+/g, ' ').toLowerCase();
       const searchParam = "%" + normalizedSearch + "%";
+      const allowEmailSearch = isSuperAdminUser(req.user);
       whereClauses.push("(LOWER(name) LIKE $" + (params.length + 1) + 
                         " OR LOWER(surname) LIKE $" + (params.length + 1) + 
                         " OR LOWER(name || ' ' || surname) LIKE $" + (params.length + 1) + 
                         " OR LOWER(surname || ' ' || name) LIKE $" + (params.length + 1) + 
-                        " OR LOWER(email) LIKE $" + (params.length + 1) + 
+                        (allowEmailSearch ? " OR LOWER(email) LIKE $" + (params.length + 1) : "") +
                         " OR LOWER(society) LIKE $" + (params.length + 1) + 
                         " OR LOWER(shooter_code) LIKE $" + (params.length + 1) + ")");
       params.push(searchParam);
@@ -6945,10 +7057,11 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
         params.push(limit, offset);
       }
       const { rows } = await pool.query(query, params);
+      const maskedLiteRows = rows.map(row => maskUserContactsForResponse(row, req.user.id));
       if (limit) {
-        return res.json({ users: rows, total: rows.length });
+        return res.json({ users: maskedLiteRows, total: maskedLiteRows.length });
       }
-      return res.json(rows);
+      return res.json(maskedLiteRows);
     }
 
     // Get total count and live status counts in parallel
@@ -7008,7 +7121,7 @@ app.get('/api/admin/users', authenticateToken, requireAdminOrSociety, async (req
     }
 
     const usersWithStatus = rows.map(user => ({
-      ...user,
+      ...maskUserContactsForResponse(user, req.user.id),
       is_logged_in: activeUsers.has(user.id) && (now - activeUsers.get(user.id)!) < 5 * 60 * 1000,
       scheduled_categories: scheduledByUser.get(user.id) || []
     }));
@@ -9899,7 +10012,7 @@ app.post('/api/admin/users/:id/approve-activation', authenticateToken, requireAd
     const approvedEmail = target.pending_claim_email;
     const lang = target.language || 'it';
     const requestHost = req.get('host');
-    res.json({ success: true, email: approvedEmail });
+    res.json({ success: true, email: maskEmail(approvedEmail) });
 
     void (async () => {
       try {
@@ -11066,7 +11179,7 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
 
   try {
     const userCheck = await pool.query(
-      "SELECT role, is_super_admin, society, email_verified, status, name, email, language, shooter_code, discipline_categories, category, is_cacciatore, is_amatore FROM users WHERE id = $1",
+      "SELECT role, is_super_admin, society, email_verified, status, name, email, phone, language, shooter_code, discipline_categories, category, is_cacciatore, is_amatore FROM users WHERE id = $1",
       [req.params.id]
     );
     if (userCheck.rows.length === 0) return res.status(404).json({ error: 'User not found' });
@@ -11108,13 +11221,16 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
     const effectiveIsAmatore = !effectiveIsCacciatore && !!is_amatore;
     const effectiveDisciplineCategories = (effectiveIsCacciatore || effectiveIsAmatore) ? null : (discipline_categories || null);
 
+    const effectiveEmail = (!email || isMaskedValue(email)) ? targetUser.email : String(email).trim();
+    const effectivePhone = isMaskedValue(phone) ? (targetUser.phone || null) : (phone || null);
+
     if (password) {
       const salt = bcrypt.genSaltSync(10);
       const hash = bcrypt.hashSync(password, salt);
       await pool.query(
         "UPDATE users SET name = $1, surname = $2, email = $3, role = $4, password = $5, category = $6, qualification = $7, society = $8, shooter_code = $9, avatar = $10, birth_date = $11, phone = $12, status = $13, is_international = $14, is_cacciatore = $25, is_amatore = $27, nationality = $15, international_id = $16, original_club = $17, email_verified = $18, language = $20, shotgun_brand = $21, shotgun_model = $22, cartridge_brand = $23, cartridge_model = $24, discipline_categories = $26 WHERE id = $19",
         [
-          upperName, upperSurname, email, effectiveRole, hash, effectiveCategory, finalQualification, effectiveSociety, effectiveShooterCode, avatar || null, birth_date || null, phone || null, effectiveStatus,
+          upperName, upperSurname, effectiveEmail, effectiveRole, hash, effectiveCategory, finalQualification, effectiveSociety, effectiveShooterCode, avatar || null, birth_date || null, effectivePhone, effectiveStatus,
           !!is_international && !effectiveIsCacciatore && !effectiveIsAmatore, nationality || null, international_id || null, upperOriginalClub, targetEmailVerified,
           req.params.id, language || 'it',
           shotgun_brand || null, shotgun_model || null, cartridge_brand || null, cartridge_model || null,
@@ -11125,7 +11241,7 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
       await pool.query(
         "UPDATE users SET name = $1, surname = $2, email = $3, role = $4, category = $5, qualification = $6, society = $7, shooter_code = $8, avatar = $9, birth_date = $10, phone = $11, status = $12, is_international = $13, is_cacciatore = $24, is_amatore = $26, nationality = $14, international_id = $15, original_club = $16, email_verified = $17, language = $19, shotgun_brand = $20, shotgun_model = $21, cartridge_brand = $22, cartridge_model = $23, discipline_categories = $25 WHERE id = $18",
         [
-          upperName, upperSurname, email, effectiveRole, effectiveCategory, finalQualification, effectiveSociety, effectiveShooterCode, avatar || null, birth_date || null, phone || null, effectiveStatus,
+          upperName, upperSurname, effectiveEmail, effectiveRole, effectiveCategory, finalQualification, effectiveSociety, effectiveShooterCode, avatar || null, birth_date || null, effectivePhone, effectiveStatus,
           !!is_international && !effectiveIsCacciatore && !effectiveIsAmatore, nationality || null, international_id || null, upperOriginalClub, targetEmailVerified,
           req.params.id, language || 'it',
           shotgun_brand || null, shotgun_model || null, cartridge_brand || null, cartridge_model || null,
@@ -11136,7 +11252,7 @@ app.put('/api/admin/users/:id', authenticateToken, requireAdminOrSociety, async 
 
     // If the user's status was changed from pending to active, send them an email
     if (oldStatus === 'pending' && status === 'active') {
-      const approvedEmail = email || userCheck.rows[0].email;
+      const approvedEmail = effectiveEmail || userCheck.rows[0].email;
       const approvedName = upperName || userCheck.rows[0].name;
       const approvedLang = language || userCheck.rows[0].language || 'it';
       await sendUserApprovedEmail(approvedEmail, approvedName, approvedLang);
@@ -12594,7 +12710,7 @@ app.get('/api/society/export', authenticateToken, requireAdminOrSociety, async (
         },
       },
       society,
-      shooters,
+      shooters: shooters.map(s => maskUserContactsForResponse(s, req.user.id)),
       teams,
       events,
       results,
@@ -13352,9 +13468,38 @@ app.get('/api/shooters-list', authenticateToken, async (req: any, res) => {
   try {
     if (req.user.role === 'admin' || req.user.role === 'society') {
       const { rows } = await pool.query(
-        "SELECT id, name, surname, category, qualification, society, shooter_code, email, phone, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories, is_cacciatore, is_amatore FROM users WHERE role != 'society' ORDER BY surname, name"
+        "SELECT id, name, surname, category, qualification, society, shooter_code, phone, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, discipline_categories, is_cacciatore, is_amatore FROM users WHERE role != 'society' ORDER BY surname, name"
       );
-      return res.json(rows);
+      const isAdmin = req.user.role === 'admin';
+      const requesterSociety = String(req.user.society || '').trim().toLowerCase();
+      const safeRows = rows.map((row: any) => {
+        const sameSociety = !!requesterSociety && String(row.society || '').trim().toLowerCase() === requesterSociety;
+        const canSeeMaskedPhone = isAdmin || sameSociety;
+        const rawPhone = row.phone ? String(row.phone).trim() : '';
+        return {
+          id: row.id,
+          name: row.name,
+          surname: row.surname,
+          category: row.category,
+          qualification: row.qualification,
+          society: row.society,
+          shooter_code: row.shooter_code,
+          // Never expose shooter emails in /api/shooters-list
+          email: null,
+          // Only return masked phone for admin or same-society shooters
+          phone: canSeeMaskedPhone && rawPhone ? maskPhone(rawPhone) : null,
+          phone_masked: canSeeMaskedPhone && !!rawPhone,
+          has_phone: canSeeMaskedPhone && !!rawPhone,
+          shotgun_brand: row.shotgun_brand,
+          shotgun_model: row.shotgun_model,
+          cartridge_brand: row.cartridge_brand,
+          cartridge_model: row.cartridge_model,
+          discipline_categories: row.discipline_categories,
+          is_cacciatore: row.is_cacciatore,
+          is_amatore: row.is_amatore,
+        };
+      });
+      return res.json(safeRows);
     }
     const { rows } = await pool.query(
       "SELECT id, name, surname, category, qualification, society, discipline_categories, is_cacciatore, is_amatore, CASE WHEN id = $1 THEN shooter_code ELSE NULL END as shooter_code, CASE WHEN id = $1 THEN shotgun_brand ELSE NULL END as shotgun_brand, CASE WHEN id = $1 THEN shotgun_model ELSE NULL END as shotgun_model, CASE WHEN id = $1 THEN cartridge_brand ELSE NULL END as cartridge_brand, CASE WHEN id = $1 THEN cartridge_model ELSE NULL END as cartridge_model FROM users WHERE role != 'society' ORDER BY surname, name",
@@ -13363,6 +13508,114 @@ app.get('/api/shooters-list', authenticateToken, async (req: any, res) => {
     res.json(rows);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// Audited click-to-reveal contact endpoint:
+// - email / pending_claim_email: strictly Super Admin ONLY
+// - phone: Admin (any shooter) or Society (own member OR registered in an event managed by the society)
+app.post('/api/privacy/reveal-contact', authenticateToken, contactRevealLimiter, async (req: any, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const targetUserId = parseInt(String(req.body?.targetUserId || ''), 10);
+    const field = String(req.body?.field || '').trim();
+    const registrationId = req.body?.registrationId ? parseInt(String(req.body.registrationId), 10) : null;
+    const eventId = req.body?.eventId ? String(req.body.eventId).trim() : null;
+
+    if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
+      return res.status(400).json({ error: 'ID utente non valido.' });
+    }
+    if (!['email', 'pending_claim_email', 'phone'].includes(field)) {
+      return res.status(400).json({ error: 'Campo non valido.' });
+    }
+
+    const isSuper = isSuperAdminUser(req.user);
+    const isAdmin = req.user.role === 'admin';
+    const isSociety = req.user.role === 'society';
+
+    if ((field === 'email' || field === 'pending_claim_email') && !isSuper) {
+      return res.status(403).json({ error: 'Solo il Super Admin può visualizzare l\'indirizzo email completo.' });
+    }
+
+    if (field === 'phone' && !isAdmin && !isSociety) {
+      return res.status(403).json({ error: 'Non hai i permessi per visualizzare questo numero di telefono.' });
+    }
+
+    const { rows: targetRows } = await pool.query(
+      'SELECT id, society, email, pending_claim_email, phone FROM users WHERE id = $1 LIMIT 1',
+      [targetUserId]
+    );
+    if (targetRows.length === 0) {
+      return res.status(404).json({ error: 'Utente non trovato.' });
+    }
+    const targetUser = targetRows[0];
+
+    let resolvedPhone: string | null = targetUser.phone ? String(targetUser.phone).trim() : null;
+    let contextLabel = 'users_list';
+
+    if (field === 'phone' && isSociety && !isAdmin) {
+      const sameSociety = !!req.user.society &&
+        String(targetUser.society || '').trim().toLowerCase() === String(req.user.society || '').trim().toLowerCase();
+
+      let registeredInManagedEvent = false;
+      if (eventId) {
+        const regQuery = registrationId
+          ? `SELECT r.phone
+             FROM event_registrations r
+             JOIN events e ON e.id = r.event_id
+             WHERE r.id = $1 AND r.event_id = $2 AND r.user_id = $3
+               AND (LOWER(TRIM(COALESCE(e.location, ''))) = LOWER(TRIM($4)) OR e.created_by = $5)
+             LIMIT 1`
+          : `SELECT r.phone
+             FROM event_registrations r
+             JOIN events e ON e.id = r.event_id
+             WHERE r.event_id = $1 AND r.user_id = $2
+               AND (LOWER(TRIM(COALESCE(e.location, ''))) = LOWER(TRIM($3)) OR e.created_by = $4)
+             LIMIT 1`;
+        const regParams = registrationId
+          ? [registrationId, eventId, targetUserId, String(req.user.society || ''), req.user.id]
+          : [eventId, targetUserId, String(req.user.society || ''), req.user.id];
+        const { rows: regRows } = await pool.query(regQuery, regParams);
+        if (regRows.length > 0) {
+          registeredInManagedEvent = true;
+          if (regRows[0].phone && String(regRows[0].phone).trim()) {
+            resolvedPhone = String(regRows[0].phone).trim();
+          }
+          contextLabel = `event:${eventId}`;
+        }
+      }
+
+      if (!sameSociety && !registeredInManagedEvent) {
+        return res.status(403).json({ error: 'Puoi visualizzare il telefono solo dei tuoi tesserati o degli iscritti alle tue gare.' });
+      }
+    } else if (field === 'phone' && registrationId && eventId) {
+      const { rows: regRows } = await pool.query(
+        'SELECT phone FROM event_registrations WHERE id = $1 AND event_id = $2 AND user_id = $3 LIMIT 1',
+        [registrationId, eventId, targetUserId]
+      );
+      if (regRows.length > 0 && regRows[0].phone && String(regRows[0].phone).trim()) {
+        resolvedPhone = String(regRows[0].phone).trim();
+      }
+      contextLabel = `event:${eventId}`;
+    }
+
+    const value = field === 'email'
+      ? String(targetUser.email || '').trim()
+      : field === 'pending_claim_email'
+        ? String(targetUser.pending_claim_email || '').trim()
+        : String(resolvedPhone || '').trim();
+
+    // Non-blocking audit trail write
+    pool.query(
+      `INSERT INTO contact_reveal_logs (viewer_id, viewer_role, target_user_id, field_type, context)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [req.user.id, isSuper ? 'super_admin' : String(req.user.role || 'unknown'), targetUserId, field, contextLabel]
+    ).catch((logErr: any) => console.warn('contact_reveal_logs write failed:', logErr?.message || logErr));
+
+    return res.json({ value, field, targetUserId });
+  } catch (err: any) {
+    console.error('Error in /api/privacy/reveal-contact:', err);
+    return res.status(500).json({ error: 'Errore durante la verifica del contatto.' });
   }
 });
 
@@ -14121,12 +14374,46 @@ app.put('/api/teams/:teamId/members/:userId/score', authenticateToken, requireAd
   }
 });
 
+// Event code helpers: visible ONLY to Admin (all events) and Society (own events)
+const canUserViewEventCode = (ev: any, reqUser: any): boolean => {
+  if (!ev || !reqUser) return false;
+  if (reqUser.role === 'admin' || reqUser.is_super_admin) return true;
+  if (reqUser.role === 'society') {
+    const userSoc = String(reqUser.society || '').trim().toLowerCase();
+    const evLoc = String(ev.location || '').trim().toLowerCase();
+    if (userSoc && evLoc && evLoc === userSoc) return true;
+    if (ev.created_by != null && Number(ev.created_by) === Number(reqUser.id)) return true;
+  }
+  return false;
+};
+
+const stripEventCodeIfUnauthorized = (ev: any, reqUser: any) => {
+  if (!ev) return ev;
+  if (canUserViewEventCode(ev, reqUser)) return ev;
+  const { event_code: _hidden, ...rest } = ev;
+  return rest;
+};
+
+const allocateNextEventCode = async (startDate?: string | null): Promise<string> => {
+  const sd = String(startDate || '').trim();
+  const yearMatch = sd.match(/^(\d{4})/);
+  const year = yearMatch ? yearMatch[1] : String(new Date().getFullYear());
+  const { rows } = await pool.query(
+    `SELECT COALESCE(MAX(CAST(SPLIT_PART(event_code, '-', 3) AS INTEGER)), 0) AS max_num
+     FROM events
+     WHERE event_code ~ $1`,
+    [`^GAR-${year}-[0-9]+$`]
+  );
+  const nextNum = (Number(rows[0]?.max_num) || 0) + 1;
+  return `GAR-${year}-${String(nextNum).padStart(4, '0')}`;
+};
+
 // Events Routes
 app.get('/api/events', authenticateToken, async (req: any, res) => {
   try {
     if (req.query.lightweight === 'true') {
       let eventQuery = `
-        SELECT e.id, e.name, e.location, e.discipline, e.start_date, e.end_date, e.status
+        SELECT e.id, e.event_code, e.name, e.location, e.created_by, e.discipline, e.start_date, e.end_date, e.status
         FROM events e
       `;
       let eventParams: any[] = [];
@@ -14136,7 +14423,7 @@ app.get('/api/events', authenticateToken, async (req: any, res) => {
       }
       eventQuery += " ORDER BY e.start_date DESC";
       const { rows: events } = await pool.query(eventQuery, eventParams);
-      return res.json(events);
+      return res.json(events.map((ev: any) => stripEventCodeIfUnauthorized(ev, req.user)));
     }
 
     // 1. Fetch events with pre-aggregated result & registration counts
@@ -14171,11 +14458,16 @@ app.get('/api/events', authenticateToken, async (req: any, res) => {
 
     const { rows: events } = await pool.query(eventQuery, eventParams);
 
-    const mappedEvents = events.map((ev: any) => ({
-      ...ev,
-      poster_url: stripPosterForList(ev.poster_url, `/api/events/${encodeURIComponent(ev.id)}/poster`),
-      region: ev.region || ev.society_region
-    }));
+    const mappedEvents = events.map((ev: any) =>
+      stripEventCodeIfUnauthorized(
+        {
+          ...ev,
+          poster_url: stripPosterForList(ev.poster_url, `/api/events/${encodeURIComponent(ev.id)}/poster`),
+          region: ev.region || ev.society_region
+        },
+        req.user
+      )
+    );
 
     const allEvents = mappedEvents.sort((a, b) => {
       return new Date(b.start_date).getTime() - new Date(a.start_date).getTime();
@@ -15015,6 +15307,12 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
         continue;
       }
 
+      let regPhoneToSave = phone;
+      if (isMaskedValue(phone)) {
+        const phoneRes = await pool.query('SELECT phone FROM users WHERE id = $1 LIMIT 1', [currentUid]);
+        regPhoneToSave = phoneRes.rows[0]?.phone || null;
+      }
+
       const result = await pool.query(
         `INSERT INTO event_registrations (
           event_id, user_id, registration_day, registration_type,
@@ -15022,7 +15320,7 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
           shooting_session, notes, phone
         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
         RETURNING *`,
-        [id, currentUid, registration_day, registration_type, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, shooting_session, groupNote, phone]
+        [id, currentUid, registration_day, registration_type, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, shooting_session, groupNote, regPhoneToSave]
       );
 
       const regId = result.rows[0].id;
@@ -15103,7 +15401,7 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
 
       // Only fill target user's profile fields if currently empty (never overwrite saved equipment or teammates)
       if (currentUid === targetUserId) {
-        if (phone) {
+        if (phone && !isMaskedValue(phone)) {
           await pool.query("UPDATE users SET phone = $1 WHERE id = $2 AND NULLIF(TRIM(COALESCE(phone, '')), '') IS NULL", [phone, currentUid]);
         }
         if (shotgun_brand) {
@@ -15201,16 +15499,30 @@ app.post('/api/events/:id/register', authenticateToken, async (req: any, res) =>
     );
 
     const responseRow = finalResult.rows[0]
-      ? {
-          ...finalResult.rows[0],
-          category: resolveCategoryForDisciplineBackend(finalResult.rows[0], eventObj.discipline),
-          ...(missingCategoryUsers.length > 0
-            ? {
-                category_warning: `Categoria non trovata in "Discipline Categories" per la disciplina ${eventObj.discipline} (${missingCategoryUsers.join(', ')}). Aggiorna dalla Banca Dati FITAV; nel frattempo è stato impostato N/D.`,
-                missing_category_discipline: eventObj.discipline,
-              }
-            : {}),
-        }
+      ? (() => {
+          const baseRow = {
+            ...finalResult.rows[0],
+            category: resolveCategoryForDisciplineBackend(finalResult.rows[0], eventObj.discipline),
+            ...(missingCategoryUsers.length > 0
+              ? {
+                  category_warning: `Categoria non trovata in "Discipline Categories" per la disciplina ${eventObj.discipline} (${missingCategoryUsers.join(', ')}). Aggiorna dalla Banca Dati FITAV; nel frattempo è stato impostato N/D.`,
+                  missing_category_discipline: eventObj.discipline,
+                }
+              : {}),
+          };
+          if (baseRow.user_id === req.user.id) return baseRow;
+          const rawEmail = baseRow.email ? String(baseRow.email).trim() : '';
+          const rawPhone = baseRow.phone ? String(baseRow.phone).trim() : '';
+          return {
+            ...baseRow,
+            email: rawEmail ? maskEmail(rawEmail) : baseRow.email,
+            phone: rawPhone ? maskPhone(rawPhone) : baseRow.phone,
+            email_masked: !!rawEmail && !isFitavPlaceholderEmail(rawEmail),
+            phone_masked: !!rawPhone,
+            has_real_email: !!rawEmail && !isFitavPlaceholderEmail(rawEmail),
+            has_phone: !!rawPhone,
+          };
+        })()
       : null;
 
     // Fetch target user for email notification
@@ -15311,7 +15623,20 @@ app.get('/api/events/:id/registrations', authenticateToken, async (req: any, res
         ...r,
         category: resolveCategoryForDisciplineBackend(r, eventDiscipline),
       };
-      if (isManager || isSelf) return withCategory;
+      if (isSelf) return withCategory;
+      if (isManager) {
+        const rawEmail = withCategory.email ? String(withCategory.email).trim() : '';
+        const rawPhone = withCategory.phone ? String(withCategory.phone).trim() : '';
+        return {
+          ...withCategory,
+          email: rawEmail ? maskEmail(rawEmail) : withCategory.email,
+          phone: rawPhone ? maskPhone(rawPhone) : withCategory.phone,
+          email_masked: !!rawEmail && !isFitavPlaceholderEmail(rawEmail),
+          phone_masked: !!rawPhone,
+          has_real_email: !!rawEmail && !isFitavPlaceholderEmail(rawEmail),
+          has_phone: !!rawPhone,
+        };
+      }
       return {
         ...withCategory,
         phone: null,
@@ -15384,6 +15709,13 @@ app.put('/api/events/:eventId/registrations/:registrationId', authenticateToken,
         newOrigShootingSession = oldSession;
     }
 
+    const existingPhoneRes = isMaskedValue(phone)
+      ? await pool.query('SELECT phone FROM event_registrations WHERE id = $1 AND event_id = $2 LIMIT 1', [registrationId, eventId])
+      : null;
+    const effectiveRegPhone = isMaskedValue(phone)
+      ? (existingPhoneRes?.rows[0]?.phone || null)
+      : phone;
+
     const updateResult = await pool.query(
       `UPDATE event_registrations SET 
         registration_day = $1, registration_type = $2, shotgun_brand = $3, 
@@ -15392,7 +15724,7 @@ app.put('/api/events/:eventId/registrations/:registrationId', authenticateToken,
         original_registration_day = $12, original_shooting_session = $13
       WHERE id = $10 AND event_id = $11
       RETURNING *`,
-      [registration_day, registration_type, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, shooting_session, notes, phone, registrationId, eventId, newOrigRegDay, newOrigShootingSession]
+      [registration_day, registration_type, shotgun_brand, shotgun_model, cartridge_brand, cartridge_model, shooting_session, notes, effectiveRegPhone, registrationId, eventId, newOrigRegDay, newOrigShootingSession]
     );
 
     if (updateResult.rows.length === 0) {
@@ -15432,6 +15764,19 @@ app.put('/api/events/:eventId/registrations/:registrationId', authenticateToken,
     );
     if (finalResult.rows[0]) {
       finalResult.rows[0].category = resolveCategoryForDisciplineBackend(finalResult.rows[0], eventObj?.discipline);
+      if (finalResult.rows[0].user_id !== req.user.id) {
+        const rawEmail = finalResult.rows[0].email ? String(finalResult.rows[0].email).trim() : '';
+        const rawPhone = finalResult.rows[0].phone ? String(finalResult.rows[0].phone).trim() : '';
+        finalResult.rows[0] = {
+          ...finalResult.rows[0],
+          email: rawEmail ? maskEmail(rawEmail) : finalResult.rows[0].email,
+          phone: rawPhone ? maskPhone(rawPhone) : finalResult.rows[0].phone,
+          email_masked: !!rawEmail && !isFitavPlaceholderEmail(rawEmail),
+          phone_masked: !!rawPhone,
+          has_real_email: !!rawEmail && !isFitavPlaceholderEmail(rawEmail),
+          has_phone: !!rawPhone,
+        };
+      }
     }
 
     // Send email if email exists and verified
@@ -16223,8 +16568,9 @@ app.post('/api/events', authenticateToken, async (req: any, res) => {
   }
   
   try {
+    let existingEventCode: string | null = null;
     if (id) {
-      const { rows: existingEv } = await pool.query("SELECT location, created_by, status FROM events WHERE id = $1", [id]);
+      const { rows: existingEv } = await pool.query("SELECT location, created_by, status, event_code FROM events WHERE id = $1", [id]);
       if (existingEv.length > 0) {
         if (existingEv[0].status === 'validated' && req.user.role !== 'admin') {
           return res.status(403).json({ error: 'Questa gara è convalidata e non può essere modificata.' });
@@ -16232,18 +16578,21 @@ app.post('/api/events', authenticateToken, async (req: any, res) => {
         if (req.user.role === 'society' && existingEv[0].location !== req.user.society && existingEv[0].created_by !== req.user.id) {
           return res.status(403).json({ error: 'Non autorizzato a sovrascrivere questo evento.' });
         }
+        existingEventCode = existingEv[0].event_code || null;
       }
     }
+    const generatedEventCode = existingEventCode || (await allocateNextEventCode(start_date));
     await pool.query(
       `INSERT INTO events (
-        id, name, type, visibility, discipline, location, targets, start_date, end_date, 
+        id, event_code, name, type, visibility, discipline, location, targets, start_date, end_date, 
         cost, notes, poster_url, registration_link, created_by, prize_settings, 
         ranking_logic, ranking_preference_override, has_society_ranking, has_team_ranking,
         is_public, is_odt_public, region, total_fields, total_rounds, use_fields_capacity,
         start_time, end_time, show_time_slot_to_shooters, society_code
       )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)
        ON CONFLICT (id) DO UPDATE SET 
+        event_code = COALESCE(events.event_code, EXCLUDED.event_code),
         name = EXCLUDED.name, type = EXCLUDED.type, visibility = EXCLUDED.visibility, 
         discipline = EXCLUDED.discipline, location = EXCLUDED.location, targets = EXCLUDED.targets, 
         start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date, cost = EXCLUDED.cost, 
@@ -16265,7 +16614,7 @@ app.post('/api/events', authenticateToken, async (req: any, res) => {
         show_time_slot_to_shooters = EXCLUDED.show_time_slot_to_shooters,
         society_code = EXCLUDED.society_code`,
       [
-        id, name, type, visibility, normalizeDisciplineBackend(discipline), location, targets, start_date, end_date, 
+        id, generatedEventCode, name, type, visibility, normalizeDisciplineBackend(discipline), location, targets, start_date, end_date, 
         cost, notes, poster_url, registration_link, req.user.id, prize_settings, 
         ranking_logic || 'individual', ranking_preference_override, has_society_ranking || false, 
         has_team_ranking || false, is_public || false, is_odt_public || false, processedRegion, total_fields || 1, total_rounds || 1,
@@ -16314,7 +16663,7 @@ app.post('/api/events', authenticateToken, async (req: any, res) => {
     const targetSociety = visibility === 'Pubblica' ? null : (req.user.society || location);
     await sendAdminCompactNotification('gara', name, 'inserita', visibility, targetSociety, from);
 
-    res.status(201).json({ message: 'Evento creato' });
+    res.status(201).json({ message: 'Evento creato', id, event_code: generatedEventCode });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -16723,10 +17072,13 @@ app.get('/api/public/events', async (_req, res) => {
       ORDER BY e.start_date DESC
     `;
     const { rows: events } = await pool.query(query);
-    res.json(events.map((ev: any) => ({
-      ...ev,
-      poster_url: stripPosterForList(ev.poster_url, `/api/public/events/${encodeURIComponent(ev.id)}/poster`)
-    })));
+    res.json(events.map((ev: any) => {
+      const { event_code: _hidden, ...publicEv } = ev;
+      return {
+        ...publicEv,
+        poster_url: stripPosterForList(publicEv.poster_url, `/api/public/events/${encodeURIComponent(publicEv.id)}/poster`)
+      };
+    }));
   } catch (err: any) {
     console.error('PUBLIC FETCH ERROR:', err.message);
     res.status(500).json({ 
@@ -19073,7 +19425,35 @@ app.get('/api/cartridge-types', authenticateToken, async (_req: any, res) => {
 
 app.post('/api/cartridge-types', authenticateToken, async (req: any, res) => {
   const t = req.body;
+  const producerTrim = String(t?.producer || '').trim();
+  const modelTrim = String(t?.model || '').trim();
+  const leadNorm = normalizeLeadNumber(t?.leadNumber);
+  const gramsNum = t?.grams !== undefined && t?.grams !== null && t?.grams !== '' ? Number(t.grams) : null;
+
+  if (!producerTrim || !modelTrim || !leadNorm) {
+    return res.status(400).json({ error: 'Produttore, modello e piombo sono obbligatori.' });
+  }
+
   try {
+    const prodCompact = compactCartridgeText(producerTrim);
+    const modelCompact = compactCartridgeText(modelTrim);
+    const gramsVal = gramsNum !== null && Number.isFinite(gramsNum) && gramsNum > 0 ? gramsNum : null;
+
+    // Check normalized duplicate across all existing types (excluding self on update)
+    const { rows: allTypes } = await pool.query(
+      'SELECT id, producer, model, leadnumber, grams FROM cartridge_types'
+    );
+    const normalizedDup = allTypes.find((row: any) => {
+      if (t.id && row.id === t.id) return false;
+      const rGrams = row.grams !== null && row.grams !== undefined && Number(row.grams) > 0 ? Number(row.grams) : null;
+      return (
+        compactCartridgeText(row.producer) === prodCompact &&
+        compactCartridgeText(row.model) === modelCompact &&
+        normalizeLeadNumber(row.leadnumber) === leadNorm &&
+        rGrams === gramsVal
+      );
+    });
+
     // Check if it's an update
     const { rows: existing } = await pool.query("SELECT created_by FROM cartridge_types WHERE id = $1", [t.id]);
     
@@ -19081,6 +19461,12 @@ app.post('/api/cartridge-types', authenticateToken, async (req: any, res) => {
       // Update: Admin or Creator only
       if (req.user.role !== 'admin' && existing[0].created_by !== req.user.id) {
         return res.status(403).json({ error: 'Non autorizzato a modificare questo tipo di cartuccia' });
+      }
+      if (normalizedDup) {
+        return res.status(409).json({
+          error: `Esiste già una cartuccia identica: ${normalizedDup.producer} ${normalizedDup.model} (Pb ${normalizeLeadNumber(normalizedDup.leadnumber)}${normalizedDup.grams ? `, ${normalizedDup.grams}g` : ''}).`,
+          duplicateId: normalizedDup.id,
+        });
       }
       
       await pool.query(
@@ -19091,17 +19477,14 @@ app.post('/api/cartridge-types', authenticateToken, async (req: any, res) => {
          grams = $4,
          imageurl = $5
          WHERE id = $6`,
-        [t.producer, t.model, t.leadNumber, t.grams, t.imageUrl || null, t.id]
+        [producerTrim, modelTrim, leadNorm, gramsVal, t.imageUrl || null, t.id]
       );
     } else {
-      // Create - check for existing by fields first to avoid constraint violation
-      const { rows: duplicate } = await pool.query(
-        "SELECT id FROM cartridge_types WHERE LOWER(TRIM(producer)) = LOWER(TRIM($1)) AND LOWER(TRIM(model)) = LOWER(TRIM($2)) AND leadnumber = $3 AND (grams = $4 OR (grams IS NULL AND $4 IS NULL))",
-        [t.producer, t.model, t.leadNumber, t.grams]
-      );
-
-      if (duplicate.length > 0) {
-        return res.json({ success: true, id: duplicate[0].id, message: 'Tipo già esistente' });
+      if (normalizedDup) {
+        return res.status(409).json({
+          error: `Questo tipo di cartuccia esiste già: ${normalizedDup.producer} ${normalizedDup.model} (Pb ${normalizeLeadNumber(normalizedDup.leadnumber)}${normalizedDup.grams ? `, ${normalizedDup.grams}g` : ''}).`,
+          duplicateId: normalizedDup.id,
+        });
       }
 
       await pool.query(
@@ -19110,7 +19493,7 @@ app.post('/api/cartridge-types', authenticateToken, async (req: any, res) => {
          ON CONFLICT (id) DO UPDATE SET 
          producer = EXCLUDED.producer, model = EXCLUDED.model, leadnumber = EXCLUDED.leadnumber, 
          grams = EXCLUDED.grams, imageurl = EXCLUDED.imageurl`,
-        [t.id, t.producer, t.model, t.leadNumber, t.grams, t.imageUrl || null, req.user.id]
+        [t.id, producerTrim, modelTrim, leadNorm, gramsVal, t.imageUrl || null, req.user.id]
       );
     }
     res.json({ success: true });

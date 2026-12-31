@@ -7,6 +7,8 @@ import { useUI } from '../../contexts/UIContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { compressImage } from '../../lib/imageCompressor';
 import { hasSectionAccess } from '../../lib/sectionAccess';
+import MaskedContactReveal, { ConfirmContactRevealModal, ContactRevealField } from '../MaskedContactReveal';
+import { isMaskedValue } from '../../lib/privacyMask';
 
 interface UserManagementProps {
   currentUser: any;
@@ -76,7 +78,8 @@ const UserRow = React.memo(({
   onToggleSelect,
   canApproveActivations,
   onApproveActivation,
-  onRejectActivation
+  onRejectActivation,
+  token
 }: { 
   user: any, 
   currentUser: any, 
@@ -89,7 +92,8 @@ const UserRow = React.memo(({
   onToggleSelect: (id: number) => void,
   canApproveActivations?: boolean,
   onApproveActivation?: (u: any) => void,
-  onRejectActivation?: (u: any) => void
+  onRejectActivation?: (u: any) => void,
+  token?: string
 }) => {
   const { t } = useLanguage();
   const isPlaceholderMail = String(u.email || '').trim().toLowerCase().endsWith('@noemail.fitav.local');
@@ -147,7 +151,7 @@ const UserRow = React.memo(({
                 Pending
               </span>
             )}
-            {u.status === 'preloaded' && u.claim_status !== 'pending' && (
+            {currentUser?.role !== 'society' && u.status === 'preloaded' && u.claim_status !== 'pending' && (
               <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase bg-slate-700/60 text-slate-300 border border-slate-600/60 px-1.5 py-0.5 rounded-md leading-none tracking-wider">
                 Pre-caricato
               </span>
@@ -161,16 +165,18 @@ const UserRow = React.memo(({
         </div>
       </td>
       <td className="py-3 px-4 text-[10px] text-slate-400 font-bold uppercase">{u.shooter_code || '-'}</td>
-      <td className="py-3 px-4 text-[10px] text-slate-400 font-bold uppercase">
-        {u.society ? (
-          <>
-            {u.society}
-            {societies.find(s => s.name === u.society)?.code && (
-              <span className="text-orange-500 ml-1">({societies.find(s => s.name === u.society)?.code})</span>
-            )}
-          </>
-        ) : '-'}
-      </td>
+      {currentUser?.role !== 'society' && (
+        <td className="py-3 px-4 text-[10px] text-slate-400 font-bold uppercase">
+          {u.society ? (
+            <>
+              {u.society}
+              {societies.find(s => s.name === u.society)?.code && (
+                <span className="text-orange-500 ml-1">({societies.find(s => s.name === u.society)?.code})</span>
+              )}
+            </>
+          ) : '-'}
+        </td>
+      )}
       <td className="py-3 px-4 text-[10px] text-slate-400 font-bold uppercase flex items-center gap-2">
         {(u.role === 'user' || u.role === 'admin') && !u.is_cacciatore && !u.is_amatore && (
             <div 
@@ -208,16 +214,52 @@ const UserRow = React.memo(({
                     : t('email_not_verified_label')
               }
             />
-            <span className={`truncate ${isPlaceholderMail ? 'italic text-slate-500 text-xs' : ''}`}>
-              {isPlaceholderMail ? 'Email da attivare' : u.email}
-            </span>
+            <div className="min-w-0 max-w-[230px]">
+              {isPlaceholderMail ? (
+                <span className="truncate italic text-slate-500 text-xs">Email da attivare</span>
+              ) : (
+                <MaskedContactReveal
+                  value={u.email}
+                  field="email"
+                  targetUserId={u.id}
+                  targetName={`${u.surname || ''} ${u.name || ''}`.trim()}
+                  canReveal={isCurrentSuperAdmin}
+                  token={token}
+                  compact
+                />
+              )}
+            </div>
           </div>
           {u.claim_status === 'pending' && u.pending_claim_email && (
-            <span className="text-[10px] font-bold text-cyan-300 truncate pl-4" title={u.pending_claim_email}>
-              Richiesta: {u.pending_claim_email}
-            </span>
+            <div className="flex items-center gap-1 pl-4 min-w-0 max-w-[230px] text-[10px] font-bold text-cyan-300">
+              <span className="shrink-0">Richiesta:</span>
+              <MaskedContactReveal
+                value={u.pending_claim_email}
+                field="pending_claim_email"
+                targetUserId={u.id}
+                targetName={`${u.surname || ''} ${u.name || ''}`.trim()}
+                canReveal={isCurrentSuperAdmin}
+                token={token}
+                compact
+              />
+            </div>
           )}
         </div>
+      </td>
+      <td className="py-3 px-4 text-sm text-slate-400 whitespace-nowrap">
+        {u.phone ? (
+          <MaskedContactReveal
+            value={u.phone}
+            field="phone"
+            targetUserId={u.id}
+            targetName={`${u.surname || ''} ${u.name || ''}`.trim()}
+            canReveal={currentUser?.role === 'admin' || currentUser?.role === 'society'}
+            token={token}
+            compact
+          />
+        ) : (
+          <span className="text-slate-600 text-xs">-</span>
+        )}
       </td>
       {currentUser?.role !== 'society' && (
         <td className="py-3 px-4">
@@ -393,6 +435,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
   const [fitavSyncReport, setFitavSyncReport] = useState<any | null>(null);
   const [fitavSyncItems, setFitavSyncItems] = useState<any[]>([]);
   const [fitavSyncLoading, setFitavSyncLoading] = useState(false);
+  const [editRevealModal, setEditRevealModal] = useState<{ field: ContactRevealField; loading: boolean; error: string | null } | null>(null);
   const [fitavSyncRunning, setFitavSyncRunning] = useState(false);
   const [fitavSyncApplying, setFitavSyncApplying] = useState(false);
   const [fitavSyncProgress, setFitavSyncProgress] = useState<{ done: number; total: number } | null>(null);
@@ -2796,7 +2839,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
             </div>
           )}
 
-          {userLegacyMigration?.running && (
+          {currentUser?.role !== 'society' && userLegacyMigration?.running && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-amber-950/30 [.light-theme_&]:bg-amber-50 border border-amber-500/35 [.light-theme_&]:border-amber-300 text-xs">
               <div className="flex items-center gap-2 text-amber-200 [.light-theme_&]:text-amber-900 font-bold">
                 <i className="fas fa-sync-alt fa-spin text-amber-400 [.light-theme_&]:text-amber-700"></i>
@@ -2870,7 +2913,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   ? 'bg-red-600 text-white [.light-theme_&]:bg-red-700 [.light-theme_&]:text-white'
                   : 'bg-red-900/50 text-red-200 [.light-theme_&]:bg-red-100 [.light-theme_&]:text-red-900',
               },
-            ].map((tab) => {
+            ].filter((tab) => !(currentUser?.role === 'society' && tab.key === 'preloaded')).map((tab) => {
               const isActive = userFilterStatus === tab.key;
               return (
                 <button
@@ -5710,15 +5753,29 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('phone')}</label>
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center justify-between gap-2">
+                  <span>{t('phone')}</span>
+                  {editingUser && isMaskedValue(phone) && (currentUser?.role === 'admin' || currentUser?.role === 'society') && (
+                    <button
+                      type="button"
+                      onClick={() => setEditRevealModal({ field: 'phone', loading: false, error: null })}
+                      className="text-[9px] font-black uppercase tracking-wide text-orange-400 hover:text-orange-300 cursor-pointer flex items-center gap-1"
+                    >
+                      <i className="fas fa-eye text-[9px]"></i> Mostra
+                    </button>
+                  )}
+                </label>
                 <input 
                   type="tel" 
                   value={phone} 
                   onChange={e => setPhone(e.target.value)} 
                   disabled={currentUser?.role === 'society'}
-                  readOnly={currentUser?.role === 'society'}
-                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${currentUser?.role === 'society' ? 'opacity-70 cursor-not-allowed' : ''}`} 
+                  readOnly={currentUser?.role === 'society' || (!!editingUser && isMaskedValue(phone))}
+                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${(currentUser?.role === 'society' || (!!editingUser && isMaskedValue(phone))) ? 'opacity-70 cursor-not-allowed font-mono' : ''}`} 
                 />
+                {editingUser && isMaskedValue(phone) && (
+                  <p className="text-[10px] text-slate-500 mt-1 ml-1">Dato protetto: verrà mantenuto invariato se non sbloccato.</p>
+                )}
               </div>
             </div>
 
@@ -5941,22 +5998,40 @@ const UserManagement: React.FC<UserManagementProps> = ({
             {/* Row 5: Email (sola lettura per Società), Password (nascosta per Società) */}
             <div className={`grid grid-cols-1 ${currentUser?.role === 'admin' ? 'md:grid-cols-2' : ''} gap-4`}>
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center gap-1.5">
-                  {isSocietyReadOnly && <i className="fas fa-lock text-amber-400 text-[9px]"></i>}
-                  <span>{t('email')}</span>
-                  {isSocietyReadOnly && (
-                    <span className="text-[9px] font-bold text-slate-400 normal-case tracking-normal">(sola lettura)</span>
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5">
+                    {isSocietyReadOnly && <i className="fas fa-lock text-amber-400 text-[9px]"></i>}
+                    <span>{t('email')}</span>
+                    {isSocietyReadOnly && (
+                      <span className="text-[9px] font-bold text-slate-400 normal-case tracking-normal">(sola lettura)</span>
+                    )}
+                  </span>
+                  {editingUser && isMaskedValue(email) && isSuperAdminAccount(currentUser) && (
+                    <button
+                      type="button"
+                      onClick={() => setEditRevealModal({ field: 'email', loading: false, error: null })}
+                      className="text-[9px] font-black uppercase tracking-wide text-orange-400 hover:text-orange-300 cursor-pointer flex items-center gap-1"
+                    >
+                      <i className="fas fa-eye text-[9px]"></i> Mostra
+                    </button>
                   )}
                 </label>
                 <input
-                  type="email"
+                  type={editingUser && isMaskedValue(email) ? 'text' : 'email'}
                   required
                   value={email}
-                  readOnly={isSocietyReadOnly}
+                  readOnly={isSocietyReadOnly || (!!editingUser && isMaskedValue(email))}
                   disabled={isSocietyReadOnly}
                   onChange={e => setEmail(e.target.value)}
-                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${isSocietyReadOnly ? 'opacity-75 cursor-not-allowed' : ''}`}
+                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${(isSocietyReadOnly || (!!editingUser && isMaskedValue(email))) ? 'opacity-75 cursor-not-allowed font-mono' : ''}`}
                 />
+                {editingUser && isMaskedValue(email) && (
+                  <p className="text-[10px] text-slate-500 mt-1 ml-1">
+                    {isSuperAdminAccount(currentUser)
+                      ? 'Email protetta: clicca "Mostra" per visualizzarla o modificarla.'
+                      : 'Email protetta: solo il Super Admin può visualizzarla o modificarla.'}
+                  </p>
+                )}
               </div>
               {currentUser?.role === 'admin' && (
                 <div>
@@ -6109,14 +6184,19 @@ const UserManagement: React.FC<UserManagementProps> = ({
               <th className="py-3 px-4 cursor-pointer hover:text-slate-300 transition-colors group" onClick={() => requestUserSort('shooter_code')}>
                 {t('shooter_code')} {userSortConfig?.key === 'shooter_code' ? (userSortConfig?.direction === 'asc' ? <i className="fas fa-sort-up ml-1 text-orange-500"></i> : <i className="fas fa-sort-down ml-1 text-orange-500"></i>) : <i className="fas fa-sort ml-1 opacity-0 group-hover:opacity-50"></i>}
               </th>
-              <th className="py-3 px-4 cursor-pointer hover:text-slate-300 transition-colors group" onClick={() => requestUserSort('society')}>
-                {t('society_label')} {userSortConfig?.key === 'society' ? (userSortConfig?.direction === 'asc' ? <i className="fas fa-sort-up ml-1 text-orange-500"></i> : <i className="fas fa-sort-down ml-1 text-orange-500"></i>) : <i className="fas fa-sort ml-1 opacity-0 group-hover:opacity-50"></i>}
-              </th>
+              {currentUser?.role !== 'society' && (
+                <th className="py-3 px-4 cursor-pointer hover:text-slate-300 transition-colors group" onClick={() => requestUserSort('society')}>
+                  {t('society_label')} {userSortConfig?.key === 'society' ? (userSortConfig?.direction === 'asc' ? <i className="fas fa-sort-up ml-1 text-orange-500"></i> : <i className="fas fa-sort-down ml-1 text-orange-500"></i>) : <i className="fas fa-sort ml-1 opacity-0 group-hover:opacity-50"></i>}
+                </th>
+              )}
               <th className="py-3 px-4 cursor-pointer hover:text-slate-300 transition-colors group" onClick={() => requestUserSort('category')}>
                 {t('cat_qual_short')} {userSortConfig?.key === 'category' ? (userSortConfig?.direction === 'asc' ? <i className="fas fa-sort-up ml-1 text-orange-500"></i> : <i className="fas fa-sort-down ml-1 text-orange-500"></i>) : <i className="fas fa-sort ml-1 opacity-0 group-hover:opacity-50"></i>}
               </th>
               <th className="py-3 px-4 cursor-pointer hover:text-slate-300 transition-colors group" onClick={() => requestUserSort('email')}>
                 {t('email')} {userSortConfig?.key === 'email' ? (userSortConfig?.direction === 'asc' ? <i className="fas fa-sort-up ml-1 text-orange-500"></i> : <i className="fas fa-sort-down ml-1 text-orange-500"></i>) : <i className="fas fa-sort ml-1 opacity-0 group-hover:opacity-50"></i>}
+              </th>
+              <th className="py-3 px-4">
+                {t('phone')}
               </th>
               {currentUser?.role !== 'society' && (
                 <th className="py-3 px-4 cursor-pointer hover:text-slate-300 transition-colors group" onClick={() => requestUserSort('role')}>
@@ -6142,11 +6222,12 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 canApproveActivations={canApproveActivations}
                 onApproveActivation={handleApproveActivation}
                 onRejectActivation={handleRejectActivation}
+                token={token}
               />
             ))}
             {sortedUsers.length === 0 && (
               <tr>
-                <td colSpan={currentUser?.role === 'society' ? 7 : 8} className="py-8 px-4 text-center text-slate-400 text-sm">
+                <td colSpan={currentUser?.role === 'society' ? 7 : 9} className="py-8 px-4 text-center text-slate-400 text-sm">
                   <div className="flex flex-col items-center justify-center gap-3">
                     <span className="italic">{t('no_users_found')}</span>
                     {(currentUser?.role === 'admin' || (currentUser?.role === 'society' && canFitavImport)) && !loading && (userSearchTerm.trim().length >= 2 || (currentUser?.role === 'admin' && userFilterSociety.trim().length > 0)) && (
@@ -6354,13 +6435,46 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 {selectedUser.email && (
                   <div className="col-span-2 bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
                     <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('email')}</p>
-                    <p className="text-sm font-bold text-white break-all">{selectedUser.email}</p>
+                    <div className="text-sm font-bold text-white break-all">
+                      <MaskedContactReveal
+                        value={selectedUser.email}
+                        field="email"
+                        targetUserId={selectedUser.id}
+                        targetName={`${selectedUser.surname || ''} ${selectedUser.name || ''}`.trim()}
+                        canReveal={isSuperAdminAccount(currentUser)}
+                        token={token}
+                      />
+                    </div>
+                  </div>
+                )}
+                {selectedUser.claim_status === 'pending' && selectedUser.pending_claim_email && (
+                  <div className="col-span-2 bg-cyan-950/30 rounded-2xl p-4 border border-cyan-500/30">
+                    <p className="text-[10px] font-black text-cyan-400 uppercase tracking-widest mb-1">Email richiesta attivazione</p>
+                    <div className="text-sm font-bold text-white break-all">
+                      <MaskedContactReveal
+                        value={selectedUser.pending_claim_email}
+                        field="pending_claim_email"
+                        targetUserId={selectedUser.id}
+                        targetName={`${selectedUser.surname || ''} ${selectedUser.name || ''}`.trim()}
+                        canReveal={isSuperAdminAccount(currentUser)}
+                        token={token}
+                      />
+                    </div>
                   </div>
                 )}
                 {selectedUser.phone && (
                   <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
                     <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('phone')}</p>
-                    <p className="text-sm font-bold text-white">{selectedUser.phone}</p>
+                    <div className="text-sm font-bold text-white">
+                      <MaskedContactReveal
+                        value={selectedUser.phone}
+                        field="phone"
+                        targetUserId={selectedUser.id}
+                        targetName={`${selectedUser.surname || ''} ${selectedUser.name || ''}`.trim()}
+                        canReveal={currentUser?.role === 'admin' || currentUser?.role === 'society'}
+                        token={token}
+                      />
+                    </div>
                   </div>
                 )}
                 {selectedUser.birth_date && (
@@ -6967,6 +7081,46 @@ const UserManagement: React.FC<UserManagementProps> = ({
           </div>
         </div>
       , document.body)}
+      {editRevealModal && editingUser && (
+        <ConfirmContactRevealModal
+          isOpen={true}
+          field={editRevealModal.field}
+          targetName={`${editingUser.surname || ''} ${editingUser.name || ''}`.trim()}
+          loading={editRevealModal.loading}
+          error={editRevealModal.error}
+          onCancel={() => {
+            if (!editRevealModal.loading) setEditRevealModal(null);
+          }}
+          onConfirm={async () => {
+            const targetField = editRevealModal.field;
+            setEditRevealModal(prev => prev ? { ...prev, loading: true, error: null } : null);
+            try {
+              const res = await fetch('/api/privacy/reveal-contact', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-Requested-With': 'fetch',
+                  ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: JSON.stringify({
+                  targetUserId: editingUser.id,
+                  field: targetField,
+                }),
+              });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) {
+                throw new Error(data?.error || 'Impossibile visualizzare il dato.');
+              }
+              const revealed = String(data?.value || '').trim();
+              if (targetField === 'email') setEmail(revealed);
+              if (targetField === 'phone') setPhone(revealed);
+              setEditRevealModal(null);
+            } catch (err: any) {
+              setEditRevealModal(prev => prev ? { ...prev, loading: false, error: err?.message || 'Errore durante la verifica.' } : null);
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

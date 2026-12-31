@@ -3,6 +3,7 @@ import { SocietyEvent } from '../types';
 import { Search, Calendar, MapPin, CheckCircle2, XCircle, Loader2, Settings2 } from 'lucide-react';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import EventCodeBadge from './EventCodeBadge';
 
 interface EventControlManagerProps {
   token: string;
@@ -105,9 +106,13 @@ export const EventControlManager: React.FC<EventControlManagerProps> = ({ token,
   };
 
   const filteredEvents = useMemo(() => {
-    let filtered = events.filter(ev => 
-      ev.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ev.location.toLowerCase().includes(searchTerm.toLowerCase())
+    const q = searchTerm.trim().toLowerCase();
+    let filtered = events.filter(ev =>
+      !q ||
+      ev.name.toLowerCase().includes(q) ||
+      ev.location.toLowerCase().includes(q) ||
+      String(ev.event_code || '').toLowerCase().includes(q) ||
+      String(ev.id || '').toLowerCase().includes(q)
     );
 
     if (statusFilter === 'activated') {
@@ -228,6 +233,7 @@ export const EventControlManager: React.FC<EventControlManagerProps> = ({ token,
                         {t('active_tag')}
                       </span>
                     )}
+                    <EventCodeBadge event={ev} user={{ role: 'admin' }} />
                   </div>
                   <h3 className="text-lg font-black text-white uppercase tracking-tight leading-tight mb-2">{ev.name}</h3>
                   <div className="space-y-1">

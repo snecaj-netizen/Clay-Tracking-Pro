@@ -8,6 +8,7 @@ import { resolveCategoryForDiscipline, formatQualificationDisplay } from '../rat
 import ShooterSearch from './ShooterSearch';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { isMaskedValue } from '../lib/privacyMask';
 
 interface EventRegistrationModalProps {
   event: SocietyEvent;
@@ -631,8 +632,13 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                   value={formData.phone}
                   onChange={e => setFormData({ ...formData, phone: e.target.value })}
                   placeholder={t('enter_phone_placeholder')}
-                  className="w-full px-4 py-3 bg-slate-950 border border-slate-800 text-white rounded-xl focus:border-orange-600 outline-none transition-all"
+                  className={`w-full px-4 py-3 bg-slate-950 border border-slate-800 text-white rounded-xl focus:border-orange-600 outline-none transition-all ${isMaskedValue(formData.phone) ? 'font-mono text-slate-300' : ''}`}
                 />
+                {isMaskedValue(formData.phone) && (
+                  <p className="text-[10px] text-slate-400 ml-1">
+                    Numero protetto: sarà conservato invariato al salvataggio, oppure inseriscine uno nuovo per aggiornarlo.
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
