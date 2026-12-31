@@ -70,6 +70,7 @@ const NotificationsPage = lazy(() => import('../components/NotificationsPage'));
 const EventRegistrationModal = lazy(() => import('../components/EventRegistrationModal').then(m => ({ default: m.EventRegistrationModal })));
 const PublicPortal = lazy(() => import('../components/PublicPortal'));
 const TvLeaderboardView = lazy(() => import('../components/TvLeaderboardView'));
+const TvConfigModal = lazy(() => import('../components/TvConfigModal'));
 const PublicShowcase = lazy(() => import('../components/PublicShowcase'));
 const PrivacyPolicyView = lazy(() => import('../components/PrivacyPolicyView'));
 import { hasSectionAccess, getSectionConfig } from '../lib/sectionAccess';
@@ -314,6 +315,7 @@ const App: React.FC = () => {
     const match = window.location.pathname.match(/^\/tv\/([^/?#]+)/i);
     return match ? decodeURIComponent(match[1]) : null;
   });
+  const [tvConfigEventId, setTvConfigEventId] = useState<string | null>(null);
   const [initialAdminTab, setInitialAdminTab] = useState<string | null>(user?.role === 'society' ? 'overview' : null);
   const [initialViewMode, setInitialViewMode] = useState<string | null>(null);
   const [initialSocietyName, setInitialSocietyName] = useState<string | null>(null);
@@ -1669,9 +1671,7 @@ const App: React.FC = () => {
     const onOpenTv = (ev: Event) => {
       const id = (ev as CustomEvent<{ eventId?: string }>).detail?.eventId;
       if (!id) return;
-      const nextUrl = `/?tv=1&eventId=${encodeURIComponent(id)}`;
-      window.history.pushState({ tvEventId: id }, '', nextUrl);
-      setTvEventId(String(id));
+      setTvConfigEventId(String(id));
     };
     const onPop = () => {
       const params = new URLSearchParams(window.location.search);
@@ -2471,6 +2471,14 @@ const App: React.FC = () => {
             initialData={editingRegistration}
             onClose={() => setEditingRegistration(null)}
             onSuccess={handleRegistrationSuccess}
+          />
+        )}
+
+        {tvConfigEventId && (
+          <TvConfigModal
+            eventId={tvConfigEventId}
+            token={token}
+            onClose={() => setTvConfigEventId(null)}
           />
         )}
       </Suspense>

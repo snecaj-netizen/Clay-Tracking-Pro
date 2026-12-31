@@ -14,6 +14,7 @@ import webpush from 'web-push';
 import cron from 'node-cron';
 import { GoogleGenAI, Type } from '@google/genai';
 import { Worker } from 'node:worker_threads';
+import { normalizeTvSettings } from './lib/tvSettings';
 
 let aiInstance: GoogleGenAI | null = null;
 function getGeminiClient(): GoogleGenAI {
@@ -2418,6 +2419,7 @@ const initDB = async () => {
       await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS end_time TEXT DEFAULT '18:00'`);
       await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS show_time_slot_to_shooters BOOLEAN DEFAULT TRUE`);
       await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS is_odt_public BOOLEAN DEFAULT FALSE`);
+      await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS tv_settings TEXT`);
       await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS society_code TEXT`);
     } catch (e) {
       console.log("Error adding columns to events:", e);
@@ -16200,8 +16202,9 @@ app.get('/api/public/events/:id/teams', async (req, res) => {
 app.get('/api/public/events/:id/tv-board', async (req, res) => {
   const eventId = req.params.id;
   try {
-    // Check optional JWT (same cookie + bearer resolution as authenticateToken) so Admin can always preview any event
+    // Check optional JWT (same cookie + bearer resolution as authenticateToken) so Admin/hosting society get manager controls
     let isAdmin = false;
+    let authUser: { role?: string; society?: string; is_super_admin?: boolean; email?: string } | null = null;
     const authHeader = req.headers['authorization'];
     const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1]?.trim() : null;
     const token = (bearerToken && bearerToken !== 'null' && bearerToken !== 'undefined' && bearerToken !== 'session')
@@ -16212,20 +16215,22 @@ app.get('/api/public/events/:id/tv-board', async (req, res) => {
         const decoded: any = jwt.verify(token, JWT_SECRET);
         if (decoded?.id) {
           const { rows: uRows } = await pool.query(
-            'SELECT role, is_super_admin, email FROM users WHERE id = $1 LIMIT 1',
+            'SELECT role, is_super_admin, email, society FROM users WHERE id = $1 LIMIT 1',
             [decoded.id]
           );
           const dbUser = uRows[0];
-          isAdmin = Boolean(
-            dbUser && (
+          if (dbUser) {
+            authUser = dbUser;
+            isAdmin = Boolean(
               dbUser.role === 'admin' ||
               Boolean(dbUser.is_super_admin) ||
               String(dbUser.email || '').trim().toLowerCase() === 'snecaj@gmail.com'
-            )
-          );
+            );
+          }
         }
       } catch {
         isAdmin = false;
+        authUser = null;
       }
     }
 
@@ -16233,6 +16238,7 @@ app.get('/api/public/events/:id/tv-board', async (req, res) => {
       `SELECT
          e.id, e.name, e.type, e.discipline, e.location, e.start_date, e.end_date,
          e.start_time, e.end_time, e.targets, e.total_fields, e.is_public, e.is_odt_public,
+         e.tv_settings,
          COALESCE(e.has_society_ranking, FALSE) as has_society_ranking,
          COALESCE(e.has_team_ranking, FALSE) as has_team_ranking,
          s.id as society_id, s.name as society_name, s.code as society_code,
@@ -16407,8 +16413,32 @@ app.get('/api/public/events/:id/tv-board', async (req, res) => {
       teams = teamRows;
     }
 
+    const compactSoc = (v: string) => String(v || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    const isHostingSociety = Boolean(
+      authUser &&
+      authUser.role === 'society' &&
+      authUser.society &&
+      (() => {
+        const userSocNorm = String(authUser.society || '').trim().toLowerCase();
+        const userSocCompact = compactSoc(userSocNorm);
+        const locNorm = String(ev.location || '').trim().toLowerCase();
+        const socNorm = String(ev.society_name || '').trim().toLowerCase();
+        const socCodeNorm = String(ev.society_code || '').trim().toLowerCase();
+        return (
+          userSocNorm === locNorm ||
+          (socNorm && userSocNorm === socNorm) ||
+          (socCodeNorm && userSocNorm === socCodeNorm) ||
+          (userSocCompact && (userSocCompact === compactSoc(locNorm) || (socNorm && userSocCompact === compactSoc(socNorm))))
+        );
+      })()
+    );
+    const canManage = isAdmin || (isHostingSociety && isSocietyPro);
+
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.json({
       allowed: true,
+      canManage,
+      tvSettings: normalizeTvSettings(ev.tv_settings),
       event: {
         id: ev.id,
         name: ev.name,
@@ -16447,6 +16477,75 @@ app.get('/api/public/events/:id/tv-board', async (req, res) => {
   } catch (err: any) {
     console.error('TV BOARD ERROR:', err.message);
     res.status(500).json({ allowed: false, reason: 'server_error', error: err.message });
+  }
+});
+
+// Save per-event TV leaderboard settings (Admin or hosting PRO society only)
+app.put('/api/events/:id/tv-settings', authenticateToken, async (req: any, res) => {
+  const eventId = req.params.id;
+  try {
+    const isAdmin = Boolean(
+      req.user?.role === 'admin' ||
+      Boolean(req.user?.is_super_admin) ||
+      String(req.user?.email || '').trim().toLowerCase() === 'snecaj@gmail.com'
+    );
+    if (!isAdmin && req.user?.role !== 'society') {
+      return res.status(403).json({ error: 'Non autorizzato' });
+    }
+
+    const { rows: evRows } = await pool.query(
+      `SELECT e.id, e.location, e.tv_settings,
+              s.name as society_name, s.code as society_code, COALESCE(s.plan, 'base') as society_plan
+       FROM events e
+       LEFT JOIN societies s ON (
+         LOWER(TRIM(e.location)) = LOWER(TRIM(s.name))
+         OR (TRIM(COALESCE(s.code, '')) <> '' AND LOWER(TRIM(e.location)) LIKE '%' || LOWER(TRIM(s.code)) || '%')
+       )
+       WHERE e.id = $1
+       ORDER BY CASE WHEN LOWER(TRIM(e.location)) = LOWER(TRIM(s.name)) THEN 0 ELSE 1 END
+       LIMIT 1`,
+      [eventId]
+    );
+    if (evRows.length === 0) {
+      return res.status(404).json({ error: 'Gara non trovata' });
+    }
+
+    const ev = evRows[0];
+    if (!isAdmin) {
+      const compact = (v: string) => String(v || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+      const userSocNorm = String(req.user?.society || '').trim().toLowerCase();
+      const userSocCompact = compact(userSocNorm);
+      const locNorm = String(ev.location || '').trim().toLowerCase();
+      const socNorm = String(ev.society_name || '').trim().toLowerCase();
+      const socCodeNorm = String(ev.society_code || '').trim().toLowerCase();
+      const ownsEvent = Boolean(
+        userSocNorm && (
+          userSocNorm === locNorm ||
+          (socNorm && userSocNorm === socNorm) ||
+          (socCodeNorm && userSocNorm === socCodeNorm) ||
+          (userSocCompact && (userSocCompact === compact(locNorm) || (socNorm && userSocCompact === compact(socNorm))))
+        )
+      );
+      if (!ownsEvent) {
+        return res.status(403).json({ error: 'Non autorizzato a configurare questa gara' });
+      }
+      if (String(ev.society_plan || 'base').toLowerCase() !== 'pro') {
+        return res.status(403).json({ error: 'Funzionalità riservata alle società PRO' });
+      }
+    }
+
+    const currentSettings = normalizeTvSettings(ev.tv_settings);
+    const merged = normalizeTvSettings(req.body, currentSettings);
+
+    await pool.query('UPDATE events SET tv_settings = $1 WHERE id = $2', [
+      JSON.stringify(merged),
+      ev.id,
+    ]);
+
+    res.json({ ok: true, tvSettings: merged });
+  } catch (err: any) {
+    console.error('SAVE TV SETTINGS ERROR:', err.message);
+    res.status(500).json({ error: 'Errore durante il salvataggio delle impostazioni TV' });
   }
 });
 

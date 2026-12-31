@@ -16,10 +16,19 @@ import {
   Tv,
   AlertCircle,
   X,
+  Pin,
+  PinOff,
+  Megaphone,
 } from 'lucide-react';
 import { getDisciplineAcronym } from '../types';
 import { shortenCategoryName, formatQualificationDisplay } from '../ratingUtils';
 import { useLanguage } from '../contexts/LanguageContext';
+import {
+  DEFAULT_TV_SETTINGS,
+  normalizeTvSettings,
+  type TvBoardSettings,
+  type TvSlideFilterMode,
+} from '../lib/tvSettings';
 
 interface TvLeaderboardViewProps {
   eventId: string;
@@ -120,6 +129,8 @@ interface TvTeam {
 interface TvBoardPayload {
   allowed: boolean;
   reason?: string;
+  canManage?: boolean;
+  tvSettings?: TvBoardSettings;
   event?: TvEvent;
   society?: TvSociety | null;
   results?: TvResult[];
@@ -127,8 +138,6 @@ interface TvBoardPayload {
   teams?: TvTeam[];
   updatedAt?: string;
 }
-
-type SlideFilterMode = 'all' | 'standings' | 'teams_only' | 'odt';
 
 interface TvTeamMemberDetail {
   name: string;
@@ -432,11 +441,15 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [nowClock, setNowClock] = useState<Date>(() => new Date());
 
-  const [theme, setTheme] = useState<'dark' | 'light'>('light');
-  const [isPaused, setIsPaused] = useState(false);
-  const [intervalSec, setIntervalSec] = useState<number>(12);
-  const [refreshSec, setRefreshSec] = useState<number>(30);
-  const [mode, setMode] = useState<SlideFilterMode>('all');
+  const [theme, setTheme] = useState<'dark' | 'light'>(DEFAULT_TV_SETTINGS.theme);
+  const [isPaused, setIsPaused] = useState(DEFAULT_TV_SETTINGS.isPaused);
+  const [intervalSec, setIntervalSec] = useState<number>(DEFAULT_TV_SETTINGS.intervalSec);
+  const [refreshSec, setRefreshSec] = useState<number>(DEFAULT_TV_SETTINGS.refreshSec);
+  const [mode, setMode] = useState<TvSlideFilterMode>(DEFAULT_TV_SETTINGS.mode);
+  const [pinnedSlideId, setPinnedSlideId] = useState<string | null>(DEFAULT_TV_SETTINGS.pinnedSlideId);
+  const [tickerMessage, setTickerMessage] = useState<string>(DEFAULT_TV_SETTINGS.tickerMessage);
+  const [recentlyUpdatedIds, setRecentlyUpdatedIds] = useState<Set<string>>(() => new Set());
+
   const [slideIndex, setSlideIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -452,7 +465,10 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
   const isHoveringControlsRef = useRef<boolean>(false);
   const suppressRevealUntilRef = useRef<number>(0);
   const manualScrollPauseRef = useRef<number>(0);
+  const prevScoreSignatureRef = useRef<Map<string, string> | null>(null);
+  const clearHighlightTimerRef = useRef<number | null>(null);
 
+  const canManage = Boolean(data?.canManage);
   openMenuRef.current = openMenu;
 
   const tvShareUrl = useMemo(() => {
@@ -507,6 +523,42 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
         if (!res.ok && res.status !== 404) {
           throw new Error(json?.reason || 'network_error');
         }
+
+        // Detect newly updated shooter scores across live refreshes
+        if (json.allowed && Array.isArray(json.results)) {
+          const nextMap = new Map<string, string>();
+          const changed = new Set<string>();
+          const prevMap = prevScoreSignatureRef.current;
+          for (const r of json.results) {
+            const key = String(r.id ?? `${r.user_surname}-${r.user_name}`);
+            const sig = `${r.totalscore ?? ''}|${JSON.stringify(r.scores ?? [])}|${r.shoot_off ?? ''}`;
+            nextMap.set(key, sig);
+            if (prevMap && prevMap.get(key) !== sig) {
+              changed.add(key);
+            }
+          }
+          prevScoreSignatureRef.current = nextMap;
+          if (changed.size > 0) {
+            setRecentlyUpdatedIds(changed);
+            if (clearHighlightTimerRef.current) window.clearTimeout(clearHighlightTimerRef.current);
+            clearHighlightTimerRef.current = window.setTimeout(() => {
+              setRecentlyUpdatedIds(new Set());
+            }, 10000);
+          }
+        }
+
+        // Apply server-synced TV settings configured by Admin / hosting PRO society
+        if (json.tvSettings) {
+          const synced = normalizeTvSettings(json.tvSettings);
+          setMode(synced.mode);
+          setIntervalSec(synced.intervalSec);
+          setRefreshSec(synced.refreshSec);
+          setTheme(synced.theme);
+          setIsPaused(synced.isPaused);
+          setPinnedSlideId(synced.pinnedSlideId);
+          setTickerMessage(synced.tickerMessage);
+        }
+
         setData(json);
         setConnectionLost(false);
         setLastUpdated(json.updatedAt ? new Date(json.updatedAt) : new Date());
@@ -519,6 +571,57 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
     },
     [eventId, token]
   );
+
+  const persistTvSettings = useCallback(
+    async (patch: Partial<TvBoardSettings>) => {
+      if (patch.mode !== undefined) setMode(patch.mode);
+      if (patch.intervalSec !== undefined) setIntervalSec(patch.intervalSec);
+      if (patch.refreshSec !== undefined) setRefreshSec(patch.refreshSec);
+      if (patch.theme !== undefined) setTheme(patch.theme);
+      if (patch.isPaused !== undefined) setIsPaused(patch.isPaused);
+      if (patch.pinnedSlideId !== undefined) setPinnedSlideId(patch.pinnedSlideId);
+      if (patch.tickerMessage !== undefined) setTickerMessage(patch.tickerMessage);
+
+      if (!canManage) return;
+      try {
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'fetch',
+        };
+        if (token && token !== 'session' && token !== 'null' && token !== 'undefined') {
+          headers.Authorization = `Bearer ${token}`;
+        }
+        const res = await fetch(`/api/events/${encodeURIComponent(eventId)}/tv-settings`, {
+          method: 'PUT',
+          headers,
+          credentials: 'same-origin',
+          body: JSON.stringify(patch),
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.tvSettings) {
+            const synced = normalizeTvSettings(json.tvSettings);
+            setMode(synced.mode);
+            setIntervalSec(synced.intervalSec);
+            setRefreshSec(synced.refreshSec);
+            setTheme(synced.theme);
+            setIsPaused(synced.isPaused);
+            setPinnedSlideId(synced.pinnedSlideId);
+            setTickerMessage(synced.tickerMessage);
+          }
+        }
+      } catch {
+        // Keep optimistic UI update
+      }
+    },
+    [canManage, eventId, token]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (clearHighlightTimerRef.current) window.clearTimeout(clearHighlightTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     fetchTvBoard(false);
@@ -640,25 +743,32 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
     const teams = data.teams || [];
     const built: TvSlide[] = [];
 
-    const includeStandings = mode === 'all' || mode === 'standings' || mode === 'teams_only';
+    const includeOverall =
+      mode === 'all' || mode === 'standings' || mode === 'general_and_teams';
     const includeCategories = mode === 'all' || mode === 'standings';
-    const includeTeams = mode === 'all' || mode === 'standings' || mode === 'teams_only';
+    const includeTeams =
+      mode === 'all' ||
+      mode === 'standings' ||
+      mode === 'general_and_teams' ||
+      mode === 'teams_only';
 
-    if (includeStandings) {
+    if (includeOverall || includeCategories || includeTeams) {
       if (results.length > 0) {
         const sortedOverall = [...results].sort(sortResultsFitav);
 
-        // 1. Overall (always kept in teams_only mode too)
-        built.push({
-          id: 'overall',
-          kind: 'standings',
-          shortLabel: isIt ? 'Generale' : 'Overall',
-          title: isIt ? 'Classifica Generale' : 'Overall Standings',
-          subtitle: `${sortedOverall.length} ${isIt ? 'tiratori' : 'shooters'}`,
-          rows: sortedOverall,
-        });
+        // 1. Overall (hidden only in teams_only and odt modes)
+        if (includeOverall) {
+          built.push({
+            id: 'overall',
+            kind: 'standings',
+            shortLabel: isIt ? 'Generale' : 'Overall',
+            title: isIt ? 'Classifica Generale' : 'Overall Standings',
+            subtitle: `${sortedOverall.length} ${isIt ? 'tiratori' : 'shooters'}`,
+            rows: sortedOverall,
+          });
+        }
 
-        // 2. Single Category (in official FITAV order) — hidden in teams_only mode
+        // 2. Single Category (in official FITAV order) — hidden in general_and_teams & teams_only modes
         if (includeCategories) {
           const catMap = new Map<string, TvResult[]>();
           for (const r of sortedOverall) {
@@ -988,11 +1098,20 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
     return built;
   }, [data, mode, isIt]);
 
+  const activePinnedIndex = useMemo(() => {
+    if (!pinnedSlideId) return -1;
+    return slides.findIndex((s) => s.id === pinnedSlideId);
+  }, [pinnedSlideId, slides]);
+
+  const isEffectivelyPinned = activePinnedIndex !== -1;
+
   useEffect(() => {
-    if (slides.length > 0 && slideIndex >= slides.length) {
+    if (isEffectivelyPinned && slideIndex !== activePinnedIndex) {
+      setSlideIndex(activePinnedIndex);
+    } else if (slides.length > 0 && slideIndex >= slides.length) {
       setSlideIndex(0);
     }
-  }, [slides.length, slideIndex]);
+  }, [isEffectivelyPinned, activePinnedIndex, slides.length, slideIndex]);
 
   // Reset scroll to top on slide switch
   useEffect(() => {
@@ -1040,7 +1159,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
         elapsedInSlide += dt;
         const pct = Math.min(100, (elapsedInSlide / minSlideMs) * 100);
         setProgress(pct);
-        if (elapsedInSlide >= minSlideMs && slides.length > 1) {
+        if (elapsedInSlide >= minSlideMs && slides.length > 1 && !isEffectivelyPinned) {
           setSlideIndex((prev) => (prev + 1) % slides.length);
           return;
         }
@@ -1069,11 +1188,11 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
           phaseElapsed += dt;
           elapsedInSlide += dt;
           if (phaseElapsed >= bottomPauseMs) {
-            if (slides.length > 1) {
+            if (slides.length > 1 && !isEffectivelyPinned) {
               setSlideIndex((prev) => (prev + 1) % slides.length);
               return;
             } else if (el) {
-              // Single slide: loop back smoothly to top
+              // Single or pinned slide: loop back smoothly to top
               el.scrollTop = 0;
               phase = 'top-pause';
               phaseElapsed = 0;
@@ -1090,24 +1209,26 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isPaused, slides.length, intervalSec, slideIndex]);
+  }, [isPaused, slides.length, intervalSec, slideIndex, isEffectivelyPinned]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight' && slides.length > 1) {
+      if (canManage && e.key === 'ArrowRight' && slides.length > 1) {
+        if (isEffectivelyPinned) void persistTvSettings({ pinnedSlideId: null });
         setSlideIndex((prev) => (prev + 1) % slides.length);
-      } else if (e.key === 'ArrowLeft' && slides.length > 1) {
+      } else if (canManage && e.key === 'ArrowLeft' && slides.length > 1) {
+        if (isEffectivelyPinned) void persistTvSettings({ pinnedSlideId: null });
         setSlideIndex((prev) => (prev - 1 + slides.length) % slides.length);
-      } else if (e.key === ' ') {
+      } else if (canManage && e.key === ' ') {
         e.preventDefault();
-        setIsPaused((prev) => !prev);
+        void persistTvSettings({ isPaused: !isPaused });
       } else if (e.key === 'Escape' && !document.fullscreenElement) {
         onExit();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [slides.length, onExit]);
+  }, [canManage, slides.length, onExit, isPaused, isEffectivelyPinned, persistTvSettings]);
 
   const hasTeamOrSocietySlides = useMemo(() => {
     if (!data?.allowed || !data.event) return false;
@@ -1129,7 +1250,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
   }, [data]);
 
   useEffect(() => {
-    if (mode === 'teams_only' && !hasTeamOrSocietySlides && data?.allowed) {
+    if ((mode === 'teams_only' || mode === 'general_and_teams') && !hasTeamOrSocietySlides && data?.allowed) {
       setMode('all');
       setSlideIndex(0);
     }
@@ -1159,6 +1280,13 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
         teamDivider: 'border-[#3f3f46]',
         memberRowBg: 'bg-[#111111]',
         rowLeader: 'bg-[#2a1d08]',
+        rowUpdated: 'bg-[#431407]/50 border-l-4 border-l-[#f97316]',
+        fullSeries: 'text-[#f87171] bg-[#450a0a]/60 font-black',
+        badgeGold: 'bg-[#f59e0b] text-[#0a0a0a]',
+        badgeSilver: 'bg-[#d4d4d4] text-[#0a0a0a]',
+        badgeBronze: 'bg-[#c2410c] text-[#ffffff]',
+        counterPill: 'bg-[#262626] text-[#d4d4d4]',
+        noticeBar: 'bg-[#431407] border-[#7c2d12] text-[#ffedd5]',
         namePrimary: 'text-[#fafafa]',
         nameSecondary: 'text-[#d4d4d4]',
         textMuted: 'text-[#a3a3a3]',
@@ -1179,6 +1307,13 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
         teamDivider: 'border-[#d4d4d4]',
         memberRowBg: 'bg-[#f4f4f5]/60',
         rowLeader: 'bg-[#fffbeb]',
+        rowUpdated: 'bg-[#fff7ed] border-l-4 border-l-[#ea580c]',
+        fullSeries: 'text-[#dc2626] bg-[#fef2f2] font-black',
+        badgeGold: 'bg-[#f59e0b] text-[#ffffff]',
+        badgeSilver: 'bg-[#737373] text-[#ffffff]',
+        badgeBronze: 'bg-[#c2410c] text-[#ffffff]',
+        counterPill: 'bg-[#f5f5f5] text-[#404040] border border-[#e5e5e5]',
+        noticeBar: 'bg-[#fff7ed] border-[#fed7aa] text-[#9a3412]',
         namePrimary: 'text-[#171717]',
         nameSecondary: 'text-[#404040]',
         textMuted: 'text-[#525252]',
@@ -1272,25 +1407,25 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
     <div
       className={`h-screen flex flex-col overflow-hidden transition-colors duration-300 ${palette.page}`}
     >
-      {/* Top Header */}
-      <header className={`relative border-b px-5 lg:px-10 py-3.5 flex items-center justify-between gap-4 shrink-0 ${palette.header}`}>
-        <div className="flex items-center gap-3.5 min-w-0">
+      {/* Top Header (slim for maximum visible rows on TV) */}
+      <header className={`relative border-b px-4 lg:px-8 py-2.5 flex items-center justify-between gap-4 shrink-0 ${palette.header}`}>
+        <div className="flex items-center gap-3 min-w-0">
           {soc?.logo ? (
             <img
               src={soc.logo}
               alt={soc.name || ev.location || 'Club'}
-              className="w-11 h-11 lg:w-14 lg:h-14 object-contain rounded-xl bg-[#ffffff] p-1 border border-[#e5e5e5]/40 shrink-0"
+              className="w-9 h-9 lg:w-12 lg:h-12 object-contain rounded-xl bg-[#ffffff] p-0.5 border border-[#e5e5e5]/40 shrink-0"
             />
           ) : (
-            <div className="w-11 h-11 lg:w-14 lg:h-14 rounded-xl bg-[#ea580c]/15 text-[#f97316] flex items-center justify-center font-black text-lg shrink-0">
+            <div className="w-9 h-9 lg:w-12 lg:h-12 rounded-xl bg-[#ea580c]/15 text-[#f97316] flex items-center justify-center font-black text-base shrink-0">
               {(ev.location || 'TV').slice(0, 2).toUpperCase()}
             </div>
           )}
           <div className="min-w-0">
-            <h1 className={`text-lg lg:text-3xl font-black tracking-tight truncate leading-tight ${palette.namePrimary}`}>
+            <h1 className={`text-base lg:text-2xl font-black tracking-tight truncate leading-tight ${palette.namePrimary}`}>
               {ev.name}
             </h1>
-            <div className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs lg:text-base font-medium mt-0.5 ${palette.textMuted}`}>
+            <div className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] lg:text-sm font-medium ${palette.textMuted}`}>
               <span className="truncate">{ev.location || soc?.name}</span>
               {ev.discipline && (
                 <>
@@ -1359,27 +1494,41 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
         )}
       </header>
 
-      {/* Slide Title & Quick Category Tabs */}
+      {/* Slide Title, Position Counter & Manager-only Tabs */}
       {currentSlide && (
-        <div className={`px-5 lg:px-10 py-3 border-b shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${palette.header}`}>
-          <div className="flex items-baseline gap-3 min-w-0">
-            <h2 className={`text-xl lg:text-3xl font-black tracking-tight truncate ${palette.namePrimary}`}>
+        <div className={`px-4 lg:px-8 py-2 border-b shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 ${palette.header}`}>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <h2 className={`text-lg lg:text-2xl font-black tracking-tight truncate ${palette.namePrimary}`}>
               {currentSlide.title}
             </h2>
             {currentSlide.subtitle && (
-              <span className={`text-sm lg:text-lg font-medium whitespace-nowrap ${palette.textMuted}`}>
+              <span className={`text-xs lg:text-base font-medium whitespace-nowrap ${palette.textMuted}`}>
                 {currentSlide.subtitle}
+              </span>
+            )}
+            {slides.length > 1 && (
+              <span className={`px-2 py-0.5 rounded-md text-[11px] lg:text-xs font-bold tabular-nums shrink-0 ${palette.counterPill}`}>
+                {slideIndex + 1} / {slides.length}
+              </span>
+            )}
+            {isEffectivelyPinned && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#ea580c]/15 text-[#ea580c] text-[11px] font-bold shrink-0">
+                <Pin className="w-3 h-3" />
+                <span className="hidden sm:inline">{isIt ? 'Fissa' : 'Pinned'}</span>
               </span>
             )}
           </div>
 
-          {slides.length > 1 && (
+          {canManage && slides.length > 1 && (
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
               {slides.map((s, idx) => (
                 <button
                   key={s.id}
                   type="button"
-                  onClick={() => setSlideIndex(idx)}
+                  onClick={() => {
+                    if (isEffectivelyPinned) void persistTvSettings({ pinnedSlideId: null });
+                    setSlideIndex(idx);
+                  }}
                   className={`px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${
                     idx === slideIndex
                       ? 'bg-[#ea580c] text-[#ffffff]'
@@ -1394,12 +1543,20 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
         </div>
       )}
 
+      {/* Optional Secretariat Notice Banner */}
+      {tickerMessage && (
+        <div className={`px-4 lg:px-8 py-1.5 border-b shrink-0 flex items-center gap-2 text-xs lg:text-sm font-bold ${palette.noticeBar}`}>
+          <Megaphone className="w-4 h-4 shrink-0 text-[#ea580c]" />
+          <span className="truncate">{tickerMessage}</span>
+        </div>
+      )}
+
       {/* Main Scrollable Display Area (supports both manual and smooth auto-scroll) */}
       <main
         ref={scrollContainerRef}
         onWheel={handleManualScroll}
         onTouchMove={handleManualScroll}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-auto px-5 lg:px-10 pb-24"
+        className={`flex-1 min-h-0 overflow-y-auto overflow-x-auto px-4 lg:px-8 ${canManage ? 'pb-24' : 'pb-6'}`}
       >
         {!currentSlide ? (
           <div className="min-h-[60vh] flex flex-col items-center justify-center text-center gap-3">
@@ -1415,28 +1572,28 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
           </div>
         ) : (
           <div key={currentSlide.id} className="animate-in fade-in duration-300">
-            {/* Standings Table (sticky column header, series always visible, no Società column) */}
+            {/* Individual Standings Table (compact rows, podium badges, red 25 highlight, no Società column) */}
             {currentSlide.kind === 'standings' && currentSlide.rows && (
               <div>
-                <table className="w-full border-collapse min-w-[520px]">
+                <table className="w-full border-collapse min-w-[500px]">
                   <thead className="sticky top-0 z-10">
-                    <tr className={`text-xs lg:text-sm font-bold uppercase tracking-wider border-b ${palette.stickyHead}`}>
-                      <th className="py-3 pl-2 pr-2 text-left w-12 lg:w-16">#</th>
-                      <th className="py-3 px-2.5 text-left">
+                    <tr className={`text-[11px] lg:text-xs font-bold uppercase tracking-wider border-b ${palette.stickyHead}`}>
+                      <th className="py-2 pl-2 pr-1.5 text-left w-10 lg:w-12">#</th>
+                      <th className="py-2 px-2 text-left">
                         {isIt ? 'Tiratore' : 'Shooter'}
                       </th>
-                      <th className="py-3 px-2 text-center w-20 lg:w-28">
+                      <th className="py-2 px-1.5 text-center w-16 lg:w-24">
                         {isIt ? 'Cat / Q' : 'Cat / Q'}
                       </th>
                       {Array.from({ length: maxSeriesCols }).map((_, idx) => (
-                        <th key={idx} className="py-3 px-1.5 text-center w-12 lg:w-16 tabular-nums">
+                        <th key={idx} className="py-2 px-1 text-center w-10 lg:w-13 tabular-nums">
                           S{idx + 1}
                         </th>
                       ))}
-                      <th className="py-3 px-2.5 text-right w-20 lg:w-28">
+                      <th className="py-2 px-2 text-right w-16 lg:w-20">
                         {isIt ? 'Tot' : 'Tot'}
                       </th>
-                      <th className="py-3 pl-1.5 pr-2 text-right w-14 lg:w-20">
+                      <th className="py-2 pl-1 pr-2 text-right w-12 lg:w-14">
                         SO
                       </th>
                     </tr>
@@ -1454,35 +1611,51 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                             ? formatQualificationDisplay(r.qualification, ev.type, true)
                             : '';
                       const isPodium = rank <= 3;
-                      const rankColor =
+                      const badgeCls =
                         rank === 1
-                          ? 'text-[#f59e0b]'
+                          ? palette.badgeGold
                           : rank === 2
-                            ? palette.rankSilver
+                            ? palette.badgeSilver
                             : rank === 3
-                              ? 'text-[#fb923c]'
-                              : palette.textMuted;
+                              ? palette.badgeBronze
+                              : '';
                       const rowSeries = getSeriesList(r);
+                      const rowKey = String(r.id ?? `${r.user_surname}-${r.user_name}`);
+                      const isRecentlyUpdated = recentlyUpdatedIds.has(rowKey);
 
                       return (
                         <tr
                           key={r.id ?? `${r.user_surname}-${i}`}
-                          className={`border-b ${palette.rowDivider} ${
-                            rank === 1 ? palette.rowLeader : ''
+                          className={`border-b transition-colors duration-500 ${palette.rowDivider} ${
+                            isRecentlyUpdated
+                              ? palette.rowUpdated
+                              : rank === 1
+                                ? palette.rowLeader
+                                : ''
                           }`}
                         >
-                          <td className={`py-3 lg:py-3.5 pl-2 pr-2 text-lg lg:text-2xl font-black tabular-nums ${rankColor}`}>
-                            {rank}
+                          <td className="py-1.5 lg:py-2 pl-2 pr-1.5 tabular-nums">
+                            {isPodium ? (
+                              <span
+                                className={`inline-flex items-center justify-center w-6 h-6 lg:w-7 lg:h-7 rounded-full text-xs lg:text-sm font-black ${badgeCls}`}
+                              >
+                                {rank}
+                              </span>
+                            ) : (
+                              <span className={`inline-block w-6 text-center text-xs lg:text-sm font-bold ${palette.textMuted}`}>
+                                {rank}
+                              </span>
+                            )}
                           </td>
-                          <td className="py-3 lg:py-3.5 px-2.5 whitespace-nowrap">
-                            <span className={`text-base lg:text-xl ${isPodium ? 'font-black' : 'font-bold'} ${palette.namePrimary}`}>
+                          <td className="py-1.5 lg:py-2 px-2 whitespace-nowrap">
+                            <span className={`text-sm lg:text-base ${isPodium ? 'font-black' : 'font-bold'} ${palette.namePrimary}`}>
                               {r.user_surname}
                             </span>{' '}
-                            <span className={`text-sm lg:text-lg font-normal ${palette.nameSecondary}`}>
+                            <span className={`text-xs lg:text-sm font-normal ${palette.nameSecondary}`}>
                               {r.user_name}
                             </span>
                           </td>
-                          <td className={`py-3 lg:py-3.5 px-2 text-center text-xs lg:text-sm font-semibold whitespace-nowrap ${palette.textMuted}`}>
+                          <td className={`py-1.5 lg:py-2 px-1.5 text-center text-[11px] lg:text-xs font-semibold whitespace-nowrap ${palette.textMuted}`}>
                             {Array.from(
                               new Set(
                                 [
@@ -1496,19 +1669,25 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                           </td>
                           {Array.from({ length: maxSeriesCols }).map((_, sIdx) => {
                             const val = rowSeries[sIdx];
+                            const hasVal = val !== undefined && val !== null && val !== '';
+                            const isFull25 = hasVal && Number(val) === 25;
                             return (
                               <td
                                 key={sIdx}
-                                className={`py-3 lg:py-3.5 px-1.5 text-center text-sm lg:text-lg font-semibold tabular-nums ${palette.nameSecondary}`}
+                                className={`py-1.5 lg:py-2 px-1 text-center text-xs lg:text-sm tabular-nums ${
+                                  isFull25
+                                    ? palette.fullSeries
+                                    : `font-semibold ${palette.nameSecondary}`
+                                }`}
                               >
-                                {val !== undefined && val !== null && val !== '' ? val : '—'}
+                                {hasVal ? val : '—'}
                               </td>
                             );
                           })}
-                          <td className="py-3 lg:py-3.5 px-2.5 text-right text-xl lg:text-3xl font-black tabular-nums text-[#f97316]">
+                          <td className="py-1.5 lg:py-2 px-2 text-right text-base lg:text-xl font-black tabular-nums text-[#f97316]">
                             {r.totalscore ?? 0}
                           </td>
-                          <td className={`py-3 lg:py-3.5 pl-1.5 pr-2 text-right text-sm lg:text-lg font-bold tabular-nums ${palette.textMuted}`}>
+                          <td className={`py-1.5 lg:py-2 pl-1 pr-2 text-right text-xs lg:text-sm font-bold tabular-nums ${palette.textMuted}`}>
                             {r.shoot_off !== null && r.shoot_off !== undefined && r.shoot_off !== ''
                               ? r.shoot_off
                               : '—'}
@@ -1604,12 +1783,18 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                               </td>
                               {Array.from({ length: maxTeamSeriesCols }).map((_, sIdx) => {
                                 const val = md.scores[sIdx];
+                                const hasVal = val !== undefined && val !== null && val !== '';
+                                const isFull25 = hasVal && Number(val) === 25;
                                 return (
                                   <td
                                     key={sIdx}
-                                    className={`py-1.5 px-1.5 text-center text-xs lg:text-base font-semibold tabular-nums ${palette.textMuted}`}
+                                    className={`py-1.5 px-1.5 text-center text-xs lg:text-base tabular-nums ${
+                                      isFull25
+                                        ? palette.fullSeries
+                                        : `font-semibold ${palette.textMuted}`
+                                    }`}
                                   >
-                                    {val !== undefined && val !== null && val !== '' ? val : '—'}
+                                    {hasVal ? val : '—'}
                                   </td>
                                 );
                               })}
@@ -1745,239 +1930,286 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
         </div>
       </footer>
 
-      {/* Auto-hiding floating control bar */}
-      <div
-        ref={controlBarRef}
-        onMouseEnter={() => {
-          if (Date.now() < suppressRevealUntilRef.current) return;
-          isHoveringControlsRef.current = true;
-          setControlsVisible(true);
-          if (hideControlsTimer.current) window.clearTimeout(hideControlsTimer.current);
-        }}
-        onMouseLeave={() => {
-          isHoveringControlsRef.current = false;
-          if (!openMenuRef.current) revealControls();
-        }}
-        className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 max-w-[96vw] ${
-          controlsVisible || openMenu ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none'
-        }`}
-      >
+      {/* Auto-hiding floating control bar — VISIBLE ONLY to Admin or hosting PRO Society */}
+      {canManage && (
         <div
-          className={`flex flex-wrap items-center justify-center gap-1.5 px-3 py-2 rounded-2xl border shadow-2xl backdrop-blur-md ${palette.controlBar}`}
+          ref={controlBarRef}
+          onMouseEnter={() => {
+            if (Date.now() < suppressRevealUntilRef.current) return;
+            isHoveringControlsRef.current = true;
+            setControlsVisible(true);
+            if (hideControlsTimer.current) window.clearTimeout(hideControlsTimer.current);
+          }}
+          onMouseLeave={() => {
+            isHoveringControlsRef.current = false;
+            if (!openMenuRef.current) revealControls();
+          }}
+          className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 max-w-[96vw] ${
+            controlsVisible || openMenu ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none'
+          }`}
         >
-          <button
-            type="button"
-            onClick={onExit}
-            className={`h-9 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${palette.controlHover}`}
-            title={isIt ? 'Esci dalla modalità TV' : 'Exit TV mode'}
+          <div
+            className={`flex flex-wrap items-center justify-center gap-1.5 px-3 py-2 rounded-2xl border shadow-2xl backdrop-blur-md ${palette.controlBar}`}
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">{isIt ? 'Esci' : 'Exit'}</span>
-          </button>
+            <button
+              type="button"
+              onClick={onExit}
+              className={`h-9 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${palette.controlHover}`}
+              title={isIt ? 'Esci dalla modalità TV' : 'Exit TV mode'}
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span className="hidden sm:inline">{isIt ? 'Esci' : 'Exit'}</span>
+            </button>
 
-          <div className={`w-px h-5 ${palette.dividerV}`} />
+            <div className={`w-px h-5 ${palette.dividerV}`} />
 
-          <button
-            type="button"
-            onClick={() => setSlideIndex((prev) => (prev - 1 + slides.length) % Math.max(1, slides.length))}
-            disabled={slides.length <= 1}
-            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors disabled:opacity-40 ${palette.controlHover}`}
-            aria-label={isIt ? 'Schermata precedente' : 'Previous slide'}
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsPaused((p) => !p)}
-            className="w-9 h-9 rounded-xl bg-[#ea580c] hover:bg-[#f97316] text-[#ffffff] flex items-center justify-center transition-colors"
-            aria-label={isPaused ? (isIt ? 'Riprendi rotazione' : 'Resume') : (isIt ? 'Pausa rotazione' : 'Pause')}
-          >
-            {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSlideIndex((prev) => (prev + 1) % Math.max(1, slides.length))}
-            disabled={slides.length <= 1}
-            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors disabled:opacity-40 ${palette.controlHover}`}
-            aria-label={isIt ? 'Schermata successiva' : 'Next slide'}
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (isEffectivelyPinned) void persistTvSettings({ pinnedSlideId: null });
+                setSlideIndex((prev) => (prev - 1 + slides.length) % Math.max(1, slides.length));
+              }}
+              disabled={slides.length <= 1}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors disabled:opacity-40 ${palette.controlHover}`}
+              aria-label={isIt ? 'Schermata precedente' : 'Previous slide'}
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void persistTvSettings({ isPaused: !isPaused })}
+              className="w-9 h-9 rounded-xl bg-[#ea580c] hover:bg-[#f97316] text-[#ffffff] flex items-center justify-center transition-colors"
+              aria-label={isPaused ? (isIt ? 'Riprendi rotazione' : 'Resume') : (isIt ? 'Pausa rotazione' : 'Pause')}
+            >
+              {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (isEffectivelyPinned) void persistTvSettings({ pinnedSlideId: null });
+                setSlideIndex((prev) => (prev + 1) % Math.max(1, slides.length));
+              }}
+              disabled={slides.length <= 1}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors disabled:opacity-40 ${palette.controlHover}`}
+              aria-label={isIt ? 'Schermata successiva' : 'Next slide'}
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
 
-          <div className={`w-px h-5 ${palette.dividerV}`} />
-
-          <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-[#737373]/15">
-            {([
-              { id: 'all' as const, label: isIt ? 'Tutto' : 'All' },
-              { id: 'standings' as const, label: isIt ? 'Classifiche' : 'Standings' },
-              ...(hasTeamOrSocietySlides
-                ? [{ id: 'teams_only' as const, label: isIt ? 'Squadre' : 'Teams' }]
-                : []),
-              { id: 'odt' as const, label: 'ODT' },
-            ]).map((opt) => (
+            {currentSlide && slides.length > 1 && (
               <button
-                key={opt.id}
                 type="button"
-                onClick={() => {
-                  setMode(opt.id);
-                  setSlideIndex(0);
-                }}
-                title={
-                  opt.id === 'teams_only'
-                    ? isIt
-                      ? 'Mostra Generale e classifiche Squadre/Società senza categorie individuali'
-                      : 'Show Overall and Team/Club standings without individual categories'
-                    : undefined
+                onClick={() =>
+                  void persistTvSettings({
+                    pinnedSlideId:
+                      pinnedSlideId === currentSlide.id ? null : currentSlide.id,
+                  })
                 }
-                className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors whitespace-nowrap ${
-                  mode === opt.id ? 'bg-[#ea580c] text-[#ffffff]' : palette.tabInactive
+                className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+                  pinnedSlideId === currentSlide.id
+                    ? 'bg-[#ea580c]/20 text-[#ea580c]'
+                    : palette.controlHover
                 }`}
+                title={
+                  pinnedSlideId === currentSlide.id
+                    ? isIt
+                      ? 'Sblocca schermata fissa per tutti'
+                      : 'Unpin slide for all viewers'
+                    : isIt
+                      ? 'Blocca questa schermata per tutti (TV e QR)'
+                      : 'Pin this slide for all viewers (TV & QR)'
+                }
               >
-                {opt.label}
+                {pinnedSlideId === currentSlide.id ? (
+                  <PinOff className="w-4 h-4" />
+                ) : (
+                  <Pin className="w-4 h-4" />
+                )}
               </button>
-            ))}
-          </div>
+            )}
 
-          <div className="relative">
+            <div className={`w-px h-5 ${palette.dividerV}`} />
+
+            <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-[#737373]/15">
+              {([
+                { id: 'all' as const, label: isIt ? 'Tutto' : 'All' },
+                { id: 'standings' as const, label: isIt ? 'Classifiche' : 'Standings' },
+                ...(hasTeamOrSocietySlides
+                  ? [
+                      { id: 'general_and_teams' as const, label: isIt ? 'Gen+Sq' : 'All+T' },
+                      { id: 'teams_only' as const, label: isIt ? 'Squadre' : 'Teams' },
+                    ]
+                  : []),
+                { id: 'odt' as const, label: 'ODT' },
+              ]).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    void persistTvSettings({ mode: opt.id, pinnedSlideId: null });
+                    setSlideIndex(0);
+                  }}
+                  title={
+                    opt.id === 'general_and_teams'
+                      ? isIt
+                        ? 'Mostra Generale e classifiche Squadre/Società senza categorie'
+                        : 'Show Overall and Team/Club standings without categories'
+                      : opt.id === 'teams_only'
+                        ? isIt
+                          ? 'Mostra solo le classifiche Squadre/Società'
+                          : 'Show only Team/Club standings'
+                        : undefined
+                  }
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors whitespace-nowrap ${
+                    mode === opt.id ? 'bg-[#ea580c] text-[#ffffff]' : palette.tabInactive
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpenMenu((m) => (m === 'interval' ? null : 'interval'));
+                }}
+                aria-label={isIt ? 'Intervallo rotazione' : 'Slide interval'}
+                aria-expanded={openMenu === 'interval'}
+                className={`h-9 px-2.5 rounded-xl text-xs font-bold border flex items-center gap-1 transition-colors ${palette.select} ${palette.controlHover}`}
+              >
+                <span className="tabular-nums">{intervalSec}s</span>
+                <span className="text-[9px] opacity-70" aria-hidden="true">▲</span>
+              </button>
+              {openMenu === 'interval' && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className={`absolute bottom-full mb-2 right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 min-w-[96px] rounded-xl border shadow-2xl p-1 z-[70] ${palette.card}`}
+                >
+                  {([8, 12, 20, 30] as const).map((sec) => (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={() => {
+                        void persistTvSettings({ intervalSec: sec });
+                        setOpenMenu(null);
+                      }}
+                      className={`w-full px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-between gap-2 tabular-nums transition-colors ${
+                        intervalSec === sec
+                          ? 'bg-[#ea580c] text-[#ffffff]'
+                          : `${palette.namePrimary} ${palette.controlHover}`
+                      }`}
+                    >
+                      <span>{sec}s</span>
+                      {intervalSec === sec && <Check className="w-3.5 h-3.5" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpenMenu((m) => (m === 'refresh' ? null : 'refresh'));
+                }}
+                aria-label={isIt ? 'Aggiornamento dati' : 'Auto refresh'}
+                aria-expanded={openMenu === 'refresh'}
+                className={`h-9 px-2.5 rounded-xl text-xs font-bold border flex items-center gap-1 transition-colors ${palette.select} ${palette.controlHover}`}
+              >
+                <span className="tabular-nums">
+                  {refreshSec === 0 ? 'Sync Off' : `Sync ${refreshSec}s`}
+                </span>
+                <span className="text-[9px] opacity-70" aria-hidden="true">▲</span>
+              </button>
+              {openMenu === 'refresh' && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className={`absolute bottom-full mb-2 right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 min-w-[118px] rounded-xl border shadow-2xl p-1 z-[70] ${palette.card}`}
+                >
+                  {([
+                    { value: 30 as const, label: 'Sync 30s' },
+                    { value: 60 as const, label: 'Sync 60s' },
+                    { value: 0 as const, label: 'Sync Off' },
+                  ]).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        void persistTvSettings({ refreshSec: opt.value });
+                        setOpenMenu(null);
+                      }}
+                      className={`w-full px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-between gap-2 whitespace-nowrap tabular-nums transition-colors ${
+                        refreshSec === opt.value
+                          ? 'bg-[#ea580c] text-[#ffffff]'
+                          : `${palette.namePrimary} ${palette.controlHover}`
+                      }`}
+                    >
+                      <span>{opt.label}</span>
+                      {refreshSec === opt.value && <Check className="w-3.5 h-3.5" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setOpenMenu((m) => (m === 'interval' ? null : 'interval'));
-              }}
-              aria-label={isIt ? 'Intervallo rotazione' : 'Slide interval'}
-              aria-expanded={openMenu === 'interval'}
-              className={`h-9 px-2.5 rounded-xl text-xs font-bold border flex items-center gap-1 transition-colors ${palette.select} ${palette.controlHover}`}
+              onClick={() => fetchTvBoard(true)}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${palette.controlHover}`}
+              title={isIt ? 'Aggiorna ora' : 'Refresh now'}
             >
-              <span className="tabular-nums">{intervalSec}s</span>
-              <span className="text-[9px] opacity-70" aria-hidden="true">▲</span>
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#f97316]' : ''}`} />
             </button>
-            {openMenu === 'interval' && (
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className={`absolute bottom-full mb-2 right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 min-w-[96px] rounded-xl border shadow-2xl p-1 z-[70] ${palette.card}`}
-              >
-                {[8, 12, 20, 30].map((sec) => (
-                  <button
-                    key={sec}
-                    type="button"
-                    onClick={() => {
-                      setIntervalSec(sec);
-                      setOpenMenu(null);
-                    }}
-                    className={`w-full px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-between gap-2 tabular-nums transition-colors ${
-                      intervalSec === sec
-                        ? 'bg-[#ea580c] text-[#ffffff]'
-                        : `${palette.namePrimary} ${palette.controlHover}`
-                    }`}
-                  >
-                    <span>{sec}s</span>
-                    {intervalSec === sec && <Check className="w-3.5 h-3.5" />}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
 
-          <div className="relative">
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setOpenMenu((m) => (m === 'refresh' ? null : 'refresh'));
-              }}
-              aria-label={isIt ? 'Aggiornamento dati' : 'Auto refresh'}
-              aria-expanded={openMenu === 'refresh'}
-              className={`h-9 px-2.5 rounded-xl text-xs font-bold border flex items-center gap-1 transition-colors ${palette.select} ${palette.controlHover}`}
+              onClick={() => void persistTvSettings({ theme: isDark ? 'light' : 'dark' })}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${palette.controlHover}`}
+              title={isDark ? (isIt ? 'Tema chiaro' : 'Light theme') : (isIt ? 'Tema scuro' : 'Dark theme')}
             >
-              <span className="tabular-nums">
-                {refreshSec === 0 ? 'Sync Off' : `Sync ${refreshSec}s`}
-              </span>
-              <span className="text-[9px] opacity-70" aria-hidden="true">▲</span>
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
-            {openMenu === 'refresh' && (
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className={`absolute bottom-full mb-2 right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 min-w-[118px] rounded-xl border shadow-2xl p-1 z-[70] ${palette.card}`}
-              >
-                {[
-                  { value: 30, label: 'Sync 30s' },
-                  { value: 60, label: 'Sync 60s' },
-                  { value: 0, label: 'Sync Off' },
-                ].map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => {
-                      setRefreshSec(opt.value);
-                      setOpenMenu(null);
-                    }}
-                    className={`w-full px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-between gap-2 whitespace-nowrap tabular-nums transition-colors ${
-                      refreshSec === opt.value
-                        ? 'bg-[#ea580c] text-[#ffffff]'
-                        : `${palette.namePrimary} ${palette.controlHover}`
-                    }`}
-                  >
-                    <span>{opt.label}</span>
-                    {refreshSec === opt.value && <Check className="w-3.5 h-3.5" />}
-                  </button>
-                ))}
-              </div>
-            )}
+
+            <button
+              type="button"
+              onClick={handleCopyTvLink}
+              className={`h-9 px-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                copiedLink ? 'text-[#10b981]' : palette.controlHover
+              }`}
+              title={isIt ? 'Copia link per Smart TV' : 'Copy Smart TV link'}
+            >
+              {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              <span className="hidden md:inline">{copiedLink ? (isIt ? 'Copiato' : 'Copied') : 'Link TV'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${palette.controlHover}`}
+              title={isFullscreen ? (isIt ? 'Esci da schermo intero' : 'Exit fullscreen') : (isIt ? 'Schermo intero' : 'Fullscreen')}
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+
+            <div className={`w-px h-5 ${palette.dividerV}`} />
+
+            <button
+              type="button"
+              onClick={handleDismissControls}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${palette.controlHover}`}
+              title={isIt ? 'Nascondi barra comandi' : 'Hide controls'}
+              aria-label={isIt ? 'Nascondi barra comandi' : 'Hide controls'}
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => fetchTvBoard(true)}
-            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${palette.controlHover}`}
-            title={isIt ? 'Aggiorna ora' : 'Refresh now'}
-          >
-            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#f97316]' : ''}`} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${palette.controlHover}`}
-            title={isDark ? (isIt ? 'Tema chiaro' : 'Light theme') : (isIt ? 'Tema scuro' : 'Dark theme')}
-          >
-            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCopyTvLink}
-            className={`h-9 px-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
-              copiedLink ? 'text-[#10b981]' : palette.controlHover
-            }`}
-            title={isIt ? 'Copia link per Smart TV' : 'Copy Smart TV link'}
-          >
-            {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-            <span className="hidden md:inline">{copiedLink ? (isIt ? 'Copiato' : 'Copied') : 'Link TV'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${palette.controlHover}`}
-            title={isFullscreen ? (isIt ? 'Esci da schermo intero' : 'Exit fullscreen') : (isIt ? 'Schermo intero' : 'Fullscreen')}
-          >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
-
-          <div className={`w-px h-5 ${palette.dividerV}`} />
-
-          <button
-            type="button"
-            onClick={handleDismissControls}
-            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${palette.controlHover}`}
-            title={isIt ? 'Nascondi barra comandi' : 'Hide controls'}
-            aria-label={isIt ? 'Nascondi barra comandi' : 'Hide controls'}
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
-      </div>
+      )}
     </div>
   );
 };
