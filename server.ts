@@ -16238,7 +16238,7 @@ app.get('/api/public/events/:id/tv-board', async (req, res) => {
       `SELECT
          e.id, e.name, e.type, e.discipline, e.location, e.start_date, e.end_date,
          e.start_time, e.end_time, e.targets, e.total_fields, e.is_public, e.is_odt_public,
-         e.tv_settings, e.ranking_preference_override,
+         e.tv_settings, e.ranking_preference_override, e.prize_settings,
          COALESCE(e.has_society_ranking, FALSE) as has_society_ranking,
          COALESCE(e.has_team_ranking, FALSE) as has_team_ranking,
          s.id as society_id, s.name as society_name, s.code as society_code,
@@ -16471,6 +16471,24 @@ app.get('/api/public/events/:id/tv-board', async (req, res) => {
         is_odt_public: Boolean(ev.is_odt_public),
         has_society_ranking: Boolean(ev.has_society_ranking),
         has_team_ranking: Boolean(ev.has_team_ranking),
+        prize_settings: (() => {
+          if (!ev.prize_settings) return [];
+          try {
+            const parsed = typeof ev.prize_settings === 'string'
+              ? JSON.parse(ev.prize_settings)
+              : ev.prize_settings;
+            if (!Array.isArray(parsed)) return [];
+            return parsed
+              .filter((p: any) => p && (p.type === 'categoria' || p.type === 'qualifica') && Number(p.count) > 0)
+              .map((p: any) => ({
+                type: p.type === 'qualifica' ? 'qualifica' : 'categoria',
+                name: String(p.name || '').trim(),
+                count: Math.max(0, Math.floor(Number(p.count) || 0)),
+              }));
+          } catch {
+            return [];
+          }
+        })(),
       },
       society: ev.society_id
         ? {

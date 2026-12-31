@@ -36,6 +36,12 @@ interface TvLeaderboardViewProps {
   onExit: () => void;
 }
 
+interface TvPrizeSetting {
+  type: 'categoria' | 'qualifica';
+  name: string;
+  count: number;
+}
+
 interface TvEvent {
   id: string;
   name: string;
@@ -52,6 +58,7 @@ interface TvEvent {
   is_odt_public?: boolean;
   has_society_ranking?: boolean;
   has_team_ranking?: boolean;
+  prize_settings?: TvPrizeSetting[];
 }
 
 interface TvSociety {
@@ -1278,6 +1285,76 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
     );
   }, [currentSlide]);
 
+  // Compute prize-winning shooter IDs ("P") matching EventResultsManager / portal settings
+  const prizeWinnerIds = useMemo<Set<string>>(() => {
+    const winners = new Set<string>();
+    const settings = data?.event?.prize_settings;
+    const allResults = data?.results;
+    if (!Array.isArray(settings) || settings.length === 0 || !Array.isArray(allResults) || allResults.length === 0) {
+      return winners;
+    }
+
+    const catPrizeCounts = new Map<string, number>();
+    const qualPrizeCounts = new Map<string, number>();
+    for (const s of settings) {
+      const count = Math.floor(Number(s?.count) || 0);
+      if (count <= 0) continue;
+      if (s.type === 'categoria') {
+        const key = normalizeCategoryKey(s.name);
+        if (key) catPrizeCounts.set(key, count);
+      } else if (s.type === 'qualifica') {
+        const qKey = normalizeQualificationKey(s.name);
+        if (qKey && qKey !== 'SENIOR') {
+          qualPrizeCounts.set(qKey, count);
+        } else {
+          // Handle Cacciatore / Amatore saved under type === 'qualifica'
+          const cKey = normalizeCategoryKey(s.name);
+          if (cKey) catPrizeCounts.set(cKey, count);
+        }
+      }
+    }
+
+    const sorted = [...allResults].sort(sortResultsFitav);
+    const catGroups = new Map<string, TvResult[]>();
+    const qualGroups = new Map<string, TvResult[]>();
+    for (const r of sorted) {
+      const pref = getEffectiveRankingPreference(r);
+      if (pref === 'qualifica') {
+        const qKey = normalizeQualificationKey(r.qualification);
+        if (qKey && qKey !== 'SENIOR') {
+          if (!qualGroups.has(qKey)) qualGroups.set(qKey, []);
+          qualGroups.get(qKey)!.push(r);
+          continue;
+        }
+      }
+      const cKey = normalizeCategoryKey(r.category);
+      if (cKey) {
+        if (!catGroups.has(cKey)) catGroups.set(cKey, []);
+        catGroups.get(cKey)!.push(r);
+      }
+    }
+
+    catGroups.forEach((group, key) => {
+      const limit = catPrizeCounts.get(key) || 0;
+      for (let i = 0; i < Math.min(limit, group.length); i++) {
+        if (group[i].id !== undefined && group[i].id !== null) {
+          winners.add(String(group[i].id));
+        }
+      }
+    });
+
+    qualGroups.forEach((group, key) => {
+      const limit = qualPrizeCounts.get(key) || 0;
+      for (let i = 0; i < Math.min(limit, group.length); i++) {
+        if (group[i].id !== undefined && group[i].id !== null) {
+          winners.add(String(group[i].id));
+        }
+      }
+    });
+
+    return winners;
+  }, [data?.event?.prize_settings, data?.results]);
+
   // Explicit hex palette so global `html.light-theme .text-white` overrides in src/index.css NEVER break TV readability
   const isDark = theme === 'dark';
   const palette = isDark
@@ -1294,6 +1371,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
         badgeGold: 'bg-[#f59e0b] text-[#0a0a0a]',
         badgeSilver: 'bg-[#d4d4d4] text-[#0a0a0a]',
         badgeBronze: 'bg-[#c2410c] text-[#ffffff]',
+        badgePrize: 'bg-[#f59e0b]/20 border border-[#f59e0b]/60 text-[#fcd34d]',
         counterPill: 'bg-[#262626] text-[#d4d4d4]',
         noticeBar: 'bg-[#431407] border-[#7c2d12] text-[#ffedd5]',
         namePrimary: 'text-[#fafafa]',
@@ -1321,6 +1399,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
         badgeGold: 'bg-[#f59e0b] text-[#ffffff]',
         badgeSilver: 'bg-[#737373] text-[#ffffff]',
         badgeBronze: 'bg-[#c2410c] text-[#ffffff]',
+        badgePrize: 'bg-[#fef3c7] border border-[#f59e0b]/70 text-[#b45309]',
         counterPill: 'bg-[#f5f5f5] text-[#404040] border border-[#e5e5e5]',
         noticeBar: 'bg-[#fff7ed] border-[#fed7aa] text-[#9a3412]',
         namePrimary: 'text-[#171717]',
@@ -1587,7 +1666,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                 <table className="w-full border-collapse min-w-[500px]">
                   <thead className="sticky top-0 z-10">
                     <tr className={`text-[11px] lg:text-xs font-bold uppercase tracking-wider border-b ${palette.stickyHead}`}>
-                      <th className="py-2 pl-2 pr-1.5 text-left w-10 lg:w-12">#</th>
+                      <th className="py-2 pl-2 pr-1.5 text-left w-16 lg:w-20">#</th>
                       <th className="py-2 px-2 text-left">
                         {isIt ? 'Tiratore' : 'Shooter'}
                       </th>
@@ -1631,6 +1710,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                       const rowSeries = getSeriesList(r);
                       const rowKey = String(r.id ?? `${r.user_surname}-${r.user_name}`);
                       const isRecentlyUpdated = recentlyUpdatedIds.has(rowKey);
+                      const isInPrize = r.id !== undefined && r.id !== null && prizeWinnerIds.has(String(r.id));
 
                       return (
                         <tr
@@ -1643,18 +1723,28 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                                 : ''
                           }`}
                         >
-                          <td className="py-1.5 lg:py-2 pl-2 pr-1.5 tabular-nums">
-                            {isPodium ? (
-                              <span
-                                className={`inline-flex items-center justify-center w-6 h-6 lg:w-7 lg:h-7 rounded-full text-xs lg:text-sm font-black ${badgeCls}`}
-                              >
-                                {rank}
-                              </span>
-                            ) : (
-                              <span className={`inline-block w-6 text-center text-xs lg:text-sm font-bold ${palette.textMuted}`}>
-                                {rank}
-                              </span>
-                            )}
+                          <td className="py-1.5 lg:py-2 pl-2 pr-1.5 tabular-nums whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5">
+                              {isPodium ? (
+                                <span
+                                  className={`inline-flex items-center justify-center w-6 h-6 lg:w-7 lg:h-7 rounded-full text-xs lg:text-sm font-black shrink-0 ${badgeCls}`}
+                                >
+                                  {rank}
+                                </span>
+                              ) : (
+                                <span className={`inline-block w-6 text-center text-xs lg:text-sm font-bold shrink-0 ${palette.textMuted}`}>
+                                  {rank}
+                                </span>
+                              )}
+                              {isInPrize && (
+                                <span
+                                  className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-black leading-none shrink-0 ${palette.badgePrize}`}
+                                  title={isIt ? 'A premio' : 'In prize zone'}
+                                >
+                                  P
+                                </span>
+                              )}
+                            </span>
                           </td>
                           <td className="py-1.5 lg:py-2 px-2 whitespace-nowrap">
                             <span className={`text-sm lg:text-base ${isPodium ? 'font-black' : 'font-bold'} ${palette.namePrimary}`}>
@@ -1715,18 +1805,18 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
               <div>
                 <table className="w-full border-collapse min-w-[520px]">
                   <thead className="sticky top-0 z-10">
-                    <tr className={`text-xs lg:text-sm font-bold uppercase tracking-wider border-b ${palette.stickyHead}`}>
-                      <th className="py-3 pl-2 pr-2 text-left w-12 lg:w-16">#</th>
-                      <th className="py-3 px-2.5 text-left">
+                    <tr className={`text-[11px] lg:text-xs font-bold uppercase tracking-wider border-b ${palette.stickyHead}`}>
+                      <th className="py-2 pl-2 pr-2 text-left w-10 lg:w-14">#</th>
+                      <th className="py-2 px-2 text-left">
                         {currentSlide.columnHeader || (isIt ? 'Squadra' : 'Team')}
                       </th>
                       {Array.from({ length: maxTeamSeriesCols }).map((_, idx) => (
-                        <th key={idx} className="py-3 px-1.5 text-center w-12 lg:w-16 tabular-nums">
+                        <th key={idx} className="py-2 px-1 text-center w-11 lg:w-14 tabular-nums">
                           S{idx + 1}
                         </th>
                       ))}
-                      <th className="py-3 px-2.5 text-right w-20 lg:w-28">{isIt ? 'Tot' : 'Tot'}</th>
-                      <th className="py-3 pl-1.5 pr-2 text-right w-14 lg:w-20">SO</th>
+                      <th className="py-2 px-2 text-right w-18 lg:w-24">{isIt ? 'Tot' : 'Tot'}</th>
+                      <th className="py-2 pl-1 pr-2 text-right w-12 lg:w-16">SO</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1749,15 +1839,15 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                               rank === 1 ? palette.rowLeader : ''
                             }`}
                           >
-                            <td className={`py-3 pl-2 pr-2 text-lg lg:text-2xl font-black tabular-nums ${rankColor}`}>
+                            <td className={`py-2 pl-2 pr-2 text-base lg:text-lg font-black tabular-nums ${rankColor}`}>
                               {rank}
                             </td>
-                            <td className="py-3 px-2.5">
-                              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                                <span className={`text-lg lg:text-2xl leading-tight ${isPodium ? 'font-black' : 'font-bold'} ${palette.namePrimary}`}>
+                            <td className="py-2 px-2">
+                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                <span className={`text-base lg:text-lg leading-tight ${isPodium ? 'font-black' : 'font-bold'} ${palette.namePrimary}`}>
                                   {tr.name}
                                 </span>
-                                <span className={`text-xs lg:text-sm font-semibold tabular-nums ${palette.textMuted}`}>
+                                <span className={`text-[11px] lg:text-xs font-semibold tabular-nums ${palette.textMuted}`}>
                                   {tr.membersCount}/{tr.expectedCount}
                                 </span>
                               </div>
@@ -1767,16 +1857,16 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                               return (
                                 <td
                                   key={sIdx}
-                                  className={`py-3 px-1.5 text-center text-sm lg:text-lg font-black tabular-nums ${palette.namePrimary}`}
+                                  className={`py-2 px-1 text-center text-xs lg:text-base font-black tabular-nums ${palette.namePrimary}`}
                                 >
                                   {val !== undefined && val !== null ? val : '—'}
                                 </td>
                               );
                             })}
-                            <td className="py-3 px-2.5 text-right text-xl lg:text-3xl font-black tabular-nums text-[#f97316]">
+                            <td className="py-2 px-2 text-right text-lg lg:text-2xl font-black tabular-nums text-[#f97316]">
                               {tr.total}
                             </td>
-                            <td className={`py-3 pl-1.5 pr-2 text-right text-sm lg:text-lg font-bold tabular-nums ${palette.textMuted}`}>
+                            <td className={`py-2 pl-1 pr-2 text-right text-xs lg:text-base font-bold tabular-nums ${palette.textMuted}`}>
                               {tr.shootOff > 0 ? tr.shootOff : '—'}
                             </td>
                           </tr>
@@ -1787,8 +1877,8 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                               key={`${tr.id}-md-${mIdx}`}
                               className={`border-b ${palette.rowDivider} ${palette.memberRowBg}`}
                             >
-                              <td className="py-1.5 pl-2 pr-2" />
-                              <td className={`py-1.5 pl-7 pr-2.5 text-sm lg:text-base font-medium whitespace-nowrap ${palette.nameSecondary}`}>
+                              <td className="py-1 pl-2 pr-2" />
+                              <td className={`py-1 pl-6 pr-2 text-xs lg:text-sm font-medium whitespace-nowrap ${palette.nameSecondary}`}>
                                 {md.name}
                               </td>
                               {Array.from({ length: maxTeamSeriesCols }).map((_, sIdx) => {
@@ -1798,7 +1888,7 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                                 return (
                                   <td
                                     key={sIdx}
-                                    className={`py-1.5 px-1.5 text-center text-xs lg:text-base tabular-nums ${
+                                    className={`py-1 px-1 text-center text-[11px] lg:text-sm tabular-nums ${
                                       isFull25
                                         ? palette.fullSeries
                                         : `font-semibold ${palette.textMuted}`
@@ -1808,10 +1898,10 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                                   </td>
                                 );
                               })}
-                              <td className={`py-1.5 px-2.5 text-right text-sm lg:text-base font-bold tabular-nums ${palette.namePrimary}`}>
+                              <td className={`py-1 px-2 text-right text-xs lg:text-sm font-bold tabular-nums ${palette.namePrimary}`}>
                                 {md.score}
                               </td>
-                              <td className={`py-1.5 pl-1.5 pr-2 text-right text-xs lg:text-sm font-semibold tabular-nums ${palette.textMuted}`}>
+                              <td className={`py-1 pl-1 pr-2 text-right text-[11px] lg:text-xs font-semibold tabular-nums ${palette.textMuted}`}>
                                 {md.shootOff > 0 ? md.shootOff : '—'}
                               </td>
                             </tr>
