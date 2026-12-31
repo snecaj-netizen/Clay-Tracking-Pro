@@ -2770,18 +2770,26 @@ const initDB = async () => {
     // Backfill ONLY missing category_at_time on competitions (never overwrite already recorded historical categories)
     try {
       const { rows: competitionsToBackfill } = await pool.query(`
-        SELECT c.id, c.user_id, c.discipline, c.category_at_time, u.discipline_categories, u.category, u.is_cacciatore
+        SELECT c.id, c.user_id, c.discipline, c.date, c.category_at_time, u.discipline_categories, u.category, u.is_cacciatore, u.is_amatore
         FROM competitions c
         JOIN users u ON c.user_id = u.id
         WHERE (c.category_at_time IS NULL OR c.category_at_time = '')
           AND (u.is_cacciatore IS NULL OR u.is_cacciatore = FALSE)
+          AND (u.is_amatore IS NULL OR u.is_amatore = FALSE)
       `);
       
       let updatedCount = 0;
       for (const comp of competitionsToBackfill) {
-        const discCat = getCategoryForDisciplineBackend(comp.discipline_categories, comp.discipline) || comp.category;
-        if (discCat) {
-          const expectedCat = normalizeCategoryBackend(discCat);
+        const historicalCat = await resolveHistoricalUserCategory(
+          Number(comp.user_id),
+          null,
+          comp.discipline_categories,
+          comp.discipline,
+          comp.date
+        );
+        const resolved = (historicalCat && historicalCat !== 'N/D') ? historicalCat : comp.category;
+        if (resolved) {
+          const expectedCat = normalizeCategoryBackend(resolved);
           await pool.query(
             "UPDATE competitions SET category_at_time = $1 WHERE id = $2",
             [expectedCat, comp.id]
@@ -2790,7 +2798,7 @@ const initDB = async () => {
         }
       }
       if (updatedCount > 0) {
-        console.log(`✅ Automated missing categories backfill completed: updated ${updatedCount} competition categories.`);
+        console.log(`✅ Automated missing categories backfill completed: updated ${updatedCount} competition categories (historical lookup).`);
       }
     } catch (backfillErr) {
       console.error("❌ Exception during automated categories backfill:", backfillErr);

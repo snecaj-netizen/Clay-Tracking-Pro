@@ -19,6 +19,7 @@ const HomePage: React.FC<HomePageProps> = ({ user, token, onNavigate, appSetting
     if (typeof document === 'undefined') return true;
     return !document.documentElement.classList.contains('dark');
   });
+  const [categoriesExpanded, setCategoriesExpanded] = useState(false);
 
   useEffect(() => {
     const syncTheme = () => {
@@ -264,13 +265,106 @@ const HomePage: React.FC<HomePageProps> = ({ user, token, onNavigate, appSetting
                   ? 'Area Personale'
                   : 'Personal Area'}
             </h1>
-            {(user?.society || user?.category) && (
-              <div className="text-xs text-neutral-500 dark:text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-0.5">
-                {user?.society && <span>{user.society}</span>}
-                {user?.society && user?.category && <span>·</span>}
-                {user?.category && <span>{user.category}</span>}
-              </div>
-            )}
+            {(() => {
+              const formatCatValue = (raw: string): string => {
+                const up = raw.trim().toUpperCase();
+                if (!up || up === 'N/D' || up === 'ND' || up === '-') return '';
+                if (up === 'ECCELLENZA' || up === 'E' || up === 'ECC') return 'E';
+                if (up.includes('PRIMA') || up === '1' || up === '1^' || up === '1*' || up === '1ª' || up === '1°') return '1ª';
+                if (up.includes('SECONDA') || up === '2' || up === '2^' || up === '2*' || up === '2ª' || up === '2°') return '2ª';
+                if (up.includes('TERZA') || up === '3' || up === '3^' || up === '3*' || up === '3ª' || up === '3°') return '3ª';
+                if (up.startsWith('CACC') || up === 'CA') return isIt ? 'Cacciatore' : 'Hunter';
+                if (up.startsWith('AMAT') || up === 'AM') return isIt ? 'Amatore' : 'Amateur';
+                return up;
+              };
+
+              const singleLabel = user?.is_cacciatore
+                ? isIt ? 'Cacciatore' : 'Hunter'
+                : user?.is_amatore
+                  ? isIt ? 'Amatore' : 'Amateur'
+                  : '';
+
+              const entries: { disc: string; cat: string }[] = [];
+              if (!singleLabel && typeof user?.discipline_categories === 'string' && user.discipline_categories.trim()) {
+                const seen = new Set<string>();
+                for (const token of user.discipline_categories.trim().split(/[\s,]+/)) {
+                  const [discRaw, catRaw] = token.split(':');
+                  const disc = (discRaw || '').trim().toUpperCase();
+                  const cat = formatCatValue(catRaw || '');
+                  if (!disc || !cat || seen.has(disc)) continue;
+                  seen.add(disc);
+                  entries.push({ disc, cat });
+                }
+                entries.sort((a, b) => a.disc.localeCompare(b.disc));
+              }
+
+              if (!user?.society && !singleLabel && entries.length === 0) return null;
+
+              const shouldCollapseMobile = !singleLabel && entries.length > 2;
+
+              return (
+                <div className="pt-1 space-y-1.5">
+                  {user?.society && (
+                    <div className="text-xs text-neutral-500 dark:text-neutral-400">
+                      {user.society}
+                    </div>
+                  )}
+                  {(singleLabel || entries.length > 0) && (
+                    <>
+                      {shouldCollapseMobile && (
+                        <button
+                          type="button"
+                          onClick={() => setCategoriesExpanded((prev) => !prev)}
+                          aria-expanded={categoriesExpanded}
+                          className="sm:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700/80 text-[11px] font-bold text-neutral-700 dark:text-neutral-200 active:scale-[0.98] transition-transform"
+                        >
+                          <i className="fas fa-layer-group text-[10px] text-[#c2410c] dark:text-[#fb923c]"></i>
+                          <span>
+                            {categoriesExpanded
+                              ? isIt
+                                ? 'Nascondi categorie'
+                                : 'Hide categories'
+                              : isIt
+                                ? `Categorie (${entries.length})`
+                                : `Categories (${entries.length})`}
+                          </span>
+                          <i
+                            className={`fas fa-chevron-down text-[9px] text-neutral-400 transition-transform duration-200 ${
+                              categoriesExpanded ? 'rotate-180' : ''
+                            }`}
+                          ></i>
+                        </button>
+                      )}
+                      <div
+                        className={`${
+                          shouldCollapseMobile && !categoriesExpanded ? 'hidden sm:flex' : 'flex'
+                        } flex-wrap items-center gap-1.5`}
+                      >
+                        {singleLabel ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700/80 text-[11px] font-bold text-neutral-700 dark:text-neutral-200">
+                            {singleLabel}
+                          </span>
+                        ) : (
+                          entries.map(({ disc, cat }) => (
+                            <span
+                              key={disc}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700/80 text-[11px] leading-tight tabular-nums"
+                            >
+                              <span className="font-semibold text-neutral-500 dark:text-neutral-400">
+                                {disc}
+                              </span>
+                              <span className="font-black text-[#c2410c] dark:text-[#fb923c]">
+                                {cat}
+                              </span>
+                            </span>
+                          ))
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {user?.role !== 'society' && hasSectionAccess(appSettings, 'le_tue_gare', user) && (
