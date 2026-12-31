@@ -73,15 +73,15 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
       color: "amber"
     },
     {
-      tag: "GARE E RISULTATI LIVE",
-      title: "Eventi, Iscrizioni & Portale Risultati Live",
-      description: "Esplora le gare dei TAV in tutta Italia e iscriviti online. Nel Portale Risultati Live trovi Regioni e Società/TAV in ordine alfabetico, con le gare ordinate dalle più recenti alle meno recenti e i premi evidenziati dal badge P.",
+      tag: "GARE, LIVE & TABELLONE TV",
+      title: "Eventi, Portale Live & Tabellone TV",
+      description: "Esplora le gare in tutta Italia e iscriviti online. Nel Portale Risultati Live trovi Regioni e Società/TAV in ordine alfabetico, gare dalla più recente e badge P sui premi. Durante le gare segui anche il Tabellone TV Live via schermo o QR in sola lettura.",
       highlights: [
         "Iscrizione online diretta con scelta della giornata e turno",
-        "Regioni e Società/TAV in ordine alfabetico; gare ordinate dalla più recente",
-        "ODT, classifiche live con badge P dei premi, badge PRO e Sponsor Ufficiale"
+        "ODT e classifiche live con badge P dei premi, badge PRO e Sponsor Ufficiale",
+        "Tabellone TV Live: parziali aggiornati, 25 in rosso e classifica squadre via QR"
       ],
-      icon: "fa-calendar-check",
+      icon: "fa-tv",
       color: "sky"
     },
     {
@@ -158,15 +158,15 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
       color: "amber"
     },
     {
-      tag: "EVENTS & LIVE RESULTS",
-      title: "Registration & Live Results Portal",
-      description: "Explore tournaments organized by clubs nationwide and sign up online. In the Live Results Portal, Regions and Clubs are alphabetical, while events are ordered newest first with prize positions marked by the P badge.",
+      tag: "EVENTS, LIVE & TV BOARD",
+      title: "Events, Live Portal & TV Scoreboard",
+      description: "Explore tournaments nationwide and sign up online. In the Live Results Portal, Regions and Clubs are alphabetical with events newest first and P prize badges. During matches, follow the Live TV Scoreboard on range screens or via read-only QR.",
       highlights: [
         "Direct online registration with preferred day and slot",
-        "Alphabetical Regions & Clubs; events sorted newest to oldest",
-        "ODT, live rankings with P prize badges, PRO badge, and Official Sponsor"
+        "ODT and live rankings with P prize badges, PRO badge, and Official Sponsor",
+        "Live TV Scoreboard: live splits, red 25 highlights, and team standings via QR"
       ],
-      icon: "fa-calendar-check",
+      icon: "fa-tv",
       color: "sky"
     },
     {
@@ -258,15 +258,15 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
       color: "purple"
     },
     {
-      tag: "PORTALE RISULTATI LIVE & QR",
-      title: "Portale Integrato & Locandina PDF/QR PRO",
-      description: "Il Portale Risultati Live è aperto a tutti (Base e PRO) e si apre direttamente dentro la Console Società, con Regioni e Società/TAV in ordine alfabetico e gare ordinate dalle più recenti alle meno recenti. Con PRO generi anche la Locandina QR PDF.",
+      tag: "PORTALE LIVE, QR & TABELLONE TV",
+      title: "Portale, Tabellone TV Live & Locandina QR",
+      description: "Il Portale Risultati Live è aperto a tutti (Base e PRO). Con «Configura Tabellone TV» imposti schermate (Generale + Squadre o Solo Squadre), avviso segreteria, schermo intero automatico, badge P sui premi e link/QR pubblico in sola lettura.",
       highlights: [
-        "Apertura integrata nella Console Società senza cambiare area",
-        "Regioni e Società/TAV A–Z; gare e risultati ordinati dal più recente",
-        "Badge P dei premi e Locandina PDF con QR Code e Sponsor (Piano PRO)"
+        "Configurazione Tabellone TV con schermo intero automatico e rotazione slide",
+        "Badge P dei premi, 25 in rosso e QR pubblico bloccato in sola lettura",
+        "Locandina PDF con QR Code e Sponsor Ufficiale (Piano PRO)"
       ],
-      icon: "fa-qrcode",
+      icon: "fa-tv",
       color: "rose"
     },
     {
@@ -294,13 +294,13 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
       color: "blue"
     },
     {
-      tag: "SICUREZZA & BACKUP",
-      title: "Cambio Password & Export Dati Società",
-      description: "Proteggi l'account del circolo con il nuovo modulo «Cambio Password» verificato e scarica in qualsiasi momento i soli dati della tua società in formato Excel (5 fogli) o JSON.",
+      tag: "SICUREZZA, EXPORT & SNAPSHOT PRO",
+      title: "Password, Export & Archivio Snapshot PRO",
+      description: "Proteggi l'account del circolo con il «Cambio Password» verificato, scarica i dati della società in Excel (5 fogli) o JSON e, con il Piano PRO, salva fino a 5 Snapshot compressi dei soli dati del club.",
       highlights: [
         "Cambio Password sicuro: password attuale + nuova password due volte",
-        "Scelta lingua interfaccia (IT/EN) e notifiche personali",
-        "Export Excel a 5 fogli e JSON esclusivi della tua società"
+        "Export Excel (5 fogli) e JSON esclusivi della tua società",
+        "Archivio Snapshot PRO (max 5): ripristino con backup automatico di sicurezza"
       ],
       icon: "fa-shield-halved",
       color: "emerald"
@@ -355,15 +355,15 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
       color: "purple"
     },
     {
-      tag: "LIVE PORTAL & QR FLYER",
-      title: "Embedded Portal & PRO QR PDF Flyer",
-      description: "The Live Results Portal is open to all clubs (Base and PRO) and opens inside the Society Console, with alphabetical Regions/Clubs and events sorted newest first. PRO also unlocks the QR PDF Flyer.",
+      tag: "LIVE PORTAL, QR & TV BOARD",
+      title: "Live Portal, TV Scoreboard & QR Flyer",
+      description: "The Live Results Portal is open to all clubs (Base and PRO). Use «Configure TV Board» to choose slide modes (Overall + Teams or Teams Only), secretariat notice banner, auto-fullscreen, P prize badges, and a read-only public QR/link.",
       highlights: [
-        "Embedded right inside the Society Console",
-        "Alphabetical Regions & Clubs; events and results sorted newest first",
-        "P prize badges and QR Code PDF Flyer with Official Sponsor logo (PRO)"
+        "TV Scoreboard configuration with auto-fullscreen and slide timing",
+        "P prize badges, red 25 highlights, and read-only public QR viewer",
+        "QR Code PDF Flyer with Official Sponsor logo (PRO Plan)"
       ],
-      icon: "fa-qrcode",
+      icon: "fa-tv",
       color: "rose"
     },
     {
@@ -391,20 +391,121 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
       color: "blue"
     },
     {
-      tag: "SECURITY & BACKUP",
-      title: "Password Change & Club Data Export",
-      description: "Protect your club account with the verified «Change Password» card and export exclusively your club's data as Excel (5 sheets) or JSON anytime.",
+      tag: "SECURITY, EXPORT & PRO SNAPSHOTS",
+      title: "Password, Export & PRO Snapshot Archive",
+      description: "Protect your club account with verified «Change Password», export your club's data as Excel (5 sheets) or JSON anytime, and with PRO store up to 5 compressed club-only snapshots.",
       highlights: [
         "Secure Password Change: current password + new password twice",
-        "Interface language switcher (IT/EN) and personal notifications",
-        "5-sheet Excel workbook and JSON backup for your club only"
+        "5-sheet Excel workbook and JSON backup for your club only",
+        "PRO Snapshot Archive (max 5): safe restore with auto pre-restore backup"
       ],
       icon: "fa-shield-halved",
       color: "emerald"
     }
   ];
 
-  const steps = role === 'society' ? societySteps : shooterSteps;
+  // STEPS FOR ADMIN & SUPER ADMIN
+  const adminSteps: TourStep[] = isItalian ? [
+    {
+      tag: "CONSOLE ADMIN & RUOLI",
+      title: "Gestione Completa della Piattaforma",
+      description: "Dalla Console Admin controlli gare, risultati, società, utenti, verifiche settimanali FITAV e notifiche. Solo il Super Admin può modificare i ruoli o gestire altri account Admin.",
+      highlights: [
+        "Panoramica KPI, gestione utenti con filtro Stato Dati e barra orizzontale PC",
+        "Controllo omonimie nei caricamenti massivi Excel/PDF",
+        "Notifiche persistenti nel database per attivazioni profilo e avvisi critici"
+      ],
+      icon: "fa-user-shield",
+      color: "orange"
+    },
+    {
+      tag: "TABELLONE TV LIVE",
+      title: "Configurazione Schermo & QR Pubblico",
+      description: "Prima di lanciare il Tabellone TV Live personalizzi modalità slide (Generale + Squadre o Solo Squadre/Società), raggruppamento Categoria/Qualifica, timer, messaggio della segreteria e avvio automatico a schermo intero.",
+      highlights: [
+        "Badge P per i tiratori a premio e punteggi 25 evidenziati in rosso",
+        "Link di avvio con schermo intero automatico (con tasto rapido di fallback)",
+        "QR condiviso pulito e bloccato in sola lettura per il pubblico"
+      ],
+      icon: "fa-tv",
+      color: "sky"
+    },
+    {
+      tag: "RILASCIO SEZIONI",
+      title: "Controllo Accessi Granulare",
+      description: "In «Rilascio Sezioni» attivi o nascondi ogni modulo per ruolo, società o singolo tiratore. Tutte le schede partono chiuse per una consultazione rapida e ordinata.",
+      highlights: [
+        "Rilascio globale, selettivo o Solo Admin salvato istantaneamente",
+        "Sezioni PRO riservate automaticamente alle società con piano PRO",
+        "Salvataggio centrale con riepilogo immediato dello stato"
+      ],
+      icon: "fa-sliders",
+      color: "purple"
+    },
+    {
+      tag: "BACKUP & SNAPSHOT",
+      title: "Archivio Snapshot Admin (max 10)",
+      description: "Oltre all'export/import JSON completo, in «Profilo & Sistema» disponi dell'Archivio Snapshot compresso fino a 10 salvataggi automatici/manuali. Le società PRO hanno un archivio separato fino a 5 snapshot dei propri dati.",
+      highlights: [
+        "Compressione leggera senza immagini base64 pesanti né password/token",
+        "Ripristino transazionale con snapshot preventivo di sicurezza automatico",
+        "Download JSON, eliminazione guidata e rotazione automatica dei più vecchi"
+      ],
+      icon: "fa-database",
+      color: "emerald"
+    }
+  ] : [
+    {
+      tag: "ADMIN CONSOLE & ROLES",
+      title: "Complete Platform Control",
+      description: "Manage events, results, clubs, users, weekly FITAV checks, and notifications from the Admin Console. Only Super Admins can change roles or manage other Admin accounts.",
+      highlights: [
+        "KPI overview, Data Status filter, and desktop horizontal scrollbar pill",
+        "Homonym verification during bulk Excel/PDF imports",
+        "Persistent database notifications for profile activations and critical alerts"
+      ],
+      icon: "fa-user-shield",
+      color: "orange"
+    },
+    {
+      tag: "LIVE TV SCOREBOARD",
+      title: "Screen Config & Public QR Viewer",
+      description: "Before launching the Live TV Scoreboard, configure slide modes (Overall + Teams or Teams Only), Category/Qualification grouping, rotation timing, secretariat notice banner, and auto-fullscreen.",
+      highlights: [
+        "P prize badges and red 25 highlights on live standings",
+        "Auto-fullscreen launch link with quick fallback button",
+        "Clean read-only public QR viewer link"
+      ],
+      icon: "fa-tv",
+      color: "sky"
+    },
+    {
+      tag: "SECTION RELEASES",
+      title: "Granular Access Control",
+      description: "In «Section Releases», enable or hide any module by role, club, or individual shooter. All cards start collapsed for a cleaner overview.",
+      highlights: [
+        "Global, selective, or Admin-only rollout rules",
+        "PRO modules strictly limited to PRO Plan clubs",
+        "Centralized save bar with live summary counters"
+      ],
+      icon: "fa-sliders",
+      color: "purple"
+    },
+    {
+      tag: "BACKUP & SNAPSHOTS",
+      title: "Admin Snapshot Archive (max 10)",
+      description: "Alongside full JSON backup/import, «Profile & System» includes a compressed Snapshot Archive keeping up to 10 snapshots. PRO clubs have a separate isolated archive of up to 5 club-only snapshots.",
+      highlights: [
+        "Lightweight compression excluding heavy base64 images and credentials",
+        "Transactional restore with automatic pre-restore safety snapshot",
+        "JSON download, guarded delete, and automatic oldest-snapshot pruning"
+      ],
+      icon: "fa-database",
+      color: "emerald"
+    }
+  ];
+
+  const steps = role === 'admin' ? adminSteps : role === 'society' ? societySteps : shooterSteps;
 
   const handleNext = () => {
     if (currentStep < steps.length - 1) {
@@ -424,6 +525,99 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
 
   // Render dedicated visual mockups for each step with high contrast and readable elements
   const renderVisualPreview = () => {
+    if (role === 'admin') {
+      switch (currentStep) {
+        case 0: // Admin Console & Roles
+          return (
+            <div className="bg-slate-950 border border-slate-700/80 rounded-2xl p-5 shadow-2xl text-left space-y-3">
+              <div className="flex items-center gap-3 border-b border-slate-800 pb-3">
+                <div className="w-11 h-11 rounded-xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-300 text-xl">
+                  <i className="fas fa-user-shield"></i>
+                </div>
+                <div>
+                  <div className="text-white font-black text-base">Console Admin</div>
+                  <span className="text-slate-300 text-xs">Controllo piattaforma &amp; ruoli</span>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 text-xs">
+                <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                  <span className="text-[10px] text-slate-400 uppercase font-bold block">Stato Dati</span>
+                  <span className="text-emerald-300 font-black">Verificato</span>
+                </div>
+                <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                  <span className="text-[10px] text-slate-400 uppercase font-bold block">Notifiche DB</span>
+                  <span className="text-orange-300 font-black">Persistenti</span>
+                </div>
+              </div>
+            </div>
+          );
+        case 1: // Live TV Scoreboard
+          return (
+            <div className="bg-slate-950 border border-slate-700/80 rounded-2xl p-4 shadow-2xl text-left space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span className="text-xs font-black text-sky-300 uppercase flex items-center gap-1.5">
+                  <i className="fas fa-tv"></i> Tabellone TV Live
+                </span>
+                <span className="text-[10px] bg-emerald-500/20 text-emerald-200 border border-emerald-500/40 px-2 py-0.5 rounded font-bold">Auto-Fullscreen</span>
+              </div>
+              <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-white font-bold flex items-center gap-2">
+                    <span className="text-amber-300 font-black">1°</span>
+                    <span className="px-1 py-0.5 rounded bg-amber-400/20 border border-amber-400/60 text-amber-300 text-[9px] font-black leading-none">P</span>
+                    <span>Rossi M.</span>
+                  </span>
+                  <span className="font-mono"><span className="text-red-400 font-black">25</span> · 24</span>
+                </div>
+                <div className="text-[11px] text-slate-400 border-t border-slate-800 pt-2 flex items-center justify-between">
+                  <span>QR Pubblico</span>
+                  <span className="text-sky-300 font-bold">Sola lettura</span>
+                </div>
+              </div>
+            </div>
+          );
+        case 2: // Section Releases
+          return (
+            <div className="bg-slate-950 border border-slate-700/80 rounded-2xl p-4 shadow-2xl text-left space-y-2.5">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span className="text-xs font-black text-purple-300 uppercase flex items-center gap-1.5">
+                  <i className="fas fa-sliders"></i> Rilascio Sezioni
+                </span>
+                <span className="text-[10px] text-slate-400 font-bold">Tutte chiuse di default</span>
+              </div>
+              {['Risultati Gare & Classifiche', 'Vetrina Pubblica', 'Sponsor Ufficiale'].map((item, idx) => (
+                <div key={idx} className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+                  <span className="text-slate-200 font-semibold truncate">{item}</span>
+                  <i className="fas fa-chevron-down text-slate-500 text-[10px] shrink-0"></i>
+                </div>
+              ))}
+            </div>
+          );
+        case 3: // Snapshot Archive
+          return (
+            <div className="bg-slate-950 border border-slate-700/80 rounded-2xl p-4 shadow-2xl text-left space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span className="text-xs font-black text-emerald-300 uppercase flex items-center gap-1.5">
+                  <i className="fas fa-database"></i> Archivio Snapshot
+                </span>
+                <span className="text-[10px] bg-emerald-500/20 text-emerald-200 border border-emerald-500/40 px-2 py-0.5 rounded font-bold">Admin 10 · PRO 5</span>
+              </div>
+              <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-white font-bold">Snapshot pre-gara</span>
+                  <span className="text-slate-400 font-mono text-[11px]">gzip</span>
+                </div>
+                <div className="flex gap-2 text-[10px] font-bold">
+                  <span className="px-2 py-1 rounded bg-slate-800 text-slate-200">JSON</span>
+                  <span className="px-2 py-1 rounded bg-amber-500/20 text-amber-300">Ripristino sicuro</span>
+                </div>
+              </div>
+            </div>
+          );
+        default:
+          return null;
+      }
+    }
     if (role === 'society') {
       switch (currentStep) {
         case 0: // Welcome Club
@@ -918,7 +1112,11 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                  {role === 'society' ? (isItalian ? 'Tour Società TAV' : 'Shooting Club Tour') : (isItalian ? 'Tour Tiratore' : 'Shooter Tour')}
+                  {role === 'admin'
+                    ? (isItalian ? 'Tour Admin' : 'Admin Tour')
+                    : role === 'society'
+                      ? (isItalian ? 'Tour Società TAV' : 'Shooting Club Tour')
+                      : (isItalian ? 'Tour Tiratore' : 'Shooter Tour')}
                 </span>
                 <span className="text-slate-600 text-[10px]">•</span>
                 <span className={`text-[10px] font-bold ${theme.text}`}>

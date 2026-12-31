@@ -32,7 +32,7 @@ const AICoachPage: React.FC<AICoachPageProps> = ({
   const storageKey = `clay_tracker_saved_coach_chats_${userKey}`;
 
   const [activeTab, setActiveTab] = useState<'chat' | 'saved'>('chat');
-  const [savedChats, setSavedChats] = useState<Array<{ id: string; question: string; answer: string; date: string }>>(() => {
+  const [savedChats, setSavedChats] = useState<Array<{ id: string | number; question: string; answer: string; date: string; dbId?: number }>>(() => {
     try {
       const stored = localStorage.getItem(storageKey);
       return stored ? JSON.parse(stored) : [];
@@ -40,39 +40,181 @@ const AICoachPage: React.FC<AICoachPageProps> = ({
       return [];
     }
   });
+  const [savingKey, setSavingKey] = useState<string | null>(null);
 
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(storageKey);
-      setSavedChats(stored ? JSON.parse(stored) : []);
-    } catch {
-      setSavedChats([]);
-    }
-  }, [storageKey]);
-
-  const saveExchange = (question: string, answer: string) => {
-    const newItem = {
-      id: 'chat_' + Date.now() + Math.random().toString(36).substr(2, 5),
-      question,
-      answer,
-      date: new Date().toLocaleString()
+  const buildAuthHeaders = (): Record<string, string> => {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'fetch',
     };
-    const updated = [newItem, ...savedChats];
-    setSavedChats(updated);
     try {
-      localStorage.setItem(storageKey, JSON.stringify(updated));
+      const storedToken = localStorage.getItem('token');
+      if (storedToken && storedToken !== 'session' && storedToken !== 'null' && storedToken !== 'undefined') {
+        headers.Authorization = `Bearer ${storedToken}`;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return headers;
+  };
+
+  const writeLocalCache = (items: Array<{ id: string | number; question: string; answer: string; date: string; dbId?: number }>) => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(items));
     } catch (e) {
-      console.error('Error saving chat to localStorage:', e);
+      console.error('Error caching saved chats locally:', e);
     }
   };
 
-  const removeSavedChat = (id: string) => {
-    const updated = savedChats.filter(c => c.id !== id);
-    setSavedChats(updated);
+  useEffect(() => {
+    let active = true;
+    let cachedLocal: Array<{ id: string | number; question: string; answer: string; date: string; dbId?: number }> = [];
     try {
-      localStorage.setItem(storageKey, JSON.stringify(updated));
-    } catch (e) {
-      console.error('Error removing saved chat:', e);
+      const stored = localStorage.getItem(storageKey);
+      cachedLocal = stored ? JSON.parse(stored) : [];
+      if (Array.isArray(cachedLocal)) {
+        setSavedChats(cachedLocal);
+      } else {
+        cachedLocal = [];
+      }
+    } catch {
+      cachedLocal = [];
+    }
+
+    const syncWithServer = async () => {
+      try {
+        const res = await fetch('/api/coach/saved-advice', {
+          credentials: 'same-origin',
+          headers: buildAuthHeaders(),
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (!Array.isArray(rows) || !active) return;
+
+        let serverItems = rows.map((r: { id: number; question: string; answer: string; created_at?: string }) => ({
+          id: `db_${r.id}`,
+          dbId: Number(r.id),
+          question: r.question,
+          answer: r.answer,
+          date: r.created_at ? new Date(r.created_at).toLocaleString('it-IT') : new Date().toLocaleString('it-IT'),
+        }));
+
+        // Migrate any legacy browser-only items to DB once
+        const legacyItems = cachedLocal.filter(
+          (loc) =>
+            !loc.dbId &&
+            loc.question &&
+            loc.answer &&
+            !serverItems.some((sv) => sv.question === loc.question && sv.answer === loc.answer)
+        );
+        if (legacyItems.length > 0) {
+          const migrated: typeof serverItems = [];
+          for (const leg of legacyItems) {
+            try {
+              const migRes = await fetch('/api/coach/saved-advice', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: buildAuthHeaders(),
+                body: JSON.stringify({ question: leg.question, answer: leg.answer }),
+              });
+              if (migRes.ok) {
+                const created = await migRes.json();
+                migrated.push({
+                  id: `db_${created.id}`,
+                  dbId: Number(created.id),
+                  question: created.question,
+                  answer: created.answer,
+                  date: created.created_at ? new Date(created.created_at).toLocaleString('it-IT') : leg.date,
+                });
+              }
+            } catch {
+              // Keep local fallback
+            }
+          }
+          if (migrated.length > 0) {
+            serverItems = [...migrated, ...serverItems];
+          }
+        }
+
+        if (!active) return;
+        setSavedChats(serverItems);
+        writeLocalCache(serverItems);
+      } catch {
+        // Offline fallback: keep local cache
+      }
+    };
+
+    if (user?.id) {
+      void syncWithServer();
+    }
+    return () => {
+      active = false;
+    };
+  }, [storageKey, user?.id]);
+
+  const saveExchange = async (question: string, answer: string) => {
+    const key = `${question}::${answer.slice(0, 40)}`;
+    if (savingKey === key) return;
+    setSavingKey(key);
+    try {
+      const res = await fetch('/api/coach/saved-advice', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: buildAuthHeaders(),
+        body: JSON.stringify({ question, answer }),
+      });
+      if (res.ok) {
+        const created = await res.json();
+        const newItem = {
+          id: `db_${created.id}`,
+          dbId: Number(created.id),
+          question: created.question,
+          answer: created.answer,
+          date: created.created_at ? new Date(created.created_at).toLocaleString('it-IT') : new Date().toLocaleString('it-IT'),
+        };
+        setSavedChats((prev) => {
+          const filtered = prev.filter((c) => !(c.question === newItem.question && c.answer === newItem.answer));
+          const updated = [newItem, ...filtered];
+          writeLocalCache(updated);
+          return updated;
+        });
+        return;
+      }
+    } catch {
+      // Fallback to localStorage if offline
+    } finally {
+      setSavingKey(null);
+    }
+
+    const fallbackItem = {
+      id: 'chat_' + Date.now() + Math.random().toString(36).slice(2, 7),
+      question,
+      answer,
+      date: new Date().toLocaleString('it-IT'),
+    };
+    setSavedChats((prev) => {
+      const updated = [fallbackItem, ...prev];
+      writeLocalCache(updated);
+      return updated;
+    });
+  };
+
+  const removeSavedChat = async (id: string | number) => {
+    const target = savedChats.find((c) => c.id === id);
+    const updated = savedChats.filter((c) => c.id !== id);
+    setSavedChats(updated);
+    writeLocalCache(updated);
+
+    if (target?.dbId) {
+      try {
+        await fetch(`/api/coach/saved-advice/${target.dbId}`, {
+          method: 'DELETE',
+          credentials: 'same-origin',
+          headers: buildAuthHeaders(),
+        });
+      } catch {
+        // Ignore offline delete error
+      }
     }
   };
 
@@ -276,7 +418,7 @@ const AICoachPage: React.FC<AICoachPageProps> = ({
           <div className="flex items-center justify-between pb-3 border-b border-neutral-200 dark:border-neutral-800">
             <div>
               <h3 className="text-sm font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase tracking-wider">Consigli e Conversazioni Salvate</h3>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400">Disponibili per la consultazione offline in qualsiasi momento.</p>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">Sincronizzati sul tuo account e disponibili anche offline.</p>
             </div>
             <span className="text-xs font-mono bg-neutral-100 dark:bg-neutral-800 text-[#c2410c] dark:text-[#fb923c] px-2.5 py-1 rounded-lg border border-neutral-200 dark:border-neutral-700 tabular-nums">
               {savedChats.length} {savedChats.length === 1 ? 'Salvato' : 'Salvati'}
@@ -399,7 +541,12 @@ const AICoachPage: React.FC<AICoachPageProps> = ({
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                onKeyPress={(e) => e.key === 'ENTER' && handleSend()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    void handleSend();
+                  }
+                }}
                 placeholder={t('coach_input_placeholder')}
                 className="flex-1 bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3.5 text-sm text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:outline-none focus:border-orange-600 transition-all"
               />

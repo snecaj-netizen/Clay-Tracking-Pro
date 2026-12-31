@@ -611,7 +611,12 @@ const App: React.FC = () => {
             setInitialAdminTab('overview');
           }
         } else if (path === '/profile') {
-          setView('profile');
+          if (user?.role === 'admin') {
+            setView('admin');
+            setInitialAdminTab('profile');
+          } else {
+            setView('profile');
+          }
         } else if (path === '/settings') {
           if (user?.role === 'admin') {
             setView('admin');
@@ -1488,7 +1493,7 @@ const App: React.FC = () => {
 
     // Redirect Admin legacy admin routes & settings into the unified AdminConsole
     if (user?.role === 'admin') {
-      if (newView === 'settings') {
+      if (newView === 'settings' || newView === 'profile') {
         newView = 'admin';
         tab = 'profile';
       } else if (newView === 'admin-events') {
@@ -1921,6 +1926,7 @@ const App: React.FC = () => {
             onParticipate={handleParticipateInEvent}
             onEditRegistration={handleEditRegistration}
             onSocietyClick={handleSocietyClick}
+            onReplayTour={() => setShowTour(true)}
           />
         </Suspense>
       ) : isSocietyConsoleActive ? (

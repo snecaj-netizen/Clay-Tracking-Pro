@@ -19,6 +19,8 @@ import FitavScoreSheet from '../FitavScoreSheet';
 import SocietySearch from '../SocietySearch';
 import ExpandingFAB from '../ExpandingFAB';
 import ChangePasswordCard from '../ChangePasswordCard';
+import SnapshotArchiveCard from '../SnapshotArchiveCard';
+import FAQSection from '../FAQSection';
 
 const EventsManager = lazy(() => import('../EventsManager'));
 const GarePage = lazy(() => import('../GarePage'));
@@ -167,6 +169,7 @@ interface AdminConsoleProps {
   onParticipate?: (event: any) => void;
   onEditRegistration?: (reg: any) => void;
   onSocietyClick?: (name: string) => void;
+  onReplayTour?: () => void;
 }
 
 const SectionLoader = () => (
@@ -216,6 +219,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
   onParticipate,
   onEditRegistration,
   onSocietyClick,
+  onReplayTour,
 }) => {
   const { triggerToast, isHeaderVisible, setIsHeaderVisible } = useUI();
   const { language, t, setLanguage } = useLanguage();
@@ -1495,6 +1499,21 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                   />
                 </div>
               </section>
+
+              {/* Archivio Snapshot Database (compressi gzip, ultimi 10) */}
+              <SnapshotArchiveCard
+                token={token}
+                scope="admin"
+                isPro={true}
+                onRestored={() => {
+                  onRefresh?.();
+                }}
+              />
+
+              {/* FAQ & Rivedi Tour */}
+              <div className="pt-4">
+                <FAQSection role="admin" theme="console" onReplayTour={onReplayTour} />
+              </div>
             </div>
           )}
           </div>

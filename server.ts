@@ -14,6 +14,7 @@ import webpush from 'web-push';
 import cron from 'node-cron';
 import { GoogleGenAI, Type } from '@google/genai';
 import { Worker } from 'node:worker_threads';
+import zlib from 'node:zlib';
 import { normalizeTvSettings } from './lib/tvSettings';
 
 let aiInstance: GoogleGenAI | null = null;
@@ -2663,6 +2664,38 @@ const initDB = async () => {
     });
     await pool.query("ALTER TABLE regional_championships ADD COLUMN IF NOT EXISTS is_visible BOOLEAN DEFAULT true").catch(() => {});
 
+    // Persistent Coach AI saved advices (synced across all devices per user)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS coach_saved_advice (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        question TEXT NOT NULL,
+        answer TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_coach_saved_advice_user_id ON coach_saved_advice (user_id, created_at DESC);
+    `).catch((err) => {
+      console.error("Error creating coach_saved_advice table:", err);
+    });
+
+    // Lightweight gzip-compressed Snapshot Archive for Admin (max 10) and PRO Societies (max 5 each)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS data_snapshots (
+        id SERIAL PRIMARY KEY,
+        scope TEXT NOT NULL,
+        society_id INTEGER,
+        label TEXT NOT NULL,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        summary JSONB NOT NULL DEFAULT '{}'::jsonb,
+        size_bytes INTEGER NOT NULL DEFAULT 0,
+        compressed_data BYTEA NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_data_snapshots_scope_soc ON data_snapshots (scope, society_id, created_at DESC);
+    `).catch((err) => {
+      console.error("Error creating data_snapshots table:", err);
+    });
+
     // Create friendly challenges table
     await pool.query(`
       CREATE TABLE IF NOT EXISTS friendly_challenges (
@@ -3304,6 +3337,679 @@ app.post('/api/ai/generate', authenticateToken, async (req: any, res) => {
   } catch (err: any) {
     console.error('AI Generate Error:', err);
     res.status(500).json({ error: `Errore AI: ${err.message}` });
+  }
+});
+
+// ============================================================
+// Persistent Coach AI Saved Advice (per user, synced in DB)
+// ============================================================
+app.get('/api/coach/saved-advice', authenticateToken, async (req: any, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, question, answer, created_at
+       FROM coach_saved_advice
+       WHERE user_id = $1
+       ORDER BY created_at DESC, id DESC
+       LIMIT 200`,
+      [req.user.id]
+    );
+    res.json(rows);
+  } catch (err: any) {
+    console.error('Error fetching coach saved advice:', err);
+    res.status(500).json({ error: 'Errore caricamento consigli salvati.' });
+  }
+});
+
+app.post('/api/coach/saved-advice', authenticateToken, async (req: any, res) => {
+  try {
+    const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+    const answer = typeof req.body?.answer === 'string' ? req.body.answer.trim() : '';
+    if (!question || !answer) {
+      return res.status(400).json({ error: 'Domanda e risposta sono obbligatorie.' });
+    }
+    const safeQuestion = question.slice(0, 4000);
+    const safeAnswer = answer.slice(0, 20000);
+
+    const { rows: existing } = await pool.query(
+      `SELECT id, question, answer, created_at
+       FROM coach_saved_advice
+       WHERE user_id = $1 AND question = $2 AND answer = $3
+       LIMIT 1`,
+      [req.user.id, safeQuestion, safeAnswer]
+    );
+    if (existing.length > 0) {
+      return res.json(existing[0]);
+    }
+
+    const { rows } = await pool.query(
+      `INSERT INTO coach_saved_advice (user_id, question, answer)
+       VALUES ($1, $2, $3)
+       RETURNING id, question, answer, created_at`,
+      [req.user.id, safeQuestion, safeAnswer]
+    );
+    res.status(201).json(rows[0]);
+  } catch (err: any) {
+    console.error('Error saving coach advice:', err);
+    res.status(500).json({ error: 'Errore salvataggio consiglio.' });
+  }
+});
+
+app.delete('/api/coach/saved-advice/:id', authenticateToken, async (req: any, res) => {
+  try {
+    const adviceId = Number(req.params.id);
+    if (!Number.isInteger(adviceId) || adviceId <= 0) {
+      return res.status(400).json({ error: 'ID non valido.' });
+    }
+    const { rowCount } = await pool.query(
+      'DELETE FROM coach_saved_advice WHERE id = $1 AND user_id = $2',
+      [adviceId, req.user.id]
+    );
+    if (!rowCount) {
+      return res.status(404).json({ error: 'Consiglio non trovato.' });
+    }
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('Error deleting coach advice:', err);
+    res.status(500).json({ error: 'Errore eliminazione consiglio.' });
+  }
+});
+
+// ============================================================
+// Lightweight Gzip-Compressed Snapshot Archive
+// Admin: max 10 snapshots | PRO Society: max 5 snapshots (own data only)
+// ============================================================
+const ADMIN_SNAPSHOT_RETENTION = 10;
+const SOCIETY_SNAPSHOT_RETENTION = 5;
+const HEAVY_IMAGE_KEYS = new Set(['avatar', 'logo', 'sponsor_logo', 'poster_url', 'seriesimages']);
+const USER_SENSITIVE_COLUMNS = new Set([
+  'password',
+  'verification_token',
+  'pending_claim_password',
+  'is_super_admin',
+]);
+
+const isSnapshotAdmin = (user: any): boolean =>
+  Boolean(
+    user &&
+      (user.role === 'admin' ||
+        user.is_super_admin ||
+        String(user.email || '').trim().toLowerCase() === 'snecaj@gmail.com')
+  );
+
+const stripHeavyFieldsFromRow = (row: Record<string, any>, extraSkip?: Set<string>) => {
+  const clean: Record<string, any> = {};
+  for (const [k, v] of Object.entries(row)) {
+    if (extraSkip && extraSkip.has(k)) continue;
+    if (HEAVY_IMAGE_KEYS.has(k) && typeof v === 'string' && v.startsWith('data:')) {
+      continue;
+    }
+    clean[k] = v;
+  }
+  return clean;
+};
+
+const compactNameForMatch = (v: unknown) =>
+  String(v || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+
+const resolveSocietyForSnapshot = async (reqUser: any) => {
+  if (!reqUser || reqUser.role !== 'society' || !reqUser.society) return null;
+  const userSocNorm = String(reqUser.society).trim().toLowerCase();
+  const userSocCompact = compactNameForMatch(userSocNorm);
+  const { rows } = await pool.query(
+    `SELECT id, name, code, COALESCE(plan, 'base') as plan
+     FROM societies
+     WHERE LOWER(TRIM(name)) = $1
+        OR (TRIM(COALESCE(code, '')) <> '' AND LOWER(TRIM(code)) = $1)
+     LIMIT 1`,
+    [userSocNorm]
+  );
+  if (rows.length > 0) return rows[0];
+  if (!userSocCompact) return null;
+  const { rows: allSocs } = await pool.query(
+    `SELECT id, name, code, COALESCE(plan, 'base') as plan FROM societies`
+  );
+  return allSocs.find((s: any) => compactNameForMatch(s.name) === userSocCompact) || null;
+};
+
+const eventMatchesSociety = (evLocation: unknown, soc: { name?: string; code?: string }): boolean => {
+  const locNorm = String(evLocation || '').trim().toLowerCase();
+  const socNorm = String(soc.name || '').trim().toLowerCase();
+  const codeNorm = String(soc.code || '').trim().toLowerCase();
+  if (!locNorm) return false;
+  if (socNorm && locNorm === socNorm) return true;
+  if (codeNorm && locNorm.includes(codeNorm)) return true;
+  const locCompact = compactNameForMatch(locNorm);
+  const socCompact = compactNameForMatch(socNorm);
+  return Boolean(locCompact && socCompact && locCompact === socCompact);
+};
+
+const buildAdminSnapshotPayload = async (client: any) => {
+  const [
+    societiesRes,
+    usersRes,
+    eventsRes,
+    regsRes,
+    squadsRes,
+    squadMembersRes,
+    teamsRes,
+    teamMembersRes,
+    compsRes,
+    schedRes,
+  ] = await Promise.all([
+    client.query('SELECT * FROM societies ORDER BY id'),
+    client.query('SELECT * FROM users ORDER BY id'),
+    client.query('SELECT * FROM events ORDER BY id'),
+    client.query('SELECT * FROM event_registrations ORDER BY id'),
+    client.query('SELECT * FROM event_squads ORDER BY id'),
+    client.query('SELECT * FROM event_squad_members ORDER BY squad_id, registration_id'),
+    client.query('SELECT * FROM teams ORDER BY id'),
+    client.query('SELECT * FROM team_members ORDER BY team_id, user_id'),
+    client.query('SELECT * FROM competitions ORDER BY id'),
+    client.query('SELECT * FROM scheduled_category_updates ORDER BY id'),
+  ]);
+
+  const data = {
+    version: 1,
+    scope: 'admin' as const,
+    exportedAt: new Date().toISOString(),
+    tables: {
+      societies: societiesRes.rows.map((r: any) => stripHeavyFieldsFromRow(r)),
+      users: usersRes.rows.map((r: any) => stripHeavyFieldsFromRow(r, USER_SENSITIVE_COLUMNS)),
+      events: eventsRes.rows.map((r: any) => stripHeavyFieldsFromRow(r)),
+      event_registrations: regsRes.rows,
+      event_squads: squadsRes.rows,
+      event_squad_members: squadMembersRes.rows,
+      teams: teamsRes.rows,
+      team_members: teamMembersRes.rows,
+      competitions: compsRes.rows.map((r: any) => stripHeavyFieldsFromRow(r)),
+      scheduled_category_updates: schedRes.rows,
+    },
+  };
+  const summary = {
+    societies: data.tables.societies.length,
+    users: data.tables.users.length,
+    events: data.tables.events.length,
+    registrations: data.tables.event_registrations.length,
+    teams: data.tables.teams.length,
+    competitions: data.tables.competitions.length,
+  };
+  return { data, summary };
+};
+
+const buildSocietySnapshotPayload = async (client: any, soc: { id: number; name: string; code?: string }) => {
+  const { rows: allEvents } = await client.query('SELECT * FROM events ORDER BY id');
+  const socEvents = allEvents
+    .filter((ev: any) => eventMatchesSociety(ev.location, soc))
+    .map((ev: any) => stripHeavyFieldsFromRow(ev));
+  const eventIds = socEvents.map((ev: any) => String(ev.id));
+
+  let regs: any[] = [];
+  let squads: any[] = [];
+  let squadMembers: any[] = [];
+  let teams: any[] = [];
+  let teamMembers: any[] = [];
+  let comps: any[] = [];
+
+  if (eventIds.length > 0) {
+    const [regsRes, squadsRes, teamsRes, compsRes] = await Promise.all([
+      client.query('SELECT * FROM event_registrations WHERE event_id = ANY($1::text[]) ORDER BY id', [eventIds]),
+      client.query('SELECT * FROM event_squads WHERE event_id = ANY($1::text[]) ORDER BY id', [eventIds]),
+      client.query('SELECT * FROM teams WHERE event_id = ANY($1::text[]) ORDER BY id', [eventIds]),
+      client.query('SELECT * FROM competitions WHERE event_id = ANY($1::text[]) ORDER BY id', [eventIds]),
+    ]);
+    regs = regsRes.rows;
+    squads = squadsRes.rows;
+    teams = teamsRes.rows;
+    comps = compsRes.rows.map((r: any) => stripHeavyFieldsFromRow(r));
+
+    const squadIds = squads.map((s: any) => Number(s.id)).filter((n: number) => Number.isInteger(n));
+    if (squadIds.length > 0) {
+      const { rows } = await client.query(
+        'SELECT * FROM event_squad_members WHERE squad_id = ANY($1::int[]) ORDER BY squad_id, registration_id',
+        [squadIds]
+      );
+      squadMembers = rows;
+    }
+
+    const teamIds = teams.map((t: any) => Number(t.id)).filter((n: number) => Number.isInteger(n));
+    if (teamIds.length > 0) {
+      const { rows } = await client.query(
+        'SELECT * FROM team_members WHERE team_id = ANY($1::int[]) ORDER BY team_id, user_id',
+        [teamIds]
+      );
+      teamMembers = rows;
+    }
+  }
+
+  const data = {
+    version: 1,
+    scope: 'society' as const,
+    societyId: soc.id,
+    societyName: soc.name,
+    exportedAt: new Date().toISOString(),
+    tables: {
+      events: socEvents,
+      event_registrations: regs,
+      event_squads: squads,
+      event_squad_members: squadMembers,
+      teams,
+      team_members: teamMembers,
+      competitions: comps,
+    },
+  };
+  const summary = {
+    events: socEvents.length,
+    registrations: regs.length,
+    squads: squads.length,
+    teams: teams.length,
+    competitions: comps.length,
+  };
+  return { data, summary };
+};
+
+const saveCompressedSnapshot = async (params: {
+  client: any;
+  scope: 'admin' | 'society';
+  societyId: number | null;
+  label: string;
+  createdBy: number | null;
+  data: any;
+  summary: Record<string, number>;
+}) => {
+  const { client, scope, societyId, label, createdBy, data, summary } = params;
+  const jsonBuf = Buffer.from(JSON.stringify(data), 'utf8');
+  const compressed = zlib.gzipSync(jsonBuf, { level: 6 });
+  const sizeBytes = compressed.length;
+
+  const { rows } = await client.query(
+    `INSERT INTO data_snapshots (scope, society_id, label, created_by, summary, size_bytes, compressed_data)
+     VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7)
+     RETURNING id, scope, society_id, label, summary, size_bytes, created_at`,
+    [scope, societyId, label, createdBy, JSON.stringify(summary), sizeBytes, compressed]
+  );
+
+  const retention = scope === 'admin' ? ADMIN_SNAPSHOT_RETENTION : SOCIETY_SNAPSHOT_RETENTION;
+  if (scope === 'admin') {
+    await client.query(
+      `DELETE FROM data_snapshots
+       WHERE scope = 'admin'
+         AND id NOT IN (
+           SELECT id FROM data_snapshots
+           WHERE scope = 'admin'
+           ORDER BY created_at DESC, id DESC
+           LIMIT $1
+         )`,
+      [retention]
+    );
+  } else {
+    await client.query(
+      `DELETE FROM data_snapshots
+       WHERE scope = 'society' AND society_id = $1
+         AND id NOT IN (
+           SELECT id FROM data_snapshots
+           WHERE scope = 'society' AND society_id = $1
+           ORDER BY created_at DESC, id DESC
+           LIMIT $2
+         )`,
+      [societyId, retention]
+    );
+  }
+
+  return rows[0];
+};
+
+const ALLOWED_RESTORE_TABLES = new Set([
+  'societies',
+  'users',
+  'events',
+  'event_registrations',
+  'event_squads',
+  'event_squad_members',
+  'teams',
+  'team_members',
+  'competitions',
+  'scheduled_category_updates',
+]);
+
+const upsertSnapshotTableRows = async (
+  client: any,
+  tableName: string,
+  rows: any[],
+  conflictCols: string[],
+  forbiddenCols: Set<string> = new Set(),
+  syncSerialId = false
+) => {
+  if (!ALLOWED_RESTORE_TABLES.has(tableName) || !Array.isArray(rows) || rows.length === 0) {
+    return 0;
+  }
+  const { rows: colRows } = await client.query(
+    `SELECT column_name, data_type
+     FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = $1`,
+    [tableName]
+  );
+  const validCols = new Map<string, string>();
+  for (const cr of colRows) {
+    const col = String(cr.column_name);
+    if (!forbiddenCols.has(col)) {
+      validCols.set(col, String(cr.data_type));
+    }
+  }
+
+  let restoredCount = 0;
+  for (const rawRow of rows) {
+    if (!rawRow || typeof rawRow !== 'object') continue;
+    const cols: string[] = [];
+    const vals: any[] = [];
+    for (const [k, v] of Object.entries(rawRow)) {
+      const dtype = validCols.get(k);
+      if (!dtype) continue;
+      cols.push(k);
+      if (v !== null && typeof v === 'object' && (dtype === 'json' || dtype === 'jsonb')) {
+        vals.push(JSON.stringify(v));
+      } else {
+        vals.push(v);
+      }
+    }
+    if (cols.length === 0) continue;
+    if (!conflictCols.every((c) => cols.includes(c))) continue;
+
+    const colSql = cols.map((c) => `"${c}"`).join(', ');
+    const placeholders = cols.map((_, i) => `$${i + 1}`).join(', ');
+    const updateCols = cols.filter((c) => !conflictCols.includes(c));
+    const conflictSql = conflictCols.map((c) => `"${c}"`).join(', ');
+    const sql =
+      updateCols.length > 0
+        ? `INSERT INTO "${tableName}" (${colSql}) VALUES (${placeholders})
+           ON CONFLICT (${conflictSql}) DO UPDATE SET ${updateCols
+             .map((c) => `"${c}" = EXCLUDED."${c}"`)
+             .join(', ')}`
+        : `INSERT INTO "${tableName}" (${colSql}) VALUES (${placeholders})
+           ON CONFLICT (${conflictSql}) DO NOTHING`;
+    await client.query(sql, vals);
+    restoredCount++;
+  }
+
+  if (syncSerialId && validCols.has('id')) {
+    await client
+      .query(
+        `SELECT setval(
+           pg_get_serial_sequence($1, 'id'),
+           COALESCE((SELECT MAX(id) FROM "${tableName}"), 1),
+           true
+         )`,
+        [tableName]
+      )
+      .catch(() => {});
+  }
+  return restoredCount;
+};
+
+const authorizeSnapshotScope = async (reqUser: any) => {
+  if (isSnapshotAdmin(reqUser)) {
+    return {
+      ok: true as const,
+      scope: 'admin' as const,
+      society: null as null,
+      retentionLimit: ADMIN_SNAPSHOT_RETENTION,
+    };
+  }
+  if (reqUser?.role === 'society') {
+    const soc = await resolveSocietyForSnapshot(reqUser);
+    if (!soc) {
+      return { ok: false as const, status: 403, error: 'Società non trovata.' };
+    }
+    if (String(soc.plan || 'base').toLowerCase() !== 'pro') {
+      return {
+        ok: false as const,
+        status: 403,
+        error: 'L’Archivio Snapshot è riservato alle società con piano PRO.',
+      };
+    }
+    return {
+      ok: true as const,
+      scope: 'society' as const,
+      society: soc,
+      retentionLimit: SOCIETY_SNAPSHOT_RETENTION,
+    };
+  }
+  return { ok: false as const, status: 403, error: 'Accesso non autorizzato.' };
+};
+
+app.get('/api/snapshots', authenticateToken, async (req: any, res) => {
+  try {
+    const auth = await authorizeSnapshotScope(req.user);
+    if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
+
+    const { rows } =
+      auth.scope === 'admin'
+        ? await pool.query(
+            `SELECT id, scope, society_id, label, summary, size_bytes, created_at
+             FROM data_snapshots
+             WHERE scope = 'admin'
+             ORDER BY created_at DESC, id DESC`
+          )
+        : await pool.query(
+            `SELECT id, scope, society_id, label, summary, size_bytes, created_at
+             FROM data_snapshots
+             WHERE scope = 'society' AND society_id = $1
+             ORDER BY created_at DESC, id DESC`,
+            [auth.society!.id]
+          );
+
+    res.json({
+      scope: auth.scope,
+      retentionLimit: auth.retentionLimit,
+      snapshots: rows,
+    });
+  } catch (err: any) {
+    console.error('Error listing snapshots:', err);
+    res.status(500).json({ error: 'Errore caricamento archivio snapshot.' });
+  }
+});
+
+app.post('/api/snapshots', authenticateToken, async (req: any, res) => {
+  try {
+    const auth = await authorizeSnapshotScope(req.user);
+    if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
+
+    const rawLabel = typeof req.body?.label === 'string' ? req.body.label.trim() : '';
+    const dateLabel = new Date().toLocaleString('it-IT', { timeZone: 'Europe/Rome' });
+    const label = (rawLabel || `Snapshot manuale (${dateLabel})`).slice(0, 120);
+
+    const payload =
+      auth.scope === 'admin'
+        ? await buildAdminSnapshotPayload(pool)
+        : await buildSocietySnapshotPayload(pool, auth.society!);
+
+    const created = await saveCompressedSnapshot({
+      client: pool,
+      scope: auth.scope,
+      societyId: auth.scope === 'society' ? auth.society!.id : null,
+      label,
+      createdBy: Number(req.user.id) || null,
+      data: payload.data,
+      summary: payload.summary,
+    });
+
+    res.status(201).json({ snapshot: created, retentionLimit: auth.retentionLimit });
+  } catch (err: any) {
+    console.error('Error creating snapshot:', err);
+    res.status(500).json({ error: 'Errore creazione snapshot.' });
+  }
+});
+
+app.get('/api/snapshots/:id/download', authenticateToken, async (req: any, res) => {
+  try {
+    const auth = await authorizeSnapshotScope(req.user);
+    if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
+
+    const snapId = Number(req.params.id);
+    if (!Number.isInteger(snapId) || snapId <= 0) {
+      return res.status(400).json({ error: 'ID snapshot non valido.' });
+    }
+
+    const { rows } =
+      auth.scope === 'admin'
+        ? await pool.query(
+            `SELECT id, label, compressed_data, created_at FROM data_snapshots WHERE id = $1 AND scope = 'admin' LIMIT 1`,
+            [snapId]
+          )
+        : await pool.query(
+            `SELECT id, label, compressed_data, created_at FROM data_snapshots WHERE id = $1 AND scope = 'society' AND society_id = $2 LIMIT 1`,
+            [snapId, auth.society!.id]
+          );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Snapshot non trovato.' });
+    }
+
+    const jsonBuf = zlib.gunzipSync(rows[0].compressed_data);
+    const safePrefix = auth.scope === 'admin' ? 'snapshot_admin' : 'snapshot_societa';
+    const fileDate = new Date(rows[0].created_at).toISOString().split('T')[0];
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${safePrefix}_${rows[0].id}_${fileDate}.json"`);
+    res.send(jsonBuf);
+  } catch (err: any) {
+    console.error('Error downloading snapshot:', err);
+    res.status(500).json({ error: 'Errore download snapshot.' });
+  }
+});
+
+app.post('/api/snapshots/:id/restore', authenticateToken, async (req: any, res) => {
+  const client = await pool.connect();
+  try {
+    const auth = await authorizeSnapshotScope(req.user);
+    if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
+
+    const snapId = Number(req.params.id);
+    if (!Number.isInteger(snapId) || snapId <= 0) {
+      return res.status(400).json({ error: 'ID snapshot non valido.' });
+    }
+
+    const { rows } =
+      auth.scope === 'admin'
+        ? await client.query(
+            `SELECT id, label, compressed_data FROM data_snapshots WHERE id = $1 AND scope = 'admin' LIMIT 1`,
+            [snapId]
+          )
+        : await client.query(
+            `SELECT id, label, compressed_data FROM data_snapshots WHERE id = $1 AND scope = 'society' AND society_id = $2 LIMIT 1`,
+            [snapId, auth.society!.id]
+          );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Snapshot non trovato.' });
+    }
+
+    const parsed = JSON.parse(zlib.gunzipSync(rows[0].compressed_data).toString('utf8'));
+    const tables = parsed?.tables;
+    if (!tables || typeof tables !== 'object') {
+      return res.status(400).json({ error: 'Contenuto snapshot non valido.' });
+    }
+
+    await client.query('BEGIN');
+
+    // Automatic safety snapshot right before restoring
+    const preRestoreLabel = `Pre-ripristino (${String(rows[0].label).slice(0, 60)})`;
+    const prePayload =
+      auth.scope === 'admin'
+        ? await buildAdminSnapshotPayload(client)
+        : await buildSocietySnapshotPayload(client, auth.society!);
+    await saveCompressedSnapshot({
+      client,
+      scope: auth.scope,
+      societyId: auth.scope === 'society' ? auth.society!.id : null,
+      label: preRestoreLabel,
+      createdBy: Number(req.user.id) || null,
+      data: prePayload.data,
+      summary: prePayload.summary,
+    });
+
+    const counts: Record<string, number> = {};
+
+    if (auth.scope === 'admin') {
+      counts.societies = await upsertSnapshotTableRows(client, 'societies', tables.societies || [], ['id'], new Set(), true);
+      counts.users = await upsertSnapshotTableRows(client, 'users', tables.users || [], ['id'], USER_SENSITIVE_COLUMNS, true);
+      counts.events = await upsertSnapshotTableRows(client, 'events', tables.events || [], ['id']);
+      counts.event_registrations = await upsertSnapshotTableRows(client, 'event_registrations', tables.event_registrations || [], ['id'], new Set(), true);
+      counts.event_squads = await upsertSnapshotTableRows(client, 'event_squads', tables.event_squads || [], ['id'], new Set(), true);
+      counts.event_squad_members = await upsertSnapshotTableRows(client, 'event_squad_members', tables.event_squad_members || [], ['squad_id', 'registration_id']);
+      counts.teams = await upsertSnapshotTableRows(client, 'teams', tables.teams || [], ['id'], new Set(), true);
+      counts.team_members = await upsertSnapshotTableRows(client, 'team_members', tables.team_members || [], ['team_id', 'user_id']);
+      counts.competitions = await upsertSnapshotTableRows(client, 'competitions', tables.competitions || [], ['id']);
+      counts.scheduled_category_updates = await upsertSnapshotTableRows(client, 'scheduled_category_updates', tables.scheduled_category_updates || [], ['id'], new Set(), true);
+    } else {
+      // Strictly re-verify every event belongs to this society
+      const allowedEvents = (Array.isArray(tables.events) ? tables.events : []).filter((ev: any) =>
+        ev && eventMatchesSociety(ev.location, auth.society!)
+      );
+      const allowedEventIdSet = new Set<string>(allowedEvents.map((ev: any) => String(ev.id)));
+      const filterByEvent = (arr: any[]) =>
+        (Array.isArray(arr) ? arr : []).filter((r: any) => r && allowedEventIdSet.has(String(r.event_id)));
+
+      const regs = filterByEvent(tables.event_registrations);
+      const regIds = new Set<number>(regs.map((r: any) => Number(r.id)));
+      const squads = filterByEvent(tables.event_squads);
+      const squadIds = new Set<number>(squads.map((s: any) => Number(s.id)));
+      const squadMembers = (Array.isArray(tables.event_squad_members) ? tables.event_squad_members : []).filter(
+        (m: any) => m && squadIds.has(Number(m.squad_id)) && regIds.has(Number(m.registration_id))
+      );
+      const teams = filterByEvent(tables.teams);
+      const teamIds = new Set<number>(teams.map((t: any) => Number(t.id)));
+      const teamMembers = (Array.isArray(tables.team_members) ? tables.team_members : []).filter(
+        (m: any) => m && teamIds.has(Number(m.team_id))
+      );
+      const comps = filterByEvent(tables.competitions);
+
+      counts.events = await upsertSnapshotTableRows(client, 'events', allowedEvents, ['id']);
+      counts.event_registrations = await upsertSnapshotTableRows(client, 'event_registrations', regs, ['id'], new Set(), true);
+      counts.event_squads = await upsertSnapshotTableRows(client, 'event_squads', squads, ['id'], new Set(), true);
+      counts.event_squad_members = await upsertSnapshotTableRows(client, 'event_squad_members', squadMembers, ['squad_id', 'registration_id']);
+      counts.teams = await upsertSnapshotTableRows(client, 'teams', teams, ['id'], new Set(), true);
+      counts.team_members = await upsertSnapshotTableRows(client, 'team_members', teamMembers, ['team_id', 'user_id']);
+      counts.competitions = await upsertSnapshotTableRows(client, 'competitions', comps, ['id']);
+    }
+
+    await client.query('COMMIT');
+    res.json({ success: true, restored: counts });
+  } catch (err: any) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('Error restoring snapshot:', err);
+    res.status(500).json({ error: 'Errore durante il ripristino dello snapshot.' });
+  } finally {
+    client.release();
+  }
+});
+
+app.delete('/api/snapshots/:id', authenticateToken, async (req: any, res) => {
+  try {
+    const auth = await authorizeSnapshotScope(req.user);
+    if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
+
+    const snapId = Number(req.params.id);
+    if (!Number.isInteger(snapId) || snapId <= 0) {
+      return res.status(400).json({ error: 'ID snapshot non valido.' });
+    }
+
+    const { rowCount } =
+      auth.scope === 'admin'
+        ? await pool.query(
+            `DELETE FROM data_snapshots WHERE id = $1 AND scope = 'admin'`,
+            [snapId]
+          )
+        : await pool.query(
+            `DELETE FROM data_snapshots WHERE id = $1 AND scope = 'society' AND society_id = $2`,
+            [snapId, auth.society!.id]
+          );
+
+    if (!rowCount) {
+      return res.status(404).json({ error: 'Snapshot non trovato.' });
+    }
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('Error deleting snapshot:', err);
+    res.status(500).json({ error: 'Errore eliminazione snapshot.' });
   }
 });
 

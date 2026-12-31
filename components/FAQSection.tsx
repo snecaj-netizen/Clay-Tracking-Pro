@@ -25,7 +25,8 @@ const FAQSection: React.FC<FAQSectionProps> = ({ role, onReplayTour, theme = 'sl
     { question: t('faq_shooter_q7'), answer: t('faq_shooter_a7') },
     { question: t('faq_shooter_q8'), answer: t('faq_shooter_a8') },
     { question: t('faq_shooter_q9'), answer: t('faq_shooter_a9') },
-    { question: t('faq_shooter_q10'), answer: t('faq_shooter_a10') }
+    { question: t('faq_shooter_q10'), answer: t('faq_shooter_a10') },
+    { question: t('faq_shooter_q11'), answer: t('faq_shooter_a11') }
   ];
 
   const societyFaqs = [
@@ -40,7 +41,9 @@ const FAQSection: React.FC<FAQSectionProps> = ({ role, onReplayTour, theme = 'sl
     { question: t('faq_society_q9'), answer: t('faq_society_a9') },
     { question: t('faq_society_q10'), answer: t('faq_society_a10') },
     { question: t('faq_society_q11'), answer: t('faq_society_a11') },
-    { question: t('faq_society_q12'), answer: t('faq_society_a12') }
+    { question: t('faq_society_q12'), answer: t('faq_society_a12') },
+    { question: t('faq_society_q13'), answer: t('faq_society_a13') },
+    { question: t('faq_society_q14'), answer: t('faq_society_a14') }
   ];
 
   const adminFaqs = [
@@ -49,7 +52,9 @@ const FAQSection: React.FC<FAQSectionProps> = ({ role, onReplayTour, theme = 'sl
     { question: t('faq_admin_q3'), answer: t('faq_admin_a3') },
     { question: t('faq_admin_q4'), answer: t('faq_admin_a4') },
     { question: t('faq_admin_q5'), answer: t('faq_admin_a5') },
-    { question: t('faq_admin_q6'), answer: t('faq_admin_a6') }
+    { question: t('faq_admin_q6'), answer: t('faq_admin_a6') },
+    { question: t('faq_admin_q7'), answer: t('faq_admin_a7') },
+    { question: t('faq_admin_q8'), answer: t('faq_admin_a8') }
   ];
 
   // For non-admin users, force the list matching their role

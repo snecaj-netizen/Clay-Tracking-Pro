@@ -148,8 +148,8 @@ const HomePage: React.FC<HomePageProps> = ({ user, token, onNavigate, appSetting
       sectionKey: 'gare_iscrizione',
     },
     {
-      id: isSociety ? 'la-mia-societa' : 'profile',
-      tab: isSociety ? 'overview' : undefined,
+      id: isSociety ? 'la-mia-societa' : user?.role === 'admin' ? 'admin' : 'profile',
+      tab: isSociety ? 'overview' : user?.role === 'admin' ? 'profile' : undefined,
       label: isSociety ? (isIt ? 'Console Società' : 'Club Console') : (t('your_profile') || (isIt ? 'Il mio Profilo' : 'My Profile')),
       icon: isSociety ? 'fa-shield-halved' : 'fa-user-circle',
       description: isSociety

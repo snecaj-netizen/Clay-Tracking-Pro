@@ -354,7 +354,14 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
                     </div>
                     
                     <button 
-                      onClick={() => { onNavigate('profile'); setIsProfileOpen(false); }}
+                      onClick={() => {
+                        if (user?.role === 'admin') {
+                          onNavigate('admin', 'profile');
+                        } else {
+                          onNavigate('profile');
+                        }
+                        setIsProfileOpen(false);
+                      }}
                       className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-neutral-300 [.light-theme_&]:text-neutral-700 hover:bg-neutral-800 [.light-theme_&]:hover:bg-neutral-100 hover:text-white [.light-theme_&]:hover:text-neutral-900 transition-colors"
                     >
                       <i className="fas fa-user-circle w-5 text-neutral-500"></i>

@@ -17,6 +17,7 @@ import ProBadge, { isSafeHttpUrl } from '../ProBadge';
 import ChangePasswordCard from '../ChangePasswordCard';
 import NotificationBell from '../NotificationBell';
 import PushNotificationCard from '../PushNotificationCard';
+import SnapshotArchiveCard from '../SnapshotArchiveCard';
 
 const PRO_LOCKABLE_KEYS: SectionKey[] = [
   'society_results_rte',
@@ -2313,6 +2314,16 @@ const SocietyConsoleInner: React.FC<SocietyConsoleInnerProps> = ({
                   </span>
                 </div>
               </section>
+
+              {/* Archivio Snapshot Società (solo PRO, compressi gzip, ultimi 5) */}
+              <SnapshotArchiveCard
+                token={token}
+                scope="society"
+                isPro={isMySocietyPro}
+                onRestored={() => {
+                  onRefresh?.();
+                }}
+              />
 
               {/* FAQ & Installation Guide */}
               <div className="pt-4">

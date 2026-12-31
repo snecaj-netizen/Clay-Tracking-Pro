@@ -40,7 +40,7 @@ export const FeatureReleasesManager: React.FC<FeatureReleasesManagerProps> = ({
 
   const [groupFilter, setGroupFilter] = useState<'all' | 'tiratori' | 'gare' | 'societa'>('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [expandedKey, setExpandedKey] = useState<SectionKey | null>('gare_risultati');
+  const [expandedKey, setExpandedKey] = useState<SectionKey | null>(null);
 
   // Search filters inside expanded editor
   const [shooterQueryMap, setShooterQueryMap] = useState<Record<string, string>>({});
