@@ -264,6 +264,14 @@ const getQualificationTitle = (key: string, isIt: boolean): { title: string; sho
   }
 };
 
+const getEffectiveRankingPreference = (r: TvResult): 'categoria' | 'qualifica' => {
+  const raw = String(r.ranking_preference || '').trim().toLowerCase();
+  const wantsQual = raw.includes('qualific');
+  const qualKey = normalizeQualificationKey(r.qualification);
+  const hasDistinctQual = Boolean(qualKey && qualKey !== 'SENIOR');
+  return wantsQual && hasDistinctQual ? 'qualifica' : 'categoria';
+};
+
 const getSeriesList = (r: TvResult): (number | string | null)[] => {
   if (Array.isArray(r.scores) && r.scores.length > 0) {
     return r.scores;
@@ -771,8 +779,17 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
         // 2. Single Category (in official FITAV order) — hidden in general_and_teams & teams_only modes
         if (includeCategories) {
           const catMap = new Map<string, TvResult[]>();
+          const qualMap = new Map<string, TvResult[]>();
           for (const r of sortedOverall) {
-            if (r.ranking_preference === 'qualification') continue;
+            const pref = getEffectiveRankingPreference(r);
+            if (pref === 'qualifica') {
+              const qualKey = normalizeQualificationKey(r.qualification);
+              if (qualKey && qualKey !== 'SENIOR') {
+                if (!qualMap.has(qualKey)) qualMap.set(qualKey, []);
+                qualMap.get(qualKey)!.push(r);
+                continue;
+              }
+            }
             const catKey = normalizeCategoryKey(r.category);
             if (!catKey) continue;
             if (!catMap.has(catKey)) catMap.set(catKey, []);
@@ -806,14 +823,6 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
 
           // 3. Qualifications (deduplicated canonical keys, excluding Senior and any category labels)
           const qualOrder = ['LADY', 'SG', 'JUNIOR', 'VETERANI', 'MASTER', 'PARALIMPICI'];
-          const qualMap = new Map<string, TvResult[]>();
-          for (const r of sortedOverall) {
-            if (r.ranking_preference === 'category') continue;
-            const qualKey = normalizeQualificationKey(r.qualification);
-            if (!qualKey || qualKey === 'SENIOR') continue;
-            if (!qualMap.has(qualKey)) qualMap.set(qualKey, []);
-            qualMap.get(qualKey)!.push(r);
-          }
 
           const sortedQuals = Array.from(qualMap.keys()).sort((a, b) => {
             const ia = qualOrder.indexOf(a);
@@ -1656,16 +1665,17 @@ export const TvLeaderboardView: React.FC<TvLeaderboardViewProps> = ({
                             </span>
                           </td>
                           <td className={`py-1.5 lg:py-2 px-1.5 text-center text-[11px] lg:text-xs font-semibold whitespace-nowrap ${palette.textMuted}`}>
-                            {Array.from(
-                              new Set(
-                                [
-                                  catShort,
-                                  qualShort && qualShort !== 'N/D' && !/^SEN(IOR)?$/i.test(qualShort)
-                                    ? qualShort
-                                    : '',
-                                ].filter(Boolean)
-                              )
-                            ).join(' · ') || '—'}
+                            {(() => {
+                              const pref = getEffectiveRankingPreference(r);
+                              const cleanQual =
+                                qualShort && qualShort !== 'N/D' && !/^SEN(IOR)?$/i.test(qualShort)
+                                  ? qualShort
+                                  : '';
+                              if (pref === 'qualifica' && cleanQual) {
+                                return cleanQual;
+                              }
+                              return catShort || cleanQual || '—';
+                            })()}
                           </td>
                           {Array.from({ length: maxSeriesCols }).map((_, sIdx) => {
                             const val = rowSeries[sIdx];

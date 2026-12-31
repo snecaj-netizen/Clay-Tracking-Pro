@@ -16238,7 +16238,7 @@ app.get('/api/public/events/:id/tv-board', async (req, res) => {
       `SELECT
          e.id, e.name, e.type, e.discipline, e.location, e.start_date, e.end_date,
          e.start_time, e.end_time, e.targets, e.total_fields, e.is_public, e.is_odt_public,
-         e.tv_settings,
+         e.tv_settings, e.ranking_preference_override,
          COALESCE(e.has_society_ranking, FALSE) as has_society_ranking,
          COALESCE(e.has_team_ranking, FALSE) as has_team_ranking,
          s.id as society_id, s.name as society_name, s.code as society_code,
@@ -16326,8 +16326,24 @@ app.get('/api/public/events/:id/tv-board', async (req, res) => {
       );
       results = resultRows.map((r: any) => {
         const discCat = resolveCategoryForDisciplineBackend(r, r.discipline || ev.discipline || '');
-        const effectiveCat = (r.category_at_time && r.category_at_time !== 'N/D') ? r.category_at_time : discCat;
-        const effectiveQual = r.qualification_at_time || r.qualification || '';
+        const rawCat = (r.category_at_time && r.category_at_time !== 'N/D') ? r.category_at_time : discCat;
+        const effectiveCat = rawCat && rawCat !== 'N/D' ? rawCat : '';
+        const socLower = String(r.society_at_time || r.society || '').trim().toLowerCase();
+        let effectiveQual = r.qualification_at_time || r.qualification || '';
+        const normCatUpper = String(effectiveCat || '').trim().toUpperCase();
+        if (normCatUpper.startsWith('CACC') || socLower === 'cacciatori') {
+          effectiveQual = 'Cacciatore';
+        } else if (normCatUpper.startsWith('AMAT') || socLower === 'amatori') {
+          effectiveQual = 'Amatore';
+        }
+        const rawPref =
+          ev.ranking_preference_override ||
+          r.ranking_preference_override ||
+          r.ranking_preference ||
+          'categoria';
+        const effectivePref = String(rawPref).toLowerCase().includes('qualific') && effectiveQual
+          ? 'qualifica'
+          : 'categoria';
         return {
           id: r.id,
           user_id: r.user_id,
@@ -16344,7 +16360,7 @@ app.get('/api/public/events/:id/tv-board', async (req, res) => {
           shoot_off: r.shoot_off,
           team_id: r.team_id,
           team_name: r.team_name,
-          ranking_preference: r.ranking_preference_override || r.ranking_preference || null,
+          ranking_preference: effectivePref,
         };
       });
     }

@@ -577,6 +577,7 @@ export const TvConfigModal: React.FC<TvConfigModalProps> = ({
                   if (canManage) {
                     void persistSettings(settings);
                   }
+                  onClose();
                 }}
                 className="px-4 py-2 rounded-xl bg-[#ea580c] hover:bg-[#f97316] text-[#ffffff] text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm"
               >
