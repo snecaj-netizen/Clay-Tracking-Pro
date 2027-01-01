@@ -89,6 +89,28 @@ const getInitials = (label?: string | null) => {
 const checkIsMobileViewport = () =>
   typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches;
 
+const CHAT_FONT_STORAGE_KEY = 'community_chat_font_step';
+const CHAT_FONT_SIZES = [
+  { label: 'Piccolo', className: 'text-xs' },
+  { label: 'Normale', className: 'text-sm' },
+  { label: 'Medio', className: 'text-base' },
+  { label: 'Grande', className: 'text-lg' },
+  { label: 'Molto grande', className: 'text-xl' },
+] as const;
+
+const readStoredChatFontStep = (): number => {
+  try {
+    if (typeof window === 'undefined') return 1;
+    const raw = window.localStorage.getItem(CHAT_FONT_STORAGE_KEY);
+    if (raw === null) return 1;
+    const parsed = Number(raw);
+    if (Number.isInteger(parsed) && parsed >= 0 && parsed < CHAT_FONT_SIZES.length) return parsed;
+    return 1;
+  } catch {
+    return 1;
+  }
+};
+
 export const CommunityHub: React.FC<CommunityHubProps> = ({
   user,
   token,
@@ -127,6 +149,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
   const [isMobile, setIsMobile] = useState<boolean>(checkIsMobileViewport);
   const [showProposalsStrip, setShowProposalsStrip] = useState<boolean>(() => !checkIsMobileViewport());
   const [showShareMenu, setShowShareMenu] = useState(false);
+  const [chatFontStep, setChatFontStep] = useState<number>(readStoredChatFontStep);
   const [groupMessageText, setGroupMessageText] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
 
@@ -363,6 +386,15 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
+
+  // Persist chat text size preference
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CHAT_FONT_STORAGE_KEY, String(chatFontStep));
+    } catch {
+      // ignore storage errors
+    }
+  }, [chatFontStep]);
 
   // Collapse proposals strip and share menu whenever opening another group on mobile
   useEffect(() => {
@@ -919,6 +951,8 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
   };
 
   const remainingMessages = Math.max(0, config.maxMessagesPerDay - todaySent);
+  const activeChatFont = CHAT_FONT_SIZES[chatFontStep] || CHAT_FONT_SIZES[1];
+  const chatFontClass = activeChatFont.className;
   const isGroupChatFullscreen = isMobile && subTab === 'groups' && Boolean(selectedGroupId && groupDetail);
   const isDirectChatFullscreen = isMobile && subTab === 'direct' && Boolean(activeThread);
   const isAnyChatFullscreen = isGroupChatFullscreen || isDirectChatFullscreen;
@@ -1340,7 +1374,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
                         </div>
                       </div>
                     ) : (
-                      <p className="text-sm whitespace-pre-wrap break-words leading-snug">{m.content}</p>
+                      <p className={`${chatFontClass} whitespace-pre-wrap break-words leading-snug`}>{m.content}</p>
                     )}
                     <div className={`flex items-center gap-2 mt-1 ${isMine ? 'justify-end text-orange-100' : 'justify-between text-neutral-400'}`}>
                       <span className="text-[9px]">{formatShortTime(m.created_at)}</span>
@@ -1543,7 +1577,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
                       : 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white border-neutral-200 dark:border-neutral-800 rounded-bl-md'
                   }`}
                 >
-                  <p className="text-sm whitespace-pre-wrap break-words leading-snug">{m.content}</p>
+                  <p className={`${chatFontClass} whitespace-pre-wrap break-words leading-snug`}>{m.content}</p>
                   <div className={`flex items-center gap-2 mt-1 ${isMine ? 'justify-end text-orange-100' : 'justify-between text-neutral-400'}`}>
                     <span className="text-[9px]">{formatShortTime(m.created_at)}</span>
                     {(isMine || isAdmin) && (
@@ -1635,20 +1669,20 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
           </div>
         </div>
 
-        <div className="mt-3 sm:mt-4 flex gap-1.5 bg-neutral-100 dark:bg-neutral-950 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto no-scrollbar">
+        <div className="mt-3 sm:mt-4 flex items-center gap-1.5 bg-neutral-100 dark:bg-neutral-950 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800">
           <button
             type="button"
             onClick={() => setSubTab('groups')}
-            className={`flex-1 min-w-[110px] py-2 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`flex-1 min-w-0 py-2.5 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               subTab === 'groups'
                 ? 'bg-orange-600 text-white shadow-sm'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
             }`}
           >
-            <Users className="w-3.5 h-3.5" />
-            <span>Gruppi</span>
+            <Users className="w-4 h-4 shrink-0" />
+            <span className="truncate">Gruppi</span>
             {pendingInvitesCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-cyan-500 text-slate-950 leading-none">
+              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-cyan-500 text-slate-950 leading-none shrink-0">
                 {pendingInvitesCount}
               </span>
             )}
@@ -1656,16 +1690,16 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
           <button
             type="button"
             onClick={() => setSubTab('direct')}
-            className={`flex-1 min-w-[110px] py-2 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`flex-1 min-w-0 py-2.5 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               subTab === 'direct'
                 ? 'bg-orange-600 text-white shadow-sm'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
             }`}
           >
-            <MessageCircle className="w-3.5 h-3.5" />
-            <span>Diretti</span>
+            <MessageCircle className="w-4 h-4 shrink-0" />
+            <span className="truncate">Diretti</span>
             {unreadDmCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-cyan-500 text-slate-950 leading-none">
+              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-cyan-500 text-slate-950 leading-none shrink-0">
                 {unreadDmCount}
               </span>
             )}
@@ -1673,14 +1707,16 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
           <button
             type="button"
             onClick={() => setSubTab('settings')}
-            className={`flex-1 min-w-[120px] py-2 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            aria-label="Impostazioni"
+            title="Impostazioni"
+            className={`shrink-0 h-[38px] min-w-[40px] px-2.5 sm:px-3.5 rounded-lg text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               subTab === 'settings'
                 ? 'bg-orange-600 text-white shadow-sm'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
             }`}
           >
-            {isAdmin ? <Settings className="w-3.5 h-3.5" /> : <Shield className="w-3.5 h-3.5" />}
-            <span>{isAdmin ? 'Privacy & Limiti' : 'Privacy'}</span>
+            <Settings className="w-4 h-4 shrink-0" />
+            <span className="hidden sm:inline">Impostazioni</span>
           </button>
         </div>
       </div>
@@ -1916,15 +1952,60 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
       {/* === TAB: PRIVACY & ADMIN LIMITS === */}
       {subTab === 'settings' && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 space-y-4">
+          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 sm:p-5 space-y-4">
             <h4 className="text-sm font-black uppercase tracking-wide text-neutral-900 dark:text-white flex items-center gap-2">
-              <Shield className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-              <span>Le tue impostazioni Privacy Community</span>
+              <Settings className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+              <span>Impostazioni Community</span>
             </h4>
+
+            {/* Chat Font Size Control */}
+            <div className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-neutral-900 dark:text-white">
+                    Dimensione testo chat
+                  </p>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                    Attuale: <strong className="text-neutral-900 dark:text-white">{activeChatFont.label}</strong>
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={chatFontStep <= 0}
+                    onClick={() => setChatFontStep((s) => Math.max(0, s - 1))}
+                    className="w-10 h-10 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white font-black text-xs flex items-center justify-center hover:border-orange-500 disabled:opacity-40 cursor-pointer transition-colors"
+                    aria-label="Riduci testo chat"
+                    title="Riduci testo chat"
+                  >
+                    A-
+                  </button>
+                  <button
+                    type="button"
+                    disabled={chatFontStep >= CHAT_FONT_SIZES.length - 1}
+                    onClick={() => setChatFontStep((s) => Math.min(CHAT_FONT_SIZES.length - 1, s + 1))}
+                    className="w-10 h-10 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white font-black text-sm flex items-center justify-center hover:border-orange-500 disabled:opacity-40 cursor-pointer transition-colors"
+                    aria-label="Ingrandisci testo chat"
+                    title="Ingrandisci testo chat"
+                  >
+                    A+
+                  </button>
+                </div>
+              </div>
+              <div className="flex justify-start">
+                <div className="max-w-[90%] rounded-2xl rounded-bl-md px-3.5 py-2 border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm">
+                  <p className={`${chatFontClass} text-neutral-900 dark:text-neutral-100 leading-snug`}>
+                    Anteprima: ci vediamo domenica al campo alle 9:30!
+                  </p>
+                </div>
+              </div>
+            </div>
+
             <div className="flex items-center justify-between gap-4 p-4 rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800">
               <div>
-                <p className="text-sm font-bold text-neutral-900 dark:text-white">
-                  Consenti inviti a gruppi e messaggi diretti
+                <p className="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-1.5">
+                  <Shield className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" />
+                  <span>Consenti inviti a gruppi e messaggi diretti</span>
                 </p>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
                   Se disattivi, nessun altro tiratore potrà invitarti in nuovi gruppi o avviare chat private con te.
