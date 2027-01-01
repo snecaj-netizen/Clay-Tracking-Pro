@@ -1833,7 +1833,7 @@ const Auth: React.FC<AuthProps> = ({
 
   return (
     <div className={`min-h-screen flex items-center justify-center p-4 sm:p-6 transition-colors ${s.pageBg}`}>
-      <div className={`${s.card} border rounded-2xl sm:rounded-3xl w-full max-w-5xl shadow-xl overflow-hidden grid lg:grid-cols-12`}>
+      <div className={`${s.card} border rounded-2xl w-full max-w-5xl shadow-xl overflow-hidden grid lg:grid-cols-12`}>
         {/* Left editorial showcase panel (desktop) */}
         <div className="hidden lg:flex lg:col-span-5 relative flex-col justify-between p-9 overflow-hidden bg-neutral-950">
           <img

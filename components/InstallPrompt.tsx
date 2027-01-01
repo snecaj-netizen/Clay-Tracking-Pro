@@ -91,8 +91,8 @@ const InstallPrompt: React.FC = () => {
           exit={{ opacity: 0, y: 50, scale: 0.9 }}
           className="fixed bottom-28 left-4 right-4 md:left-auto md:right-8 md:bottom-8 md:w-96 z-[100]"
         >
-          <div className="bg-slate-900/95 [.light-theme_&]:bg-white backdrop-blur-xl border border-slate-800 [.light-theme_&]:border-slate-300 rounded-3xl p-5 shadow-2xl shadow-orange-600/10 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-lg shadow-orange-600/20 flex-shrink-0">
+          <div className="bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 shadow-2xl flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl overflow-hidden flex-shrink-0 border border-neutral-200 dark:border-neutral-800">
               <img 
                 src="/icon.svg" 
                 alt="Clay Performance" 
@@ -101,33 +101,33 @@ const InstallPrompt: React.FC = () => {
             </div>
             
             <div className="flex-1 min-w-0">
-              <h4 className="text-sm font-black text-white [.light-theme_&]:text-slate-900 uppercase tracking-tight">
+              <h4 className="text-sm font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight">
                 {isIOS ? 'Installa come App' : "Scarica l'App"}
               </h4>
-              <div className="text-[10px] text-slate-400 [.light-theme_&]:text-slate-700 font-medium leading-tight mt-1">
+              <div className="text-[11px] text-neutral-600 dark:text-neutral-300 font-medium leading-tight mt-1">
                 {isIOS 
                   ? (
                     <div className="space-y-2">
-                      <p>Per usare l'app a tutto schermo e riceve notifiche:</p>
+                      <p>Per usare l&apos;app a tutto schermo e ricevere notifiche:</p>
                       {showSteps ? (
-                        <div className="bg-slate-950/50 [.light-theme_&]:bg-slate-100 p-2 rounded-xl space-y-1.5 border border-slate-800/50 [.light-theme_&]:border-slate-200">
+                        <div className="bg-neutral-100 dark:bg-neutral-900 p-2 rounded-xl space-y-1.5 border border-neutral-200 dark:border-neutral-800">
                           <div className="flex items-start gap-2">
-                            <span className="w-4 h-4 rounded-full bg-orange-600 text-white flex items-center justify-center text-[8px] font-bold shrink-0 mt-0.5">1</span>
-                            <span>Tocca il tasto <i className="fas fa-share-square text-orange-500"></i> (Condividi) in basso.</span>
+                            <span className="w-4 h-4 rounded-full bg-orange-600 text-[#ffffff] flex items-center justify-center text-[8px] font-bold shrink-0 mt-0.5">1</span>
+                            <span>Tocca il tasto <i className="fas fa-share-square text-[#c2410c] dark:text-[#fb923c]"></i> (Condividi) in basso.</span>
                           </div>
                           <div className="flex items-start gap-2">
-                            <span className="w-4 h-4 rounded-full bg-orange-600 text-white flex items-center justify-center text-[8px] font-bold shrink-0 mt-0.5">2</span>
-                            <span>Scorri e seleziona <span className="text-white [.light-theme_&]:text-slate-900 font-bold">"Aggiungi alla schermata Home"</span>.</span>
+                            <span className="w-4 h-4 rounded-full bg-orange-600 text-[#ffffff] flex items-center justify-center text-[8px] font-bold shrink-0 mt-0.5">2</span>
+                            <span>Scorri e seleziona <span className="text-neutral-900 dark:text-[#ffffff] font-bold">&quot;Aggiungi alla schermata Home&quot;</span>.</span>
                           </div>
                           <div className="flex items-start gap-2">
-                            <span className="w-4 h-4 rounded-full bg-orange-600 text-white flex items-center justify-center text-[8px] font-bold shrink-0 mt-0.5">3</span>
-                            <span>Tocca <span className="text-white [.light-theme_&]:text-slate-900 font-bold">"Aggiungi"</span> in alto a destra.</span>
+                            <span className="w-4 h-4 rounded-full bg-orange-600 text-[#ffffff] flex items-center justify-center text-[8px] font-bold shrink-0 mt-0.5">3</span>
+                            <span>Tocca <span className="text-neutral-900 dark:text-[#ffffff] font-bold">&quot;Aggiungi&quot;</span> in alto a destra.</span>
                           </div>
                         </div>
                       ) : (
                         <button 
                           onClick={() => setShowSteps(true)}
-                          className="text-orange-500 font-bold underline underline-offset-2 hover:text-orange-400 transition-colors"
+                          className="text-[#c2410c] dark:text-[#fb923c] font-bold underline underline-offset-2 hover:opacity-80 transition-opacity"
                         >
                           Scopri come fare (3 semplici passi)
                         </button>
@@ -139,18 +139,18 @@ const InstallPrompt: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1.5 shrink-0">
               {!isIOS && (
                 <button
                   onClick={handleInstallClick}
-                  className="px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white text-[10px] font-black uppercase rounded-xl transition-all shadow-lg shadow-orange-600/20"
+                  className="px-3.5 py-2 bg-orange-600 hover:bg-orange-700 text-[#ffffff] text-[10px] font-bold uppercase rounded-xl transition-colors"
                 >
                   Installa
                 </button>
               )}
               <button
                 onClick={handleDismiss}
-                className="text-[10px] text-slate-500 [.light-theme_&]:text-slate-500 font-bold uppercase hover:text-slate-300 [.light-theme_&]:hover:text-slate-800 transition-colors text-center"
+                className="text-[10px] text-neutral-500 dark:text-neutral-400 font-bold uppercase hover:text-neutral-800 dark:hover:text-neutral-200 transition-colors text-center"
               >
                 {isIOS ? 'Chiudi' : 'Dopo'}
               </button>

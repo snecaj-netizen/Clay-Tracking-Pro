@@ -94,28 +94,22 @@ const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({
   const isSlate = theme === 'slate';
 
   const cardClass = isSlate
-    ? 'bg-slate-950/50 border border-slate-800 rounded-2xl p-6 space-y-5'
+    ? 'bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 space-y-5'
     : 'bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 space-y-4';
 
-  const titleClass = isSlate
-    ? 'text-base font-black text-[#ffffff] uppercase tracking-tight flex items-center gap-2'
-    : 'text-base font-bold text-neutral-900 dark:text-[#ffffff] flex items-center gap-2';
+  const titleClass = 'text-base font-bold text-neutral-900 dark:text-[#ffffff] flex items-center gap-2';
 
-  const descClass = isSlate
-    ? 'text-xs text-slate-400 mt-1'
-    : 'text-xs text-neutral-600 dark:text-neutral-400 mt-1';
+  const descClass = 'text-xs text-neutral-600 dark:text-neutral-400 mt-1';
 
   const labelClass = isSlate
-    ? 'text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 block mb-1.5'
+    ? 'text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider block mb-1.5'
     : 'text-xs font-medium text-neutral-600 dark:text-neutral-400 block mb-1.5';
 
   const inputClass = isSlate
-    ? 'w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 pr-11 text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all min-w-0'
-    : 'w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 pr-10 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none transition-colors min-w-0';
+    ? 'w-full bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 pr-11 text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 text-sm focus:border-orange-500 outline-none transition-colors min-w-0'
+    : 'w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 pr-10 text-sm text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-orange-500 outline-none transition-colors min-w-0';
 
-  const eyeBtnClass = isSlate
-    ? 'absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors'
-    : 'absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] transition-colors';
+  const eyeBtnClass = 'absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] transition-colors';
 
   const mismatch = Boolean(confirmPassword && newPassword && confirmPassword !== newPassword);
 
@@ -123,7 +117,7 @@ const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({
     <form onSubmit={handleSubmit} className={cardClass} noValidate>
       <div>
         <h3 className={titleClass}>
-          <i className="fas fa-key text-orange-500 text-sm"></i>
+          <i className="fas fa-key text-[#c2410c] dark:text-[#fb923c] text-sm"></i>
           <span>Cambio Password</span>
         </h3>
         <p className={descClass}>
@@ -132,26 +126,14 @@ const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({
       </div>
 
       {errorMsg && (
-        <div
-          className={
-            isSlate
-              ? 'bg-red-950/50 text-red-400 p-3 rounded-xl text-xs font-bold border border-red-900/60 flex items-center gap-2'
-              : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 p-3 rounded-xl text-xs font-semibold border border-red-200 dark:border-red-900/50 flex items-center gap-2'
-          }
-        >
+        <div className="bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 p-3 rounded-xl text-xs font-semibold border border-red-200 dark:border-red-900/50 flex items-center gap-2">
           <i className="fas fa-exclamation-circle shrink-0"></i>
           <span>{errorMsg}</span>
         </div>
       )}
 
       {successMsg && (
-        <div
-          className={
-            isSlate
-              ? 'bg-emerald-950/50 text-emerald-400 p-3 rounded-xl text-xs font-bold border border-emerald-900/60 flex items-center gap-2'
-              : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 p-3 rounded-xl text-xs font-semibold border border-emerald-200 dark:border-emerald-900/50 flex items-center gap-2'
-          }
-        >
+        <div className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 p-3 rounded-xl text-xs font-semibold border border-emerald-200 dark:border-emerald-900/50 flex items-center gap-2">
           <i className="fas fa-check-circle shrink-0"></i>
           <span>{successMsg}</span>
         </div>
@@ -248,8 +230,8 @@ const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({
           disabled={submitting}
           className={
             isSlate
-              ? 'bg-orange-600 hover:bg-orange-500 text-[#ffffff] font-black py-3 px-7 rounded-xl transition-all active:scale-95 text-xs uppercase shadow-lg shadow-orange-600/20 disabled:opacity-60 flex items-center gap-2'
-              : 'w-full py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:hover:bg-orange-500 text-[#ffffff] text-xs font-bold transition-colors disabled:opacity-60 flex items-center justify-center gap-2'
+              ? 'bg-orange-600 hover:bg-orange-700 text-[#ffffff] font-bold py-2.5 px-6 rounded-xl transition-colors text-xs disabled:opacity-60 flex items-center gap-2'
+              : 'w-full py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-[#ffffff] text-xs font-bold transition-colors disabled:opacity-60 flex items-center justify-center gap-2'
           }
         >
           <i className={`fas ${submitting ? 'fa-spinner fa-spin' : 'fa-shield-alt'}`}></i>

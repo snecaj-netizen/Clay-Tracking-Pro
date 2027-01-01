@@ -31,43 +31,43 @@ export const MyCompetitions: React.FC<MyCompetitionsProps> = ({
   return (
     <div className="space-y-4">
       {/* Sticky Header Section for Le Tue Gare */}
-      <div className="sticky top-[var(--header-top)] z-30 bg-slate-950/95 backdrop-blur-xl -mx-4 px-4 py-2 sm:py-3 space-y-2 sm:space-y-3 border-b border-slate-900/50 shadow-2xl transition-all duration-300">
+      <div className="sticky top-[var(--header-top)] z-30 bg-[#ffffff]/95 dark:bg-neutral-950/95 backdrop-blur-xl -mx-4 px-4 py-2 sm:py-3 space-y-2 sm:space-y-3 border-b border-neutral-200 dark:border-neutral-800 transition-colors">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-            <i className="fas fa-list-ul text-orange-600"></i>
+          <h2 className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-[#ffffff] flex items-center gap-2">
+            <i className="fas fa-list-ul text-[#c2410c] dark:text-[#fb923c]"></i>
             Le Tue Gare
           </h2>
           <div className="flex items-center gap-2">
-            <div className="bg-slate-900/60 px-2 py-1 rounded-lg border border-slate-800 border-l-2 border-l-orange-600">
-              <p className="text-[7px] text-slate-500 font-bold uppercase tracking-widest">Gare</p>
-              <p className="text-xs font-black text-white">{competitions.length} <span className="text-[8px] text-slate-500 uppercase">Tot</span></p>
+            <div className="bg-neutral-50 dark:bg-neutral-900 px-2.5 py-1 rounded-xl border border-neutral-200 dark:border-neutral-800 border-l-2 border-l-orange-600">
+              <p className="text-[8px] text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-wider">Gare</p>
+              <p className="text-xs font-black text-neutral-900 dark:text-[#ffffff]">{competitions.length} <span className="text-[9px] text-neutral-500 dark:text-neutral-400 uppercase font-semibold">Tot</span></p>
             </div>
             {activeTab === 'history' && (
               <>
                 <button 
                   onClick={() => setShowFilters(!showFilters)} 
-                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase transition-all border relative ${showFilters ? 'bg-orange-600/10 border-orange-500/50 text-orange-500' : 'bg-slate-900 border-slate-700 text-slate-500 hover:text-orange-500 hover:border-slate-700'}`}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-colors border relative ${showFilters ? 'bg-orange-500/10 border-orange-500/40 text-[#c2410c] dark:text-[#fb923c]' : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-[#c2410c] dark:hover:text-[#fb923c]'}`}
                   title="Filtri"
                 >
                   <i className={`fas ${showFilters ? 'fa-filter-slash' : 'fa-filter'}`}></i>
                   <span className="hidden sm:inline">Filtri</span>
                 </button>
-                <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800 shrink-0">
+                <div className="flex bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 shrink-0">
                   <button 
                     onClick={() => setViewMode('list')} 
-                    className={`flex items-center justify-center w-9 sm:w-auto sm:px-3 h-8 sm:h-9 rounded-lg transition-all ${viewMode === 'list' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
+                    className={`flex items-center justify-center w-9 sm:w-auto sm:px-3 h-8 sm:h-9 rounded-lg transition-colors ${viewMode === 'list' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-[#c2410c] dark:hover:text-[#fb923c]'}`}
                     title="Elenco"
                   >
                     <i className="fas fa-list text-sm"></i>
-                    <span className="text-[10px] font-black uppercase tracking-widest hidden sm:inline ml-2">Elenco</span>
+                    <span className="text-xs font-bold hidden sm:inline ml-2">Elenco</span>
                   </button>
                   <button 
                     onClick={() => setViewMode('calendar')} 
-                    className={`flex items-center justify-center w-9 sm:w-auto sm:px-3 h-8 sm:h-9 rounded-lg transition-all ${viewMode === 'calendar' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
+                    className={`flex items-center justify-center w-9 sm:w-auto sm:px-3 h-8 sm:h-9 rounded-lg transition-colors ${viewMode === 'calendar' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-[#c2410c] dark:hover:text-[#fb923c]'}`}
                     title="Calendario"
                   >
                     <i className="fas fa-calendar-alt text-sm"></i>
-                    <span className="text-[10px] font-black uppercase tracking-widest hidden sm:inline ml-2">Calendario</span>
+                    <span className="text-xs font-bold hidden sm:inline ml-2">Calendario</span>
                   </button>
                 </div>
               </>
@@ -75,22 +75,22 @@ export const MyCompetitions: React.FC<MyCompetitionsProps> = ({
           </div>
         </div>
 
-        <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800 overflow-x-auto no-scrollbar scroll-shadows">
+        <div className="flex bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto no-scrollbar scroll-shadows">
           <button 
             onClick={() => { setActiveTab('history'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} 
-            className={`flex-1 min-w-[100px] py-2 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap ${activeTab === 'history' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
+            className={`flex-1 min-w-[100px] py-2 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap ${activeTab === 'history' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
           >
             GARE/ALLENAMENTI
           </button>
           <button 
             onClick={() => { setActiveTab('report'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} 
-            className={`flex-1 min-w-[100px] py-2 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap ${activeTab === 'report' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
+            className={`flex-1 min-w-[100px] py-2 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap ${activeTab === 'report' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
           >
             REPORT
           </button>
           <button 
             onClick={() => { setActiveTab('coach'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} 
-            className={`flex-1 min-w-[100px] py-2 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap ${activeTab === 'coach' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
+            className={`flex-1 min-w-[100px] py-2 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap ${activeTab === 'coach' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
           >
             COACH AI
           </button>

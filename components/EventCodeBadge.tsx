@@ -45,7 +45,7 @@ export const EventCodeBadge: React.FC<EventCodeBadgeProps> = ({
       onClick={handleCopy}
       title={copied ? 'Codice copiato' : `Copia codice gara ${code}`}
       aria-label={`Copia codice gara ${code}`}
-      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-neutral-100/90 dark:bg-slate-800/80 border border-neutral-200 dark:border-slate-700/80 text-[9px] font-mono font-semibold text-neutral-600 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 hover:border-orange-500/40 transition-colors shrink-0 leading-none select-all ${className}`}
+      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-neutral-100/90 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700/80 text-[9px] font-mono font-semibold text-neutral-600 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-400 hover:border-orange-500/40 transition-colors shrink-0 leading-none select-all ${className}`}
     >
       <span>{code}</span>
       {copied ? (

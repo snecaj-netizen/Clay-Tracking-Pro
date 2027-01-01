@@ -43,11 +43,11 @@ const ResultRow = React.memo(({
   const { t } = useLanguage();
   return (
     <tr 
-      className="group bg-slate-950/40 hover:bg-slate-900/60 transition-all border border-slate-800/50"
+      className="group bg-[#ffffff] dark:bg-neutral-900/70 hover:bg-neutral-50 dark:hover:bg-neutral-800/70 transition-all border border-neutral-200 dark:border-neutral-800"
     >
-      <td className="px-4 py-4 rounded-l-2xl">
+      <td className="px-4 py-4 rounded-l-2xl border-y border-l border-neutral-200 dark:border-neutral-800">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-orange-500 text-xs font-black">
+          <div className="w-8 h-8 rounded-lg bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 flex items-center justify-center text-orange-600 dark:text-orange-500 text-xs font-black">
             {result.avatar ? (
               <img src={result.avatar} alt="" className="w-full h-full object-cover rounded-lg" />
             ) : (
@@ -55,43 +55,43 @@ const ResultRow = React.memo(({
             )}
           </div>
           <div className="flex flex-col">
-            <span className="text-xs font-black text-white uppercase tracking-tight group-hover:text-orange-500 transition-colors">
+            <span className="text-xs font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight group-hover:text-orange-600 dark:group-hover:text-orange-500 transition-colors">
               {result.userSurname} {result.userName}
             </span>
-            <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest">
+            <span className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">
               {result.society || '-'}
             </span>
           </div>
         </div>
       </td>
-      <td className="px-4 py-4">
-        <div className="text-[10px] font-bold text-slate-400 uppercase">
+      <td className="px-4 py-4 border-y border-neutral-200 dark:border-neutral-800">
+        <div className="text-[10px] font-bold text-neutral-600 dark:text-neutral-400 uppercase">
           {shortenCategoryName(result.category || '-')} / {shortenCategoryName(result.qualification || '-')}
         </div>
       </td>
-      <td className="px-4 py-4 text-center">
-        <div className="text-xs font-bold text-white">
+      <td className="px-4 py-4 text-center border-y border-neutral-200 dark:border-neutral-800">
+        <div className="text-xs font-bold text-neutral-900 dark:text-[#ffffff]">
           {result.totalCompetitions}
         </div>
       </td>
-      <td className="px-4 py-4 text-center">
+      <td className="px-4 py-4 text-center border-y border-neutral-200 dark:border-neutral-800">
         <div className="flex flex-col items-center">
-          <div className={`text-sm font-black ${result.rteCount < 3 ? 'text-slate-500' : 'text-amber-500'}`}>
+          <div className={`text-sm font-black ${result.rteCount < 3 ? 'text-neutral-500' : 'text-amber-600 dark:text-amber-500'}`}>
             {result.rte > 0 ? result.rte.toFixed(2) : '-'}
           </div>
           {result.rte > 0 && (
-            <span className={`text-[8px] font-black uppercase tracking-tighter ${result.rteCount < 3 ? 'text-slate-600' : 'text-amber-500/50'}`}>
+            <span className={`text-[8px] font-black uppercase tracking-tighter ${result.rteCount < 3 ? 'text-neutral-500 dark:text-neutral-600' : 'text-amber-600/70 dark:text-amber-500/70'}`}>
               {result.rteCount < 3 ? t('provvisional') : t('qualified')}
             </span>
           )}
         </div>
       </td>
-      <td className="px-4 py-4 text-right rounded-r-2xl">
+      <td className="px-4 py-4 text-right rounded-r-2xl border-y border-r border-neutral-200 dark:border-neutral-800">
         <button 
           type="button"
           disabled={isLoading}
           onClick={() => onSelect(result)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600/20 text-orange-500 hover:bg-orange-600 hover:text-white border border-orange-600/40 hover:border-orange-500 transition-all ml-auto group-hover:scale-105 shadow-sm hover:shadow-orange-600/20 disabled:opacity-60 disabled:cursor-wait cursor-pointer"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600/15 dark:bg-orange-600/20 text-orange-600 dark:text-orange-500 hover:bg-orange-600 hover:text-[#ffffff] border border-orange-600/40 hover:border-orange-500 transition-all ml-auto group-hover:scale-105 shadow-sm hover:shadow-orange-600/20 disabled:opacity-60 disabled:cursor-wait cursor-pointer"
           title={t('view_results')}
         >
           <i className={`fas ${isLoading ? 'fa-spinner fa-spin' : 'fa-eye'} text-sm`}></i>
@@ -326,17 +326,17 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
   }, [selectedShooterResults, societies]);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-6 shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-500 overflow-hidden">
+    <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-3 sm:p-6 shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-500 overflow-hidden">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
-        <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
-          <i className="fas fa-list-ol text-orange-500"></i> {t('all_results_title')}
+        <h2 className="text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-2">
+          <i className="fas fa-list-ol text-orange-600 dark:text-orange-500"></i> {t('all_results_title')}
         </h2>
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 justify-start sm:justify-end overflow-x-auto pb-1 sm:pb-0 scrollbar-hide scroll-shadows">
           <button 
             onClick={() => setShowFilters(!showFilters)}
-            className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs font-black uppercase transition-all border relative ${showFilters || hasActiveFilters ? 'bg-orange-600/10 border-orange-500/50 text-orange-500' : 'bg-slate-900 border-slate-700 text-slate-500 hover:text-orange-500 hover:border-slate-700'}`}
+            className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs font-black uppercase transition-all border relative ${showFilters || hasActiveFilters ? 'bg-orange-600/10 border-orange-500/50 text-orange-600 dark:text-orange-500' : 'bg-neutral-100 dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-500'}`}
           >
-            <i className={`fas fa-sliders-h ${showFilters ? 'rotate-180 text-orange-500' : ''} transition-transform`}></i> 
+            <i className={`fas fa-sliders-h ${showFilters ? 'rotate-180 text-orange-600 dark:text-orange-500' : ''} transition-transform`}></i> 
             <span>{t('filters_label')}</span>
             {hasActiveFilters && (
               <span className="w-2 h-2 rounded-full bg-orange-500"></span>
@@ -346,11 +346,11 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
       </div>
 
       {showFilters && (
-        <div className="mt-3 sm:mt-4 p-3 sm:p-5 bg-slate-950/50 rounded-xl sm:rounded-2xl border border-slate-800/80 shadow-2xl backdrop-blur-xl animate-in slide-in-from-top-4 duration-300 mb-5 sm:mb-8">
+        <div className="mt-3 sm:mt-4 p-3 sm:p-5 bg-neutral-50 dark:bg-neutral-950/60 rounded-xl sm:rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-lg backdrop-blur-xl animate-in slide-in-from-top-4 duration-300 mb-5 sm:mb-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
-                <i className="fas fa-user text-orange-500"></i>
+              <label className="text-[10px] font-black text-neutral-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                <i className="fas fa-user text-orange-600 dark:text-orange-500"></i>
                 {t('shooter')}
               </label>
               <ShooterSearch 
@@ -362,8 +362,8 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
             </div>
             {currentUser?.role === 'admin' && (
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
-                  <i className="fas fa-building text-orange-500"></i>
+                <label className="text-[10px] font-black text-neutral-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                  <i className="fas fa-building text-orange-600 dark:text-orange-500"></i>
                   {t('society_label')}
                 </label>
                 <SocietySearch 
@@ -375,72 +375,72 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
               </div>
             )}
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
-                <i className="fas fa-crosshairs text-orange-500"></i>
+              <label className="text-[10px] font-black text-neutral-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                <i className="fas fa-crosshairs text-orange-600 dark:text-orange-500"></i>
                 {t('discipline')}
               </label>
               <div className="relative group">
                 <select 
                   value={filterDiscipline} 
                   onChange={handleFilterChange(setFilterDiscipline)} 
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
+                  className="w-full bg-[#ffffff] dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
                 >
                   <option value="">{t('all')}</option>
                   {Array.from(new Set(filterOptions.disciplines.map(d => getDisciplineAcronym(d)))).filter(d => d && d !== Discipline.TRAINING && d !== 'Allenamento / Pratica').sort().map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
                   <i className="fas fa-chevron-down text-[10px]"></i>
                 </div>
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
-                <i className="fas fa-map-marker-alt text-orange-500"></i>
+              <label className="text-[10px] font-black text-neutral-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                <i className="fas fa-map-marker-alt text-orange-600 dark:text-orange-500"></i>
                 {t('field_label')}
               </label>
               <div className="relative group">
                 <select 
                   value={filterLocation} 
                   onChange={handleFilterChange(setFilterLocation)} 
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
+                  className="w-full bg-[#ffffff] dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
                 >
                   <option value="">{t('all')}</option>
                   {[...new Set(filterOptions.locations)].map(l => <option key={l} value={l}>{l}</option>)}
                 </select>
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
                   <i className="fas fa-chevron-down text-[10px]"></i>
                 </div>
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
-                <i className="fas fa-calendar-alt text-orange-500"></i>
+              <label className="text-[10px] font-black text-neutral-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                <i className="fas fa-calendar-alt text-orange-600 dark:text-orange-500"></i>
                 {t('year_label')}
               </label>
               <div className="relative group">
                 <select 
                   value={filterYear} 
                   onChange={handleFilterChange(setFilterYear)} 
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
+                  className="w-full bg-[#ffffff] dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
                 >
                   <option value="">{t('all')}</option>
                   {[...new Set(filterOptions.years)].map(y => <option key={y} value={y}>{y}</option>)}
                 </select>
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
                   <i className="fas fa-chevron-down text-[10px]"></i>
                 </div>
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
-                <i className="fas fa-calendar-day text-orange-500"></i>
+              <label className="text-[10px] font-black text-neutral-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                <i className="fas fa-calendar-day text-orange-600 dark:text-orange-500"></i>
                 {t('month')}
               </label>
               <div className="relative group">
                 <select 
                   value={filterMonth} 
                   onChange={handleFilterChange(setFilterMonth)} 
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
+                  className="w-full bg-[#ffffff] dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
                 >
                   <option value="">{t('all')}</option>
                   <option value="01">{t('january')}</option>
@@ -456,21 +456,21 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                   <option value="11">{t('november')}</option>
                   <option value="12">{t('december')}</option>
                 </select>
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
                   <i className="fas fa-chevron-down text-[10px]"></i>
                 </div>
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
-                <i className="fas fa-tag text-orange-500"></i>
+              <label className="text-[10px] font-black text-neutral-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                <i className="fas fa-tag text-orange-600 dark:text-orange-500"></i>
                 {t('category')}
               </label>
               <div className="relative group">
                 <select 
                   value={filterCategory} 
                   onChange={handleFilterChange(setFilterCategory)} 
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
+                  className="w-full bg-[#ffffff] dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
                 >
                   <option value="">{t('all')}</option>
                   <option value="E">{language === 'it' ? 'E (Eccellenza)' : 'E (Excellence)'}</option>
@@ -479,21 +479,21 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                   <option value="3*">{language === 'it' ? '3* (Terza)' : '3* (3rd Class)'}</option>
                   <option value="Cacciatore">{language === 'it' ? 'Cacciatore' : 'Hunter'}</option>
                 </select>
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
                   <i className="fas fa-chevron-down text-[10px]"></i>
                 </div>
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
-                <i className="fas fa-graduation-cap text-orange-500"></i>
+              <label className="text-[10px] font-black text-neutral-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                <i className="fas fa-graduation-cap text-orange-600 dark:text-orange-500"></i>
                 {t('qualification')}
               </label>
               <div className="relative group">
                 <select 
                   value={filterQualification} 
                   onChange={handleFilterChange(setFilterQualification)} 
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
+                  className="w-full bg-[#ffffff] dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
                 >
                   <option value="">{t('all')}</option>
                   <option value="MAN">{language === 'it' ? 'MAN (Uomini)' : 'MAN (Man)'}</option>
@@ -504,22 +504,22 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                   <option value="MAS">{language === 'it' ? 'MAS (Master)' : 'MAS (Master)'}</option>
                   <option value="Cacciatori">{language === 'it' ? 'Cacciatori' : 'Hunters'}</option>
                 </select>
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
                   <i className="fas fa-chevron-down text-[10px]"></i>
                 </div>
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
-                <i className="fas fa-trophy text-orange-500"></i>
+              <label className="text-[10px] font-black text-neutral-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                <i className="fas fa-trophy text-orange-600 dark:text-orange-500"></i>
                 {t('type_label')}
               </label>
               <div className="relative group">
                 <select 
                   value={filterLevel} 
                   onChange={handleFilterChange(setFilterLevel)} 
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
+                  className="w-full bg-[#ffffff] dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
                 >
                   <option value="">{t('all')}</option>
                   <option value="Provinciale">{t('provincial')}</option>
@@ -527,7 +527,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                   <option value="Nazionale">{t('national')}</option>
                   <option value="Internazionale">{t('international')}</option>
                 </select>
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
                   <i className="fas fa-chevron-down text-[10px]"></i>
                 </div>
               </div>
@@ -540,7 +540,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                   setFilterLevel(''); setFilterDate(''); setFilterMonth(''); setFilterCategory(''); setFilterQualification('');
                   setResultsPage(1);
                 }}
-                className="text-[10px] font-black text-orange-500 uppercase tracking-widest hover:text-orange-400 transition-colors flex items-center gap-2"
+                className="text-[10px] font-black text-orange-600 dark:text-orange-500 uppercase tracking-widest hover:text-orange-500 dark:hover:text-orange-400 transition-colors flex items-center gap-2"
               >
                 <i className="fas fa-undo-alt"></i>
                 {t('reset_filters')}
@@ -553,7 +553,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
       <div className="overflow-x-auto -mx-3 px-3 sm:-mx-6 sm:px-6 scroll-shadows">
         <table className="w-full border-separate border-spacing-y-2">
           <thead className="relative z-20">
-            <tr className="text-[10px] font-black text-slate-500 uppercase tracking-widest italic">
+            <tr className="text-[10px] font-black text-neutral-500 uppercase tracking-widest italic">
               <th className="px-4 py-2 text-left">{t('shooter')}</th>
               <th className="px-4 py-2 text-left">{t('cat_qual_short')}</th>
               <th className="px-4 py-2 text-center">{t('races_plural')}</th>
@@ -561,9 +561,9 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                 <div className="flex items-center justify-center gap-1.5">
                   {t('rating_rte_short')}
                   <div className="group relative">
-                    <i className="fas fa-info-circle text-xs text-slate-600 cursor-help hover:text-orange-500 transition-colors p-1"></i>
-                    <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1 w-64 p-3 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl hidden group-hover:block pointer-events-none z-[100] text-[10px] font-medium text-slate-400 normal-case tracking-normal leading-relaxed">
-                      <p className="mb-1 text-white font-bold">{t('technical_rating_excellence')}</p>
+                    <i className="fas fa-info-circle text-xs text-neutral-400 dark:text-neutral-600 cursor-help hover:text-orange-500 transition-colors p-1"></i>
+                    <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1 w-64 p-3 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl shadow-2xl hidden group-hover:block pointer-events-none z-[100] text-[10px] font-medium text-neutral-600 dark:text-neutral-400 normal-case tracking-normal leading-relaxed">
+                      <p className="mb-1 text-neutral-900 dark:text-[#ffffff] font-bold">{t('technical_rating_excellence')}</p>
                       {t('ranking_rte_label')}
                     </div>
                   </div>
@@ -586,22 +586,22 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
       </div>
 
       {allResults.length === 0 && (
-        <div className="text-center py-20 bg-slate-950/30 rounded-3xl border border-dashed border-slate-800">
-          <i className="fas fa-search text-4xl text-slate-800 mb-4"></i>
-          <p className="text-slate-500 font-bold">{t('no_results_found_filter')}</p>
+        <div className="text-center py-20 bg-neutral-50 dark:bg-neutral-950/30 rounded-2xl border border-dashed border-neutral-300 dark:border-neutral-800">
+          <i className="fas fa-search text-4xl text-neutral-300 dark:text-neutral-800 mb-4"></i>
+          <p className="text-neutral-500 font-bold">{t('no_results_found_filter')}</p>
         </div>
       )}
 
       {totalPages > 1 && (
-        <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900/50 p-3 sm:p-4 rounded-2xl border border-slate-800/50">
-          <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+        <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 bg-neutral-50 dark:bg-neutral-900/50 p-3 sm:p-4 rounded-2xl border border-neutral-200 dark:border-neutral-800">
+          <div className="text-[10px] font-black text-neutral-500 uppercase tracking-widest">
             {t('page_indicator').replace('{{page}}', String(resultsPage)).replace('{{total}}', String(totalPages))}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-full">
             <button
               onClick={() => setResultsPage(prev => Math.max(1, prev - 1))}
               disabled={resultsPage === 1}
-              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-slate-700 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-slate-700"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 flex items-center justify-center hover:bg-neutral-200 dark:hover:bg-neutral-700 hover:text-neutral-900 dark:hover:text-[#ffffff] transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-neutral-200 dark:border-neutral-700"
             >
               <i className="fas fa-chevron-left text-xs sm:text-sm"></i>
             </button>
@@ -625,8 +625,8 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                     onClick={() => setResultsPage(pageNum)}
                     className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl text-xs font-black transition-all border ${
                       resultsPage === pageNum 
-                        ? 'bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-600/20' 
-                        : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700 hover:text-white'
+                        ? 'bg-orange-600 text-[#ffffff] border-orange-500 shadow-lg shadow-orange-600/20' 
+                        : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-200 dark:hover:bg-neutral-700 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                     }`}
                   >
                     {pageNum}
@@ -638,7 +638,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
             <button
               onClick={() => setResultsPage(prev => Math.min(totalPages, prev + 1))}
               disabled={resultsPage === totalPages}
-              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-slate-700 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-slate-700"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 flex items-center justify-center hover:bg-neutral-200 dark:hover:bg-neutral-700 hover:text-neutral-900 dark:hover:text-[#ffffff] transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-neutral-200 dark:border-neutral-700"
             >
               <i className="fas fa-chevron-right text-xs sm:text-sm"></i>
             </button>
@@ -653,40 +653,40 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
           onClick={(e) => handleBackdropClick(e, closeShooterModal)}
         >
           <div
-            className="bg-slate-900 border border-slate-800 w-full h-[100dvh] sm:h-[90vh] sm:max-w-5xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl animate-in zoom-in-95 duration-200"
+            className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 w-full h-[100dvh] sm:h-[90vh] sm:max-w-5xl sm:rounded-2xl overflow-hidden flex flex-col shadow-2xl animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="shrink-0 px-4 sm:px-6 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-5 pb-4 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between gap-3">
+            <div className="shrink-0 px-4 sm:px-6 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-5 pb-4 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950/60 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                 {selectedShooterResults.avatar ? (
                   <img
                     src={selectedShooterResults.avatar}
                     alt={`${selectedShooterResults.userName} ${selectedShooterResults.userSurname}`}
-                    className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl object-cover border border-slate-700 shrink-0"
+                    className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl object-cover border border-neutral-300 dark:border-neutral-700 shrink-0"
                   />
                 ) : (
-                  <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-orange-600/15 border border-orange-500/30 flex items-center justify-center text-orange-500 text-base sm:text-xl font-black shrink-0">
+                  <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-orange-600/15 border border-orange-500/30 flex items-center justify-center text-orange-600 dark:text-orange-500 text-base sm:text-xl font-black shrink-0">
                     {(selectedShooterResults.userName?.[0] || '')}{(selectedShooterResults.userSurname?.[0] || '')}
                   </div>
                 )}
                 <div className="min-w-0">
-                  <h2 className="text-base sm:text-xl font-black text-white uppercase tracking-tight truncate leading-tight">
+                  <h2 className="text-base sm:text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight truncate leading-tight">
                     {selectedShooterResults.userSurname || ''} {selectedShooterResults.userName || ''}
                   </h2>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-[11px]">
-                    <span className="font-semibold text-slate-400 truncate">
+                    <span className="font-semibold text-neutral-500 dark:text-neutral-400 truncate">
                       {selectedShooterResults.society
                         ? `${selectedShooterResults.society}${modalData.socCode ? ` (${modalData.socCode})` : ''}`
                         : t('no_society')}
                     </span>
                     {(modalData.catShort || modalData.qualShort) && (
-                      <span className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold uppercase tracking-wider">
+                      <span className="px-2 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 text-[10px] font-bold uppercase tracking-wider">
                         {[modalData.catShort, modalData.qualShort].filter(Boolean).join(' · ')}
                       </span>
                     )}
                     {selectedShooterResults.shooter_code && (
-                      <span className="text-[10px] font-bold text-orange-500 tabular-nums">
+                      <span className="text-[10px] font-bold text-orange-600 dark:text-orange-500 tabular-nums">
                         #{selectedShooterResults.shooter_code}
                       </span>
                     )}
@@ -696,7 +696,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
               <button
                 type="button"
                 onClick={closeShooterModal}
-                className="w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-400 hover:bg-red-600 hover:border-red-600 hover:text-white transition-all flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 text-neutral-500 dark:text-neutral-400 hover:bg-red-600 hover:border-red-600 hover:text-[#ffffff] transition-all flex items-center justify-center shrink-0 cursor-pointer"
                 aria-label="Chiudi"
               >
                 <i className="fas fa-times text-sm"></i>
@@ -709,25 +709,25 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                 <div className="space-y-6 animate-pulse">
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                     {Array.from({ length: 4 }).map((_, i) => (
-                      <div key={i} className="rounded-2xl bg-slate-950/60 border border-slate-800 p-4 space-y-2.5">
-                        <div className="h-2.5 w-20 bg-slate-800 rounded"></div>
-                        <div className="h-7 w-16 bg-slate-800 rounded"></div>
-                        <div className="h-2.5 w-24 bg-slate-800/70 rounded"></div>
+                      <div key={i} className="rounded-2xl bg-neutral-100 dark:bg-neutral-950/60 border border-neutral-200 dark:border-neutral-800 p-4 space-y-2.5">
+                        <div className="h-2.5 w-20 bg-neutral-200 dark:bg-neutral-800 rounded"></div>
+                        <div className="h-7 w-16 bg-neutral-200 dark:bg-neutral-800 rounded"></div>
+                        <div className="h-2.5 w-24 bg-neutral-200/70 dark:bg-neutral-800/70 rounded"></div>
                       </div>
                     ))}
                   </div>
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                     {Array.from({ length: 4 }).map((_, i) => (
-                      <div key={i} className="rounded-2xl bg-slate-950/70 border border-slate-800 p-4 space-y-3">
+                      <div key={i} className="rounded-2xl bg-neutral-100 dark:bg-neutral-950/70 border border-neutral-200 dark:border-neutral-800 p-4 space-y-3">
                         <div className="flex items-center gap-2">
-                          <div className="h-4 w-20 bg-slate-800 rounded"></div>
-                          <div className="h-4 w-16 bg-slate-800 rounded"></div>
+                          <div className="h-4 w-20 bg-neutral-200 dark:bg-neutral-800 rounded"></div>
+                          <div className="h-4 w-16 bg-neutral-200 dark:bg-neutral-800 rounded"></div>
                         </div>
-                        <div className="h-4 w-3/4 bg-slate-800 rounded"></div>
-                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80">
-                          <div className="h-12 bg-slate-900 rounded-xl"></div>
-                          <div className="h-12 bg-slate-900 rounded-xl"></div>
-                          <div className="h-12 bg-slate-900 rounded-xl"></div>
+                        <div className="h-4 w-3/4 bg-neutral-200 dark:bg-neutral-800 rounded"></div>
+                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-neutral-200 dark:border-neutral-800/80">
+                          <div className="h-12 bg-neutral-200 dark:bg-neutral-900 rounded-xl"></div>
+                          <div className="h-12 bg-neutral-200 dark:bg-neutral-900 rounded-xl"></div>
+                          <div className="h-12 bg-neutral-200 dark:bg-neutral-900 rounded-xl"></div>
                         </div>
                       </div>
                     ))}
@@ -736,12 +736,12 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
               ) : shooterResultsError ? (
                 <div className="text-center py-16 rounded-2xl border border-dashed border-red-500/30 bg-red-500/5 space-y-3">
                   <i className="fas fa-exclamation-triangle text-2xl text-red-500"></i>
-                  <p className="text-slate-300 text-sm font-bold">{shooterResultsError}</p>
+                  <p className="text-neutral-700 dark:text-neutral-300 text-sm font-bold">{shooterResultsError}</p>
                   {lastSelectedRef.current && (
                     <button
                       type="button"
                       onClick={() => handleSelectShooter(lastSelectedRef.current)}
-                      className="px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-black uppercase tracking-wider hover:bg-orange-500 transition-colors cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-orange-600 text-[#ffffff] text-xs font-black uppercase tracking-wider hover:bg-orange-500 transition-colors cursor-pointer"
                     >
                       Riprova
                     </button>
@@ -752,34 +752,34 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                   {/* Top KPI Summary Strip */}
                   {modalData.totalRaces > 0 && (
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                      <div className="rounded-2xl bg-slate-950/60 border border-slate-800 p-3.5 sm:p-4">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Gare disputate</p>
-                        <p className="text-2xl sm:text-3xl font-black text-white tabular-nums mt-1">{modalData.totalRaces}</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">Esclusi allenamenti</p>
+                      <div className="rounded-2xl bg-neutral-50 dark:bg-neutral-950/60 border border-neutral-200 dark:border-neutral-800 p-3.5 sm:p-4">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Gare disputate</p>
+                        <p className="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-[#ffffff] tabular-nums mt-1">{modalData.totalRaces}</p>
+                        <p className="text-[10px] text-neutral-500 mt-0.5">Esclusi allenamenti</p>
                       </div>
-                      <div className="rounded-2xl bg-slate-950/60 border border-slate-800 p-3.5 sm:p-4">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Media globale</p>
-                        <p className="text-2xl sm:text-3xl font-black text-orange-500 tabular-nums mt-1">
+                      <div className="rounded-2xl bg-neutral-50 dark:bg-neutral-950/60 border border-neutral-200 dark:border-neutral-800 p-3.5 sm:p-4">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Media globale</p>
+                        <p className="text-2xl sm:text-3xl font-black text-orange-600 dark:text-orange-500 tabular-nums mt-1">
                           {modalData.globalPct !== null ? `${modalData.globalPct}%` : '—'}
                         </p>
-                        <p className="text-[10px] text-slate-500 mt-0.5 tabular-nums">
+                        <p className="text-[10px] text-neutral-500 mt-0.5 tabular-nums">
                           {modalData.aggTargets > 0 ? `${modalData.aggScore} / ${modalData.aggTargets} piattelli` : 'Solo prove a punti'}
                         </p>
                       </div>
-                      <div className="rounded-2xl bg-slate-950/60 border border-slate-800 p-3.5 sm:p-4">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Totale punti / piattelli</p>
-                        <p className="text-2xl sm:text-3xl font-black text-white tabular-nums mt-1">{modalData.totalScoreAll}</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5 tabular-nums">su {modalData.totalTargetsAll} lanciati</p>
+                      <div className="rounded-2xl bg-neutral-50 dark:bg-neutral-950/60 border border-neutral-200 dark:border-neutral-800 p-3.5 sm:p-4">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Totale punti / piattelli</p>
+                        <p className="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-[#ffffff] tabular-nums mt-1">{modalData.totalScoreAll}</p>
+                        <p className="text-[10px] text-neutral-500 mt-0.5 tabular-nums">su {modalData.totalTargetsAll} lanciati</p>
                       </div>
-                      <div className="rounded-2xl bg-slate-950/60 border border-slate-800 p-3.5 sm:p-4">
+                      <div className="rounded-2xl bg-neutral-50 dark:bg-neutral-950/60 border border-neutral-200 dark:border-neutral-800 p-3.5 sm:p-4">
                         <div className="flex items-center justify-between gap-1">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{t('rating_rte_short')}</p>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">{t('rating_rte_short')}</p>
                           {modalData.bestRating && (
                             <span
                               className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase border ${
                                 modalData.bestRating.isProvvisorio
-                                  ? 'bg-slate-800 text-slate-500 border-slate-700'
-                                  : 'bg-amber-500/10 text-amber-500 border-amber-500/25'
+                                  ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 border-neutral-200 dark:border-neutral-700'
+                                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-500 border-amber-500/25'
                               }`}
                             >
                               {modalData.bestRating.isProvvisorio ? t('provvisional') : t('qualified')}
@@ -788,20 +788,20 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                         </div>
                         {modalData.bestRating ? (
                           <>
-                            <p className="text-2xl sm:text-3xl font-black tabular-nums mt-1 text-white">
-                              <span className={modalData.bestRating.isProvvisorio ? 'text-slate-400' : 'text-amber-500'}>
+                            <p className="text-2xl sm:text-3xl font-black tabular-nums mt-1 text-neutral-900 dark:text-[#ffffff]">
+                              <span className={modalData.bestRating.isProvvisorio ? 'text-neutral-500 dark:text-neutral-400' : 'text-amber-600 dark:text-amber-500'}>
                                 {modalData.bestRating.rating.toFixed(2)}
                               </span>
-                              <span className="text-xs font-bold text-slate-500 ml-1">
+                              <span className="text-xs font-bold text-neutral-500 ml-1">
                                 /{normalizeDiscipline(modalData.bestRating.discipline) === Discipline.DCK ? '50' : '25'}
                               </span>
                             </p>
-                            <p className="text-[10px] text-slate-500 mt-0.5 uppercase font-bold">
+                            <p className="text-[10px] text-neutral-500 mt-0.5 uppercase font-bold">
                               {getDisciplineAcronym(modalData.bestRating.discipline)}
                             </p>
                           </>
                         ) : (
-                          <p className="text-2xl font-black text-slate-500 mt-1">—</p>
+                          <p className="text-2xl font-black text-neutral-500 mt-1">—</p>
                         )}
                       </div>
                     </div>
@@ -809,21 +809,21 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
 
                   {/* Competitions grouped by discipline */}
                   {modalData.groupedByDiscipline.length === 0 ? (
-                    <div className="text-center py-16 rounded-2xl border border-dashed border-slate-800 bg-slate-950/30">
-                      <i className="fas fa-trophy text-2xl text-slate-600 mb-3"></i>
-                      <p className="text-slate-400 text-sm font-bold">{t('no_races_found_shooter')}</p>
+                    <div className="text-center py-16 rounded-2xl border border-dashed border-neutral-300 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950/30">
+                      <i className="fas fa-trophy text-2xl text-neutral-400 dark:text-neutral-600 mb-3"></i>
+                      <p className="text-neutral-500 dark:text-neutral-400 text-sm font-bold">{t('no_races_found_shooter')}</p>
                     </div>
                   ) : (
                     modalData.groupedByDiscipline.map(([discipline, results]: [string, any]) => (
                       <div key={discipline} className="space-y-3">
                         <div className="flex items-center gap-3">
-                          <span className="px-2.5 py-1 rounded-lg bg-orange-600/15 border border-orange-500/25 text-orange-500 text-[11px] font-black uppercase tracking-wider">
+                          <span className="px-2.5 py-1 rounded-lg bg-orange-600/15 border border-orange-500/25 text-orange-600 dark:text-orange-500 text-[11px] font-black uppercase tracking-wider">
                             {discipline}
                           </span>
-                          <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                          <span className="text-[11px] font-semibold text-neutral-500 tabular-nums">
                             {results.length} {results.length === 1 ? 'gara' : 'gare'}
                           </span>
-                          <div className="h-px flex-1 bg-slate-800"></div>
+                          <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800"></div>
                         </div>
 
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -859,23 +859,23 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                             return (
                               <div
                                 key={cardKey}
-                                className="rounded-2xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition-colors overflow-hidden flex flex-col"
+                                className="rounded-2xl bg-[#ffffff] dark:bg-neutral-950/70 border border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors overflow-hidden flex flex-col"
                               >
                                 {/* KPI Summary Card Header (always visible) */}
                                 <div className="p-4 space-y-3">
                                   <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0 flex-1">
                                       <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
-                                        <span className="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-400 tabular-nums">
+                                        <span className="px-2 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-[10px] font-bold text-neutral-600 dark:text-neutral-400 tabular-nums">
                                           {r.date}
                                         </span>
                                         {r.level && (
-                                          <span className="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-[10px] font-semibold text-slate-400 truncate max-w-[140px]">
+                                          <span className="px-2 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-[10px] font-semibold text-neutral-600 dark:text-neutral-400 truncate max-w-[140px]">
                                             {r.level}
                                           </span>
                                         )}
                                         {r.position ? (
-                                          <span className="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-[10px] font-black text-amber-500 tabular-nums">
+                                          <span className="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-[10px] font-black text-amber-600 dark:text-amber-500 tabular-nums">
                                             #{r.position}°
                                           </span>
                                         ) : null}
@@ -884,55 +884,55 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                                         onClick={() => {
                                           if (canEdit) handleEditCompetitionClick(r);
                                         }}
-                                        className={`text-sm font-black text-white leading-snug line-clamp-2 ${canEdit ? 'hover:text-orange-500 cursor-pointer transition-colors' : ''}`}
+                                        className={`text-sm font-black text-neutral-900 dark:text-[#ffffff] leading-snug line-clamp-2 ${canEdit ? 'hover:text-orange-600 dark:hover:text-orange-500 cursor-pointer transition-colors' : ''}`}
                                       >
                                         {r.name}
                                       </h4>
-                                      <p className="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5 truncate">
-                                        <i className="fas fa-map-marker-alt text-orange-500/70 text-[10px]"></i>
+                                      <p className="text-[11px] text-neutral-500 mt-1 flex items-center gap-1.5 truncate">
+                                        <i className="fas fa-map-marker-alt text-orange-600/70 dark:text-orange-500/70 text-[10px]"></i>
                                         <span className="truncate">{r.location || t('field_nd')}</span>
                                       </p>
                                     </div>
                                   </div>
 
                                   {/* Compact KPI Row */}
-                                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80">
-                                    <div className="rounded-xl bg-slate-900/70 border border-slate-800/80 px-2.5 py-2">
-                                      <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">{t('score_label')}</p>
-                                      <p className="text-base sm:text-lg font-black text-white tabular-nums leading-tight mt-0.5">
+                                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-neutral-200 dark:border-neutral-800/80">
+                                    <div className="rounded-xl bg-neutral-50 dark:bg-neutral-900/70 border border-neutral-200 dark:border-neutral-800/80 px-2.5 py-2">
+                                      <p className="text-[9px] font-bold uppercase tracking-wider text-neutral-500">{t('score_label')}</p>
+                                      <p className="text-base sm:text-lg font-black text-neutral-900 dark:text-[#ffffff] tabular-nums leading-tight mt-0.5">
                                         {scoreNum}
-                                        <span className="text-[10px] font-bold text-slate-500">/{maxTargetsOrPoints}</span>
+                                        <span className="text-[10px] font-bold text-neutral-500">/{maxTargetsOrPoints}</span>
                                       </p>
                                     </div>
-                                    <div className="rounded-xl bg-slate-900/70 border border-slate-800/80 px-2.5 py-2">
-                                      <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Precisione</p>
-                                      <p className="text-base sm:text-lg font-black text-orange-500 tabular-nums leading-tight mt-0.5">
+                                    <div className="rounded-xl bg-neutral-50 dark:bg-neutral-900/70 border border-neutral-200 dark:border-neutral-800/80 px-2.5 py-2">
+                                      <p className="text-[9px] font-bold uppercase tracking-wider text-neutral-500">Precisione</p>
+                                      <p className="text-base sm:text-lg font-black text-orange-600 dark:text-orange-500 tabular-nums leading-tight mt-0.5">
                                         {pct !== null ? `${pct}%` : '—'}
                                       </p>
                                     </div>
-                                    <div className="rounded-xl bg-slate-900/70 border border-slate-800/80 px-2.5 py-2">
-                                      <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Media serie</p>
-                                      <p className="text-base sm:text-lg font-black text-white tabular-nums leading-tight mt-0.5">
+                                    <div className="rounded-xl bg-neutral-50 dark:bg-neutral-900/70 border border-neutral-200 dark:border-neutral-800/80 px-2.5 py-2">
+                                      <p className="text-[9px] font-bold uppercase tracking-wider text-neutral-500">Media serie</p>
+                                      <p className="text-base sm:text-lg font-black text-neutral-900 dark:text-[#ffffff] tabular-nums leading-tight mt-0.5">
                                         {avg.toFixed(1)}
-                                        <span className="text-[10px] font-bold text-slate-500">/{tps}</span>
+                                        <span className="text-[10px] font-bold text-neutral-500">/{tps}</span>
                                       </p>
                                     </div>
                                   </div>
                                 </div>
 
                                 {/* Footer: expand toggle + actions */}
-                                <div className="px-4 py-2.5 border-t border-slate-800/80 bg-slate-900/40 flex items-center justify-between gap-2">
+                                <div className="px-4 py-2.5 border-t border-neutral-200 dark:border-neutral-800/80 bg-neutral-50 dark:bg-neutral-900/40 flex items-center justify-between gap-2">
                                   {hasDetails ? (
                                     <button
                                       type="button"
                                       onClick={() => toggleResultDetails(cardKey)}
-                                      className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400 hover:text-orange-500 transition-colors cursor-pointer"
+                                      className="inline-flex items-center gap-1.5 text-[11px] font-bold text-neutral-600 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-500 transition-colors cursor-pointer"
                                     >
                                       <i className={`fas ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px]`}></i>
                                       <span>{isExpanded ? 'Nascondi dettagli' : 'Dettagli serie e piattelli'}</span>
                                     </button>
                                   ) : (
-                                    <span className="text-[10px] font-medium text-slate-600">Nessun dettaglio serie</span>
+                                    <span className="text-[10px] font-medium text-neutral-500 dark:text-neutral-600">Nessun dettaglio serie</span>
                                   )}
 
                                   {currentUser?.role === 'admin' && (
@@ -953,7 +953,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                                           };
                                           setShareData({ comp: r, user: userForShare });
                                         }}
-                                        className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 hover:bg-blue-600 hover:border-blue-600 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                                        className="w-8 h-8 rounded-lg bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-500 dark:text-neutral-400 hover:bg-blue-600 hover:border-blue-600 hover:text-[#ffffff] flex items-center justify-center transition-colors cursor-pointer"
                                         title={t('share')}
                                       >
                                         <i className="fas fa-share-alt text-[11px]"></i>
@@ -964,7 +964,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                                         onClick={() => {
                                           if (canEdit) handleEditCompetitionClick(r);
                                         }}
-                                        className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 hover:bg-orange-600 hover:border-orange-600 hover:text-white flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60"
+                                        className="w-8 h-8 rounded-lg bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-500 dark:text-neutral-400 hover:bg-orange-600 hover:border-orange-600 hover:text-[#ffffff] flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60"
                                         title={t('edit')}
                                       >
                                         <i className={`fas ${isEditingThis ? 'fa-spinner fa-spin' : 'fa-edit'} text-[11px]`}></i>
@@ -991,7 +991,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                                             'danger'
                                           );
                                         }}
-                                        className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 hover:bg-red-600 hover:border-red-600 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                                        className="w-8 h-8 rounded-lg bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-500 dark:text-neutral-400 hover:bg-red-600 hover:border-red-600 hover:text-[#ffffff] flex items-center justify-center transition-colors cursor-pointer"
                                         title={t('delete')}
                                       >
                                         <i className="fas fa-trash-alt text-[11px]"></i>
@@ -1002,7 +1002,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
 
                                 {/* Collapsible Series & Target Details */}
                                 {isExpanded && hasDetails && (
-                                  <div className="px-4 pb-4 pt-3 border-t border-slate-800/80 bg-slate-950 space-y-2.5 animate-in fade-in duration-150">
+                                  <div className="px-4 pb-4 pt-3 border-t border-neutral-200 dark:border-neutral-800/80 bg-neutral-50 dark:bg-neutral-950 space-y-2.5 animate-in fade-in duration-150">
                                     {parsedScores.length > 0 && (
                                       <div className="space-y-2">
                                         {parsedScores.map((sScore: number, sIdx: number) => {
@@ -1011,14 +1011,14 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                                           return (
                                             <div
                                               key={sIdx}
-                                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2"
+                                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#ffffff] dark:bg-neutral-900/70 border border-neutral-200 dark:border-neutral-800 px-3 py-2"
                                             >
                                               <div className="flex items-center gap-2">
-                                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                                                <span className="text-[10px] font-black uppercase tracking-wider text-neutral-500">
                                                   Serie {sIdx + 1}
                                                 </span>
                                                 {fieldLabel && (
-                                                  <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[9px] font-bold text-slate-400">
+                                                  <span className="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-[9px] font-bold text-neutral-600 dark:text-neutral-400">
                                                     Campo {fieldLabel}
                                                   </span>
                                                 )}
@@ -1035,7 +1035,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                                                     ))}
                                                   </div>
                                                 )}
-                                                <span className="text-xs font-black text-white tabular-nums min-w-[38px] text-right">
+                                                <span className="text-xs font-black text-neutral-900 dark:text-[#ffffff] tabular-nums min-w-[38px] text-right">
                                                   {sScore}/{tps}
                                                 </span>
                                               </div>
@@ -1050,9 +1050,9 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                                         {parsedDetailed.map((series: boolean[], sIdx: number) => (
                                           <div
                                             key={sIdx}
-                                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/70 border border-slate-800"
+                                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#ffffff] dark:bg-neutral-900/70 border border-neutral-200 dark:border-neutral-800"
                                           >
-                                            <span className="text-[9px] font-bold text-slate-500 uppercase">S{sIdx + 1}</span>
+                                            <span className="text-[9px] font-bold text-neutral-500 uppercase">S{sIdx + 1}</span>
                                             <div className="flex gap-0.5">
                                               {series.map((isHit: boolean, tIdx: number) => (
                                                 <span
@@ -1067,7 +1067,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
                                     )}
 
                                     {r.notes && (
-                                      <p className="text-[11px] text-slate-400 italic bg-slate-900/40 rounded-lg px-3 py-2 border border-slate-800/70">
+                                      <p className="text-[11px] text-neutral-600 dark:text-neutral-400 italic bg-[#ffffff] dark:bg-neutral-900/40 rounded-lg px-3 py-2 border border-neutral-200 dark:border-neutral-800/70">
                                         {r.notes}
                                       </p>
                                     )}

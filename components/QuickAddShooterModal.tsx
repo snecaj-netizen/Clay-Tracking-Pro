@@ -219,13 +219,13 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
   };
 
   return createPortal(
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] w-full max-w-2xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">
-        <div className="p-6 sm:p-8 border-b border-slate-800 flex justify-between items-center bg-slate-900/50 shrink-0">
-          <h3 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+    <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[1200] flex items-center justify-center p-4">
+      <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">
+        <div className="p-6 sm:p-8 border-b border-neutral-200 dark:border-neutral-800 flex justify-between items-center bg-neutral-50 dark:bg-neutral-950/60 shrink-0">
+          <h3 className="text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-3">
             <i className="fas fa-user-plus text-orange-500"></i> {t('new_shooter_title')}
           </h3>
-          <button onClick={onClose} className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-red-600 hover:text-white transition-all active:scale-95 shadow-lg border border-slate-700">
+          <button onClick={onClose} className="w-10 h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 flex items-center justify-center hover:bg-red-600 hover:text-[#ffffff] transition-all active:scale-95 shadow-sm border border-neutral-200 dark:border-neutral-700">
             <i className="fas fa-times"></i>
           </button>
         </div>
@@ -236,8 +236,8 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
             {/* Row 0: Tipologia Cacciatore / Amatore */}
             {isSociety ? (
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Tipologia inserimento manuale *</label>
-                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950 border border-slate-800">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">Tipologia inserimento manuale *</label>
+                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-neutral-100 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800">
                   <button
                     type="button"
                     onClick={() => {
@@ -251,7 +251,7 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
                       }
                     }}
                     className={`py-2.5 px-3 rounded-lg text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                      isCacciatore ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-white'
+                      isCacciatore ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                     }`}
                   >
                     <i className="fas fa-feather-alt"></i>
@@ -270,7 +270,7 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
                       }
                     }}
                     className={`py-2.5 px-3 rounded-lg text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                      isAmatore ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-white'
+                      isAmatore ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                     }`}
                   >
                     <i className="fas fa-user-friends"></i>
@@ -280,10 +280,10 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2">
+                <div className="flex items-center justify-between bg-neutral-50 dark:bg-neutral-950/50 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-2">
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Tiratore Cacciatore (CA)</span>
-                    <span className="text-[9px] text-slate-500 font-medium leading-none">Codice generato automaticamente</span>
+                    <span className="text-[10px] font-black text-neutral-600 dark:text-neutral-300 uppercase tracking-widest leading-none mb-1">Tiratore Cacciatore (CA)</span>
+                    <span className="text-[9px] text-neutral-500 dark:text-neutral-400 font-medium leading-none">Codice generato automaticamente</span>
                   </div>
                   <button
                     type="button"
@@ -304,15 +304,15 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
                         applyShooterCode(baseFitavCode || (rawInitialCode && !/^(CAC|AMA)-/i.test(rawInitialCode) ? rawInitialCode : ''), true);
                       }
                     }}
-                    className={`w-10 h-5 rounded-full transition-all relative ${isCacciatore ? 'bg-orange-600' : 'bg-slate-700'}`}
+                    className={`w-10 h-5 rounded-full transition-all relative ${isCacciatore ? 'bg-orange-600' : 'bg-neutral-300 dark:bg-neutral-700'}`}
                   >
-                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isCacciatore ? 'right-1' : 'left-1'}`}></div>
+                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-[#ffffff] transition-all ${isCacciatore ? 'right-1' : 'left-1'}`}></div>
                   </button>
                 </div>
-                <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2">
+                <div className="flex items-center justify-between bg-neutral-50 dark:bg-neutral-950/50 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-2">
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Tiratore Amatore (AMA)</span>
-                    <span className="text-[9px] text-slate-500 font-medium leading-none">Codice generato automaticamente</span>
+                    <span className="text-[10px] font-black text-neutral-600 dark:text-neutral-300 uppercase tracking-widest leading-none mb-1">Tiratore Amatore (AMA)</span>
+                    <span className="text-[9px] text-neutral-500 dark:text-neutral-400 font-medium leading-none">Codice generato automaticamente</span>
                   </div>
                   <button
                     type="button"
@@ -333,9 +333,9 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
                         applyShooterCode(baseFitavCode || (rawInitialCode && !/^(CAC|AMA)-/i.test(rawInitialCode) ? rawInitialCode : ''), true);
                       }
                     }}
-                    className={`w-10 h-5 rounded-full transition-all relative ${isAmatore ? 'bg-orange-600' : 'bg-slate-700'}`}
+                    className={`w-10 h-5 rounded-full transition-all relative ${isAmatore ? 'bg-orange-600' : 'bg-neutral-300 dark:bg-neutral-700'}`}
                   >
-                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isAmatore ? 'right-1' : 'left-1'}`}></div>
+                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-[#ffffff] transition-all ${isAmatore ? 'right-1' : 'left-1'}`}></div>
                   </button>
                 </div>
               </div>
@@ -344,19 +344,19 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
             {/* Row 1: Nome* - Cognome* */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-1">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('name_label')} *</label>
-                <input type="text" required value={name} onChange={e => setName(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" />
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('name_label')} *</label>
+                <input type="text" required value={name} onChange={e => setName(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none transition-all" />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('surname_label')} *</label>
-                <input type="text" required value={surname} onChange={e => setSurname(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" />
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('surname_label')} *</label>
+                <input type="text" required value={surname} onChange={e => setSurname(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none transition-all" />
               </div>
             </div>
 
             {/* Row 2: Società* - Codice Tiratore* */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-1">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('society_label')} *</label>
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('society_label')} *</label>
                 <SocietySearch 
                   value={society}
                   onChange={setSociety}
@@ -366,7 +366,7 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">
                   {isNonFitav ? t('shooter_code_label') : `${t('shooter_code_label')} *`}
                 </label>
                 <input 
@@ -378,7 +378,7 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
                   title={isNonFitav ? undefined : t('shooter_code_format_title')}
                   placeholder={isNonFitav ? 'Generato automaticamente' : t('shooter_code_placeholder')}
                   disabled={isNonFitav}
-                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all uppercase ${isNonFitav ? 'opacity-50 cursor-not-allowed' : ''}`} 
+                  className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-orange-600 outline-none transition-all uppercase ${isNonFitav ? 'opacity-50 cursor-not-allowed' : ''}`} 
                 />
               </div>
             </div>
@@ -386,8 +386,8 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
             {/* Row 3: Categoria* - Qualifica */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-1">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('category_label')} *</label>
-                <select required value={category} disabled={isNonFitav} onChange={e => setCategory(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('category_label')} *</label>
+                <select required value={category} disabled={isNonFitav} onChange={e => setCategory(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50">
                   {isCacciatore ? (
                     <option value="Cacciatore">Cacciatore (CA)</option>
                   ) : isAmatore ? (
@@ -403,8 +403,8 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('qualification_label')}</label>
-                <select value={qualification} disabled={isNonFitav} onChange={e => setQualification(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('qualification_label')}</label>
+                <select value={qualification} disabled={isNonFitav} onChange={e => setQualification(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-50">
                   {isCacciatore ? (
                     <option value="Cacciatori">Cacciatori</option>
                   ) : isAmatore ? (
@@ -427,27 +427,27 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
             {/* Row 4: Email* - Password (nascosta per Società) */}
             <div className={`grid grid-cols-1 ${!isSociety ? 'md:grid-cols-2' : ''} gap-6`}>
               <div className="space-y-1">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('email_label')}</label>
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('email_label')}</label>
                 <input
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder={shooterCode ? makePlaceholderEmail(shooterCode) : 'codice@noemail.fitav.local'}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all"
+                  className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-orange-600 outline-none transition-all"
                 />
                 {isPlaceholderEmail(email) && (
-                  <p className="text-[10px] text-slate-500 font-medium mt-1 ml-1">
+                  <p className="text-[10px] text-neutral-500 dark:text-neutral-400 font-medium mt-1 ml-1">
                     Email placeholder: l&apos;utente verrà creato come <strong>precaricato</strong> e potrà attivare il profilo con la propria email.
                   </p>
                 )}
               </div>
               {!isSociety && (
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('password_label')} (Non modificabile)</label>
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('password_label')} (Non modificabile)</label>
                   <div className="relative">
-                    <input type={showPassword ? "text" : "password"} readOnly value={isPlaceholderEmail(email) ? '' : password} placeholder={isPlaceholderEmail(email) ? 'Account precaricato (attivazione utente)' : undefined} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 pr-10 text-slate-400 cursor-not-allowed outline-none transition-all" />
+                    <input type={showPassword ? "text" : "password"} readOnly value={isPlaceholderEmail(email) ? '' : password} placeholder={isPlaceholderEmail(email) ? 'Account precaricato (attivazione utente)' : undefined} className="w-full bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-3 pr-10 text-neutral-500 dark:text-neutral-400 cursor-not-allowed outline-none transition-all" />
                     {!isPlaceholderEmail(email) && (
-                      <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors">
+                      <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 transition-colors">
                         <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
                       </button>
                     )}
@@ -459,44 +459,44 @@ const QuickAddShooterModal: React.FC<QuickAddShooterModalProps> = ({ token, curr
             {/* Row 5: Data di Nascita - Telefono */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-1">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('birth_date_label')}</label>
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('birth_date_label')}</label>
                 <input 
                   type="text" 
                   inputMode="numeric"
                   placeholder="GG/MM/AAAA"
                   value={birthDateDisplay} 
                   onChange={e => handleBirthDateChange(e.target.value)} 
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all placeholder-slate-700" 
+                  className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none transition-all placeholder:text-neutral-400 dark:placeholder:text-neutral-600" 
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('phone_label')}</label>
-                <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" />
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('phone_label')}</label>
+                <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none transition-all" />
               </div>
             </div>
 
             {/* Row 6: Discipline Categories */}
             {!isNonFitav && (
               <div className="space-y-1">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Discipline Categories</label>
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">Discipline Categories</label>
                 <input 
                   type="text" 
                   value={disciplineCategories} 
                   onChange={e => setDisciplineCategories(e.target.value)} 
                   placeholder="es. FO:E FO:1* SK:3*" 
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" 
+                  className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-orange-600 outline-none transition-all" 
                 />
-                <span className="text-[9px] text-slate-500 font-medium leading-none block mt-1 ml-1">
+                <span className="text-[9px] text-neutral-500 dark:text-neutral-400 font-medium leading-none block mt-1 ml-1">
                   Specifica le categorie per disciplina separate da spazio (es. FO:E FO:1* SK:3*) per assegnare correttamente le classifiche per questa gara.
                 </span>
               </div>
             )}
 
-            <div className="sticky bottom-0 bg-slate-900/95 backdrop-blur-sm py-4 border-t border-slate-800 mt-8 flex justify-end gap-3 shrink-0">
-              <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-slate-800 text-white hover:bg-slate-700">
+            <div className="sticky bottom-0 bg-[#ffffff]/95 dark:bg-neutral-900/95 backdrop-blur-sm py-4 border-t border-neutral-200 dark:border-neutral-800 mt-8 flex justify-end gap-3 shrink-0">
+              <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700">
                 {t('cancel_label')}
               </button>
-              <button type="submit" form="quick-add-shooter-form" disabled={loading} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-orange-600 text-white hover:bg-orange-500 shadow-lg shadow-orange-600/20 disabled:opacity-50 flex items-center gap-2">
+              <button type="submit" form="quick-add-shooter-form" disabled={loading} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-orange-600 text-[#ffffff] hover:bg-orange-500 shadow-lg shadow-orange-600/20 disabled:opacity-50 flex items-center gap-2">
                 {loading ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-save"></i>}
                 {t('save_shooter_label')}
               </button>

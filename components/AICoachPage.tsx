@@ -381,21 +381,21 @@ const AICoachPage: React.FC<AICoachPageProps> = ({
             <i className="fas fa-user-tie text-lg"></i>
           </div>
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight">
               {user?.role === 'society' ? t('coach_ai_consultant') : t('coach_ai_personal')}
             </h2>
-            <p className="text-sm font-medium text-slate-500 mt-0.5">
+            <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400 mt-0.5">
               {coachStatus === 'thinking' ? t('coach_thinking') : (user?.role === 'society' ? t('coach_ready_society') : t('coach_ready_shooter'))}
             </p>
           </div>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center gap-1 bg-slate-900/60 p-1 rounded-xl border border-slate-800 w-full sm:w-auto justify-center">
+        <div className="flex items-center gap-1 bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 w-full sm:w-auto justify-center">
           <button
             onClick={() => setActiveTab('chat')}
             className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-              activeTab === 'chat' ? 'bg-orange-600 text-white shadow-sm' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
+              activeTab === 'chat' ? 'bg-orange-600 text-[#ffffff] shadow-sm' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
             }`}
           >
             <i className="fas fa-comments"></i>
@@ -404,7 +404,7 @@ const AICoachPage: React.FC<AICoachPageProps> = ({
           <button
             onClick={() => setActiveTab('saved')}
             className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-              activeTab === 'saved' ? 'bg-orange-600 text-white shadow-sm' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
+              activeTab === 'saved' ? 'bg-orange-600 text-[#ffffff] shadow-sm' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
             }`}
           >
             <i className="fas fa-bookmark"></i>

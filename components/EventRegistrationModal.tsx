@@ -462,58 +462,58 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
 
   if (showSuccessDetail) {
     return createPortal(
-      <div className="fixed inset-0 z-[1300] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+      <div className="fixed inset-0 z-[1300] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
         <motion.div 
           initial={{ opacity: 0, scale: 0.9, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          className="bg-slate-900 rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-800 p-8 text-center"
+          className="bg-[#ffffff] dark:bg-neutral-900 rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-neutral-200 dark:border-neutral-800 p-8 text-center"
         >
-          <div className="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+          <div className="w-20 h-20 bg-emerald-500/15 rounded-full flex items-center justify-center mx-auto mb-6">
             <motion.div
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ delay: 0.2, type: "spring" }}
             >
-              <Save className="w-10 h-10 text-green-500" />
+              <Save className="w-10 h-10 text-emerald-500" />
             </motion.div>
           </div>
           
-          <h3 className="text-2xl font-black text-white uppercase tracking-tight mb-2">{t('reg_confirmed')}</h3>
-          <p className="text-slate-400 text-sm mb-8">{t('reg_success_msg')}</p>
+          <h3 className="text-2xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight mb-2">{t('reg_confirmed')}</h3>
+          <p className="text-neutral-500 dark:text-neutral-400 text-sm mb-8">{t('reg_success_msg')}</p>
           
-          <div className="bg-slate-950/50 rounded-2xl border border-slate-800 p-6 mb-8 text-left space-y-4">
+          <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-6 mb-8 text-left space-y-4">
             <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">{t('event_label') || t('gara')}</label>
-              <p className="text-white font-bold">{event.name}</p>
+              <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest block mb-1">{t('event_label') || t('gara')}</label>
+              <p className="text-neutral-900 dark:text-[#ffffff] font-bold">{event.name}</p>
             </div>
             <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">{t('shooter')}</label>
-              <p className="text-white font-bold">{selectedShooter?.name} {selectedShooter?.surname}</p>
+              <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest block mb-1">{t('shooter')}</label>
+              <p className="text-neutral-900 dark:text-[#ffffff] font-bold">{selectedShooter?.name} {selectedShooter?.surname}</p>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest block mb-1">
                   {isQualificationReg ? 'Qualifica' : 'Categoria'}
                 </label>
-                <p className="text-white font-bold">
+                <p className="text-neutral-900 dark:text-[#ffffff] font-bold">
                   {isQualificationReg
                     ? (formatQualificationDisplay(selectedShooter?.qualification, event.type, true) || 'N/D')
                     : (selectedShooter ? formatCategoryDisplay(resolveCategoryForDiscipline(selectedShooter, event.discipline), 'N/D') : 'N/D')}
                 </p>
               </div>
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">{t('registration_type_label')}</label>
-                <p className="text-white font-bold text-xs">{formData.registration_type}</p>
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest block mb-1">{t('registration_type_label')}</label>
+                <p className="text-neutral-900 dark:text-[#ffffff] font-bold text-xs">{formData.registration_type}</p>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">{t('day_label') || 'Giorno'}</label>
-                <p className="text-white font-bold">{formData.registration_day}</p>
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest block mb-1">{t('day_label') || 'Giorno'}</label>
+                <p className="text-neutral-900 dark:text-[#ffffff] font-bold">{formData.registration_day}</p>
               </div>
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">{t('session_label') || 'Sessione'}</label>
-                <p className="text-white font-bold">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest block mb-1">{t('session_label') || 'Sessione'}</label>
+                <p className="text-neutral-900 dark:text-[#ffffff] font-bold">
                   {formData.shooting_session === 'morning' ? t('morning') : 
                    formData.shooting_session === 'afternoon' ? t('afternoon') : 
                    `alle ${formData.shooting_session}`}
@@ -527,7 +527,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
               onSuccess();
               onClose();
             }}
-            className="w-full py-4 rounded-2xl bg-orange-600 text-white font-black uppercase tracking-widest hover:bg-orange-500 transition-all shadow-lg shadow-orange-600/20"
+            className="w-full py-4 rounded-2xl bg-orange-600 text-[#ffffff] font-black uppercase tracking-widest hover:bg-orange-500 transition-all shadow-lg shadow-orange-600/20"
           >
             {t('close_and_continue')}
           </button>
@@ -538,22 +538,22 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[1200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="bg-slate-900 rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden border border-slate-800 flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-300">
-        <div className="p-6 sm:p-8 border-b border-slate-800 flex justify-between items-center bg-slate-900/50 shrink-0">
+    <div className="fixed inset-0 z-[1200] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+      <div className="bg-[#ffffff] dark:bg-neutral-900 rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden border border-neutral-200 dark:border-neutral-800 flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-300">
+        <div className="p-6 sm:p-8 border-b border-neutral-200 dark:border-neutral-800 flex justify-between items-center bg-neutral-50 dark:bg-neutral-950/60 shrink-0">
           <div>
-            <h3 className="text-xl font-black text-white uppercase tracking-tight leading-none">{initialData ? t('edit_registration') : t('reg_title')}</h3>
+            <h3 className="text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight leading-none">{initialData ? t('edit_registration') : t('reg_title')}</h3>
             <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mt-1">
               <p className="text-[10px] text-orange-500 font-black uppercase tracking-widest">{event.name}</p>
-              <span className="hidden sm:inline text-slate-700">•</span>
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1">
+              <span className="hidden sm:inline text-neutral-400 dark:text-neutral-600">•</span>
+              <p className="text-[10px] text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-wider flex items-center gap-1">
                 <Calendar className="w-2.5 h-2.5" />
                 {new Date(event.start_date).toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB')}
                 {event.start_date !== event.end_date && ` - ${new Date(event.end_date).toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB')}`}
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 hover:bg-red-600 hover:text-white transition-all flex items-center justify-center shadow-lg border border-slate-700">
+          <button onClick={onClose} className="w-10 h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 hover:bg-red-600 hover:text-[#ffffff] transition-all flex items-center justify-center shadow-sm border border-neutral-200 dark:border-neutral-700">
             <X className="w-6 h-6" />
           </button>
         </div>
@@ -561,10 +561,10 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
         <div className="p-6 sm:p-8 overflow-y-auto custom-scrollbar flex-1">
           <form id="registration-form" autoComplete="off" onSubmit={handleSubmit} className="space-y-6">
             {/* User Info */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-slate-950/50 rounded-2xl border border-slate-800">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl border border-neutral-200 dark:border-neutral-800">
               {(user.role === 'admin' || user.role === 'society') ? (
                 <div className="md:col-span-2">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1 block">{t('select_shooter_label')} *</label>
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-1 block">{t('select_shooter_label')} *</label>
                   <ShooterSearch 
                     value={selectedShooter?.id || ''}
                     onChange={handleShooterSelect}
@@ -578,25 +578,25 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                 </div>
               ) : (
                 <div>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{t('shooter')}</label>
-                  <p className="font-bold text-white">{selectedShooter?.name} {selectedShooter?.surname}</p>
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">{t('shooter')}</label>
+                  <p className="font-bold text-neutral-900 dark:text-[#ffffff]">{selectedShooter?.name} {selectedShooter?.surname}</p>
                 </div>
               )}
               
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{t('shooter_code_label')} *</label>
-                <p className="font-bold text-white">{selectedShooter?.shooter_code || '-'}</p>
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">{t('shooter_code_label')} *</label>
+                <p className="font-bold text-neutral-900 dark:text-[#ffffff]">{selectedShooter?.shooter_code || '-'}</p>
               </div>
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{t('societies')} *</label>
-                <p className="font-bold text-white">{selectedShooter?.society || '-'}</p>
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">{t('societies')} *</label>
+                <p className="font-bold text-neutral-900 dark:text-[#ffffff]">{selectedShooter?.society || '-'}</p>
               </div>
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">
                   {isQualificationReg ? 'Qualifica *' : 'Categoria *'}
                 </label>
                 {isQualificationReg ? (
-                  <p className="font-bold text-white">
+                  <p className="font-bold text-neutral-900 dark:text-[#ffffff]">
                     {selectedShooter ? (formatQualificationDisplay(selectedShooter.qualification, event.type, true) || 'N/D') : '-'}
                   </p>
                 ) : (
@@ -604,9 +604,9 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                     const resolvedCat = selectedShooter ? formatCategoryDisplay(resolveCategoryForDiscipline(selectedShooter, event.discipline), 'N/D') : '-';
                     return (
                       <>
-                        <p className="font-bold text-white">{resolvedCat}</p>
+                        <p className="font-bold text-neutral-900 dark:text-[#ffffff]">{resolvedCat}</p>
                         {selectedShooter && resolvedCat === 'N/D' && (
-                          <p className="text-[10px] font-bold text-amber-400 mt-1 leading-snug">
+                          <p className="text-[10px] font-bold text-amber-600 dark:text-amber-400 mt-1 leading-snug">
                             {language === 'it'
                               ? `Categoria per ${event.discipline} non presente in Discipline Categories. Aggiorna dalla Banca Dati FITAV (se non trovato resterà N/D).`
                               : `Category for ${event.discipline} missing in Discipline Categories. Update from FITAV database (otherwise N/D).`}
@@ -622,7 +622,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
             <div className="space-y-4">
               {/* Phone (Editable) */}
               <div className="space-y-1">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center gap-2">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1 flex items-center gap-2">
                   <Phone className="w-3 h-3 text-orange-500" />
                   {t('phone')} *
                 </label>
@@ -632,10 +632,10 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                   value={formData.phone}
                   onChange={e => setFormData({ ...formData, phone: e.target.value })}
                   placeholder={t('enter_phone_placeholder')}
-                  className={`w-full px-4 py-3 bg-slate-950 border border-slate-800 text-white rounded-xl focus:border-orange-600 outline-none transition-all ${isMaskedValue(formData.phone) ? 'font-mono text-slate-300' : ''}`}
+                  className={`w-full px-4 py-3 bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 text-neutral-900 dark:text-[#ffffff] rounded-xl focus:border-orange-600 outline-none transition-all placeholder:text-neutral-400 dark:placeholder:text-neutral-500 ${isMaskedValue(formData.phone) ? 'font-mono text-neutral-600 dark:text-neutral-300' : ''}`}
                 />
                 {isMaskedValue(formData.phone) && (
-                  <p className="text-[10px] text-slate-400 ml-1">
+                  <p className="text-[10px] text-neutral-500 dark:text-neutral-400 ml-1">
                     Numero protetto: sarà conservato invariato al salvataggio, oppure inseriscine uno nuovo per aggiornarlo.
                   </p>
                 )}
@@ -644,12 +644,12 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Day Selection */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center gap-2">
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1 flex items-center gap-2">
                     <Calendar className="w-3 h-3 text-orange-500" />
                     {t('select_day')} *
                   </label>
                   {isSingleDay ? (
-                    <div className="w-full px-4 py-3 bg-slate-950 border border-slate-800 text-slate-400 rounded-xl flex items-center justify-between cursor-not-allowed opacity-75">
+                    <div className="w-full px-4 py-3 bg-neutral-100 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400 rounded-xl flex items-center justify-between cursor-not-allowed opacity-80">
                       <span className="font-bold">
                         {(() => {
                           const date = new Date(formData.registration_day);
@@ -660,14 +660,14 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                           return `${dayNum}/${monthNum}/${yearNum}`;
                         })()}
                       </span>
-                      <Shield className="w-3 h-3 text-slate-600" />
+                      <Shield className="w-3 h-3 text-neutral-400 dark:text-neutral-600" />
                     </div>
                   ) : (
                     <select
                       value={formData.registration_day}
                       required
                       onChange={e => setFormData({ ...formData, registration_day: e.target.value })}
-                      className="w-full px-4 py-3 bg-slate-950 border border-slate-800 text-white rounded-xl focus:border-orange-600 outline-none transition-all appearance-none"
+                      className="w-full px-4 py-3 bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 text-neutral-900 dark:text-[#ffffff] rounded-xl focus:border-orange-600 outline-none transition-all appearance-none"
                     >
                       <option value="" disabled>Seleziona Giorno</option>
                       {eventDays.map(day => {
@@ -684,7 +684,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
 
                 {/* Registration Type */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center gap-2">
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1 flex items-center gap-2">
                     <Target className="w-3 h-3 text-orange-500" />
                     {t('registration_type_label')} *
                   </label>
@@ -692,7 +692,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                     value={formData.registration_type}
                     required
                     onChange={e => setFormData({ ...formData, registration_type: e.target.value })}
-                    className="w-full px-4 py-3 bg-slate-950 border border-slate-800 text-white rounded-xl focus:border-orange-600 outline-none transition-all appearance-none"
+                    className="w-full px-4 py-3 bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 text-neutral-900 dark:text-[#ffffff] rounded-xl focus:border-orange-600 outline-none transition-all appearance-none"
                   >
                     <option value={t('cat_reg')}>{t('cat_reg')}</option>
                     <option value="Iscrizione per qualifica">Iscrizione per qualifica</option>
@@ -703,7 +703,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Shotgun */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center gap-2">
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1 flex items-center gap-2">
                     <Shield className="w-3 h-3 text-orange-500" />
                     {t('shotgun_brand')} *
                   </label>
@@ -711,7 +711,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                     value={formData.shotgun_brand}
                     required
                     onChange={e => setFormData({ ...formData, shotgun_brand: e.target.value })}
-                    className="w-full px-4 py-3 bg-slate-950 border border-slate-800 text-white rounded-xl focus:border-orange-600 outline-none transition-all appearance-none"
+                    className="w-full px-4 py-3 bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 text-neutral-900 dark:text-[#ffffff] rounded-xl focus:border-orange-600 outline-none transition-all appearance-none"
                   >
                     <option value="">{t('select_dot')}</option>
                     {formData.shotgun_brand && !SHOTGUN_BRANDS.includes(formData.shotgun_brand) && (
@@ -725,7 +725,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
 
                 {/* Cartridge */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center gap-2">
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1 flex items-center gap-2">
                     <Info className="w-3 h-3 text-orange-500" />
                     {t('cartridge_brand')} *
                   </label>
@@ -733,7 +733,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                     value={formData.cartridge_brand}
                     required
                     onChange={e => setFormData({ ...formData, cartridge_brand: e.target.value })}
-                    className="w-full px-4 py-3 bg-slate-950 border border-slate-800 text-white rounded-xl focus:border-orange-600 outline-none transition-all appearance-none"
+                    className="w-full px-4 py-3 bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 text-neutral-900 dark:text-[#ffffff] rounded-xl focus:border-orange-600 outline-none transition-all appearance-none"
                   >
                     <option value="">{t('select_dot')}</option>
                     {formData.cartridge_brand && !CARTRIDGE_BRANDS.includes(formData.cartridge_brand) && (
@@ -746,9 +746,9 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                 </div>
               </div>
 
-              <div className="space-y-4 p-4 bg-slate-950/30 rounded-2xl border border-slate-800">
+              <div className="space-y-4 p-4 bg-neutral-50 dark:bg-neutral-950/40 rounded-2xl border border-neutral-200 dark:border-neutral-800">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center gap-2">
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1 flex items-center gap-2">
                     <Target className="w-3 h-3 text-orange-500" />
                     {t('session_label') || 'Sessione di Tiro'} *
                   </label>
@@ -760,8 +760,8 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                         onClick={() => setFormData({ ...formData, shooting_session: session.value })}
                         className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${
                           (formData.shooting_session === session.value)
-                            ? 'bg-orange-600 text-white border-orange-500 shadow-lg'
-                            : 'bg-slate-800 text-slate-400 border-slate-700 hover:border-orange-500/50'
+                            ? 'bg-orange-600 text-[#ffffff] border-orange-500 shadow-lg'
+                            : 'bg-[#ffffff] dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 border-neutral-300 dark:border-neutral-700 hover:border-orange-500/50'
                         }`}
                       >
                         {session.label}
@@ -771,15 +771,15 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                 </div>
 
                 {(event.show_time_slot_to_shooters !== false || (user?.role === 'admin' || user?.role === 'society')) && (
-                  <div className="space-y-2 pt-2 border-t border-slate-800/50">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center gap-2">
+                  <div className="space-y-2 pt-2 border-t border-neutral-200 dark:border-neutral-800">
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1 flex items-center gap-2">
                       <Target className="w-3 h-3 text-orange-500" />
                       {t('time_slot') || (language === 'it' ? 'Oppure scegli orario specifico' : 'Or choose specific time')}
                     </label>
                     <select
                       value={TIME_SLOTS.includes(formData.shooting_session) ? formData.shooting_session : ""}
                       onChange={e => setFormData({ ...formData, shooting_session: e.target.value })}
-                      className="w-full px-4 py-3 bg-slate-950 border border-slate-800 text-white rounded-xl focus:border-orange-600 outline-none transition-all appearance-none"
+                      className="w-full px-4 py-3 bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 text-neutral-900 dark:text-[#ffffff] rounded-xl focus:border-orange-600 outline-none transition-all appearance-none"
                     >
                       <option value="">-- {t('select_time_placeholder')} --</option>
                       {TIME_SLOTS.map(time => {
@@ -804,19 +804,19 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
 
               {/* Make a Break Trio Selection */}
               {isMakeABreak(event.discipline as Discipline) && !initialData && (
-                <div className="bg-orange-950/20 border border-orange-500/30 rounded-2xl p-4 space-y-3">
-                  <div className="flex items-center gap-2 text-orange-400 font-bold text-xs sm:text-sm">
+                <div className="bg-orange-500/10 border border-orange-500/30 rounded-2xl p-4 space-y-3">
+                  <div className="flex items-center gap-2 text-orange-600 dark:text-orange-400 font-bold text-xs sm:text-sm">
                     <Users className="w-4 h-4 text-orange-500" />
                     <span>{language === 'it' ? 'Iscrizione Trio Make a Break' : 'Make a Break Trio Registration'}</span>
                   </div>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                  <p className="text-[11px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
                     {language === 'it' 
                       ? 'In questa gara puoi selezionare fino a 2 amici per iscriverli insieme a te nello stesso orario e sparare nella stessa batteria!'
                       : 'In this event you can select up to 2 friend shooters to register them together in the same time slot & squad!'
                     }
                   </p>
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
+                    <label className="text-[10px] font-black text-neutral-600 dark:text-neutral-400 uppercase tracking-widest block">
                       {language === 'it' ? 'Compagni di Batteria (max 2 tiratori)' : 'Teammates (max 2 shooters)'}
                     </label>
                     <ShooterSearch
@@ -841,28 +841,28 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
               {/* Notes */}
               <div className="space-y-1">
                 <div className="flex justify-between items-center ml-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{language === 'it' ? 'Note' : 'Notes'}</label>
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">{language === 'it' ? 'Note' : 'Notes'}</label>
                 </div>
                 <textarea
                   value={formData.notes}
                   onChange={e => setFormData({ ...formData, notes: e.target.value })}
                   placeholder={language === 'it' ? "Eventuali note o richieste particolari..." : "Any extra notes or requests..."}
-                  className="w-full px-4 py-3 bg-slate-950 border border-slate-800 text-white rounded-xl focus:border-orange-600 outline-none min-h-[100px] resize-none"
+                  className="w-full px-4 py-3 bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 text-neutral-900 dark:text-[#ffffff] rounded-xl focus:border-orange-600 outline-none min-h-[100px] resize-none placeholder:text-neutral-400 dark:placeholder:text-neutral-500"
                 />
               </div>
             </div>
 
             {error && (
-              <div className="p-3 bg-red-900/30 text-red-500 border border-red-800 rounded-xl text-xs font-bold">
+              <div className="p-3 bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/30 rounded-xl text-xs font-bold">
                 {error}
               </div>
             )}
 
-            <div className="sticky bottom-0 bg-slate-900/95 backdrop-blur-sm py-4 border-t border-slate-800 mt-8 flex flex-wrap justify-end gap-3 shrink-0">
+            <div className="sticky bottom-0 bg-[#ffffff]/95 dark:bg-neutral-900/95 backdrop-blur-sm py-4 border-t border-neutral-200 dark:border-neutral-800 mt-8 flex flex-wrap justify-end gap-3 shrink-0">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-slate-800 text-white hover:bg-slate-700"
+                className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700"
               >
                 {t('close')}
               </button>
@@ -874,11 +874,11 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                   onClick={(e) => {
                     handleSubmit(e as any, true);
                   }}
-                  className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-blue-600 text-white hover:bg-blue-500 shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-blue-600 text-[#ffffff] hover:bg-blue-500 shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 disabled:opacity-50"
                   title={!/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(formData.shooting_session) ? "Seleziona un orario preciso per questa funzione" : ""}
                 >
                   {isSubmitting ? (
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-[#ffffff]/30 border-t-[#ffffff] rounded-full animate-spin" />
                   ) : (
                     <>
                       <Target className="w-4 h-4" />
@@ -892,10 +892,10 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                 type="submit"
                 form="registration-form"
                 disabled={isSubmitting || !formData.user_id}
-                className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-orange-600 text-white hover:bg-orange-500 shadow-lg shadow-orange-600/20 flex items-center justify-center gap-2 disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-orange-600 text-[#ffffff] hover:bg-orange-500 shadow-lg shadow-orange-600/20 flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {isSubmitting ? (
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-[#ffffff]/30 border-t-[#ffffff] rounded-full animate-spin" />
                 ) : (
                   <>
                     <Save className="w-4 h-4" />

@@ -387,19 +387,19 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
     <div className="space-y-6">
       {/* Tab Switcher - Mobile (Scrollable Tabs) */}
       {!hideTabs && (
-        <div className="sm:hidden sticky top-[var(--header-top)] z-[1020] bg-slate-950/90 backdrop-blur-xl py-3 -mx-4 px-4 border-b border-slate-700 shadow-lg overflow-x-auto no-scrollbar scroll-shadows transition-all duration-300">
-          <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 min-w-max">
+        <div className="sm:hidden sticky top-[var(--header-top)] z-[1020] bg-[#ffffff]/95 dark:bg-neutral-950/95 backdrop-blur-xl py-3 -mx-4 px-4 border-b border-neutral-200 dark:border-neutral-800 overflow-x-auto no-scrollbar scroll-shadows transition-all duration-300">
+          <div className="flex items-center gap-1 bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 min-w-max">
             {(currentUser?.role === 'admin' || currentUser?.role === 'society') && (
               <div className="flex gap-1">
                 <button 
                   onClick={handlePortalPreview}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all bg-indigo-600/20 text-indigo-500 border border-indigo-500/30 hover:bg-indigo-600 hover:text-white"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/25 hover:bg-indigo-600 hover:text-[#ffffff]"
                 >
                   <i className="fas fa-file-pdf"></i> {t('results_portal_preview')}
                 </button>
                 <button 
                   onClick={copyPortalLink}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all bg-[#ffffff] dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-200 dark:hover:bg-neutral-700 hover:text-neutral-900 dark:hover:text-[#ffffff]"
                   title={t('copy_portal_link')}
                 >
                   <i className="fas fa-copy"></i>
@@ -409,7 +409,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
             {currentUser?.role === 'admin' && (
               <button 
                 onClick={() => { setActiveTab('event-control'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'event-control' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'event-control' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/50'}`}
               >
                 <i className="fas fa-tasks"></i> {t('activation')}
               </button>
@@ -417,7 +417,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
             {(currentUser?.role === 'admin' || (currentUser?.role === 'society' && hasSocietaAccess)) && (
               <button 
                 onClick={() => { onNavigate ? onNavigate('event-results') : setActiveTab('event-results'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'event-results' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'event-results' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/50'}`}
               >
                 <i className="fas fa-trophy"></i> {t('rankings')}
               </button>
@@ -425,7 +425,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
             {(currentUser?.role === 'admin' || (currentUser?.role === 'society' && hasSocietaAccess)) && (
               <button 
                 onClick={() => { setActiveTab('results'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'results' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'results' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/50'}`}
               >
                 <i className="fas fa-history"></i> {t('results')}
               </button>
@@ -433,7 +433,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
             {(currentUser?.role === 'admin' || currentUser?.role === 'society') && (
               <button 
                 onClick={() => { setActiveTab('events'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'events' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'events' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/50'}`}
               >
                 <i className="fas fa-calendar-alt"></i> {currentUser?.role === 'society' ? t('managed_races') : t('events')}
               </button>
@@ -442,19 +442,19 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
               <>
                 <button 
                   onClick={() => { setActiveTab('halloffame'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'halloffame' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'halloffame' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/50'}`}
                 >
                   <i className="fas fa-trophy"></i> {t('hall_of_fame')}
                 </button>
                 <button 
                   onClick={() => { setActiveTab('team'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'team' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'team' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/50'}`}
                 >
                   <i className="fas fa-users-cog"></i> {t('squads')}
                 </button>
                 <button 
                   onClick={() => { setActiveTab('users'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'users' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'users' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/50'}`}
                 >
                   <i className="fas fa-users"></i> {currentUser?.role === 'society' ? t('shooters') : t('users')}
                 </button>
@@ -463,20 +463,20 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
             {(currentUser?.role === 'admin' || currentUser?.role === 'society') && (
               <button 
                 onClick={() => { setActiveTab('regional-championships'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'regional-championships' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'regional-championships' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/50'}`}
               >
                 <i className="fas fa-trophy text-orange-500"></i> Campionati Regionali
               </button>
             )}
             <button 
               onClick={() => { setActiveTab('profile'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'profile' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'profile' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/50'}`}
             >
               <i className="fas fa-user"></i> {t('profile')}
             </button>
             <button 
               onClick={() => { setActiveTab('settings'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'settings' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'settings' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/50'}`}
             >
               <i className="fas fa-cog"></i> {currentUser?.role === 'admin' ? t('settings') : t('backup')}
             </button>
@@ -486,18 +486,18 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
 
       {/* Tab Switcher - Desktop */}
       {!hideTabs && (
-        <div className="hidden sm:flex sticky top-[var(--header-top)] z-30 bg-slate-900 [.light-theme_&]:bg-white p-1 rounded-xl border border-slate-800 [.light-theme_&]:border-slate-200 w-full shadow-xl flex-wrap transition-all duration-300">
+        <div className="hidden sm:flex sticky top-[var(--header-top)] z-30 bg-[#ffffff] dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 w-full flex-wrap transition-all duration-300">
              {(currentUser?.role === 'admin' || currentUser?.role === 'society') && (
               <div className="flex-1 min-w-[120px] flex gap-1">
                 <button 
                   onClick={handlePortalPreview}
-                  className="flex-1 py-3 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all bg-indigo-600/20 text-indigo-500 border border-indigo-500/30 hover:bg-indigo-600 hover:text-white flex items-center justify-center [.light-theme_&]:bg-indigo-50 [.light-theme_&]:text-indigo-600 [.light-theme_&]:border-indigo-100"
+                  className="flex-1 py-3 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/25 hover:bg-indigo-600 hover:text-[#ffffff] flex items-center justify-center"
                 >
                   <i className="fas fa-file-pdf mr-1 lg:mr-2"></i> <span className="hidden md:inline">{t('results_portal_preview')}</span><span className="md:hidden">{t('portal_short')}</span>
                 </button>
                 <button 
                   onClick={copyPortalLink}
-                  className="px-3 py-3 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white flex items-center justify-center"
+                  className="px-3 py-3 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-200 dark:hover:bg-neutral-700 hover:text-neutral-900 dark:hover:text-[#ffffff] flex items-center justify-center"
                   title={t('copy_portal_link')}
                 >
                   <i className="fas fa-copy"></i>
@@ -507,7 +507,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
             {(currentUser?.role === 'admin' || (currentUser?.role === 'society' && hasSocietaAccess)) && (
               <button 
                 onClick={() => { onNavigate ? onNavigate('event-results') : setActiveTab('event-results'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'event-results' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'event-results' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-800/60'}`}
               >
                 <i className="fas fa-trophy mr-1 lg:mr-2"></i> <span className="hidden md:inline">{t('rankings')}</span><span className="md:hidden">{t('class_short')}</span>
               </button>
@@ -515,7 +515,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
             {(currentUser?.role === 'admin' || (currentUser?.role === 'society' && hasSocietaAccess)) && (
               <button 
                 onClick={() => { setActiveTab('results'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'results' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'results' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-800/60'}`}
               >
                 <i className="fas fa-history mr-1 lg:mr-2"></i> <span className="hidden md:inline">{t('individual_results')}</span><span className="md:hidden">{t('ris_ind_short')}</span>
               </button>
@@ -523,7 +523,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
             {currentUser?.role === 'admin' && (
               <button 
                 onClick={() => { setActiveTab('event-control'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'event-control' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'event-control' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-800/60'}`}
               >
                 <i className="fas fa-tasks mr-1 lg:mr-2"></i> <span className="hidden md:inline">{t('activation')}</span><span className="md:hidden">{t('attiv_short')}</span>
               </button>
@@ -531,7 +531,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
             {(currentUser?.role === 'admin' || currentUser?.role === 'society') && (
               <button 
                 onClick={() => { setActiveTab('events'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'events' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'events' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-800/60'}`}
               >
                 <i className="fas fa-calendar-alt mr-1 lg:mr-2"></i> <span className="hidden md:inline">{currentUser?.role === 'society' ? t('managed_races') : (currentUser?.role === 'admin' ? t('managed_races') : t('events'))}</span><span className="md:hidden">{currentUser?.role === 'society' ? t('managed_races') : (currentUser?.role === 'admin' ? t('managed_races') : t('events'))}</span>
               </button>
@@ -539,7 +539,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
             {(currentUser?.role === 'admin' || currentUser?.role === 'society') && (
               <button 
                 onClick={() => { setActiveTab('halloffame'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'halloffame' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'halloffame' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-800/60'}`}
               >
                 <i className="fas fa-trophy mr-1 lg:mr-2"></i> <span className="hidden md:inline">{t('hall_of_fame')}</span><span className="md:hidden">{t('hof_short')}</span>
               </button>
@@ -547,7 +547,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
             {(currentUser?.role === 'admin' || currentUser?.role === 'society') && (
               <button 
                 onClick={() => { setActiveTab('team'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'team' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'team' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-800/60'}`}
               >
                 <i className="fas fa-users-cog mr-1 lg:mr-2"></i> <span className="hidden md:inline">{t('squads')}</span><span className="md:hidden">{t('sq_short')}</span>
               </button>
@@ -555,7 +555,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
             {(currentUser?.role === 'admin' || currentUser?.role === 'society') && (
               <button 
                 onClick={() => { setActiveTab('users'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'users' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'users' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-800/60'}`}
               >
                 <i className="fas fa-users mr-1 lg:mr-2"></i> <span className="hidden md:inline">{currentUser?.role === 'society' ? t('your_shooters') : (currentUser?.role === 'admin' ? t('user_management_label') : t('users'))}</span><span className="md:hidden">{currentUser?.role === 'society' ? t('shooter_short') : (currentUser?.role === 'admin' ? t('gest_ut_short') : t('ut_short'))}</span>
               </button>
@@ -563,20 +563,20 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
             {(currentUser?.role === 'admin' || currentUser?.role === 'society') && (
               <button 
                 onClick={() => { setActiveTab('regional-championships'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'regional-championships' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+                className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'regional-championships' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-800/60'}`}
               >
                 <i className="fas fa-trophy mr-1 lg:mr-2 text-orange-500"></i> <span className="hidden md:inline">Regionali</span><span className="md:hidden">Regionali</span>
               </button>
             )}
             <button 
               onClick={() => { setActiveTab('profile'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'profile' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+              className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'profile' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-800/60'}`}
             >
               <i className="fas fa-user mr-1 lg:mr-2"></i> <span className="hidden md:inline">{t('profile')}</span><span className="md:hidden">{t('prof_short')}</span>
             </button>
             <button 
               onClick={() => { setActiveTab('settings'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'settings' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'}`}
+              className={`flex-1 min-w-[100px] py-2 px-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'settings' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-800/60'}`}
             >
               <i className="fas fa-cog mr-1 lg:mr-2"></i> <span className="hidden md:inline">{currentUser?.role === 'admin' ? t('settings') : t('backup')}</span><span className="md:hidden">{currentUser?.role === 'admin' ? t('imp_short') : t('bk_short')}</span>
             </button>
@@ -624,40 +624,40 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
           token={token} 
         />
       ) : activeTab === 'profile' ? (
-        <div className="bg-slate-900 [.light-theme_&]:bg-white border border-slate-700 [.light-theme_&]:border-slate-200 rounded-3xl p-6 shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-500 transition-colors">
+        <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 animate-in fade-in slide-in-from-bottom-4 duration-500 transition-colors">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-            <h2 className="text-xl font-black text-white [.light-theme_&]:text-slate-900 uppercase tracking-tight flex items-center gap-2">
+            <h2 className="text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-2">
               <i className="fas fa-user-circle text-orange-500"></i> {currentUser?.role === 'society' ? t('club_profile') : t('profile')}
             </h2>
 
             {/* Sub-navigation */}
-            <div className="flex bg-slate-950 [.light-theme_&]:bg-slate-50 p-1 rounded-2xl border border-slate-800 [.light-theme_&]:border-slate-200 flex-wrap transition-colors">
+            <div className="flex bg-neutral-100 dark:bg-neutral-950 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 flex-wrap transition-colors">
               <button
                 onClick={() => setProfileSubTab('details')}
-                className={`flex-1 md:flex-none px-4 py-2 rounded-xl text-xs lg:text-sm font-black uppercase tracking-widest transition-all ${
+                className={`flex-1 md:flex-none px-4 py-2 rounded-lg text-xs lg:text-sm font-black uppercase tracking-widest transition-all ${
                   profileSubTab === 'details' 
-                    ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' 
-                    : 'text-slate-500 hover:text-slate-300'
+                    ? 'bg-orange-600 text-[#ffffff]' 
+                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                 }`}
               >
                 {t('profile_data')}
               </button>
               <button
                 onClick={() => setProfileSubTab('notifications')}
-                className={`flex-1 md:flex-none px-4 py-2 rounded-xl text-xs lg:text-sm font-black uppercase tracking-widest transition-all ${
+                className={`flex-1 md:flex-none px-4 py-2 rounded-lg text-xs lg:text-sm font-black uppercase tracking-widest transition-all ${
                   profileSubTab === 'notifications' 
-                    ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' 
-                    : 'text-slate-500 hover:text-slate-300'
+                    ? 'bg-orange-600 text-[#ffffff]' 
+                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                 }`}
               >
                 {t('notifications_label')}
               </button>
               <button
                 onClick={() => setProfileSubTab('help')}
-                className={`flex-1 md:flex-none px-4 py-2 rounded-xl text-xs lg:text-sm font-black uppercase tracking-widest transition-all ${
+                className={`flex-1 md:flex-none px-4 py-2 rounded-lg text-xs lg:text-sm font-black uppercase tracking-widest transition-all ${
                   profileSubTab === 'help' 
-                    ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' 
-                    : 'text-slate-500 hover:text-slate-300'
+                    ? 'bg-orange-600 text-[#ffffff]' 
+                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                 }`}
               >
                 {t('guide_faq')}
@@ -667,16 +667,16 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
 
           {profileSubTab === 'details' ? (
             <div className="animate-in fade-in slide-in-from-left-4 duration-300">
-              {profileSuccess && <div className="bg-emerald-950/50 text-emerald-500 p-3 rounded-xl text-sm mb-4 border border-emerald-900/50">{t('profile_success')}</div>}
+              {profileSuccess && <div className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 p-3 rounded-xl text-sm mb-4 border border-emerald-500/25">{t('profile_success')}</div>}
               {error && (
-                <div className="bg-red-950/50 text-red-500 p-3 rounded-xl text-sm mb-4 border border-red-900/50 flex items-center justify-between gap-4">
+                <div className="bg-red-500/10 text-red-700 dark:text-red-400 p-3 rounded-xl text-sm mb-4 border border-red-500/25 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-2">
                     <i className="fas fa-exclamation-circle"></i>
                     <span>{error}</span>
                   </div>
                   <button 
                     onClick={handleRetry}
-                    className="px-3 py-1 bg-red-600 text-white rounded-lg text-xs font-black uppercase hover:bg-red-500 transition-colors shrink-0"
+                    className="px-3 py-1 bg-red-600 text-[#ffffff] rounded-lg text-xs font-black uppercase hover:bg-red-500 transition-colors shrink-0"
                   >
                     {t('retry')}
                   </button>
@@ -686,33 +686,33 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
               <form onSubmit={handleProfileUpdate} className="space-y-4">
                 <div className="flex flex-col items-center mb-6">
                   <div className="relative group">
-                    <div className="w-24 h-24 rounded-full bg-slate-800 border-2 border-slate-700 overflow-hidden flex items-center justify-center mb-2">
+                    <div className="w-24 h-24 rounded-full bg-neutral-100 dark:bg-neutral-800 border-2 border-neutral-200 dark:border-neutral-700 overflow-hidden flex items-center justify-center mb-2">
                       {profileAvatar ? (
                         <img src={profileAvatar} alt="Avatar" className="w-full h-full object-cover" />
                       ) : (
-                        <i className="fas fa-user text-4xl text-slate-500"></i>
+                        <i className="fas fa-user text-4xl text-neutral-400 dark:text-neutral-500"></i>
                       )}
                     </div>
                     <label className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-full cursor-pointer">
-                      <i className="fas fa-camera text-white text-xl"></i>
+                      <i className="fas fa-camera text-[#ffffff] text-xl"></i>
                       <input type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
                     </label>
                   </div>
-                  <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                  <span className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">
                     {t('profile_photo')} (Max 2MB)
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {currentUser?.role === 'admin' && (
-                    <div className="md:col-span-2 bg-slate-950/50 p-4 rounded-2xl border border-slate-800 flex items-center justify-between group hover:border-orange-500/30 transition-all">
+                    <div className="md:col-span-2 bg-neutral-50 dark:bg-neutral-950 p-4 rounded-2xl border border-neutral-200 dark:border-neutral-800 flex items-center justify-between group hover:border-orange-500/30 transition-all">
                       <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${profileEmailVerified ? 'bg-emerald-500/20 text-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.2)]' : 'bg-slate-800 text-slate-500'}`}>
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${profileEmailVerified ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400'}`}>
                           <i className={`fas ${profileEmailVerified ? 'fa-check-circle' : 'fa-envelope-open'}`}></i>
                         </div>
                         <div>
-                          <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-0.5">{t('email_verified')}</label>
-                          <p className={`text-xs font-bold ${profileEmailVerified ? 'text-emerald-500' : 'text-slate-400'}`}>
+                          <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest block mb-0.5">{t('email_verified')}</label>
+                          <p className={`text-xs font-bold ${profileEmailVerified ? 'text-emerald-600 dark:text-emerald-400' : 'text-neutral-600 dark:text-neutral-400'}`}>
                             {profileEmailVerified ? t('verified') : t('not_verified')}
                           </p>
                         </div>
@@ -720,24 +720,24 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => setProfileEmailVerified(!profileEmailVerified)}
-                        className={`w-12 h-6 rounded-full relative transition-all duration-300 ${profileEmailVerified ? 'bg-emerald-600 shadow-[0_0_10px_rgba(5,150,105,0.4)]' : 'bg-slate-800'}`}
+                        className={`w-12 h-6 rounded-full relative transition-all duration-300 ${profileEmailVerified ? 'bg-emerald-600' : 'bg-neutral-300 dark:bg-neutral-800'}`}
                       >
-                        <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all duration-300 shadow-sm ${profileEmailVerified ? 'left-7' : 'left-1'}`}></div>
+                        <div className={`absolute top-1 w-4 h-4 rounded-full bg-[#ffffff] transition-all duration-300 shadow-sm ${profileEmailVerified ? 'left-7' : 'left-1'}`}></div>
                       </button>
                     </div>
                   )}
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('name')}</label>
-                    <input type="text" value={profileName} onChange={e => setProfileName(e.target.value)} disabled={currentUser?.role !== 'admin'} className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${currentUser?.role !== 'admin' ? 'opacity-50 cursor-not-allowed' : ''}`} />
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('name')}</label>
+                    <input type="text" value={profileName} onChange={e => setProfileName(e.target.value)} disabled={currentUser?.role !== 'admin'} className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${currentUser?.role !== 'admin' ? 'opacity-60 cursor-not-allowed' : ''}`} />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('surname')}</label>
-                    <input type="text" value={profileSurname} onChange={e => setProfileSurname(e.target.value)} disabled={currentUser?.role !== 'admin'} className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${currentUser?.role !== 'admin' ? 'opacity-50 cursor-not-allowed' : ''}`} />
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('surname')}</label>
+                    <input type="text" value={profileSurname} onChange={e => setProfileSurname(e.target.value)} disabled={currentUser?.role !== 'admin'} className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${currentUser?.role !== 'admin' ? 'opacity-60 cursor-not-allowed' : ''}`} />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('email')}</label>
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('email')}</label>
                     <div className="flex gap-2">
-                      <input type="email" value={profileEmail} onChange={e => setProfileEmail(e.target.value)} className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0" />
+                      <input type="email" value={profileEmail} onChange={e => setProfileEmail(e.target.value)} className="flex-1 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all min-w-0" />
                       {!profileEmailVerified && (
                         <button
                           type="button"
@@ -758,7 +758,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                               triggerToast(t('error_send_generic'), 'error');
                             }
                           }}
-                          className="px-3 bg-orange-600/10 text-orange-500 hover:bg-orange-600 hover:text-white rounded-xl text-[10px] font-black uppercase transition-all whitespace-nowrap border border-orange-500/30"
+                          className="px-3 bg-orange-500/10 text-[#c2410c] dark:text-[#fb923c] hover:bg-orange-600 hover:text-[#ffffff] rounded-xl text-[10px] font-black uppercase transition-all whitespace-nowrap border border-orange-500/30"
                         >
                           <i className="fas fa-paper-plane mr-2"></i>
                           {t('resend_verification_btn')}
@@ -767,7 +767,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                     </div>
                   </div>
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('birth_date')}</label>
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('birth_date')}</label>
                     <input 
                       type="date" 
                       value={profileBirthDate} 
@@ -776,15 +776,15 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                         updateAutoQualification(e.target.value, profileQualification, setProfileQualification);
                       }} 
                       disabled={currentUser?.role === 'user'} 
-                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${currentUser?.role === 'user' ? 'opacity-50 cursor-not-allowed' : ''}`} 
+                      className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${currentUser?.role === 'user' ? 'opacity-60 cursor-not-allowed' : ''}`} 
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('phone')}</label>
-                    <input type="tel" value={profilePhone} onChange={e => setProfilePhone(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0" />
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('phone')}</label>
+                    <input type="tel" value={profilePhone} onChange={e => setProfilePhone(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all min-w-0" />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('club')}</label>
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('club')}</label>
                     <SocietySearch 
                       value={profileSociety}
                       onChange={setProfileSociety}
@@ -794,7 +794,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">
                       {currentUser?.role === 'society' ? t('club_code') : t('shooter_code')}
                     </label>
                     <input 
@@ -806,15 +806,15 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                       pattern={currentUser?.role !== 'society' ? "[A-Z]{3}\\d{2}[A-Z]{2}\\d{2}" : undefined}
                       title={currentUser?.role !== 'society' ? t('shooter_code_format_title') : undefined}
                       placeholder={currentUser?.role !== 'society' ? t('shooter_code_placeholder') : ""}
-                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all ${currentUser?.role !== 'admin' ? 'opacity-50 cursor-not-allowed' : ''} ${currentUser?.role !== 'society' ? 'uppercase' : ''}`} 
+                      className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all ${currentUser?.role !== 'admin' ? 'opacity-60 cursor-not-allowed' : ''} ${currentUser?.role !== 'society' ? 'uppercase' : ''}`} 
                     />
                   </div>
                   {currentUser?.role !== 'society' && (
                     <>
                       {currentUser?.role === 'admin' ? (
                         <div>
-                          <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('category')}</label>
-                          <select value={profileCategory} onChange={e => setProfileCategory(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none">
+                          <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('category')}</label>
+                          <select value={profileCategory} onChange={e => setProfileCategory(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all appearance-none">
                             <option value="">{t('select_dot')}</option>
                             <option value="E">E</option>
                             <option value="1*">1*</option>
@@ -824,29 +824,29 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                         </div>
                       ) : (
                         <div>
-                          <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Discipline</label>
-                          <div className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-300 text-sm min-h-[46px] flex flex-wrap gap-1.5 items-center">
+                          <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">Discipline</label>
+                          <div className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-700 dark:text-neutral-300 text-sm min-h-[46px] flex flex-wrap gap-1.5 items-center">
                             {currentUser?.discipline_categories ? (
                               currentUser.discipline_categories.split(/\s+/).map((item: string, idx: number) => {
                                 const parts = item.split(':');
                                 const disc = parts[0] || '';
                                 const cat = formatCategoryDisplay(parts[1] || '', 'N/D');
                                 return (
-                                  <span key={idx} className="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1 text-xs font-bold text-white uppercase flex items-center gap-1">
-                                    <span className="text-slate-500">{disc}:</span>
-                                    <span className="text-orange-500">{cat}</span>
+                                  <span key={idx} className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg px-2.5 py-1 text-xs font-bold text-neutral-900 dark:text-[#ffffff] uppercase flex items-center gap-1">
+                                    <span className="text-neutral-500 dark:text-neutral-400">{disc}:</span>
+                                    <span className="text-[#c2410c] dark:text-[#fb923c]">{cat}</span>
                                   </span>
                                 );
                               })
                             ) : (
-                              <span className="text-xs text-slate-500 italic">Nessuna categoria assegnata</span>
+                              <span className="text-xs text-neutral-500 dark:text-neutral-400 italic">Nessuna categoria assegnata</span>
                             )}
                           </div>
                         </div>
                       )}
                       <div>
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('qualification')}</label>
-                        <select value={profileQualification} onChange={e => setProfileQualification(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none">
+                        <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('qualification')}</label>
+                        <select value={profileQualification} onChange={e => setProfileQualification(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all appearance-none">
                           <option value="">{t('select_dot')}</option>
                           <option value="MAN">MAN (Man)</option>
                           <option value="LAD">LAD (Lady)</option>
@@ -859,35 +859,35 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                     </>
                   )}
                   {currentUser?.is_international && (
-                    <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-slate-800 pt-6 mt-2">
+                    <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-neutral-200 dark:border-neutral-800 pt-6 mt-2">
                        <div>
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('nationality')}</label>
-                        <input type="text" value={profileNationality} onChange={e => setProfileNationality(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                        <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('nationality')}</label>
+                        <input type="text" value={profileNationality} onChange={e => setProfileNationality(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all" />
                       </div>
                       <div>
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('international_id')}</label>
-                        <input type="text" value={profileInternationalId} onChange={e => setProfileInternationalId(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                        <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('international_id')}</label>
+                        <input type="text" value={profileInternationalId} onChange={e => setProfileInternationalId(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all" />
                       </div>
                       <div>
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('original_club')}</label>
-                        <input type="text" value={profileOriginalClub} onChange={e => setProfileOriginalClub(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                        <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('original_club')}</label>
+                        <input type="text" value={profileOriginalClub} onChange={e => setProfileOriginalClub(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all" />
                       </div>
                     </div>
                   )}
                   
                   {/* Equipment Section */}
                   {currentUser?.role !== 'society' && (
-                    <div className="md:col-span-2 bg-slate-950/50 p-6 rounded-2xl border border-slate-800 space-y-4 mb-6">
-                    <h4 className="text-[10px] font-black text-orange-500 uppercase tracking-[0.2em] flex items-center gap-2 mb-2">
+                    <div className="md:col-span-2 bg-neutral-50 dark:bg-neutral-950 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-800 space-y-4 mb-6">
+                    <h4 className="text-[10px] font-black text-[#c2410c] dark:text-[#fb923c] uppercase tracking-[0.2em] flex items-center gap-2 mb-2">
                       <i className="fas fa-crosshairs"></i> {t('equipment_label')}
                     </h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('shotgun_brand')}</label>
+                        <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('shotgun_brand')}</label>
                         <select 
                           value={profileShotgunBrand} 
                           onChange={e => setProfileShotgunBrand(e.target.value)} 
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none"
+                          className="w-full bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all appearance-none"
                         >
                           <option value="">{t('select_dot')}</option>
                           {SHOTGUN_BRANDS.map(brand => (
@@ -896,23 +896,23 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                         </select>
                       </div>
                       <div>
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('shotgun_model')}</label>
+                        <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('shotgun_model')}</label>
                         <input 
                           type="text" 
                           value={profileShotgunModel} 
                           onChange={e => setProfileShotgunModel(e.target.value)} 
                           placeholder={t('shotgun_model_placeholder')}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all" 
+                          className="w-full bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all" 
                         />
                       </div>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('cartridge_brand')}</label>
+                        <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('cartridge_brand')}</label>
                         <select 
                           value={profileCartridgeBrand} 
                           onChange={e => setProfileCartridgeBrand(e.target.value)} 
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none"
+                          className="w-full bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all appearance-none"
                         >
                           <option value="">{t('select_dot')}</option>
                           {CARTRIDGE_BRANDS.map(brand => (
@@ -921,26 +921,26 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                         </select>
                       </div>
                       <div>
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('cartridge_model')}</label>
+                        <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('cartridge_model')}</label>
                         <input 
                           type="text" 
                           value={profileCartridgeModel} 
                           onChange={e => setProfileCartridgeModel(e.target.value)} 
                           placeholder={t('cartridge_model_placeholder')}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all" 
+                          className="w-full bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all" 
                         />
                       </div>
                     </div>
                   </div>
                   )}
 
-                  <div className="md:col-span-2 border-t border-slate-800 pt-6">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('language')}</label>
+                  <div className="md:col-span-2 border-t border-neutral-200 dark:border-neutral-800 pt-6">
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('language')}</label>
                     <div className="flex gap-4 mt-2">
                       <button
                         type="button"
                         onClick={() => setProfileLanguage('it')}
-                        className={`flex-1 flex items-center justify-center gap-3 py-3 rounded-xl border transition-all ${profileLanguage === 'it' ? 'bg-orange-600 border-orange-500 text-white shadow-lg shadow-orange-600/20' : 'bg-slate-950 border-slate-800 text-slate-500 hover:border-slate-700'}`}
+                        className={`flex-1 flex items-center justify-center gap-3 py-3 rounded-xl border transition-all ${profileLanguage === 'it' ? 'bg-orange-600 border-orange-500 text-[#ffffff]' : 'bg-neutral-50 dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'}`}
                       >
                         <span className="text-lg">🇮🇹</span>
                         <span className="text-xs font-black uppercase tracking-widest">Italiano</span>
@@ -948,7 +948,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => setProfileLanguage('en')}
-                        className={`flex-1 flex items-center justify-center gap-3 py-3 rounded-xl border transition-all ${profileLanguage === 'en' ? 'bg-orange-600 border-orange-500 text-white shadow-lg shadow-orange-600/20' : 'bg-slate-950 border-slate-800 text-slate-500 hover:border-slate-700'}`}
+                        className={`flex-1 flex items-center justify-center gap-3 py-3 rounded-xl border transition-all ${profileLanguage === 'en' ? 'bg-orange-600 border-orange-500 text-[#ffffff]' : 'bg-neutral-50 dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'}`}
                       >
                         <span className="text-lg">🇬🇧</span>
                         <span className="text-xs font-black uppercase tracking-widest">English</span>
@@ -956,7 +956,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                     </div>
                   </div>
                 </div>
-                <button type="submit" className="bg-orange-600 hover:bg-orange-500 text-white font-black py-3 px-8 rounded-xl transition-all active:scale-95 text-xs uppercase shadow-lg shadow-orange-600/20">
+                <button type="submit" className="bg-orange-600 hover:bg-orange-500 text-[#ffffff] font-black py-3 px-8 rounded-xl transition-all active:scale-95 text-xs uppercase">
                   {t('update_profile')}
                 </button>
               </form>
@@ -967,13 +967,13 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
             </div>
           ) : profileSubTab === 'notifications' ? (
             <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-              <div className="bg-slate-950/30 p-6 rounded-2xl border border-slate-800 mb-6">
+              <div className="bg-neutral-50 dark:bg-neutral-950 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-800 mb-6">
                 <div className="flex items-center justify-between mb-6">
                   <div>
-                    <h3 className="text-lg font-black text-white uppercase tracking-tight flex items-center gap-2">
+                    <h3 className="text-lg font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-2">
                       <i className="fas fa-bell text-orange-500"></i> {t('notifications_label')}
                     </h3>
-                    <p className="text-xs text-slate-500 mt-1">{t('notifications_desc_user')}</p>
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">{t('notifications_desc_user')}</p>
                   </div>
                   <button
                     onClick={async () => {
@@ -984,7 +984,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                         triggerToast(t('settings_save_error'), 'error');
                       }
                     }}
-                    className="bg-orange-600 hover:bg-orange-500 text-white font-black py-2 px-6 rounded-xl transition-all active:scale-95 text-[10px] uppercase shadow-lg shadow-orange-600/20"
+                    className="bg-orange-600 hover:bg-orange-500 text-[#ffffff] font-black py-2 px-6 rounded-xl transition-all active:scale-95 text-[10px] uppercase"
                   >
                     {t('save_label')}
                   </button>
@@ -992,10 +992,10 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
 
                 <div className="space-y-6">
                   {/* Global Toggle */}
-                  <div className="flex items-center justify-between p-4 bg-slate-900 rounded-xl border border-slate-800 group hover:border-orange-500/30 transition-all">
+                  <div className="flex items-center justify-between p-4 bg-[#ffffff] dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 group hover:border-orange-500/30 transition-all">
                     <div>
-                      <h4 className="text-sm font-bold text-white mb-1">{t('global_status_label')}</h4>
-                      <p className="text-[10px] text-slate-500">{t('global_status_desc')}</p>
+                      <h4 className="text-sm font-bold text-neutral-900 dark:text-[#ffffff] mb-1">{t('global_status_label')}</h4>
+                      <p className="text-[10px] text-neutral-500 dark:text-neutral-400">{t('global_status_desc')}</p>
                     </div>
                     <button
                       onClick={() => {
@@ -1009,9 +1009,9 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                           'primary'
                         )
                       }}
-                      className={`w-12 h-6 rounded-full relative transition-all duration-300 ${personalNotificationSettings.global_enabled ? 'bg-emerald-600 shadow-[0_0_10px_rgba(5,150,105,0.4)]' : 'bg-slate-800'}`}
+                      className={`w-12 h-6 rounded-full relative transition-all duration-300 ${personalNotificationSettings.global_enabled ? 'bg-emerald-600' : 'bg-neutral-300 dark:bg-neutral-800'}`}
                     >
-                      <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all duration-300 shadow-sm ${personalNotificationSettings.global_enabled ? 'left-7' : 'left-1'}`}></div>
+                      <div className={`absolute top-1 w-4 h-4 rounded-full bg-[#ffffff] transition-all duration-300 shadow-sm ${personalNotificationSettings.global_enabled ? 'left-7' : 'left-1'}`}></div>
                     </button>
                   </div>
 
@@ -1022,14 +1022,14 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                   />
 
                   {/* Placeholder for more specific settings if implemented in backend later */}
-                  <div className="p-4 bg-orange-600/5 rounded-xl border border-orange-500/20">
+                  <div className="p-4 bg-orange-500/10 rounded-xl border border-orange-500/20">
                     <div className="flex items-start gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-orange-600/10 flex items-center justify-center text-orange-500 shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-orange-500/15 flex items-center justify-center text-orange-500 shrink-0">
                         <i className="fas fa-info-circle"></i>
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-orange-500 uppercase tracking-widest mb-1">Quali notifiche riceverò?</h4>
-                        <p className="text-xs text-slate-400 leading-relaxed">
+                        <h4 className="text-xs font-bold text-[#c2410c] dark:text-[#fb923c] uppercase tracking-widest mb-1">Quali notifiche riceverò?</h4>
+                        <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
                           Riceverai avvisi per le tue iscrizioni, modifiche ai risultati, nuovi contest nella Hall of Fame e promemoria per le gare imminenti (2 giorni prima).
                         </p>
                       </div>
@@ -1042,61 +1042,61 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
             <div className="animate-in fade-in slide-in-from-right-4 duration-300">
               {/* Installation Guide Section */}
               <div className="mb-12">
-                <h3 className="text-lg font-black text-white uppercase tracking-tight mb-4 flex items-center gap-2">
+                <h3 className="text-lg font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight mb-4 flex items-center gap-2">
                   <i className="fas fa-mobile-alt text-orange-500"></i> {t('install_guide_title')}
                 </h3>
-                <p className="text-sm text-slate-400 mb-6">
+                <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-6">
                   {t('install_guide_desc')}
                 </p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="bg-slate-950/50 p-5 rounded-2xl border border-slate-800/50">
+                  <div className="bg-neutral-50 dark:bg-neutral-950 p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800">
                     <div className="flex items-center gap-3 mb-4">
-                      <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center text-blue-500">
+                      <div className="w-8 h-8 rounded-lg bg-blue-500/15 flex items-center justify-center text-blue-600 dark:text-blue-400">
                         <i className="fab fa-apple text-lg"></i>
                       </div>
-                      <h4 className="font-bold text-white">{t('safari_guide_title')}</h4>
+                      <h4 className="font-bold text-neutral-900 dark:text-[#ffffff]">{t('safari_guide_title')}</h4>
                     </div>
-                    <ul className="space-y-3 text-xs text-slate-400">
+                    <ul className="space-y-3 text-xs text-neutral-600 dark:text-neutral-400">
                       <li className="flex gap-3">
-                        <span className="w-5 h-5 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-[10px] font-bold shrink-0">1</span>
+                        <span className="w-5 h-5 rounded-full bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 flex items-center justify-center text-[10px] font-bold shrink-0">1</span>
                         <span>{language === 'it' 
-                          ? <>Tocca il tasto <span className="text-white font-bold">Condividi</span> <i className="fas fa-share-square text-blue-400 mx-0.5"></i> in basso al centro.</> 
-                          : <>Tap the <span className="text-white font-bold">Share</span> <i className="fas fa-share-square text-blue-400 mx-0.5"></i> button at the bottom center.</>}
+                          ? <>Tocca il tasto <span className="text-neutral-900 dark:text-[#ffffff] font-bold">Condividi</span> <i className="fas fa-share-square text-blue-500 mx-0.5"></i> in basso al centro.</> 
+                          : <>Tap the <span className="text-neutral-900 dark:text-[#ffffff] font-bold">Share</span> <i className="fas fa-share-square text-blue-500 mx-0.5"></i> button at the bottom center.</>}
                         </span>
                       </li>
                       <li className="flex gap-3">
-                        <span className="w-5 h-5 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-[10px] font-bold shrink-0">2</span>
+                        <span className="w-5 h-5 rounded-full bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 flex items-center justify-center text-[10px] font-bold shrink-0">2</span>
                         <span>{t('safari_step_2')}</span>
                       </li>
                       <li className="flex gap-3">
-                        <span className="w-5 h-5 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-[10px] font-bold shrink-0">3</span>
+                        <span className="w-5 h-5 rounded-full bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 flex items-center justify-center text-[10px] font-bold shrink-0">3</span>
                         <span>{t('safari_step_3')}</span>
                       </li>
                     </ul>
                   </div>
 
-                  <div className="bg-slate-950/50 p-5 rounded-2xl border border-slate-800/50">
+                  <div className="bg-neutral-50 dark:bg-neutral-950 p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800">
                     <div className="flex items-center gap-3 mb-4">
-                      <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center text-green-500">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
                         <i className="fab fa-android text-lg"></i>
                       </div>
-                      <h4 className="font-bold text-white">{t('chrome_guide_title')}</h4>
+                      <h4 className="font-bold text-neutral-900 dark:text-[#ffffff]">{t('chrome_guide_title')}</h4>
                     </div>
-                    <ul className="space-y-3 text-xs text-slate-400">
+                    <ul className="space-y-3 text-xs text-neutral-600 dark:text-neutral-400">
                       <li className="flex gap-3">
-                        <span className="w-5 h-5 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-[10px] font-bold shrink-0">1</span>
+                        <span className="w-5 h-5 rounded-full bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 flex items-center justify-center text-[10px] font-bold shrink-0">1</span>
                         <span>{language === 'it' 
-                          ? <>Tocca i <span className="text-white font-bold">tre puntini</span> <i className="fas fa-ellipsis-v text-green-400 mx-0.5"></i> in alto a destra.</> 
-                          : <>Tap the <span className="text-white font-bold">three dots</span> <i className="fas fa-ellipsis-v text-green-400 mx-0.5"></i> in the top right corner.</>}
+                          ? <>Tocca i <span className="text-neutral-900 dark:text-[#ffffff] font-bold">tre puntini</span> <i className="fas fa-ellipsis-v text-emerald-500 mx-0.5"></i> in alto a destra.</> 
+                          : <>Tap the <span className="text-neutral-900 dark:text-[#ffffff] font-bold">three dots</span> <i className="fas fa-ellipsis-v text-emerald-500 mx-0.5"></i> in the top right corner.</>}
                         </span>
                       </li>
                       <li className="flex gap-3">
-                        <span className="w-5 h-5 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-[10px] font-bold shrink-0">2</span>
+                        <span className="w-5 h-5 rounded-full bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 flex items-center justify-center text-[10px] font-bold shrink-0">2</span>
                         <span>{t('chrome_step_2')}</span>
                       </li>
                       <li className="flex gap-3">
-                        <span className="w-5 h-5 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-[10px] font-bold shrink-0">3</span>
+                        <span className="w-5 h-5 rounded-full bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 flex items-center justify-center text-[10px] font-bold shrink-0">3</span>
                         <span>{t('chrome_step_3')}</span>
                       </li>
                     </ul>

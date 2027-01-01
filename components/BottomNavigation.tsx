@@ -138,7 +138,7 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, curren
       initial={false}
       animate={{ y: isVisible ? 0 : 100 }}
       transition={{ duration: 0.3, ease: 'easeInOut' }}
-      className="sm:hidden fixed bottom-0 left-0 right-0 bg-neutral-950/95 [.light-theme_&]:bg-[#ffffff]/95 backdrop-blur-xl border-t border-neutral-800 [.light-theme_&]:border-neutral-200 z-[1000] pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.08)]"
+      className="sm:hidden fixed bottom-0 left-0 right-0 bg-[#ffffff]/95 dark:bg-neutral-950/95 backdrop-blur-xl border-t border-neutral-200 dark:border-neutral-800 z-[1000] pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)]"
     >
       <div className="flex items-center justify-around h-16 px-1 overflow-x-auto no-scrollbar scroll-shadows">
         {navItems.map((item) => {
@@ -164,7 +164,7 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, curren
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className={`flex flex-col items-center justify-center flex-1 min-w-[66px] transition-all active:scale-95 ${
-                isActive ? 'text-orange-600' : 'text-neutral-500'
+                isActive ? 'text-[#c2410c] dark:text-[#fb923c]' : 'text-neutral-500 dark:text-neutral-400'
               }`}
             >
               <div className={`relative flex items-center justify-center w-10 h-8 mb-0.5 rounded-xl transition-all ${
@@ -173,7 +173,7 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({ currentView, curren
                 <i className={`fas ${item.icon} text-base`}></i>
               </div>
               <span className={`text-[10px] font-bold uppercase tracking-tight truncate w-full text-center px-1 ${
-                isActive ? 'text-orange-600' : 'text-neutral-500'
+                isActive ? 'text-[#c2410c] dark:text-[#fb923c]' : 'text-neutral-500 dark:text-neutral-400'
               }`}>
                 {item.label}
               </span>

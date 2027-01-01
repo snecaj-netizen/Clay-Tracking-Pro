@@ -172,13 +172,13 @@ const SocietySearch: React.FC<SocietySearchProps> = ({
           placeholder={placeholder}
           required={required}
           disabled={disabled}
-          className={`w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm focus:border-orange-600 outline-none transition-all ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
+          className={`w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 text-sm focus:border-orange-500 outline-none transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
         />
         <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none">
           {searchTerm && !disabled && (
             <button 
               type="button" 
-              className="pointer-events-auto text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-white"
+              className="pointer-events-auto text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-[#ffffff]"
               onClick={(e) => {
                 e.stopPropagation();
                 setSearchTerm('');
@@ -190,7 +190,7 @@ const SocietySearch: React.FC<SocietySearchProps> = ({
               <i className="fas fa-times"></i>
             </button>
           )}
-          <i className="fas fa-search text-slate-400 dark:text-slate-500 text-xs"></i>
+          <i className="fas fa-search text-neutral-400 dark:text-neutral-500 text-xs"></i>
         </div>
       </div>
 
@@ -213,7 +213,7 @@ const SocietySearch: React.FC<SocietySearchProps> = ({
           className={`rounded-2xl border p-1.5 overflow-y-auto custom-scrollbar animate-in fade-in zoom-in-95 duration-150 ${
             isLight
               ? 'bg-[#ffffff] border-neutral-200 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.22)]'
-              : 'bg-[#0f172a] border-slate-700/90 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.75)]'
+              : 'bg-neutral-950 border-neutral-800 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.75)]'
           }`}
         >
           {filteredSocieties.length > 0 ? (
@@ -229,36 +229,36 @@ const SocietySearch: React.FC<SocietySearchProps> = ({
                     isSelected
                       ? isLight
                         ? 'bg-orange-50 text-[#c2410c]'
-                        : 'bg-orange-600/20 text-orange-400'
+                        : 'bg-orange-500/15 text-[#fb923c]'
                       : isLight
                         ? 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900'
-                        : 'text-slate-200 hover:bg-slate-800 hover:text-[#ffffff]'
+                        : 'text-neutral-200 hover:bg-neutral-800 hover:text-[#ffffff]'
                   }`}
                   onClick={() => handleSelect(soc)}
                 >
                   <span className="truncate">
                     {soc.name}
                     {soc.code && (
-                      <span className={`font-bold ml-1 ${isLight ? 'text-[#c2410c]' : 'text-orange-400'}`}>
+                      <span className={`font-bold ml-1 ${isLight ? 'text-[#c2410c]' : 'text-[#fb923c]'}`}>
                         ({soc.code})
                       </span>
                     )}
                   </span>
                   <span className="flex items-center gap-2 shrink-0">
                     {soc.city && (
-                      <span className={`text-[10px] font-semibold uppercase ${isLight ? 'text-neutral-400' : 'text-slate-500'}`}>
+                      <span className={`text-[10px] font-semibold uppercase ${isLight ? 'text-neutral-400' : 'text-neutral-500'}`}>
                         {soc.city}
                       </span>
                     )}
                     {isSelected && (
-                      <i className={`fas fa-check text-[10px] ${isLight ? 'text-[#c2410c]' : 'text-orange-500'}`}></i>
+                      <i className={`fas fa-check text-[10px] ${isLight ? 'text-[#c2410c]' : 'text-[#fb923c]'}`}></i>
                     )}
                   </span>
                 </button>
               );
             })
           ) : (
-            <div className={`px-3 py-3 text-xs italic ${isLight ? 'text-neutral-400' : 'text-slate-500'}`}>
+            <div className={`px-3 py-3 text-xs italic ${isLight ? 'text-neutral-400' : 'text-neutral-500'}`}>
               Nessuna società trovata
             </div>
           )}

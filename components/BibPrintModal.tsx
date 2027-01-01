@@ -37,20 +37,20 @@ export const BibPrintModal: React.FC<BibPrintModalProps> = ({ shooters, event, o
     <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[2000] overflow-y-auto no-scrollbar print:p-0 print:bg-white print:static print:inset-auto bib-print-overlay">
       
       {/* Controls Header */}
-      <div className="sticky top-0 left-0 w-full bg-slate-900/90 backdrop-blur-xl border-b border-white/10 p-3 md:p-4 z-[2100] flex flex-wrap justify-end items-center gap-2 md:gap-4 print:hidden">
+      <div className="sticky top-0 left-0 w-full bg-neutral-900/95 backdrop-blur-xl border-b border-neutral-800 p-3 md:p-4 z-[2100] flex flex-wrap justify-end items-center gap-2 md:gap-4 print:hidden">
         <div className="hidden sm:block mr-auto px-4">
-          <h3 className="text-white font-black uppercase text-[10px] md:text-xs tracking-widest opacity-50">Anteprima Pettorali {hostingSocietyName}</h3>
+          <h3 className="text-[#ffffff] font-black uppercase text-[10px] md:text-xs tracking-widest opacity-60">Anteprima Pettorali {hostingSocietyName}</h3>
         </div>
         
         <button 
           onClick={handlePrint}
-          className="flex-1 sm:flex-none px-3 md:px-6 py-2 rounded-xl bg-orange-600 text-white font-black uppercase text-[9px] md:text-xs tracking-widest hover:bg-orange-500 transition-all flex items-center justify-center gap-2 shadow-xl border border-orange-400/20"
+          className="flex-1 sm:flex-none px-3 md:px-6 py-2 rounded-xl bg-orange-600 text-[#ffffff] font-black uppercase text-[9px] md:text-xs tracking-widest hover:bg-orange-500 transition-all flex items-center justify-center gap-2 shadow-xl border border-orange-500/30"
         >
           <i className="fas fa-print"></i> <span className="">{t('print')}</span>
         </button>
         <button 
           onClick={onClose}
-          className="w-9 h-9 md:w-11 md:h-11 rounded-xl bg-white text-slate-600 hover:bg-red-600 hover:text-white transition-all flex items-center justify-center shadow-xl group border border-slate-200"
+          className="w-9 h-9 md:w-11 md:h-11 rounded-xl bg-neutral-800 text-neutral-300 hover:bg-red-600 hover:text-[#ffffff] transition-all flex items-center justify-center shadow-xl group border border-neutral-700"
           title="Chiudi anteprima"
         >
           <i className="fas fa-times text-base md:text-xl group-hover:rotate-90 transition-transform"></i>

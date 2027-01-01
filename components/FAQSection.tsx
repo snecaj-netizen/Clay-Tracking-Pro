@@ -68,29 +68,17 @@ const FAQSection: React.FC<FAQSectionProps> = ({ role, onReplayTour, theme = 'sl
       className={
         isConsole
           ? 'mt-4 pt-6 border-t border-neutral-200 dark:border-neutral-800'
-          : 'mt-12 pt-8 border-t border-slate-800/50'
+          : 'mt-10 pt-8 border-t border-neutral-200 dark:border-neutral-800'
       }
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <h3
-          className={
-            isConsole
-              ? 'text-lg font-bold text-neutral-900 dark:text-[#ffffff] flex items-center gap-2'
-              : 'text-lg font-bold text-white flex items-center gap-2'
-          }
-        >
-          <i className="fas fa-question-circle text-orange-500"></i> {t('faq_support_title')}
+        <h3 className="text-lg font-bold text-neutral-900 dark:text-[#ffffff] flex items-center gap-2">
+          <i className="fas fa-question-circle text-[#c2410c] dark:text-[#fb923c]"></i> {t('faq_support_title')}
         </h3>
 
         {/* Role selector tab shown ONLY to ADMIN */}
         {role === 'admin' && (
-          <div
-            className={
-              isConsole
-                ? 'bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center gap-1 shrink-0'
-                : 'bg-slate-900 p-1 rounded-xl border border-slate-800 flex flex-wrap items-center gap-1 shrink-0'
-            }
-          >
+          <div className="bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center gap-1 shrink-0">
             <button
               onClick={() => {
                 setActiveTab('user');
@@ -98,10 +86,8 @@ const FAQSection: React.FC<FAQSectionProps> = ({ role, onReplayTour, theme = 'sl
               }}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
                 effectiveTab === 'user'
-                  ? 'bg-orange-500 text-[#ffffff] shadow-md'
-                  : isConsole
-                    ? 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
-                    : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-orange-600 text-[#ffffff]'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
               }`}
             >
               <i className="fas fa-crosshairs"></i> {t('faq_role_shooter')}
@@ -113,10 +99,8 @@ const FAQSection: React.FC<FAQSectionProps> = ({ role, onReplayTour, theme = 'sl
               }}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
                 effectiveTab === 'society'
-                  ? 'bg-orange-500 text-[#ffffff] shadow-md'
-                  : isConsole
-                    ? 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
-                    : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-orange-600 text-[#ffffff]'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
               }`}
             >
               <i className="fas fa-building-columns"></i> {t('faq_role_society')}
@@ -128,10 +112,8 @@ const FAQSection: React.FC<FAQSectionProps> = ({ role, onReplayTour, theme = 'sl
               }}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
                 effectiveTab === 'admin'
-                  ? 'bg-orange-500 text-[#ffffff] shadow-md'
-                  : isConsole
-                    ? 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
-                    : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-orange-600 text-[#ffffff]'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
               }`}
             >
               <i className="fas fa-user-shield"></i> {t('faq_role_admin')}
@@ -140,42 +122,26 @@ const FAQSection: React.FC<FAQSectionProps> = ({ role, onReplayTour, theme = 'sl
         )}
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         {faqs.map((faq, index) => {
           const isOpen = openIndex === index;
           return (
             <div
               key={index}
-              className={
-                isConsole
-                  ? 'bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl overflow-hidden transition-all'
-                  : 'bg-slate-950/50 border border-slate-800/50 rounded-2xl overflow-hidden transition-all'
-              }
+              className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl overflow-hidden transition-colors"
             >
               <button
                 onClick={() => setOpenIndex(isOpen ? null : index)}
-                className={
-                  isConsole
-                    ? 'w-full px-5 py-4 flex items-center justify-between text-left hover:bg-neutral-50 dark:hover:bg-neutral-800/60 transition-colors gap-3'
-                    : 'w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-900/50 transition-colors gap-3'
-                }
+                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-neutral-50 dark:hover:bg-neutral-800/60 transition-colors gap-3"
               >
-                <span
-                  className={
-                    isConsole
-                      ? 'text-sm font-bold text-neutral-900 dark:text-[#ffffff]'
-                      : 'text-sm font-bold text-slate-200'
-                  }
-                >
+                <span className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">
                   {faq.question}
                 </span>
                 <i
                   className={`fas fa-chevron-down text-xs transition-transform duration-300 shrink-0 ${
                     isOpen
-                      ? 'rotate-180 text-orange-500'
-                      : isConsole
-                        ? 'text-neutral-400 dark:text-neutral-500'
-                        : 'text-slate-500'
+                      ? 'rotate-180 text-[#c2410c] dark:text-[#fb923c]'
+                      : 'text-neutral-400 dark:text-neutral-500'
                   }`}
                 ></i>
               </button>
@@ -187,13 +153,7 @@ const FAQSection: React.FC<FAQSectionProps> = ({ role, onReplayTour, theme = 'sl
                     exit={{ height: 0, opacity: 0 }}
                     transition={{ duration: 0.3 }}
                   >
-                    <div
-                      className={
-                        isConsole
-                          ? 'px-5 pb-4 text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed border-t border-neutral-200 dark:border-neutral-800 pt-3'
-                          : 'px-5 pb-4 text-xs text-slate-400 leading-relaxed border-t border-slate-800/30 pt-3'
-                      }
-                    >
+                    <div className="px-5 pb-4 text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed border-t border-neutral-200 dark:border-neutral-800 pt-3">
                       {faq.answer}
                     </div>
                   </motion.div>
@@ -205,19 +165,13 @@ const FAQSection: React.FC<FAQSectionProps> = ({ role, onReplayTour, theme = 'sl
       </div>
 
       {onReplayTour && (
-        <div
-          className={
-            isConsole
-              ? 'mt-8 p-6 bg-orange-500/10 border border-orange-500/25 rounded-2xl text-center'
-              : 'mt-8 p-6 bg-orange-600/5 border border-orange-600/20 rounded-2xl text-center'
-          }
-        >
-          <p className={isConsole ? 'text-xs text-neutral-600 dark:text-neutral-400 mb-4' : 'text-xs text-slate-400 mb-4'}>
+        <div className="mt-8 p-6 bg-orange-500/10 border border-orange-500/25 rounded-2xl text-center">
+          <p className="text-xs text-neutral-600 dark:text-neutral-400 mb-4">
             {t('faq_replay_tour_desc')}
           </p>
           <button
             onClick={onReplayTour}
-            className="inline-flex items-center gap-2 bg-orange-600 hover:bg-orange-700 dark:hover:bg-orange-500 text-[#ffffff] font-black py-2.5 px-6 rounded-xl transition-all active:scale-95 text-[10px] uppercase tracking-widest border border-orange-500/40 shadow-sm"
+            className="inline-flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-[#ffffff] font-bold py-2.5 px-6 rounded-xl transition-colors text-xs"
           >
             <i className="fas fa-play-circle text-[#ffffff]"></i> {t('faq_replay_tour_btn')}
           </button>

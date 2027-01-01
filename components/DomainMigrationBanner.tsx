@@ -42,22 +42,22 @@ const DomainMigrationBanner: React.FC = () => {
   };
 
   return (
-    <div className="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-md z-[120] bg-slate-900 border border-orange-500/60 text-white rounded-2xl shadow-2xl p-4">
+    <div className="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-md z-[120] bg-[#ffffff] dark:bg-neutral-900 border border-orange-500/60 text-neutral-900 dark:text-[#ffffff] rounded-2xl shadow-2xl p-4">
       <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-400 flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-orange-600/15 text-[#c2410c] dark:text-orange-400 flex items-center justify-center shrink-0">
           <i className="fas fa-arrow-up-right-from-square"></i>
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-black uppercase tracking-wider text-orange-400">
+          <p className="text-xs font-black uppercase tracking-wider text-[#c2410c] dark:text-orange-400">
             Nuovo indirizzo ufficiale
           </p>
-          <p className="text-xs text-slate-200 mt-1 leading-relaxed">
+          <p className="text-xs text-neutral-600 dark:text-neutral-300 mt-1 leading-relaxed">
             Clay Performance ora è online su <strong>www.clayperformance.it</strong>. Apri il nuovo link e salva la nuova icona nella schermata Home.
           </p>
           <div className="flex items-center gap-2 mt-3">
             <a
               href={targetUrl}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-black uppercase tracking-wider transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-[#ffffff] text-[11px] font-black uppercase tracking-wider transition-colors"
             >
               <i className="fas fa-globe"></i>
               Vai al nuovo sito
@@ -65,7 +65,7 @@ const DomainMigrationBanner: React.FC = () => {
             <button
               type="button"
               onClick={handleDismiss}
-              className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold uppercase tracking-wider transition-colors"
+              className="px-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 text-[11px] font-bold uppercase tracking-wider transition-colors"
             >
               Chiudi
             </button>

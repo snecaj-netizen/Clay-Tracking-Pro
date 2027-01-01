@@ -44,8 +44,8 @@ const MySociety: React.FC<MySocietyProps> = ({ onNavigate }) => {
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="mb-8">
-        <h2 className="text-3xl font-black text-white uppercase tracking-tight">La mia Società</h2>
-        <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest mt-1">Gestione interna della società TAV</p>
+        <h2 className="text-3xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight">La mia Società</h2>
+        <p className="text-neutral-500 dark:text-neutral-400 font-bold uppercase text-[10px] tracking-widest mt-1">Gestione interna della società TAV</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -53,16 +53,16 @@ const MySociety: React.FC<MySocietyProps> = ({ onNavigate }) => {
           <button
             key={section.id}
             onClick={() => onNavigate('admin', section.tab)}
-            className="group relative bg-slate-900 border border-slate-800 rounded-2xl p-6 text-left transition-all hover:border-orange-500/50 hover:shadow-xl hover:shadow-orange-600/10 active:scale-[0.98] overflow-hidden"
+            className="group relative bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 text-left transition-all hover:border-orange-500/50 hover:shadow-xl hover:shadow-orange-600/10 active:scale-[0.98] overflow-hidden"
           >
             <div className={`w-12 h-12 ${section.color} rounded-xl flex items-center justify-center mb-4 shadow-lg group-hover:scale-110 transition-transform`}>
-              <i className={`fas ${section.icon} text-xl text-white`}></i>
+              <i className={`fas ${section.icon} text-xl text-[#ffffff]`}></i>
             </div>
             
-            <h3 className="text-lg font-black text-white uppercase tracking-tight mb-1 group-hover:text-orange-500 transition-colors">
+            <h3 className="text-lg font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight mb-1 group-hover:text-orange-500 transition-colors">
               {section.title}
             </h3>
-            <p className="text-slate-400 text-xs font-medium leading-relaxed">
+            <p className="text-neutral-500 dark:text-neutral-400 text-xs font-medium leading-relaxed">
               {section.description}
             </p>
 

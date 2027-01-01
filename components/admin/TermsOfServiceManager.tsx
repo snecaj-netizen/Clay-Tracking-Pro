@@ -125,13 +125,13 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+          <h2 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-orange-600/15 dark:bg-orange-600/20 text-orange-600 dark:text-orange-500 flex items-center justify-center text-lg shrink-0">
               <i className="fas fa-file-contract"></i>
             </div>
             <span>Termini e Condizioni d&apos;uso</span>
           </h2>
-          <p className="text-sm text-slate-500 font-medium mt-1">
+          <p className="text-sm text-neutral-500 dark:text-neutral-400 font-medium mt-1">
             Modifica le regole di utilizzo della piattaforma. Finché restano su Solo Admin in Rilascio Sezioni puoi controllarle solo tu in anteprima.
           </p>
         </div>
@@ -145,7 +145,7 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
                 setHasUnsavedChanges(false);
               }}
               disabled={isSaving}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap"
+              className="px-3.5 py-2.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-xs font-semibold transition-colors whitespace-nowrap"
             >
               Annulla
             </button>
@@ -156,8 +156,8 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
             disabled={isSaving || !hasUnsavedChanges}
             className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 ${
               hasUnsavedChanges
-                ? 'bg-orange-600 hover:bg-orange-500 text-white shadow-lg shadow-orange-600/20'
-                : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
+                ? 'bg-orange-600 hover:bg-orange-500 text-[#ffffff] shadow-lg shadow-orange-600/20'
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-400 dark:text-neutral-500 border border-neutral-200 dark:border-neutral-700 cursor-not-allowed'
             }`}
           >
             <i className={`fas ${isSaving ? 'fa-spinner fa-spin' : 'fa-save'}`}></i>
@@ -170,27 +170,27 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
       <div
         className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
           isReleaseEnabled
-            ? 'bg-emerald-950/30 border-emerald-500/40'
-            : 'bg-amber-950/30 border-amber-500/40'
+            ? 'bg-emerald-500/10 border-emerald-500/30'
+            : 'bg-amber-500/10 border-amber-500/30'
         }`}
       >
         <div className="flex items-start gap-3">
           <div
             className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
               isReleaseEnabled
-                ? 'bg-emerald-500/20 text-emerald-400'
-                : 'bg-amber-500/20 text-amber-400'
+                ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
+                : 'bg-amber-500/20 text-amber-600 dark:text-amber-400'
             }`}
           >
             <i className={`fas ${isReleaseEnabled ? 'fa-globe' : 'fa-lock'} text-sm`}></i>
           </div>
           <div className="min-w-0">
-            <div className={`text-sm font-bold ${isReleaseEnabled ? 'text-emerald-300' : 'text-amber-300'}`}>
+            <div className={`text-sm font-bold ${isReleaseEnabled ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>
               {isReleaseEnabled
                 ? 'Stato pubblico: Pubblicata'
                 : 'Stato pubblico: Bozza (Solo Admin)'}
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
               {isReleaseEnabled
                 ? "La pagina /termini e i link nel footer pubblico e nei moduli di accesso sono visibili a tutti."
                 : "Nessun utente vede la pagina /termini o i relativi link finché non la attivi in Rilascio Sezioni."}
@@ -201,7 +201,7 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
           <button
             type="button"
             onClick={handleCopyTermsLink}
-            className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:text-white text-[11px] font-bold transition-colors whitespace-nowrap flex items-center gap-1.5"
+            className="px-3 py-2 rounded-xl bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-[#ffffff] text-[11px] font-bold transition-colors whitespace-nowrap flex items-center gap-1.5"
           >
             <i className="fas fa-copy text-[10px]"></i>
             <span>Copia link</span>
@@ -210,7 +210,7 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
             <button
               type="button"
               onClick={onOpenReleases}
-              className="px-3.5 py-2 rounded-xl bg-orange-600/15 border border-orange-500/40 text-orange-400 hover:bg-orange-600 hover:text-white text-[11px] font-bold transition-all whitespace-nowrap flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-xl bg-orange-600/15 border border-orange-500/40 text-orange-600 dark:text-orange-400 hover:bg-orange-600 hover:text-[#ffffff] text-[11px] font-bold transition-all whitespace-nowrap flex items-center gap-1.5"
             >
               <i className="fas fa-sliders-h text-[10px]"></i>
               <span>Gestisci rilascio</span>
@@ -221,14 +221,14 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
 
       {/* Mode Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800 gap-1">
+        <div className="inline-flex p-1 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 gap-1">
           <button
             type="button"
             onClick={() => setActiveMode('edit')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
               activeMode === 'edit'
-                ? 'bg-orange-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-orange-600 text-[#ffffff] shadow-sm'
+                : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
             }`}
           >
             <i className="fas fa-edit text-[11px]"></i>
@@ -239,8 +239,8 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
             onClick={() => setActiveMode('preview')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
               activeMode === 'preview'
-                ? 'bg-orange-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-orange-600 text-[#ffffff] shadow-sm'
+                : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
             }`}
           >
             <i className="fas fa-eye text-[11px]"></i>
@@ -249,14 +249,14 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
         </div>
 
         {activeMode === 'preview' ? (
-          <div className="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800 gap-1">
+          <div className="inline-flex p-1 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 gap-1">
             <button
               type="button"
               onClick={() => setPreviewTheme('light')}
               className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1.5 ${
                 previewTheme === 'light'
-                  ? 'bg-slate-700 text-white'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-neutral-800 dark:bg-neutral-700 text-[#ffffff]'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
               }`}
             >
               <i className="fas fa-sun text-[10px]"></i>
@@ -267,8 +267,8 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
               onClick={() => setPreviewTheme('dark')}
               className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1.5 ${
                 previewTheme === 'dark'
-                  ? 'bg-slate-700 text-white'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-neutral-800 dark:bg-neutral-700 text-[#ffffff]'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
               }`}
             >
               <i className="fas fa-moon text-[10px]"></i>
@@ -279,7 +279,7 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
           <button
             type="button"
             onClick={handleRestoreDefaults}
-            className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 hover:text-orange-400 text-[11px] font-bold transition-colors flex items-center gap-1.5"
+            className="px-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-400 text-[11px] font-bold transition-colors flex items-center gap-1.5"
           >
             <i className="fas fa-undo text-[10px]"></i>
             <span>Ripristina testo predefinito</span>
@@ -289,26 +289,26 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
 
       {activeMode === 'edit' ? (
         <div className="space-y-4">
-          <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
-            <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-              <i className="fas fa-id-card text-orange-500"></i>
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-6 space-y-4">
+            <h3 className="text-xs font-black uppercase tracking-widest text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
+              <i className="fas fa-id-card text-orange-600 dark:text-orange-500"></i>
               <span>Dati Gestore e Intestazione</span>
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
                   Titolo pagina
                 </label>
                 <input
                   type="text"
                   value={draft.title}
                   onChange={(e) => updateField('title', e.target.value)}
-                  className="w-full rounded-xl bg-slate-950 border border-slate-800 focus:border-orange-500 px-3.5 py-2.5 text-sm text-white outline-none transition-colors"
+                  className="w-full rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 focus:border-orange-500 px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] outline-none transition-colors"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
                   Ultimo aggiornamento
                 </label>
                 <div className="flex gap-2">
@@ -317,12 +317,12 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
                     value={draft.lastUpdated}
                     onChange={(e) => updateField('lastUpdated', e.target.value)}
                     placeholder="GG/MM/AAAA"
-                    className="flex-1 rounded-xl bg-slate-950 border border-slate-800 focus:border-orange-500 px-3.5 py-2.5 text-sm text-white outline-none transition-colors tabular-nums"
+                    className="flex-1 rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 focus:border-orange-500 px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] outline-none transition-colors tabular-nums"
                   />
                   <button
                     type="button"
                     onClick={handleSetTodayDate}
-                    className="px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold transition-colors whitespace-nowrap"
+                    className="px-3 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 text-[11px] font-bold transition-colors whitespace-nowrap"
                   >
                     Oggi
                   </button>
@@ -330,31 +330,31 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
               </div>
 
               <div className="space-y-1.5 md:col-span-2">
-                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
                   Sottotitolo
                 </label>
                 <input
                   type="text"
                   value={draft.subtitle}
                   onChange={(e) => updateField('subtitle', e.target.value)}
-                  className="w-full rounded-xl bg-slate-950 border border-slate-800 focus:border-orange-500 px-3.5 py-2.5 text-sm text-white outline-none transition-colors"
+                  className="w-full rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 focus:border-orange-500 px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] outline-none transition-colors"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
                   Nome Gestore / Titolare *
                 </label>
                 <input
                   type="text"
                   value={draft.controllerName}
                   onChange={(e) => updateField('controllerName', e.target.value)}
-                  className="w-full rounded-xl bg-slate-950 border border-slate-800 focus:border-orange-500 px-3.5 py-2.5 text-sm text-white outline-none transition-colors"
+                  className="w-full rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 focus:border-orange-500 px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] outline-none transition-colors"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
                   Qualifica / Tipologia
                 </label>
                 <input
@@ -362,12 +362,12 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
                   value={draft.controllerType}
                   onChange={(e) => updateField('controllerType', e.target.value)}
                   placeholder="Privato (persona fisica)"
-                  className="w-full rounded-xl bg-slate-950 border border-slate-800 focus:border-orange-500 px-3.5 py-2.5 text-sm text-white outline-none transition-colors"
+                  className="w-full rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 focus:border-orange-500 px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 outline-none transition-colors"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
                   Email di contatto *
                 </label>
                 <input
@@ -375,12 +375,12 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
                   value={draft.controllerEmail}
                   onChange={(e) => updateField('controllerEmail', e.target.value)}
                   placeholder="info@clayperformance.it"
-                  className="w-full rounded-xl bg-slate-950 border border-slate-800 focus:border-orange-500 px-3.5 py-2.5 text-sm text-white outline-none transition-colors"
+                  className="w-full rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 focus:border-orange-500 px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 outline-none transition-colors"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
                   Sede / Indirizzo (facoltativo)
                 </label>
                 <input
@@ -388,19 +388,19 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
                   value={draft.controllerAddress}
                   onChange={(e) => updateField('controllerAddress', e.target.value)}
                   placeholder="Es. Comune (Provincia), Italia"
-                  className="w-full rounded-xl bg-slate-950 border border-slate-800 focus:border-orange-500 px-3.5 py-2.5 text-sm text-white outline-none transition-colors"
+                  className="w-full rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 focus:border-orange-500 px-3.5 py-2.5 text-sm text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 outline-none transition-colors"
                 />
               </div>
             </div>
           </div>
 
-          <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-3">
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-6 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                <i className="fas fa-file-alt text-orange-500"></i>
+              <h3 className="text-xs font-black uppercase tracking-widest text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
+                <i className="fas fa-file-alt text-orange-600 dark:text-orange-500"></i>
                 <span>Testo dei Termini d&apos;uso (Markdown)</span>
               </h3>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-neutral-500">
                 Supporta titoli (<code className="font-mono">## Titolo</code>), grassetto (<code className="font-mono">**testo**</code>), elenchi (<code className="font-mono">- voce</code>) e separatori (<code className="font-mono">---</code>)
               </span>
             </div>
@@ -409,9 +409,9 @@ export const TermsOfServiceManager: React.FC<TermsOfServiceManagerProps> = ({
               onChange={(e) => updateField('markdownContent', e.target.value)}
               rows={20}
               spellCheck={true}
-              className="w-full rounded-2xl bg-slate-950 border border-slate-800 focus:border-orange-500 p-4 text-sm font-mono leading-relaxed text-slate-100 outline-none transition-colors resize-y min-h-[360px]"
+              className="w-full rounded-2xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 focus:border-orange-500 p-4 text-sm font-mono leading-relaxed text-neutral-900 dark:text-neutral-100 outline-none transition-colors resize-y min-h-[360px]"
             />
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-500">
               <span>
                 Prima della pubblicazione definitiva, si consiglia una rapida verifica del testo con un consulente/legale di fiducia.
               </span>

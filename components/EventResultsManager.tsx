@@ -3374,7 +3374,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
     const isElica = normalizeDiscipline(event.discipline) === Discipline.EL;
     
     if (isHit) {
-      if (isElica) return 'bg-white border-slate-200 text-slate-900 shadow-[0_0_10px_rgba(255,255,255,0.3)]';
+      if (isElica) return 'bg-[#ffffff] border-neutral-200 text-neutral-900 shadow-[0_0_10px_rgba(255,255,255,0.3)]';
       return 'bg-[#a3e635] border-[#65a30d] text-green-900 shadow-[0_0_10px_rgba(163,230,53,0.2)]';
     } else {
       return 'bg-[#ef4444] border-[#b91c1c] text-red-900 shadow-[0_0_10px_rgba(239,68,68,0.2)]';
@@ -3385,7 +3385,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
     const isElica = normalizeDiscipline(event.discipline) === Discipline.EL;
     
     if (isHit) {
-      if (isElica) return 'bg-white border-slate-200 text-slate-900';
+      if (isElica) return 'bg-[#ffffff] border-neutral-200 text-neutral-900';
       return 'bg-green-500/20 text-green-500 border-green-500/30';
     } else {
       return 'bg-red-500/20 text-red-500 border-red-500/30';
@@ -3830,12 +3830,12 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
               </div>
 
               {showPrizeConfig && (
-                <div className="mb-4 p-3 bg-slate-800/50 rounded-xl border border-slate-700 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="mb-4 p-3 bg-neutral-50 dark:bg-neutral-950/60 rounded-xl border border-neutral-200 dark:border-neutral-800 animate-in fade-in slide-in-from-top-2 duration-200">
                   <div className="flex justify-between items-center mb-3">
-                    <h4 className="text-[10px] font-black text-white uppercase tracking-widest">{t('prize_config_title')}</h4>
+                    <h4 className="text-[10px] font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-widest">{t('prize_config_title')}</h4>
                     <button 
                       onClick={handleSavePrizeSettings}
-                      className="px-3 py-1 rounded-lg bg-green-600 text-white text-[10px] font-bold hover:bg-green-500 transition-all shadow-lg"
+                      className="px-3 py-1 rounded-lg bg-emerald-600 text-[#ffffff] text-[10px] font-bold hover:bg-emerald-500 transition-all shadow-sm"
                     >
                       {t('save')}
                     </button>
@@ -3843,16 +3843,16 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                   <div className="space-y-4 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
                     {/* Categories */}
                     <div>
-                      <h5 className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2 border-b border-slate-700 pb-1">{t('categories_label')}</h5>
+                      <h5 className="text-[9px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-2 border-b border-neutral-200 dark:border-neutral-800 pb-1">{t('categories_label')}</h5>
                       <div className="space-y-2">
                         {categories.length === 0 ? (
-                          <p className="text-[9px] text-slate-600 italic">{t('no_categories_found')}</p>
+                          <p className="text-[9px] text-neutral-400 dark:text-neutral-500 italic">{t('no_categories_found')}</p>
                         ) : categories.map(cat => {
                           const catKey = normalizePrizeCategoryKey(cat as string);
                           const setting = prizeSettings.find(s => s.type === 'categoria' && normalizePrizeCategoryKey(s.name) === catKey);
                           return (
                             <div key={cat as string} className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] text-slate-300 truncate flex-1">{cat as string}</span>
+                              <span className="text-[11px] text-neutral-700 dark:text-neutral-300 truncate flex-1">{cat as string}</span>
                               <input 
                                 type="number" 
                                 min="0" 
@@ -3868,7 +3868,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                     return filtered;
                                   });
                                 }}
-                                className="w-12 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-center text-white text-[11px] focus:border-orange-500 outline-none"
+                                className="w-12 bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 rounded-lg px-2 py-1 text-center text-neutral-900 dark:text-[#ffffff] text-[11px] focus:border-orange-500 outline-none"
                               />
                             </div>
                           );
@@ -3877,16 +3877,16 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                     </div>
                     {/* Qualifications */}
                     <div>
-                      <h5 className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2 border-b border-slate-700 pb-1">{t('qualifications_label')}</h5>
+                      <h5 className="text-[9px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-2 border-b border-neutral-200 dark:border-neutral-800 pb-1">{t('qualifications_label')}</h5>
                       <div className="space-y-2">
                         {qualifications.length === 0 ? (
-                          <p className="text-[9px] text-slate-600 italic">{t('no_qualifications_found')}</p>
+                          <p className="text-[9px] text-neutral-400 dark:text-neutral-500 italic">{t('no_qualifications_found')}</p>
                         ) : qualifications.map(qual => {
                           const qualKey = normalizePrizeQualificationKey(qual as string);
                           const setting = prizeSettings.find(s => s.type === 'qualifica' && normalizePrizeQualificationKey(s.name) === qualKey);
                           return (
                             <div key={qual as string} className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] text-slate-300 truncate flex-1">{qual as string}</span>
+                              <span className="text-[11px] text-neutral-700 dark:text-neutral-300 truncate flex-1">{qual as string}</span>
                               <input 
                                 type="number" 
                                 min="0" 
@@ -3902,7 +3902,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                     return filtered;
                                   });
                                 }}
-                                className="w-12 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-center text-white text-[11px] focus:border-orange-500 outline-none"
+                                className="w-12 bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 rounded-lg px-2 py-1 text-center text-neutral-900 dark:text-[#ffffff] text-[11px] focus:border-orange-500 outline-none"
                               />
                             </div>
                           );
@@ -3915,7 +3915,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
               <form id="result-form" onSubmit={handleSave} className="space-y-3">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('shooter')}</label>
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('shooter')}</label>
                   <div className="flex gap-2">
                     <ShooterSearch 
                       value={selectedUserId} 
@@ -3932,7 +3932,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                     <button
                       type="button"
                       onClick={() => setShowQuickAddShooter(true)}
-                      className="px-3 py-2 rounded-xl bg-slate-800 text-orange-500 hover:bg-orange-600 hover:text-white border border-slate-700 hover:border-orange-500 transition-all active:scale-95 flex items-center justify-center shadow-lg"
+                      className="px-3 py-2 rounded-xl bg-[#ffffff] dark:bg-neutral-900 text-orange-500 hover:bg-orange-600 hover:text-[#ffffff] border border-neutral-300 dark:border-neutral-700 hover:border-orange-500 transition-all active:scale-95 flex items-center justify-center shadow-sm"
                       title={t('add_new_shooter_title')}
                     >
                       <i className="fas fa-user-plus"></i>
@@ -3942,7 +3942,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
                 <div className="space-y-1">
                   <div className="flex justify-between items-center">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('series_label')}</label>
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('series_label')}</label>
                     <span className="text-[9px] text-orange-500 font-medium italic">{t('series_detail_hint')}</span>
                   </div>
                   <div className="grid grid-cols-4 gap-1.5">
@@ -3958,13 +3958,13 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                             if (expandedSeries !== i) setExpandedSeries(i);
                           }}
                           placeholder={i >= eventSeriesCount ? 'S.FIN' : `S${i+1}`}
-                          className={`w-full bg-slate-950 border ${expandedSeries === i ? 'border-orange-500' : 'border-slate-800'} rounded-lg px-2 py-2 text-center text-white focus:border-orange-600 outline-none text-sm font-bold`}
+                          className={`w-full bg-[#ffffff] dark:bg-neutral-950 border ${expandedSeries === i ? 'border-orange-500' : 'border-neutral-300 dark:border-neutral-800'} rounded-lg px-2 py-2 text-center text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none text-sm font-bold`}
                           required
                         />
                         <button
                           type="button"
                           onClick={() => toggleExpandSeries(i)}
-                          className={`absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-[9px] transition-colors ${detailedScores[i] && detailedScores[i].length > 0 ? 'bg-green-600 text-white' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}`}
+                          className={`absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-[9px] transition-colors ${detailedScores[i] && detailedScores[i].length > 0 ? 'bg-emerald-600 text-[#ffffff]' : 'bg-neutral-200 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-300 dark:hover:bg-neutral-600'}`}
                           title="Dettaglio Piattelli"
                         >
                           <i className="fas fa-crosshairs"></i>
@@ -3974,10 +3974,10 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                   </div>
                   
                   {expandedSeries !== null && (
-                    <div className="mt-3 p-3 bg-slate-950 rounded-xl border border-slate-800 animate-in fade-in slide-in-from-top-2">
+                    <div className="mt-3 p-3 bg-[#ffffff] dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 animate-in fade-in slide-in-from-top-2">
                       <div className="flex justify-between items-center mb-2">
-                        <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Dettaglio Serie {expandedSeries + 1}</h4>
-                        <button type="button" onClick={() => setExpandedSeries(null)} className="text-slate-500 hover:text-white">
+                        <h4 className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">Dettaglio Serie {expandedSeries + 1}</h4>
+                        <button type="button" onClick={() => setExpandedSeries(null)} className="text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]">
                           <i className="fas fa-times"></i>
                         </button>
                       </div>
@@ -3989,9 +3989,9 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                           return layoutInfo.layout.map((count, groupIdx) => (
                             <div key={groupIdx} className="space-y-1.5">
                               <div className="flex items-center gap-2">
-                                <div className="h-px flex-1 bg-slate-800"></div>
-                                <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest px-2">{layoutInfo.label} {groupIdx + 1}</span>
-                                <div className="h-px flex-1 bg-slate-800"></div>
+                                <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800"></div>
+                                <span className="text-[8px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest px-2">{layoutInfo.label} {groupIdx + 1}</span>
+                                <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800"></div>
                               </div>
                               <div className={`flex flex-wrap ${isDCK ? 'gap-1' : 'gap-1.5'} justify-center`}>
                                 {Array.from({ length: count }).map(() => {
@@ -4002,7 +4002,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                   return (
                                     <div key={targetIdx} className="flex flex-col items-center gap-1">
                                       {mbInfo && (
-                                        <span className="text-[8px] text-slate-500 font-bold">M{mbInfo.machine}</span>
+                                        <span className="text-[8px] text-neutral-500 font-bold">M{mbInfo.machine}</span>
                                       )}
                                       <button
                                         type="button"
@@ -4086,8 +4086,8 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('enable_society_ranking')}</label>
-                  <div className="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-lg px-3 py-2">
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('enable_society_ranking')}</label>
+                  <div className="flex items-center justify-between bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg px-3 py-2">
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
@@ -4109,9 +4109,9 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                             if (res.ok && onEventUpdate) onEventUpdate();
                           });
                         }}
-                        className="w-4 h-4 rounded border-slate-700 text-orange-600 focus:ring-orange-500 bg-slate-950"
+                        className="w-4 h-4 rounded border-neutral-300 dark:border-neutral-700 text-orange-600 focus:ring-orange-500 bg-[#ffffff] dark:bg-neutral-950"
                       />
-                      <label htmlFor="hasSocietyRankingResult" className="text-xs font-bold text-slate-300 cursor-pointer">
+                      <label htmlFor="hasSocietyRankingResult" className="text-xs font-bold text-neutral-700 dark:text-neutral-300 cursor-pointer">
                         {t('enable_action_label')}
                       </label>
                     </div>
@@ -4119,8 +4119,8 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('enable_team_ranking')}</label>
-                  <div className="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-lg px-3 py-2">
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('enable_team_ranking')}</label>
+                  <div className="flex items-center justify-between bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg px-3 py-2">
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
@@ -4142,9 +4142,9 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                             if (res.ok && onEventUpdate) onEventUpdate();
                           });
                         }}
-                        className="w-4 h-4 rounded border-slate-700 text-orange-600 focus:ring-orange-500 bg-slate-950"
+                        className="w-4 h-4 rounded border-neutral-300 dark:border-neutral-700 text-orange-600 focus:ring-orange-500 bg-[#ffffff] dark:bg-neutral-950"
                       />
-                      <label htmlFor="hasTeamRankingResult" className="text-xs font-bold text-slate-300 cursor-pointer">
+                      <label htmlFor="hasTeamRankingResult" className="text-xs font-bold text-neutral-700 dark:text-neutral-300 cursor-pointer">
                         {t('enable_action_label')}
                       </label>
                     </div>
@@ -4152,7 +4152,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('shoot_off_competition_label')} ({t('optional')})</label>
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('shoot_off_competition_label')} ({t('optional')})</label>
                   <input 
                     type="number" 
                     min="0"
@@ -4161,14 +4161,14 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                       setShootOff(e.target.value);
                       setIsDirty(true);
                     }}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:border-orange-600 outline-none"
+                    className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-lg px-3 py-2 text-sm text-neutral-900 dark:text-[#ffffff] focus:border-orange-600 outline-none"
                     placeholder="Es. 24"
                   />
                 </div>
 
-                <div className="pt-3 border-t border-slate-800 flex justify-between items-center">
-                  <div className="text-slate-400">
-                    {t('total')}: <span className="text-xl font-black text-white">{calculateTotal()}</span>
+                <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 flex justify-between items-center">
+                  <div className="text-neutral-500 dark:text-neutral-400">
+                    {t('total')}: <span className="text-xl font-black text-neutral-900 dark:text-[#ffffff]">{calculateTotal()}</span>
                   </div>
                   <div className="flex gap-2">
                     {editingResultId && (
@@ -4184,7 +4184,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                           setExpandedSeries(null);
                           setIsDirty(false);
                         }}
-                        className="px-3 py-2 rounded-lg bg-slate-800 text-slate-300 text-sm font-bold hover:bg-slate-700 transition-all"
+                        className="px-3 py-2 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700 text-sm font-bold hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-all"
                       >
                         {t('cancel')}
                       </button>
@@ -4192,7 +4192,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                     <button 
                       type="submit" 
                       disabled={saving}
-                      className="px-4 py-2 rounded-lg bg-orange-600 text-white text-sm font-bold hover:bg-orange-500 transition-all disabled:opacity-50 flex items-center gap-2"
+                      className="px-4 py-2 rounded-lg bg-orange-600 text-[#ffffff] text-sm font-bold hover:bg-orange-500 transition-all disabled:opacity-50 flex items-center gap-2"
                     >
                       {saving && <i className="fas fa-circle-notch fa-spin"></i>}
                       {saving ? `${t('saving_short')}...` : (editingResultId ? t('update_label') : t('save'))}
@@ -4206,25 +4206,25 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           {/* Results Table Section */}
           <div className={`w-full ${(readOnly || event.status === 'validated' || parsedRows.length > 0) ? 'md:w-full' : 'md:flex-1'} min-w-0 p-4 sm:p-6 md:overflow-y-auto bg-[#ffffff] dark:bg-neutral-950 shrink-0 md:shrink transition-colors`}>
             {parsedRows.length > 0 ? (
-              <div className="space-y-4 bg-white p-6 sm:p-8 rounded-[2rem] border border-slate-200 bg-white text-slate-900 shadow-xl transition-all">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div className="space-y-4 bg-[#ffffff] dark:bg-neutral-900 p-6 sm:p-8 rounded-2xl border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-[#ffffff] shadow-xl transition-all">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-200 dark:border-neutral-800 pb-4">
                   <div>
                     <div className="flex items-center gap-3">
-                      <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight leading-none">
+                      <h3 className="text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight leading-none">
                         {parsedTeamGroups.length > 0 ? 'Anteprima Classifica a Squadre (Excel)' : t('excel_import_preview_title')}
                       </h3>
-                      <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-black">
+                      <span className="px-2.5 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 text-xs font-black">
                         {parsedTeamGroups.length > 0 ? `${parsedTeamGroups.length} squadre (${parsedRows.length} tiratori)` : `${parsedRows.length} tiratori rilevati`}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 mt-2 font-medium">
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-2 font-medium">
                       {parsedTeamGroups.length > 0 
                         ? 'Rivedi le formazioni di squadra e i punteggi dei componenti. Cliccando su "Salva Squadre e Risultati" le squadre verranno create e collegate automaticamente.' 
                         : 'Rivedi i dati caricati dall\'Excel. I risultati identici già registrati vengono automaticamente rilevati e saltati per risparmiare traffico dati.'}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <label className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 shadow-sm active:scale-95">
+                    <label className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-[#ffffff] font-bold text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 shadow-sm active:scale-95">
                       <i className="fas fa-file-excel"></i>
                       <span>{parsedTeamGroups.length > 0 ? 'Ricarica Excel Squadre' : 'Ricarica Excel'}</span>
                       <input
@@ -4240,7 +4240,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                         setParsedRows([]);
                         setParsedTeamGroups([]);
                       }}
-                      className="px-4 py-2 rounded-xl bg-slate-100 border border-slate-200 hover:bg-slate-200 hover:border-slate-300 text-slate-700 font-bold text-xs uppercase tracking-wider transition-all active:scale-95"
+                      className="px-4 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 font-bold text-xs uppercase tracking-wider transition-all active:scale-95"
                     >
                       {t('back_to_results')}
                     </button>
@@ -4249,7 +4249,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                         type="button"
                         disabled={autoRegistering}
                         onClick={handleAutoRegisterUnregisteredShootters}
-                        className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-2"
+                        className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-[#ffffff] font-bold text-xs uppercase tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-2"
                         title="Registra tutti i tiratori mancanti nel database con un solo clic"
                       >
                         {autoRegistering ? <i className="fas fa-circle-notch fa-spin text-xs"></i> : <i className="fas fa-user-plus text-xs"></i>}
@@ -4261,7 +4261,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                         type="button"
                         disabled={saving || rowsNeedsReview.length > 0}
                         onClick={handleSaveAllExcelTeamResults}
-                        className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2 active:scale-95"
+                        className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-[#ffffff] font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2 active:scale-95"
                       >
                         {saving && <i className="fas fa-circle-notch fa-spin"></i>}
                         {saving
@@ -4276,7 +4276,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                         type="button"
                         disabled={saving || rowsNeedsReview.length > 0 || rowsToSave.length === 0 || rowsWithErrors.length > 0}
                         onClick={handleSaveAllExcelResults}
-                        className="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-orange-600/20 flex items-center gap-2 active:scale-95"
+                        className="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-[#ffffff] font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-orange-600/20 flex items-center gap-2 active:scale-95"
                       >
                         {saving && <i className="fas fa-circle-notch fa-spin"></i>}
                         {saving
@@ -4294,19 +4294,19 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
                 {/* Homonym Review Banner */}
                 {rowsNeedsReview.length > 0 && (
-                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 flex items-start justify-between gap-3">
+                  <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/50 flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+                      <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
                         <i className="fas fa-user-check text-sm"></i>
                       </div>
                       <div className="text-xs">
-                        <div className="font-bold text-amber-950 flex items-center gap-2 flex-wrap">
+                        <div className="font-bold text-amber-950 dark:text-amber-200 flex items-center gap-2 flex-wrap">
                           <span>Omonimie / Codici non corrispondenti da verificare ({rowsNeedsReview.length})</span>
-                          <span className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] font-black uppercase">
+                          <span className="px-2 py-0.5 rounded-full bg-amber-200 dark:bg-amber-800/60 text-amber-900 dark:text-amber-200 text-[10px] font-black uppercase">
                             Verifica richiesta
                           </span>
                         </div>
-                        <p className="text-amber-800 mt-0.5 leading-relaxed">
+                        <p className="text-amber-800 dark:text-amber-300/90 mt-0.5 leading-relaxed">
                           Trovati <strong>{rowsNeedsReview.length}</strong> tiratori con stesso nome e cognome nel database ma codice tiratore assente o diverso (es. cacciatori da GestGare). Clicca <strong>&quot;Verifica&quot;</strong> su ogni riga per associare il profilo corretto, aggiungerlo come nuovo o saltarlo.
                         </p>
                       </div>
@@ -4314,7 +4314,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                     <button
                       type="button"
                       onClick={() => setRowStatusFilter('review')}
-                      className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] uppercase tracking-wider transition-all shadow-sm"
+                      className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-[#ffffff] font-bold text-[11px] uppercase tracking-wider transition-all shadow-sm"
                     >
                       Mostra ({rowsNeedsReview.length})
                     </button>
@@ -4323,19 +4323,19 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
                 {/* Auto-registration Banner for Unregistered Shooters */}
                 {rowsUnregistered.length > 0 && (
-                  <div className="p-3.5 rounded-xl bg-purple-50 border border-purple-200 flex items-start justify-between gap-3">
+                  <div className="p-3.5 rounded-xl bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/50 flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center shrink-0 mt-0.5">
+                      <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0 mt-0.5">
                         <i className="fas fa-user-plus text-sm"></i>
                       </div>
                       <div className="text-xs">
-                        <div className="font-bold text-purple-900 flex items-center gap-2">
+                        <div className="font-bold text-purple-900 dark:text-purple-200 flex items-center gap-2">
                           <span>Nuovi Tiratori Rilevati ({rowsUnregistered.length})</span>
-                          <span className="px-2 py-0.5 rounded-full bg-purple-200 text-purple-800 text-[10px] font-black uppercase">
+                          <span className="px-2 py-0.5 rounded-full bg-purple-200 dark:bg-purple-800/60 text-purple-800 dark:text-purple-200 text-[10px] font-black uppercase">
                             Auto-registrazione disponibile
                           </span>
                         </div>
-                        <p className="text-purple-700 mt-0.5 leading-relaxed">
+                        <p className="text-purple-700 dark:text-purple-300/90 mt-0.5 leading-relaxed">
                           Nel file Excel sono presenti <strong>{rowsUnregistered.length}</strong> tiratori non ancora registrati a portale. Cliccando su <strong>"Salva Risultati"</strong> verranno creati automaticamente e associati ai relativi punteggi, oppure puoi cliccare su <strong>"Auto-registra {rowsUnregistered.length} Tiratori"</strong> per registrarli subito a database.
                         </p>
                       </div>
@@ -4344,7 +4344,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                       type="button"
                       disabled={autoRegistering}
                       onClick={handleAutoRegisterUnregisteredShootters}
-                      className="shrink-0 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold text-[11px] uppercase tracking-wider transition-all shadow-sm"
+                      className="shrink-0 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-[#ffffff] font-bold text-[11px] uppercase tracking-wider transition-all shadow-sm"
                     >
                       {autoRegistering ? 'In corso...' : 'Registra ora'}
                     </button>
@@ -4353,17 +4353,17 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
                 {/* Team Formations Overview Banner */}
                 {parsedTeamGroups.length > 0 && (
-                  <div className="p-4 rounded-2xl bg-blue-50/80 border border-blue-200 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-blue-200/60 pb-2">
+                  <div className="p-4 rounded-2xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/50 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-blue-200/60 dark:border-blue-800/50 pb-2">
                       <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs shadow-sm">
+                        <div className="w-7 h-7 rounded-lg bg-blue-600 text-[#ffffff] flex items-center justify-center text-xs shadow-sm">
                           <i className="fas fa-users"></i>
                         </div>
-                        <span className="font-black text-xs text-blue-950 uppercase tracking-wider">
+                        <span className="font-black text-xs text-blue-950 dark:text-blue-200 uppercase tracking-wider">
                           Squadre Rilevate nel File ({parsedTeamGroups.length})
                         </span>
                       </div>
-                      <span className="text-[11px] text-blue-800 font-bold bg-blue-100/70 px-2.5 py-1 rounded-full w-fit">
+                      <span className="text-[11px] text-blue-800 dark:text-blue-200 font-bold bg-blue-100/70 dark:bg-blue-900/50 px-2.5 py-1 rounded-full w-fit">
                         {parsedRows.length} tiratori assegnati alle rispettive squadre
                       </span>
                     </div>
@@ -4372,21 +4372,21 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                         const teamScore = grp.shooters.reduce((sum: number, s: any) => sum + (s.scores || []).reduce((a: number, b: number) => a + b, 0), 0);
                         const unregisteredInTeam = grp.shooters.filter((s: any) => !s.userId).length;
                         return (
-                          <div key={gIdx} className="p-3 rounded-xl bg-white border border-blue-100 shadow-sm flex flex-col justify-between hover:border-blue-300 transition-all">
+                          <div key={gIdx} className="p-3 rounded-xl bg-[#ffffff] dark:bg-neutral-950 border border-blue-100 dark:border-neutral-800 shadow-sm flex flex-col justify-between hover:border-blue-300 dark:hover:border-blue-700 transition-all">
                             <div className="flex items-start justify-between gap-1.5">
-                              <span className="font-black text-xs text-slate-900 truncate" title={grp.teamName}>
+                              <span className="font-black text-xs text-neutral-900 dark:text-[#ffffff] truncate" title={grp.teamName}>
                                 {grp.teamName}
                               </span>
-                              <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px] font-black shrink-0">
+                              <span className="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 text-[9px] font-black shrink-0">
                                 {grp.teamType || 'Regioni'}
                               </span>
                             </div>
-                            <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                              <span className="text-slate-500 font-medium">{grp.shooters.length} tiratori</span>
-                              <span className="font-black text-slate-900">Tot: {teamScore}</span>
+                            <div className="mt-2 pt-2 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between text-[11px]">
+                              <span className="text-neutral-500 dark:text-neutral-400 font-medium">{grp.shooters.length} tiratori</span>
+                              <span className="font-black text-neutral-900 dark:text-[#ffffff]">Tot: {teamScore}</span>
                             </div>
                             {unregisteredInTeam > 0 && (
-                              <div className="mt-1.5 text-[10px] text-purple-700 font-black flex items-center gap-1">
+                              <div className="mt-1.5 text-[10px] text-purple-700 dark:text-purple-400 font-black flex items-center gap-1">
                                 <i className="fas fa-user-plus text-[9px]"></i>
                                 <span>{unregisteredInTeam} nuovo da auto-creare</span>
                               </div>
@@ -4400,12 +4400,12 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
                 {/* Multi-sheet Tabs if multiple sheets found */}
                 {availableSheets.length > 1 && (
-                  <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-100">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 mr-1 shrink-0">Fogli:</span>
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-neutral-200 dark:border-neutral-800">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-neutral-400 mr-1 shrink-0">Fogli:</span>
                     <button
                       type="button"
                       onClick={() => setSelectedSheetFilter('all')}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all shrink-0 ${selectedSheetFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all shrink-0 ${selectedSheetFilter === 'all' ? 'bg-neutral-900 dark:bg-neutral-100 text-[#ffffff] dark:text-neutral-900' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700'}`}
                     >
                       Tutti i fogli ({parsedRows.length})
                     </button>
@@ -4414,7 +4414,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                         key={s.name}
                         type="button"
                         onClick={() => setSelectedSheetFilter(s.name)}
-                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all shrink-0 ${selectedSheetFilter === s.name ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all shrink-0 ${selectedSheetFilter === s.name ? 'bg-neutral-900 dark:bg-neutral-100 text-[#ffffff] dark:text-neutral-900' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700'}`}
                       >
                         {s.name} ({s.count})
                       </button>
@@ -4424,19 +4424,19 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
                 {/* Status Filter Pills */}
                 <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 mr-1">Filtra:</span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-neutral-400 mr-1">Filtra:</span>
                     <button
                       type="button"
                       onClick={() => setRowStatusFilter('all')}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${rowStatusFilter === 'all' ? 'bg-orange-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${rowStatusFilter === 'all' ? 'bg-orange-600 text-[#ffffff] shadow-sm' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700'}`}
                     >
                       Tutti ({parsedRows.length})
                     </button>
                     <button
                       type="button"
                       onClick={() => setRowStatusFilter('to_save')}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${rowStatusFilter === 'to_save' ? 'bg-blue-600 text-white shadow-sm' : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200'}`}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${rowStatusFilter === 'to_save' ? 'bg-blue-600 text-[#ffffff] shadow-sm' : 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800/50'}`}
                     >
                       Da Salvare ({rowsToSave.length})
                     </button>
@@ -4444,7 +4444,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                       <button
                         type="button"
                         onClick={() => setRowStatusFilter('review')}
-                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${rowStatusFilter === 'review' ? 'bg-amber-600 text-white shadow-sm' : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-300'}`}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${rowStatusFilter === 'review' ? 'bg-amber-600 text-[#ffffff] shadow-sm' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 border border-amber-300 dark:border-amber-800/50'}`}
                       >
                         Omonimie ({rowsNeedsReview.length})
                       </button>
@@ -4453,7 +4453,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                       <button
                         type="button"
                         onClick={() => setRowStatusFilter('unregistered')}
-                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${rowStatusFilter === 'unregistered' ? 'bg-purple-600 text-white shadow-sm' : 'bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200'}`}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${rowStatusFilter === 'unregistered' ? 'bg-purple-600 text-[#ffffff] shadow-sm' : 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/50 border border-purple-200 dark:border-purple-800/50'}`}
                       >
                         Nuovi da Registrare ({rowsUnregistered.length})
                       </button>
@@ -4461,7 +4461,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                     <button
                       type="button"
                       onClick={() => setRowStatusFilter('identical')}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${rowStatusFilter === 'identical' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'}`}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${rowStatusFilter === 'identical' ? 'bg-emerald-600 text-[#ffffff] shadow-sm' : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 border border-emerald-200 dark:border-emerald-800/50'}`}
                     >
                       Identici / Saltati ({rowsIdentical.length})
                     </button>
@@ -4469,32 +4469,32 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                       <button
                         type="button"
                         onClick={() => setRowStatusFilter('errors')}
-                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${rowStatusFilter === 'errors' ? 'bg-red-600 text-white shadow-sm' : 'bg-red-50 text-red-700 hover:bg-red-100 border border-red-200'}`}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${rowStatusFilter === 'errors' ? 'bg-red-600 text-[#ffffff] shadow-sm' : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 border border-red-200 dark:border-red-800/50'}`}
                       >
                         Errori ({rowsWithErrors.length})
                       </button>
                     )}
                   </div>
-                  <div className="text-xs text-slate-500 font-medium">
+                  <div className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
                     Visualizzati <strong>{displayedParsedRows.length}</strong> di {parsedRows.length}
                   </div>
                 </div>
 
-                <div className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50/50 custom-scrollbar">
+                <div className="overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-950/40 custom-scrollbar">
                   <table className="w-full text-left border-collapse min-w-[950px]">
                     <thead>
-                      <tr className="border-b border-slate-200 text-[10px] uppercase tracking-widest text-slate-700 bg-slate-100">
-                        <th className="p-3 font-black text-center w-28 text-slate-500">Stato Salvataggio</th>
-                        <th className="p-3 font-black text-slate-500">Tiratore</th>
-                        <th className="p-3 font-black text-center text-slate-500">Codice</th>
-                        <th className="p-3 font-black text-center text-slate-500">Email</th>
-                        <th className="p-3 font-black text-slate-500">Società / Categoria / Qualifica</th>
+                      <tr className="border-b border-neutral-200 dark:border-neutral-800 text-[10px] uppercase tracking-widest text-neutral-600 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-900">
+                        <th className="p-3 font-black text-center w-28">Stato Salvataggio</th>
+                        <th className="p-3 font-black">Tiratore</th>
+                        <th className="p-3 font-black text-center">Codice</th>
+                        <th className="p-3 font-black text-center">Email</th>
+                        <th className="p-3 font-black">Società / Categoria / Qualifica</th>
                         {Array.from({ length: Math.max(eventSeriesCount, ...parsedRows.map(r => r.scores?.length || 0)) }).map((_, i) => (
-                          <th key={i} className="p-3 font-black text-center w-14 text-slate-500 font-bold">{i >= eventSeriesCount ? 'S.FIN' : `S${i + 1}`}</th>
+                          <th key={i} className="p-3 font-black text-center w-14">{i >= eventSeriesCount ? 'S.FIN' : `S${i + 1}`}</th>
                         ))}
-                        <th className="p-3 font-black text-center w-14 text-slate-500">Shoot-Off</th>
-                        <th className="p-3 font-black text-center w-20 text-slate-500 font-bold">Preferenza</th>
-                        <th className="p-3 font-black text-center w-36 text-slate-500">Azioni</th>
+                        <th className="p-3 font-black text-center w-14">Shoot-Off</th>
+                        <th className="p-3 font-black text-center w-20">Preferenza</th>
+                        <th className="p-3 font-black text-center w-36">Azioni</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -4508,66 +4508,66 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                         const isUnregistered = !isManuallySkipped && !needsReview && (!row.userFound || row.saveAction === 'auto_register');
 
                         return (
-                          <tr key={rowKey} className={`border-b border-slate-200 hover:bg-slate-100/50 transition-colors ${isManuallySkipped ? 'bg-slate-100/70 opacity-65' : needsReview ? 'bg-amber-50 border-l-4 border-l-amber-500' : hasErrors ? 'bg-red-500/5' : hasVariation ? 'bg-amber-500/5 border-l-2 border-l-amber-500' : isIdentical ? 'bg-emerald-50/30' : isUnregistered ? 'bg-purple-50/30' : ''}`}>
+                          <tr key={rowKey} className={`border-b border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100/60 dark:hover:bg-neutral-800/40 transition-colors ${isManuallySkipped ? 'bg-neutral-100/70 dark:bg-neutral-900/50 opacity-65' : needsReview ? 'bg-amber-50 dark:bg-amber-950/20 border-l-4 border-l-amber-500' : hasErrors ? 'bg-red-500/5' : hasVariation ? 'bg-amber-500/5 border-l-2 border-l-amber-500' : isIdentical ? 'bg-emerald-50/30 dark:bg-emerald-950/15' : isUnregistered ? 'bg-purple-50/30 dark:bg-purple-950/15' : ''}`}>
                             <td className="p-3 text-center">
                               {isManuallySkipped ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-black uppercase" title="Riga saltata manualmente dall'admin. Non verrà salvata.">
-                                  <i className="fas fa-ban text-xs text-slate-500"></i>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-[10px] font-black uppercase" title="Riga saltata manualmente dall'admin. Non verrà salvata.">
+                                  <i className="fas fa-ban text-xs text-neutral-500"></i>
                                   <span>Saltato</span>
                                 </span>
                               ) : needsReview ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-black uppercase" title={row.errors.join('\n')}>
-                                  <i className="fas fa-user-check text-xs text-amber-600"></i>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 text-[10px] font-black uppercase" title={row.errors.join('\n')}>
+                                  <i className="fas fa-user-check text-xs text-amber-600 dark:text-amber-400"></i>
                                   <span>Omonimia ({row.homonymCandidates?.length || 1})</span>
                                 </span>
                               ) : hasErrors ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-black uppercase" title={row.errors.join('\n')}>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 text-[10px] font-black uppercase" title={row.errors.join('\n')}>
                                   <i className="fas fa-exclamation-circle text-xs"></i>
                                   <span>Errore</span>
                                 </span>
                               ) : isIdentical ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase" title="Risultato identico al database. Verrà saltato per risparmiare traffico dati.">
-                                  <i className="fas fa-check-double text-xs text-emerald-600"></i>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-[10px] font-black uppercase" title="Risultato identico al database. Verrà saltato per risparmiare traffico dati.">
+                                  <i className="fas fa-check-double text-xs text-emerald-600 dark:text-emerald-400"></i>
                                   <span>Saltato</span>
                                 </span>
                               ) : isUnregistered ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-black uppercase" title="Tiratore non registrato: verrà creato automaticamente al salvataggio.">
-                                  <i className="fas fa-user-plus text-xs text-purple-600"></i>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-300 text-[10px] font-black uppercase" title="Tiratore non registrato: verrà creato automaticamente al salvataggio.">
+                                  <i className="fas fa-user-plus text-xs text-purple-600 dark:text-purple-400"></i>
                                   <span>Da Creare</span>
                                 </span>
                               ) : hasVariation ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-black uppercase" title="Punteggio modificato. Verrà aggiornato nel database.">
-                                  <i className="fas fa-sync text-xs text-amber-600"></i>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-[10px] font-black uppercase" title="Punteggio modificato. Verrà aggiornato nel database.">
+                                  <i className="fas fa-sync text-xs text-amber-600 dark:text-amber-400"></i>
                                   <span>Aggiorna</span>
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-black uppercase" title="Nuovo risultato. Verrà salvato nel database.">
-                                  <i className="fas fa-plus-circle text-xs text-blue-600"></i>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 text-[10px] font-black uppercase" title="Nuovo risultato. Verrà salvato nel database.">
+                                  <i className="fas fa-plus-circle text-xs text-blue-600 dark:text-blue-400"></i>
                                   <span>Nuovo</span>
                                 </span>
                               )}
                             </td>
                             <td className="p-3">
-                              <div className={`font-black text-slate-900 text-xs flex flex-wrap items-center gap-1.5 ${hasVariation ? 'underline decoration-amber-500 decoration-2 underline-offset-4' : ''}`}>
+                              <div className={`font-black text-neutral-900 dark:text-[#ffffff] text-xs flex flex-wrap items-center gap-1.5 ${hasVariation ? 'underline decoration-amber-500 decoration-2 underline-offset-4' : ''}`}>
                                 <span>{row.surname} {row.name}</span>
                                 {row.homonymResolution === 'matched' && !isManuallySkipped && (
-                                  <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-black uppercase">
+                                  <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-[9px] font-black uppercase">
                                     Verificato
                                   </span>
                                 )}
                                 {row.homonymResolution === 'created' && !isManuallySkipped && (
-                                  <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px] font-black uppercase">
+                                  <span className="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 text-[9px] font-black uppercase">
                                     Creato
                                   </span>
                                 )}
                                 {row.teamName && (
-                                  <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1">
+                                  <span className="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1">
                                     <i className="fas fa-users text-[8px]"></i>
                                     {row.teamName}
                                   </span>
                                 )}
                                 {row._sheetSource && availableSheets.length > 1 && (
-                                  <span className="px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 text-[9px] font-normal">
+                                  <span className="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 text-[9px] font-normal">
                                     {row._sheetSource}
                                   </span>
                                 )}
@@ -4575,31 +4575,31 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                               {!isManuallySkipped && row.errors.length > 0 && (
                                 <div className="mt-1 space-y-0.5">
                                   {row.errors.map((err: string, eIdx: number) => (
-                                    <div key={eIdx} className={`text-[9.5px] font-bold leading-snug ${err.startsWith("OMONIMIA:") ? 'text-amber-800 font-black' : err.startsWith("ATTENZIONE:") ? 'text-amber-700' : err.startsWith("Variazione:") ? 'text-amber-800 font-black' : err.startsWith("INFO:") ? 'text-purple-700' : 'text-red-700'}`}>
+                                    <div key={eIdx} className={`text-[9.5px] font-bold leading-snug ${err.startsWith("OMONIMIA:") ? 'text-amber-700 dark:text-amber-300 font-black' : err.startsWith("ATTENZIONE:") ? 'text-amber-700 dark:text-amber-400' : err.startsWith("Variazione:") ? 'text-amber-700 dark:text-amber-300 font-black' : err.startsWith("INFO:") ? 'text-purple-700 dark:text-purple-300' : 'text-red-700 dark:text-red-400'}`}>
                                       • {err}
                                     </div>
                                   ))}
                                 </div>
                               )}
                             </td>
-                            <td className="p-3 text-center font-mono text-xs text-slate-600 font-bold">
-                              {row.shooterCode || <span className="text-[10px] font-sans italic text-slate-400">assente</span>}
+                            <td className="p-3 text-center font-mono text-xs text-neutral-600 dark:text-neutral-300 font-bold">
+                              {row.shooterCode || <span className="text-[10px] font-sans italic text-neutral-400">assente</span>}
                             </td>
-                            <td className="p-3 text-center text-xs text-slate-500">{row.email}</td>
+                            <td className="p-3 text-center text-xs text-neutral-500 dark:text-neutral-400">{row.email}</td>
                             <td className="p-3 text-xs">
-                              <div className="text-slate-800 font-bold">{row.society}</div>
+                              <div className="text-neutral-800 dark:text-neutral-200 font-bold">{row.society}</div>
                               <div className="flex gap-1 mt-1">
-                                <span className="px-1.5 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-100 text-[9px] font-black">{row.category}</span>
+                                <span className="px-1.5 py-0.5 rounded bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800/40 text-[9px] font-black">{row.category}</span>
                                 {row.qualification && (
-                                  <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100 text-[9px] font-black">{row.qualification}</span>
+                                  <span className="px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/40 text-[9px] font-black">{row.qualification}</span>
                                 )}
                               </div>
                             </td>
                             {row.scores.map((s: number, sIdx: number) => (
-                              <td key={sIdx} className="p-3 text-center font-black text-sm text-slate-950" title={row.seriesFields && row.seriesFields[sIdx] ? `Serie ${sIdx + 1} - Campo ${row.seriesFields[sIdx]}` : `Serie ${sIdx + 1}`}>{s}</td>
+                              <td key={sIdx} className="p-3 text-center font-black text-sm text-neutral-950 dark:text-[#ffffff]" title={row.seriesFields && row.seriesFields[sIdx] ? `Serie ${sIdx + 1} - Campo ${row.seriesFields[sIdx]}` : `Serie ${sIdx + 1}`}>{s}</td>
                             ))}
-                            <td className="p-3 text-center font-black text-sm text-amber-600">{row.shootOff !== null && row.shootOff !== undefined ? row.shootOff : 0}</td>
-                            <td className="p-3 text-center text-[10px] font-black uppercase text-slate-500">
+                            <td className="p-3 text-center font-black text-sm text-amber-600 dark:text-amber-400">{row.shootOff !== null && row.shootOff !== undefined ? row.shootOff : 0}</td>
+                            <td className="p-3 text-center text-[10px] font-black uppercase text-neutral-500 dark:text-neutral-400">
                               {row.rankingPreference === 'qualifica' ? 'Qualifica' : 'Categoria'}
                             </td>
                             <td className="p-3 text-center">
@@ -4608,7 +4608,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                   <button
                                     type="button"
                                     onClick={() => handleRestoreImportRow(rowKey)}
-                                    className="px-2.5 py-1.5 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white text-[9px] font-black uppercase tracking-wider border border-emerald-200 transition-all flex items-center gap-1 shadow-sm"
+                                    className="px-2.5 py-1.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-[#ffffff] text-[9px] font-black uppercase tracking-wider border border-emerald-200 dark:border-emerald-800/50 transition-all flex items-center gap-1 shadow-sm"
                                     title="Ripristina questa riga nell'importazione"
                                   >
                                     <i className="fas fa-undo text-[8px]"></i>
@@ -4622,7 +4622,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                         setHomonymSearchTerm('');
                                         setHomonymModalRowId(rowKey);
                                       }}
-                                      className="px-2.5 py-1.5 rounded bg-amber-500 text-white hover:bg-amber-600 text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1 shadow-sm"
+                                      className="px-2.5 py-1.5 rounded bg-amber-500 text-[#ffffff] hover:bg-amber-600 text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1 shadow-sm"
                                       title="Verifica omonimie, associa a un tiratore esistente o creane uno nuovo"
                                     >
                                       <i className="fas fa-user-check text-[9px]"></i>
@@ -4631,7 +4631,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                     <button
                                       type="button"
                                       onClick={() => handleSkipImportRow(rowKey)}
-                                      className="px-2 py-1.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-600 hover:text-white text-[9px] font-black uppercase tracking-wider border border-slate-200 transition-all flex items-center gap-1 shadow-sm"
+                                      className="px-2 py-1.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-600 hover:text-[#ffffff] text-[9px] font-black uppercase tracking-wider border border-neutral-200 dark:border-neutral-700 transition-all flex items-center gap-1 shadow-sm"
                                       title="Salta questa riga senza eliminarla"
                                     >
                                       <span>Salta</span>
@@ -4642,7 +4642,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                     <button
                                       type="button"
                                       onClick={() => handleCreateUserInline(rowKey)}
-                                      className="px-2.5 py-1.5 rounded bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white text-[9px] font-black uppercase tracking-wider border border-blue-200 transition-all flex items-center gap-1 shadow-sm"
+                                      className="px-2.5 py-1.5 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-[#ffffff] text-[9px] font-black uppercase tracking-wider border border-blue-200 dark:border-blue-800/50 transition-all flex items-center gap-1 shadow-sm"
                                       title="Registra Tiratore a database con questi dati Excel"
                                     >
                                       <i className="fas fa-user-plus text-[9px]"></i>
@@ -4651,7 +4651,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                     <button
                                       type="button"
                                       onClick={() => handleSkipImportRow(rowKey)}
-                                      className="px-2 py-1.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-600 hover:text-white text-[9px] font-black uppercase tracking-wider border border-slate-200 transition-all flex items-center gap-1 shadow-sm"
+                                      className="px-2 py-1.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-600 hover:text-[#ffffff] text-[9px] font-black uppercase tracking-wider border border-neutral-200 dark:border-neutral-700 transition-all flex items-center gap-1 shadow-sm"
                                       title="Salta questa riga senza eliminarla"
                                     >
                                       <span>Salta</span>
@@ -4664,7 +4664,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                     setParsedRows(prev => prev.filter(r => (r._rowId || String(r.index)) !== rowKey));
                                     triggerToast("Riga rimossa dall'importazione.", "info");
                                   }}
-                                  className="px-2 py-1.5 rounded bg-red-50 text-red-600 hover:bg-red-600 hover:text-white text-[9px] font-black uppercase tracking-wider border border-red-200 transition-all flex items-center gap-1 shadow-sm"
+                                  className="px-2 py-1.5 rounded bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-[#ffffff] text-[9px] font-black uppercase tracking-wider border border-red-200 dark:border-red-800/50 transition-all flex items-center gap-1 shadow-sm"
                                   title="Escludi definitivamente questa riga dall'importazione"
                                 >
                                   <i className="fas fa-trash text-[8px]"></i>
@@ -4808,19 +4808,19 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
               />
             ) : viewMode === 'societa' ? (
               societyRanking.length === 0 ? (
-                <div className="text-center py-12 text-slate-500">
+                <div className="text-center py-12 text-neutral-500 dark:text-neutral-400">
                   <i className="fas fa-users text-4xl mb-3 opacity-50"></i>
                   <p>{t('no_societies_found_in_results')}</p>
                 </div>
               ) : (
                 <div className="space-y-4">
                   {/* Regolamento Classifica Società */}
-                  <div className="bg-slate-900/60 border border-slate-800 p-4 rounded-xl text-xs text-slate-400 flex items-start gap-3 shadow-lg backdrop-blur-sm">
-                    <div className="w-8 h-8 rounded-lg bg-orange-600/10 text-orange-500 flex items-center justify-center border border-orange-500/20 shrink-0">
+                  <div className="bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200 dark:border-neutral-800 p-4 rounded-xl text-xs text-neutral-600 dark:text-neutral-400 flex items-start gap-3 shadow-sm">
+                    <div className="w-8 h-8 rounded-lg bg-orange-500/10 text-orange-500 flex items-center justify-center border border-orange-500/20 shrink-0">
                       <i className="fas fa-info-circle text-sm"></i>
                     </div>
                     <div>
-                      <p className="font-bold text-slate-200 uppercase tracking-widest text-[10px] mb-1">
+                      <p className="font-bold text-neutral-900 dark:text-neutral-200 uppercase tracking-widest text-[10px] mb-1">
                         {language === 'it' ? 'Regolamento Classifica Società TAV' : 'TAV Club Ranking Policy'}
                       </p>
                       <p className="leading-relaxed">
@@ -4832,43 +4832,43 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                   </div>
 
                   {societyRanking.map((soc, idx) => (
-                    <div key={soc.societyName} className="bg-slate-900/50 rounded-xl border border-slate-800 overflow-hidden">
-                      <div className="flex items-center justify-between p-4 bg-slate-800/50">
+                    <div key={soc.societyName} className="bg-[#ffffff] dark:bg-neutral-900/60 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden shadow-sm">
+                      <div className="flex items-center justify-between p-4 bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800">
                         <div className="flex items-center gap-4">
-                          <div className="w-8 h-8 rounded-full bg-orange-600/20 text-orange-500 flex items-center justify-center font-black text-lg border border-orange-500/30">
+                          <div className="w-8 h-8 rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-400 flex items-center justify-center font-black text-lg border border-orange-500/30">
                             {idx + 1}
                           </div>
-                          <h4 className="text-lg font-bold text-white uppercase tracking-widest">{soc.societyName}</h4>
+                          <h4 className="text-lg font-bold text-neutral-900 dark:text-[#ffffff] uppercase tracking-widest">{soc.societyName}</h4>
                         </div>
                         <div className="text-2xl font-black text-orange-500">
-                          {soc.totalScore} <span className="text-xs text-slate-500 uppercase tracking-widest font-normal">pt</span>
+                          {soc.totalScore} <span className="text-xs text-neutral-500 dark:text-neutral-400 uppercase tracking-widest font-normal">pt</span>
                         </div>
                       </div>
-                      <div className="p-4 bg-slate-950/50">
-                        <h5 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">{t('top_3_results_label')}</h5>
+                      <div className="p-4 bg-[#ffffff] dark:bg-neutral-950/40">
+                        <h5 className="text-xs font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-3">{t('top_3_results_label')}</h5>
                         <div className="space-y-2">
                           {soc.shooters.map((shooter, sIdx) => (
-                            <div key={shooter.id} className="flex justify-between items-center p-2 rounded-lg bg-slate-900 border border-slate-800/50">
+                            <div key={shooter.id} className="flex justify-between items-center p-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
                               <div className="flex items-center gap-3">
-                                <span className="text-slate-500 font-black text-xs">{sIdx + 1}.</span>
-                                <span className="text-sm font-bold text-white">{shooter.user_surname} {shooter.user_name}</span>
+                                <span className="text-neutral-500 dark:text-neutral-400 font-black text-xs">{sIdx + 1}.</span>
+                                <span className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">{shooter.user_surname} {shooter.user_name}</span>
                                 <div className="flex items-center gap-1">
                                   {formatDisplayValue(shooter.category_at_time || shooter.category, 'category') && (
-                                    <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-black border ${ (event.ranking_preference_override || shooter.ranking_preference_override || shooter.ranking_preference || 'categoria') === 'categoria' ? 'bg-orange-500/20 text-orange-400 border-orange-500/30' : 'bg-slate-700 text-slate-200 border-slate-600'}`}>
+                                    <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-black border ${ (event.ranking_preference_override || shooter.ranking_preference_override || shooter.ranking_preference || 'categoria') === 'categoria' ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30' : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border-neutral-300 dark:border-neutral-700'}`}>
                                       {formatDisplayValue(shooter.category_at_time || shooter.category, 'category')}
                                     </span>
                                   )}
                                   {formatDisplayValue(shooter.category_at_time || shooter.category, 'category') && formatDisplayValue(getShooterQualification(shooter), 'qualification') && (
-                                    <span className="text-slate-700 text-[10px]">/</span>
+                                    <span className="text-neutral-400 dark:text-neutral-600 text-[10px]">/</span>
                                   )}
                                   {formatDisplayValue(getShooterQualification(shooter), 'qualification') && (
-                                    <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-black border ${ (event.ranking_preference_override || shooter.ranking_preference_override || shooter.ranking_preference || 'categoria') === 'qualifica' ? 'bg-orange-500/20 text-orange-400 border-orange-500/30' : 'bg-slate-800 text-slate-500 border-slate-700'}`}>
+                                    <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-black border ${ (event.ranking_preference_override || shooter.ranking_preference_override || shooter.ranking_preference || 'categoria') === 'qualifica' ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700'}`}>
                                       {formatDisplayValue(getShooterQualification(shooter), 'qualification')}
                                     </span>
                                   )}
                                 </div>
                               </div>
-                              <div className="font-black text-white">
+                              <div className="font-black text-neutral-900 dark:text-[#ffffff]">
                                 {shooter.totalscore}
                               </div>
                             </div>
@@ -4880,7 +4880,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                 </div>
               )
             ) : filteredResults.length === 0 ? (
-              <div className="text-center py-12 text-slate-500">
+              <div className="text-center py-12 text-neutral-500 dark:text-neutral-400">
                 <i className="fas fa-clipboard-list text-4xl mb-3 opacity-50"></i>
                 <p>{t('no_results')}</p>
               </div>
@@ -4888,7 +4888,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-800 text-[9px] sm:text-[10px] uppercase tracking-widest text-slate-500">
+                    <tr className="border-b border-neutral-200 dark:border-neutral-800 text-[9px] sm:text-[10px] uppercase tracking-widest text-neutral-500 dark:text-neutral-400">
                       <th className="p-2 sm:p-3 font-black">{t('pos_short')}</th>
                       <th className="p-2 sm:p-3 font-black text-center">PETT</th>
                       <th className="p-2 sm:p-3 font-black">{t('shooter')}</th>
@@ -4915,12 +4915,12 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                       
                       if (r.is_registered_only) {
                         return (
-                          <tr key={`reg-${r.registration_id}`} className="border-b border-slate-800/50 bg-slate-900/30">
-                            <td className="p-2 sm:p-3 text-slate-500 font-bold text-xs sm:text-sm">-</td>
+                          <tr key={`reg-${r.registration_id}`} className="border-b border-neutral-200/70 dark:border-neutral-800/60 bg-neutral-50/70 dark:bg-neutral-900/30">
+                            <td className="p-2 sm:p-3 text-neutral-500 dark:text-neutral-400 font-bold text-xs sm:text-sm">-</td>
                             <td className="p-2 sm:p-3 text-center text-orange-500 font-black text-xs">
                               {r.bib_number || '-'}
                             </td>
-                            <td className="p-2 sm:p-3 text-slate-300 font-medium text-xs sm:text-sm">
+                            <td className="p-2 sm:p-3 text-neutral-700 dark:text-neutral-300 font-medium text-xs sm:text-sm">
                               <div className="flex flex-col">
                                 <span>{r.user_surname} {r.user_name}</span>
                                 {r.shooter_code && (
@@ -4928,18 +4928,18 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                 )}
                               </div>
                             </td>
-                            <td className="p-2 sm:p-3 text-slate-500 text-[9px] sm:text-[10px]">
+                            <td className="p-2 sm:p-3 text-neutral-500 dark:text-neutral-400 text-[9px] sm:text-[10px]">
                               <div className="flex items-center gap-1">
                                 {formatDisplayValue(r.category, 'category') && (
-                                  <span className={`px-1.5 py-0.5 rounded ${r.registration_type !== 'Qualifica' && r.registration_type !== 'Per Qualifica' ? 'bg-orange-500/20 text-orange-400 font-bold border border-orange-500/30' : 'bg-slate-800 text-slate-500'}`}>
+                                  <span className={`px-1.5 py-0.5 rounded ${r.registration_type !== 'Qualifica' && r.registration_type !== 'Per Qualifica' ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400 font-bold border border-orange-500/30' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400'}`}>
                                     {formatDisplayValue(r.category, 'category')}
                                   </span>
                                 )}
                                 {formatDisplayValue(r.category, 'category') && formatDisplayValue(getShooterQualification(r), 'qualification') && (
-                                  <span className="text-slate-800">/</span>
+                                  <span className="text-neutral-300 dark:text-neutral-700">/</span>
                                 )}
                                 {formatDisplayValue(getShooterQualification(r), 'qualification') && (
-                                  <span className={`px-1.5 py-0.5 rounded ${r.registration_type === 'Qualifica' || r.registration_type === 'Per Qualifica' ? 'bg-orange-500/20 text-orange-400 font-bold border border-orange-500/30' : 'bg-slate-800 text-slate-500'}`}>
+                                  <span className={`px-1.5 py-0.5 rounded ${r.registration_type === 'Qualifica' || r.registration_type === 'Per Qualifica' ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400 font-bold border border-orange-500/30' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400'}`}>
                                     {formatDisplayValue(getShooterQualification(r), 'qualification')}
                                   </span>
                                 )}
@@ -4947,10 +4947,10 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                               </div>
                             </td>
                             {Array.from({ length: maxSeriesCount }).map((_, i) => (
-                              <td key={i} className="p-2 sm:p-3 text-center text-slate-700">-</td>
+                              <td key={i} className="p-2 sm:p-3 text-center text-neutral-400 dark:text-neutral-600">-</td>
                             ))}
-                            <td className="p-2 sm:p-3 text-right text-slate-700 font-bold">-</td>
-                            <td className="p-2 sm:p-3 text-right text-slate-700">-</td>
+                            <td className="p-2 sm:p-3 text-right text-neutral-400 dark:text-neutral-600 font-bold">-</td>
+                            <td className="p-2 sm:p-3 text-right text-neutral-400 dark:text-neutral-600">-</td>
                             {!readOnly && event.status !== 'validated' && (
                               <td className="p-2 sm:p-3 text-center">
                                   <button
@@ -4991,13 +4991,13 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
 
                       return (
                         <React.Fragment key={r.id}>
-                          <tr className="border-b border-slate-800/50 transition-colors">
-                            <td className="p-2 sm:p-3 text-white font-bold text-xs sm:text-sm whitespace-nowrap">
+                          <tr className="border-b border-neutral-200/70 dark:border-neutral-800/60 hover:bg-neutral-50 dark:hover:bg-neutral-900/40 transition-colors">
+                            <td className="p-2 sm:p-3 text-neutral-900 dark:text-[#ffffff] font-bold text-xs sm:text-sm whitespace-nowrap">
                               <span className="inline-flex items-center gap-1.5">
                                 <span>{idx + 1}</span>
                                 {getPrizeStatus(r) && (
                                   <span
-                                    className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-amber-400/20 border border-amber-400/60 text-amber-500 dark:text-amber-300 text-[9px] font-black leading-none"
+                                    className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-amber-400/20 border border-amber-400/60 text-amber-600 dark:text-amber-300 text-[9px] font-black leading-none"
                                     title="A premio (P)"
                                   >
                                     P
@@ -5008,7 +5008,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                             <td className="p-2 sm:p-3 text-center text-orange-500 font-black text-xs sm:text-sm">
                               {r.bib_number || '-'}
                             </td>
-                            <td className="p-2 sm:p-3 text-white font-medium text-xs sm:text-sm">
+                            <td className="p-2 sm:p-3 text-neutral-900 dark:text-[#ffffff] font-medium text-xs sm:text-sm">
                               <div className="flex flex-col">
                                 <div className="flex items-center gap-2">
                                   {r.user_surname} {r.user_name}
@@ -5021,18 +5021,18 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                 )}
                               </div>
                             </td>
-                            <td className="p-2 sm:p-3 text-slate-400 text-[9px] sm:text-[10px]">
+                            <td className="p-2 sm:p-3 text-neutral-500 dark:text-neutral-400 text-[9px] sm:text-[10px]">
                               <div className="flex items-center gap-1">
                                 {formatDisplayValue(rCat, 'category') && (
-                                  <span className={`px-1.5 py-0.5 rounded ${effectivePref === 'categoria' ? 'bg-orange-500/20 text-orange-400 font-bold border border-orange-500/30' : 'bg-slate-800 text-slate-500'}`}>
+                                  <span className={`px-1.5 py-0.5 rounded ${effectivePref === 'categoria' ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400 font-bold border border-orange-500/30' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400'}`}>
                                     {formatDisplayValue(rCat, 'category')}
                                   </span>
                                 )}
                                 {formatDisplayValue(rCat, 'category') && formatDisplayValue(rQual, 'qualification') && (
-                                  <span className="text-slate-700">/</span>
+                                  <span className="text-neutral-300 dark:text-neutral-700">/</span>
                                 )}
                                 {formatDisplayValue(rQual, 'qualification') && (
-                                  <span className={`px-1.5 py-0.5 rounded ${effectivePref === 'qualifica' ? 'bg-orange-500/20 text-orange-400 font-bold border border-orange-500/30' : 'bg-slate-800 text-slate-500'}`}>
+                                  <span className={`px-1.5 py-0.5 rounded ${effectivePref === 'qualifica' ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400 font-bold border border-orange-500/30' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400'}`}>
                                     {formatDisplayValue(rQual, 'qualification')}
                                   </span>
                                 )}
@@ -5040,7 +5040,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                               </div>
                             </td>
                           {Array.from({ length: maxSeriesCount }).map((_, i) => (
-                            <td key={i} className={`p-2 sm:p-3 font-mono text-[11px] sm:text-sm text-center ${r.scores && r.scores[i] === maxSeriesScore ? 'text-red-500 font-black' : 'text-slate-300'}`}>
+                            <td key={i} className={`p-2 sm:p-3 font-mono text-[11px] sm:text-sm text-center ${r.scores && r.scores[i] === maxSeriesScore ? 'text-red-500 font-black' : 'text-neutral-700 dark:text-neutral-300'}`}>
                               {r.scores && r.scores[i] !== undefined ? r.scores[i] : '-'}
                             </td>
                           ))}
@@ -5050,7 +5050,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                               {r.detailedScores && r.detailedScores.some((s: any) => s && s.length > 0) && (
                                 <button 
                                   onClick={() => setExpandedResultId(expandedResultId === r.id ? null : r.id)}
-                                  className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white flex items-center justify-center transition-colors ml-1 sm:ml-2"
+                                  className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700 hover:text-neutral-900 dark:hover:text-[#ffffff] flex items-center justify-center transition-colors ml-1 sm:ml-2"
                                   title={t('hits_detail')}
                                 >
                                   <i className={`fas fa-chevron-${expandedResultId === r.id ? 'up' : 'down'} text-[8px] sm:text-[10px]`}></i>
@@ -5058,14 +5058,14 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                               )}
                             </div>
                           </td>
-                          <td className="p-2 sm:p-3 text-slate-400 font-bold text-right text-xs sm:text-sm">{r.shoot_off !== null ? r.shoot_off : '-'}</td>
+                          <td className="p-2 sm:p-3 text-neutral-500 dark:text-neutral-400 font-bold text-right text-xs sm:text-sm">{r.shoot_off !== null ? r.shoot_off : '-'}</td>
                           {!readOnly && event.status !== 'validated' && (
                             <td className="p-2 sm:p-3 text-center">
                               <div className="flex items-center justify-center gap-2">
                                 <button 
                                   onClick={() => handleEditResult(r)}
                                   disabled={event.status === 'validated'}
-                                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-colors ${event.status === 'validated' ? 'bg-slate-800 text-slate-600 cursor-not-allowed' : 'bg-blue-950/30 text-blue-500 hover:bg-blue-600 hover:text-white'}`}
+                                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-colors ${event.status === 'validated' ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-400 dark:text-neutral-600 cursor-not-allowed' : 'bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-500 hover:bg-blue-600 hover:text-[#ffffff]'}`}
                                   title="Modifica"
                                 >
                                   <i className="fas fa-edit text-xs sm:text-sm"></i>
@@ -5073,7 +5073,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                 <button 
                                   onClick={() => handleDeleteResult(r.id)}
                                   disabled={event.status === 'validated'}
-                                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-colors ${event.status === 'validated' ? 'bg-slate-800 text-slate-600 cursor-not-allowed' : 'bg-red-950/30 text-red-500 hover:bg-red-600 hover:text-white'}`}
+                                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-colors ${event.status === 'validated' ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-400 dark:text-neutral-600 cursor-not-allowed' : 'bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-500 hover:bg-red-600 hover:text-[#ffffff]'}`}
                                   title="Elimina"
                                 >
                                   <i className="fas fa-trash-alt text-xs sm:text-sm"></i>
@@ -5083,7 +5083,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                           )}
                         </tr>
                         {expandedResultId === r.id && (
-                          <tr className="bg-slate-900/30 border-b border-slate-800/50">
+                          <tr className="bg-neutral-50 dark:bg-neutral-900/40 border-b border-neutral-200 dark:border-neutral-800/60">
                             <td colSpan={(readOnly || event.status === 'validated') ? 6 + maxSeriesCount : 7 + maxSeriesCount} className="p-4">
                               <div className="space-y-3">
                                 {r.scores.map((score: number, sIdx: number) => {
@@ -5093,12 +5093,12 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                     : Array.from({ length: targetsPerSeries }, (_, i) => i < score);
                                   
                                   return (
-                                    <div key={sIdx} className="flex flex-col gap-2 p-3 bg-slate-900/50 rounded-xl border border-slate-800/50">
+                                    <div key={sIdx} className="flex flex-col gap-2 p-3 bg-[#ffffff] dark:bg-neutral-900/70 rounded-xl border border-neutral-200 dark:border-neutral-800">
                                       <div className="flex justify-between items-center px-1">
-                                        <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                        <div className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">
                                           {sIdx >= eventSeriesCount ? 'S. Fin.' : `Serie ${sIdx + 1}`}{r.seriesFields && r.seriesFields[sIdx] ? ` - Campo ${r.seriesFields[sIdx]}` : ''}
                                         </div>
-                                        <div className="text-sm font-black text-orange-500">{score}<span className="text-[8px] text-slate-500 ml-0.5">/{maxSeriesScore}</span></div>
+                                        <div className="text-sm font-black text-orange-500">{score}<span className="text-[8px] text-neutral-500 dark:text-neutral-400 ml-0.5">/{maxSeriesScore}</span></div>
                                       </div>
                                       <div className="flex flex-wrap gap-4 items-end">
                                         {(() => {
@@ -5106,7 +5106,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                                           let absIdx = 0;
                                           return layoutInfo.layout.map((count, gIdx) => (
                                             <div key={gIdx} className="flex flex-col gap-1">
-                                              <span className="text-[7px] text-slate-600 font-black uppercase tracking-tight opacity-70 leading-none">{layoutInfo.label.charAt(0)}{gIdx + 1}</span>
+                                              <span className="text-[7px] text-neutral-500 dark:text-neutral-400 font-black uppercase tracking-tight opacity-70 leading-none">{layoutInfo.label.charAt(0)}{gIdx + 1}</span>
                                               <div className="flex gap-0.5">
                                                 {Array.from({ length: count }).map(() => {
                                                   const tIdx = absIdx++;
@@ -5151,7 +5151,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             whileTap={{ scale: 0.95 }}
             onClick={() => fetchResultsAndTeams(false)}
             disabled={loading}
-            className="flex items-center gap-2 px-6 py-3 rounded-full bg-slate-900/90 [.light-theme_&]:bg-white/95 backdrop-blur-md border border-slate-800/50 [.light-theme_&]:border-slate-300 shadow-2xl text-slate-300 [.light-theme_&]:text-slate-600 hover:text-slate-100 [.light-theme_&]:hover:text-black transition-all font-bold uppercase tracking-widest text-[10px] disabled:opacity-50 disabled:cursor-not-allowed disabled:text-slate-500 [.light-theme_&]:disabled:text-slate-500"
+            className="flex items-center gap-2 px-6 py-3 rounded-full bg-[#ffffff]/95 dark:bg-neutral-900/95 backdrop-blur-md border border-neutral-200 dark:border-neutral-800 shadow-2xl text-neutral-700 dark:text-neutral-200 hover:text-neutral-900 dark:hover:text-[#ffffff] transition-all font-bold uppercase tracking-widest text-[10px] disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <i className={`fas fa-sync-alt ${loading ? 'fa-spin' : ''}`}></i>
             <span>{loading ? t('loading_short') : t('refresh')}</span>
@@ -5165,39 +5165,39 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[1060] flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm"
+            className="fixed inset-0 z-[1060] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-5xl h-[90vh] flex flex-col overflow-hidden shadow-xl"
+              className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-5xl h-[90vh] flex flex-col overflow-hidden shadow-2xl"
             >
-              <div className="p-6 border-b border-slate-800 flex justify-between items-center bg-slate-900/50 backdrop-blur-md">
+              <div className="p-6 border-b border-neutral-200 dark:border-neutral-800 flex justify-between items-center bg-neutral-50 dark:bg-neutral-950/60">
                 <div>
-                  <h3 className="text-xl font-black text-white uppercase tracking-tight">Anteprima PDF</h3>
-                  <p className="text-xs text-slate-500 uppercase tracking-widest mt-1">Verifica il documento prima di scaricarlo</p>
+                  <h3 className="text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight">Anteprima PDF</h3>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mt-1">Verifica il documento prima di scaricarlo</p>
                 </div>
                 <div className="flex gap-3">
                   <button
                     onClick={() => generatePDF(true)}
-                    className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-black text-xs uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-orange-600/20"
+                    className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-[#ffffff] font-black text-xs uppercase tracking-widest transition-all active:scale-95 shadow-sm"
                   >
                     <i className="fas fa-download"></i>
                     Scarica Ora
                   </button>
                   <button
                     onClick={closePDFPreview}
-                    className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 flex items-center justify-center transition-all"
+                    className="w-10 h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 flex items-center justify-center transition-all"
                   >
                     <i className="fas fa-times"></i>
                   </button>
                 </div>
               </div>
               
-              <div className="flex-1 bg-slate-950 p-2 sm:p-4 overflow-hidden relative">
+              <div className="flex-1 bg-neutral-100 dark:bg-neutral-950 p-2 sm:p-4 overflow-hidden relative">
                 {!pdfUrl && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-500 gap-3">
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-neutral-500 dark:text-neutral-400 gap-3">
                     <i className="fas fa-circle-notch fa-spin text-3xl text-orange-500"></i>
                     <p className="text-xs uppercase tracking-widest font-black">Caricamento Anteprima...</p>
                   </div>
@@ -5208,15 +5208,15 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                       key={pdfUrl}
                       data={`${pdfUrl}#toolbar=0&navpanes=0&scrollbar=1`} 
                       type="application/pdf"
-                      className="w-full h-full rounded-xl border border-slate-800"
+                      className="w-full h-full rounded-xl border border-neutral-200 dark:border-neutral-800"
                     >
-                      <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 rounded-xl border border-slate-800 p-8 text-center">
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-[#ffffff] dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-8 text-center">
                         <i className="fas fa-file-pdf text-5xl text-red-500 mb-4"></i>
-                        <h4 className="text-white font-bold mb-2">L'anteprima non può essere visualizzata</h4>
-                        <p className="text-slate-400 text-sm mb-6 max-w-md">Il tuo browser non supporta la visualizzazione dei PDF integrata. Puoi comunque scaricare il file per visualizzarlo.</p>
+                        <h4 className="text-neutral-900 dark:text-[#ffffff] font-bold mb-2">L'anteprima non può essere visualizzata</h4>
+                        <p className="text-neutral-500 dark:text-neutral-400 text-sm mb-6 max-w-md">Il tuo browser non supporta la visualizzazione dei PDF integrata. Puoi comunque scaricare il file per visualizzarlo.</p>
                         <button
                           onClick={() => generatePDF(true)}
-                          className="px-8 py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-black text-sm uppercase tracking-widest transition-all shadow-lg"
+                          className="px-8 py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-[#ffffff] font-black text-sm uppercase tracking-widest transition-all shadow-sm"
                         >
                           Scarica il PDF
                         </button>
@@ -5313,54 +5313,54 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
           return (
             <div
               key={cand.id}
-              className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-amber-400 hover:bg-amber-50/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-900 hover:border-amber-400 dark:hover:border-amber-500/60 hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="font-black text-sm text-slate-900">
+                  <span className="font-black text-sm text-neutral-900 dark:text-[#ffffff]">
                     {cand.surname} {cand.name}
                   </span>
                   {isHunter && (
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-black uppercase">Cacciatore</span>
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-[9px] font-black uppercase">Cacciatore</span>
                   )}
                   {isAmateur && (
-                    <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-black uppercase">Amatore</span>
+                    <span className="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900/50 text-sky-800 dark:text-sky-300 text-[9px] font-black uppercase">Amatore</span>
                   )}
                   {user?.role !== 'society' && cand.status === 'preloaded' && (
-                    <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[9px] font-black uppercase">Precaricato</span>
+                    <span className="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-[9px] font-black uppercase">Precaricato</span>
                   )}
                   {!candCode && (
-                    <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[9px] font-black uppercase">Senza Codice</span>
+                    <span className="px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 text-[9px] font-black uppercase">Senza Codice</span>
                   )}
                   {sameSociety && (
-                    <span className="px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 text-[9px] font-black uppercase">Stessa Società</span>
+                    <span className="px-1.5 py-0.5 rounded bg-orange-100 dark:bg-orange-900/50 text-orange-800 dark:text-orange-300 text-[9px] font-black uppercase">Stessa Società</span>
                   )}
                   {!isExactHomonym && (
-                    <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9px] font-black uppercase">Ricerca</span>
+                    <span className="px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-300 text-[9px] font-black uppercase">Ricerca</span>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-600">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-neutral-600 dark:text-neutral-400">
                   <span>
-                    <strong className="text-slate-700">Cod. DB:</strong>{' '}
-                    <span className="font-mono font-bold text-slate-900">{candCode || '—'}</span>
+                    <strong className="text-neutral-700 dark:text-neutral-300">Cod. DB:</strong>{' '}
+                    <span className="font-mono font-bold text-neutral-900 dark:text-[#ffffff]">{candCode || '—'}</span>
                   </span>
                   {cand.society && (
-                    <span><strong className="text-slate-700">Società:</strong> {cand.society}</span>
+                    <span><strong className="text-neutral-700 dark:text-neutral-300">Società:</strong> {cand.society}</span>
                   )}
                   {(cand.category || cand.qualification) && (
                     <span>
-                      <strong className="text-slate-700">Cat/Qual:</strong> {[cand.category, cand.qualification].filter(Boolean).join(' · ')}
+                      <strong className="text-neutral-700 dark:text-neutral-300">Cat/Qual:</strong> {[cand.category, cand.qualification].filter(Boolean).join(' · ')}
                     </span>
                   )}
                   {cand.email && (
-                    <span className="text-slate-500 truncate max-w-[220px]">{cand.email}</span>
+                    <span className="text-neutral-500 dark:text-neutral-400 truncate max-w-[220px]">{cand.email}</span>
                   )}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => handleAssociateHomonym(rowKey, cand)}
-                className="shrink-0 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black uppercase tracking-wider transition-all shadow-sm flex items-center justify-center gap-1.5"
+                className="shrink-0 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-[#ffffff] text-[11px] font-black uppercase tracking-wider transition-all shadow-sm flex items-center justify-center gap-1.5"
               >
                 <i className="fas fa-link text-[10px]"></i>
                 <span>Associa</span>
@@ -5370,18 +5370,18 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
         };
 
         return createPortal(
-          <div className="fixed inset-0 z-[1080] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
-            <div className="bg-white border border-slate-200 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
-              <div className="px-6 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-3">
+          <div className="fixed inset-0 z-[1080] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+            <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="px-6 py-4 bg-amber-50 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-800/50 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-amber-500 text-[#ffffff] flex items-center justify-center shadow-sm shrink-0">
                     <i className="fas fa-user-check"></i>
                   </div>
                   <div>
-                    <h3 className="text-base font-black text-slate-900 uppercase tracking-tight leading-none">
+                    <h3 className="text-base font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight leading-none">
                       Verifica Omonimia Tiratore
                     </h3>
-                    <p className="text-xs text-amber-800 mt-1 font-medium">
+                    <p className="text-xs text-amber-800 dark:text-amber-300 mt-1 font-medium">
                       Il codice tiratore non corrisponde: scegli se associare a un profilo esistente, creare un nuovo utente o saltare la riga.
                     </p>
                   </div>
@@ -5392,39 +5392,39 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                     setHomonymModalRowId(null);
                     setHomonymSearchTerm('');
                   }}
-                  className="w-8 h-8 rounded-lg hover:bg-amber-100 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors"
+                  className="w-8 h-8 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/40 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] flex items-center justify-center transition-colors"
                 >
                   <i className="fas fa-times"></i>
                 </button>
               </div>
 
-              <div className="p-6 overflow-y-auto space-y-5 bg-slate-50/70">
-                <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
-                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">
+              <div className="p-6 overflow-y-auto space-y-5 bg-neutral-50/70 dark:bg-neutral-950/40">
+                <div className="p-4 rounded-2xl bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-sm">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-neutral-400 mb-2">
                     Dati dal file Excel
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="font-black text-base text-slate-900">
+                    <div className="font-black text-base text-neutral-900 dark:text-[#ffffff]">
                       {targetRow.surname} {targetRow.name}
                     </div>
-                    <div className="px-2.5 py-1 rounded-lg bg-orange-50 border border-orange-200 text-orange-800 text-xs font-black">
+                    <div className="px-2.5 py-1 rounded-lg bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/50 text-orange-800 dark:text-orange-300 text-xs font-black">
                       Totale: {excelTotal} ({(targetRow.scores || []).join(' / ')})
                     </div>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3 text-xs text-slate-600">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3 text-xs text-neutral-600 dark:text-neutral-400">
                     <div>
-                      <span className="text-[10px] font-black uppercase text-slate-400 block">Codice Excel</span>
-                      <span className="font-mono font-bold text-slate-900">
+                      <span className="text-[10px] font-black uppercase text-neutral-400 block">Codice Excel</span>
+                      <span className="font-mono font-bold text-neutral-900 dark:text-[#ffffff]">
                         {targetRow.rawShooterCode || 'Assente in Excel'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] font-black uppercase text-slate-400 block">Società</span>
-                      <span className="font-bold text-slate-800">{targetRow.society || '—'}</span>
+                      <span className="text-[10px] font-black uppercase text-neutral-400 block">Società</span>
+                      <span className="font-bold text-neutral-800 dark:text-neutral-200">{targetRow.society || '—'}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] font-black uppercase text-slate-400 block">Cat / Qualifica</span>
-                      <span className="font-bold text-slate-800">
+                      <span className="text-[10px] font-black uppercase text-neutral-400 block">Cat / Qualifica</span>
+                      <span className="font-bold text-neutral-800 dark:text-neutral-200">
                         {[targetRow.category, targetRow.qualification].filter(Boolean).join(' · ') || '—'}
                       </span>
                     </div>
@@ -5432,7 +5432,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                 </div>
 
                 <div className="space-y-2.5">
-                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-neutral-500 dark:text-neutral-400">
                     Omonimie trovate nel database ({candidates.length})
                   </div>
                   {candidates.length > 0 ? (
@@ -5440,24 +5440,24 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                       {candidates.map(cand => renderCandidateCard(cand, true))}
                     </div>
                   ) : (
-                    <div className="p-4 rounded-xl bg-white border border-dashed border-slate-300 text-xs text-slate-500 text-center">
+                    <div className="p-4 rounded-xl bg-[#ffffff] dark:bg-neutral-900 border border-dashed border-neutral-300 dark:border-neutral-700 text-xs text-neutral-500 dark:text-neutral-400 text-center">
                       Nessun omonimo esatto trovato.
                     </div>
                   )}
                 </div>
 
-                <div className="space-y-2 pt-2 border-t border-slate-200">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 block">
+                <div className="space-y-2 pt-2 border-t border-neutral-200 dark:border-neutral-800">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-neutral-500 dark:text-neutral-400 block">
                     Oppure cerca un altro tiratore nel database
                   </label>
                   <div className="relative">
-                    <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-xs"></i>
                     <input
                       type="text"
                       value={homonymSearchTerm}
                       onChange={e => setHomonymSearchTerm(e.target.value)}
                       placeholder="Cerca per cognome, nome, codice o società..."
-                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-amber-500"
+                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 text-xs text-neutral-900 dark:text-[#ffffff] focus:outline-none focus:border-amber-500"
                     />
                   </div>
                   {extraMatches.length > 0 && (
@@ -5468,11 +5468,11 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                 </div>
               </div>
 
-              <div className="px-6 py-4 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="px-6 py-4 bg-[#ffffff] dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-2.5">
                 <button
                   type="button"
                   onClick={() => handleSkipImportRow(rowKey)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-[11px] uppercase tracking-wider transition-all flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700 font-black text-[11px] uppercase tracking-wider transition-all flex items-center gap-1.5"
                 >
                   <i className="fas fa-ban text-[10px]"></i>
                   <span>Salta questa riga</span>
@@ -5484,14 +5484,14 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
                       setHomonymModalRowId(null);
                       setHomonymSearchTerm('');
                     }}
-                    className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-[11px] uppercase tracking-wider transition-all"
+                    className="px-4 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 font-bold text-[11px] uppercase tracking-wider transition-all"
                   >
                     Chiudi
                   </button>
                   <button
                     type="button"
                     onClick={() => handleCreateUserInline(rowKey)}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-[11px] uppercase tracking-wider transition-all shadow-sm flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-[#ffffff] font-black text-[11px] uppercase tracking-wider transition-all shadow-sm flex items-center gap-1.5"
                   >
                     <i className="fas fa-user-plus text-[10px]"></i>
                     <span>Aggiungi come nuovo</span>
@@ -5511,38 +5511,38 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[1070] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm"
+            className="fixed inset-0 z-[1070] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-xl flex flex-col overflow-hidden shadow-2xl p-6 relative text-left"
+              className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-xl flex flex-col overflow-hidden shadow-2xl p-6 relative text-left"
             >
               <div className="flex items-center gap-4 text-red-500 mb-4">
                 <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center text-xl shrink-0">
                   <i className="fas fa-exclamation-triangle"></i>
                 </div>
                 <div>
-                  <h3 className="text-lg font-black text-white uppercase tracking-wider">Errore Importazione</h3>
-                  <p className="text-xs text-slate-400 mt-1">L'operazione non è andata a buon fine</p>
+                  <h3 className="text-lg font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-wider">Errore Importazione</h3>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">L'operazione non è andata a buon fine</p>
                 </div>
               </div>
               
-              <div className="mb-6 border-t border-slate-800/50 pt-4">
-                <p className="text-sm text-slate-300 mb-3">Si è verificato il seguente errore durante l'elaborazione del documento:</p>
+              <div className="mb-6 border-t border-neutral-200 dark:border-neutral-800 pt-4">
+                <p className="text-sm text-neutral-700 dark:text-neutral-300 mb-3">Si è verificato il seguente errore durante l'elaborazione del documento:</p>
                 <div className="relative">
                   <textarea
                     readOnly
                     value={importErrorDetail}
-                    className="w-full h-32 bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-200 font-mono text-xs focus:outline-none focus:border-red-500 resize-none select-text"
+                    className="w-full h-32 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3 text-neutral-900 dark:text-neutral-200 font-mono text-xs focus:outline-none focus:border-red-500 resize-none select-text"
                   />
                   <button
                     onClick={() => {
                       navigator.clipboard.writeText(importErrorDetail);
                       triggerToast("Errore copiato negli appunti!", "success");
                     }}
-                    className="absolute bottom-2 right-2 px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all"
+                    className="absolute bottom-2 right-2 px-3 py-1 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all"
                   >
                     <i className="fas fa-copy mr-1"></i> Copia Errore
                   </button>
@@ -5552,7 +5552,7 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
               <div className="flex justify-end gap-3">
                 <button
                   onClick={() => setImportErrorDetail(null)}
-                  className="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-xs uppercase tracking-widest transition-all"
+                  className="px-6 py-2.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-[#ffffff] border border-neutral-200 dark:border-neutral-700 font-black text-xs uppercase tracking-widest transition-all"
                 >
                   Chiudi
                 </button>

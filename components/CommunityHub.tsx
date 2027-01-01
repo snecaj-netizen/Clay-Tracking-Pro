@@ -1682,7 +1682,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
             <Users className="w-4 h-4 shrink-0" />
             <span className="truncate">Gruppi</span>
             {pendingInvitesCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-cyan-500 text-slate-950 leading-none shrink-0">
+              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-cyan-500 text-neutral-950 leading-none shrink-0">
                 {pendingInvitesCount}
               </span>
             )}
@@ -1699,7 +1699,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
             <MessageCircle className="w-4 h-4 shrink-0" />
             <span className="truncate">Diretti</span>
             {unreadDmCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-cyan-500 text-slate-950 leading-none shrink-0">
+              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-cyan-500 text-neutral-950 leading-none shrink-0">
                 {unreadDmCount}
               </span>
             )}
@@ -1915,7 +1915,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
                               {fullName}
                             </span>
                             {Number(th.unread_count || 0) > 0 && (
-                              <span className="px-1.5 py-0.5 rounded-full bg-cyan-500 text-slate-950 text-[9px] font-black shrink-0">
+                              <span className="px-1.5 py-0.5 rounded-full bg-cyan-500 text-neutral-950 text-[9px] font-black shrink-0">
                                 {th.unread_count}
                               </span>
                             )}

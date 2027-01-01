@@ -519,32 +519,30 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
-              <i className="fas fa-bell"></i>
-            </div>
+          <h2 className="text-lg sm:text-xl font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2.5">
+            <i className="fas fa-bell text-[#c2410c] dark:text-[#fb923c]"></i>
             <span>{t('notifications_management')}</span>
           </h2>
-          <p className="text-sm font-medium text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm font-medium text-neutral-500 dark:text-neutral-400 mt-0.5">
             {isAdmin ? t('notifications_desc_admin') : t('notifications_desc_user')}
           </p>
         </div>
         
         {isAdmin && (
-          <div className="grid grid-cols-2 sm:flex w-full sm:w-auto max-w-full bg-slate-900 p-1 rounded-xl border border-slate-800 self-start sm:self-auto">
+          <div className="grid grid-cols-2 sm:flex w-full sm:w-auto max-w-full bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 self-start sm:self-auto">
             <button 
               onClick={() => setActiveTab('list')}
-              className={`px-3 sm:px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-tight sm:tracking-widest transition-all flex items-center justify-center gap-1.5 ${activeTab === 'list' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300'}`}
+              className={`px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${activeTab === 'list' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
             >
-              <i className="fas fa-list"></i> <span>{t('list_label')}</span>
+              <i className="fas fa-list text-[11px]"></i> <span>{t('list_label')}</span>
             </button>
             <button 
               onClick={() => setActiveTab('control')}
-              className={`px-3 sm:px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-tight sm:tracking-widest transition-all flex items-center justify-center gap-1.5 ${activeTab === 'control' ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'text-slate-500 hover:text-slate-300'}`}
+              className={`px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${activeTab === 'control' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
             >
-              <i className="fas fa-cog"></i>
+              <i className="fas fa-cog text-[11px]"></i>
               <span className="sm:hidden">Controllo</span>
               <span className="hidden sm:inline">{t('control_panel_label')}</span>
             </button>
@@ -559,17 +557,17 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
             <PushNotificationCard token={token} globalEnabled={isAdmin ? globalEnabled : personalGlobalEnabled} />
 
             {!isAdmin && (
-              <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-slate-900 border border-slate-800">
+              <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
                 <div>
-                  <p className="text-xs font-bold text-white">Ricezione notifiche sull&apos;account</p>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-xs font-bold text-neutral-900 dark:text-[#ffffff]">Ricezione notifiche sull&apos;account</p>
+                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
                     {personalGlobalEnabled ? 'Attive su gare, risultati e avvisi' : 'Notifiche momentaneamente sospese'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={togglePersonalNotifications}
-                  className={`w-11 h-6 rounded-full relative transition-colors shrink-0 ${personalGlobalEnabled ? 'bg-emerald-600' : 'bg-slate-700'}`}
+                  className={`w-11 h-6 rounded-full relative transition-colors shrink-0 ${personalGlobalEnabled ? 'bg-emerald-600' : 'bg-neutral-300 dark:bg-neutral-700'}`}
                 >
                   <span className={`absolute top-1 w-4 h-4 rounded-full bg-[#ffffff] transition-all ${personalGlobalEnabled ? 'left-6' : 'left-1'}`} />
                 </button>
@@ -578,33 +576,33 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
           </div>
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
-            <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap">
               {isAdmin && (
                 <button
                   onClick={() => setShowSendForm(!showSendForm)}
-                  className="bg-orange-600 hover:bg-orange-500 text-white text-xs font-black uppercase px-4 py-2 rounded-xl transition-all flex items-center gap-2 shadow-lg shadow-orange-600/20"
+                  className="bg-orange-600 hover:bg-orange-700 text-[#ffffff] text-xs font-bold px-3.5 py-2 rounded-xl transition-colors flex items-center gap-2"
                 >
-                  <i className={`fas ${showSendForm ? 'fa-times' : 'fa-paper-plane'}`}></i>
+                  <i className={`fas ${showSendForm ? 'fa-times' : 'fa-paper-plane'} text-[11px]`}></i>
                   {showSendForm ? t('cancel_label') : t('send_notification_btn')}
                 </button>
               )}
 
               {/* All / Unread filter pills */}
-              <div className="inline-flex bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1">
+              <div className="inline-flex bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-1 gap-1">
                 <button
                   type="button"
                   onClick={() => setFilterMode('all')}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors ${filterMode === 'all' ? 'bg-orange-600 text-[#ffffff]' : 'text-slate-400 hover:text-white'}`}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors ${filterMode === 'all' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
                 >
                   Tutte ({notifications.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => setFilterMode('unread')}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1.5 ${filterMode === 'unread' ? 'bg-orange-600 text-[#ffffff]' : 'text-slate-400 hover:text-white'}`}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1.5 ${filterMode === 'unread' ? 'bg-orange-600 text-[#ffffff]' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'}`}
                 >
                   <span>Non lette</span>
-                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-black leading-none ${filterMode === 'unread' ? 'bg-black/20 text-[#ffffff]' : 'bg-slate-800 text-slate-300'}`}>
+                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold leading-none ${filterMode === 'unread' ? 'bg-black/20 text-[#ffffff]' : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300'}`}>
                     {notifications.filter(n => !n.read).length}
                   </span>
                 </button>
@@ -615,9 +613,9 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                   type="button"
                   onClick={handleMarkAllAsRead}
                   disabled={markingAllRead}
-                  className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-slate-200 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-3 py-2 rounded-xl bg-[#ffffff] dark:bg-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-200 transition-colors flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  <i className={`fas ${markingAllRead ? 'fa-spinner fa-spin' : 'fa-check-double text-emerald-400'}`}></i>
+                  <i className={`fas ${markingAllRead ? 'fa-spinner fa-spin' : 'fa-check-double text-emerald-600 dark:text-emerald-400'}`}></i>
                   <span>Segna tutte lette</span>
                 </button>
               )}
@@ -625,19 +623,19 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
 
             {notifications.length > 0 && (
               <div className="relative w-full lg:w-64">
-                <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500 text-xs"></i>
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cerca nelle notifiche..."
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder:text-slate-500 focus:border-orange-600 outline-none transition-all"
+                  className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl pl-8 pr-8 py-2 text-xs text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-orange-500 outline-none transition-colors"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-800 dark:hover:text-[#ffffff]"
                   >
                     <i className="fas fa-times text-xs"></i>
                   </button>
@@ -647,7 +645,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
           </div>
 
           {sendResult && (
-            <div className={`mb-4 p-4 rounded-2xl border flex items-start justify-between gap-3 ${sendResult.type === 'success' ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300' : 'bg-red-950/40 border-red-500/40 text-red-300'}`}>
+            <div className={`mb-4 p-4 rounded-2xl border flex items-start justify-between gap-3 ${sendResult.type === 'success' ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300' : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-500/40 text-red-800 dark:text-red-300'}`}>
               <div className="flex items-start gap-2.5 text-xs font-bold">
                 <i className={`fas ${sendResult.type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle'} mt-0.5`}></i>
                 <span>{sendResult.text}</span>
@@ -663,15 +661,15 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
           )}
 
           {isAdmin && showSendForm && (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 mb-6 sm:mb-8 animate-in fade-in slide-in-from-top-4 duration-300">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-800">
-                <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">
+            <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-5 mb-6 animate-in fade-in slide-in-from-top-4 duration-300">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-neutral-200 dark:border-neutral-800">
+                <p className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                   Invia notifica o email
                 </p>
                 <button
                   type="button"
                   onClick={applyDomainMigrationPreset}
-                  className="px-3 py-1.5 rounded-xl bg-orange-600/15 hover:bg-orange-600/25 border border-orange-500/30 text-orange-400 text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-xl bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/30 text-[#c2410c] dark:text-[#fb923c] text-[11px] font-bold transition-colors flex items-center gap-1.5"
                 >
                   <i className="fas fa-wand-magic-sparkles"></i>
                   Modello cambio dominio
@@ -680,19 +678,19 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
 
               <form onSubmit={handleSendNotification} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('title_label')} / Oggetto Email</label>
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('title_label')} / Oggetto Email</label>
                     <input 
                       type="text" 
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                       placeholder={t('notification_title_placeholder')}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all"
+                      className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-500 outline-none transition-colors"
                       required
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('recipients_label')}</label>
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('recipients_label')}</label>
                     <select 
                       value={targetType}
                       onChange={(e) => {
@@ -701,7 +699,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                         setSingleUserQuery('');
                         setSingleUserOpen(false);
                       }}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none"
+                      className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-500 outline-none transition-colors appearance-none"
                     >
                       <option value="all_users">Tutti gli utenti (Tiratori + Società)</option>
                       <option value="all_shooters">{t('all_shooters')}</option>
@@ -714,8 +712,8 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                 </div>
 
                 {(targetType === 'specific_society' || targetType === 'shooters_of_society') && (
-                  <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('society_label')}</label>
+                  <div className="space-y-1.5 animate-in fade-in slide-in-from-top-2 duration-200">
+                    <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('society_label')}</label>
                     <SocietySearch 
                       value={targetId}
                       onChange={setTargetId}
@@ -727,8 +725,8 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                 )}
 
                 {targetType === 'specific_user' && (
-                  <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-200 relative">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Cerca utente o società</label>
+                  <div className="space-y-1.5 animate-in fade-in slide-in-from-top-2 duration-200 relative">
+                    <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">Cerca utente o società</label>
                     <div className="relative">
                       <input
                         type="text"
@@ -740,7 +738,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                         }}
                         onFocus={() => setSingleUserOpen(true)}
                         placeholder="Nome, cognome, email o società..."
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all pr-10"
+                        className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-500 outline-none transition-colors pr-10"
                       />
                       {singleUserQuery && (
                         <button
@@ -750,14 +748,14 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                             setTargetId('');
                             setSingleUserOpen(true);
                           }}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-800 dark:hover:text-[#ffffff]"
                         >
                           <i className="fas fa-times"></i>
                         </button>
                       )}
                     </div>
                     {singleUserOpen && (
-                      <div className="absolute z-50 left-0 right-0 mt-1 bg-slate-950 border border-slate-800 rounded-xl shadow-2xl max-h-60 overflow-y-auto">
+                      <div className="absolute z-50 left-0 right-0 mt-1 bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl shadow-xl max-h-60 overflow-y-auto">
                         {allUsers
                           .filter((u) => {
                             const q = singleUserQuery.trim().toLowerCase();
@@ -778,17 +776,17 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                                   setSingleUserQuery(`${displayName}${hasRealEmail ? ` (${u.email})` : ' (nessuna email)'}`);
                                   setSingleUserOpen(false);
                                 }}
-                                className="w-full text-left px-4 py-2.5 text-sm hover:bg-orange-600/20 border-b border-slate-800/80 last:border-0 transition-colors"
+                                className="w-full text-left px-4 py-2.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 last:border-0 transition-colors"
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <div className="min-w-0">
-                                    <p className="font-bold text-white truncate">{displayName}</p>
-                                    <p className="text-[11px] text-slate-400 truncate">
+                                    <p className="font-bold text-neutral-900 dark:text-[#ffffff] truncate">{displayName}</p>
+                                    <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
                                       {hasRealEmail ? u.email : 'Nessuna email reale disponibile'}
                                       {u.society && u.role !== 'society' ? ` • ${u.society}` : ''}
                                     </p>
                                   </div>
-                                  <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase shrink-0 ${u.role === 'society' ? 'bg-blue-500/20 text-blue-400' : u.role === 'admin' ? 'bg-orange-500/20 text-orange-400' : 'bg-emerald-500/20 text-emerald-400'}`}>
+                                  <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase shrink-0 ${u.role === 'society' ? 'bg-blue-500/15 text-blue-700 dark:text-blue-400' : u.role === 'admin' ? 'bg-orange-500/15 text-[#c2410c] dark:text-[#fb923c]' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'}`}>
                                     {u.role === 'society' ? 'Società' : u.role === 'admin' ? 'Admin' : 'Tiratore'}
                                   </span>
                                 </div>
@@ -802,8 +800,8 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                       const hasRealEmail = selected?.email && !String(selected.email).endsWith('@noemail.fitav.local');
                       if (selected && !hasRealEmail && sendEmail) {
                         return (
-                          <p className="text-[11px] text-amber-400 font-semibold ml-1">
-                            Attenzione: questo utente non ha un indirizzo email valido salvato, riceverà solo l'eventuale notifica in-app.
+                          <p className="text-[11px] text-amber-700 dark:text-amber-400 font-semibold ml-1">
+                            Attenzione: questo utente non ha un indirizzo email valido salvato, riceverà solo l&apos;eventuale notifica in-app.
                           </p>
                         );
                       }
@@ -812,53 +810,53 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('message_label')}</label>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('message_label')}</label>
                   <textarea 
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
                     placeholder={t('notification_body_placeholder')}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all min-h-[140px] resize-y"
+                    className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-500 outline-none transition-colors min-h-[140px] resize-y"
                     required
                   />
                 </div>
 
                 {/* Channels */}
-                <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
-                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Canali di invio</p>
+                <div className="p-3.5 rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 space-y-2.5">
+                  <p className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">Canali di invio</p>
                   <div className="flex flex-col sm:flex-row gap-3 sm:gap-6">
-                    <label className="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-slate-200">
+                    <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-neutral-800 dark:text-neutral-200">
                       <input
                         type="checkbox"
                         checked={sendPush}
                         onChange={(e) => setSendPush(e.target.checked)}
                         className="w-4 h-4 accent-orange-600 rounded"
                       />
-                      <span><i className="fas fa-bell text-orange-500 mr-1.5"></i>Notifica in-app / Push</span>
+                      <span><i className="fas fa-bell text-[#c2410c] dark:text-[#fb923c] mr-1.5"></i>Notifica in-app / Push</span>
                     </label>
-                    <label className="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-slate-200">
+                    <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-neutral-800 dark:text-neutral-200">
                       <input
                         type="checkbox"
                         checked={sendEmail}
                         onChange={(e) => setSendEmail(e.target.checked)}
                         className="w-4 h-4 accent-orange-600 rounded"
                       />
-                      <span><i className="fas fa-envelope text-orange-500 mr-1.5"></i>Invia anche via Email</span>
+                      <span><i className="fas fa-envelope text-[#c2410c] dark:text-[#fb923c] mr-1.5"></i>Invia anche via Email</span>
                     </label>
                   </div>
                   {sendEmail && (
                     <div className="space-y-2 pt-1">
-                      <p className="text-[11px] text-slate-400">
-                        Le email partono da <strong className="text-slate-200">{emailStatus?.from || 'info@clayperformance.it'}</strong> (escludendo automaticamente indirizzi segnaposto e account sospesi).
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                        Le email partono da <strong className="text-neutral-800 dark:text-neutral-200">{emailStatus?.from || 'info@clayperformance.it'}</strong> (escludendo automaticamente indirizzi segnaposto e account sospesi).
                       </p>
                       <div className="flex flex-wrap items-center gap-2">
                         {emailStatus && (
                           <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold border ${
                             !emailStatus.configured || emailStatus.verified === false
-                              ? 'bg-red-950/40 border-red-500/40 text-red-300'
+                              ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-500/40 text-red-700 dark:text-red-300'
                               : emailStatus.verified === true
-                                ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
-                                : 'bg-slate-900 border-slate-700 text-slate-300'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-neutral-100 dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'
                           }`}>
                             <i className={`fas ${!emailStatus.configured || emailStatus.verified === false ? 'fa-exclamation-triangle' : 'fa-check-circle'}`}></i>
                             {!emailStatus.configured
@@ -874,7 +872,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                           type="button"
                           onClick={() => checkEmailStatus(true)}
                           disabled={checkingEmail}
-                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold uppercase tracking-wider transition-colors disabled:opacity-50"
+                          className="px-2.5 py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 text-[10px] font-bold uppercase tracking-wider transition-colors disabled:opacity-50"
                         >
                           {checkingEmail ? 'Verifica...' : 'Verifica email'}
                         </button>
@@ -884,21 +882,21 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('scheduling_optional')}</label>
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('scheduling_optional')}</label>
                     <input 
                       type="datetime-local" 
                       value={scheduledAt}
                       onChange={(e) => setScheduledAt(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all"
+                      className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-500 outline-none transition-colors"
                     />
-                    <p className="text-[9px] text-slate-500 italic ml-1">{t('leave_empty_now')}</p>
+                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400 italic ml-1">{t('leave_empty_now')}</p>
                   </div>
                   <div className="flex items-end">
                     <button 
                       type="submit"
                       disabled={sending || (!sendPush && !sendEmail)}
-                      className="w-full bg-orange-600 hover:bg-orange-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-black uppercase py-4 rounded-xl transition-all shadow-lg shadow-orange-600/20 flex items-center justify-center gap-2"
+                      className="w-full bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-[#ffffff] text-xs font-bold uppercase py-3 rounded-xl transition-colors flex items-center justify-center gap-2"
                     >
                       {sending ? (
                         <i className="fas fa-spinner fa-spin"></i>
@@ -911,7 +909,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                 </div>
 
                 {sendResult && (
-                  <div className={`p-3.5 rounded-2xl border flex items-start justify-between gap-3 ${sendResult.type === 'success' ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300' : 'bg-red-950/40 border-red-500/40 text-red-300'}`}>
+                  <div className={`p-3.5 rounded-xl border flex items-start justify-between gap-3 ${sendResult.type === 'success' ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300' : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-500/40 text-red-800 dark:text-red-300'}`}>
                     <div className="flex items-start gap-2.5 text-xs font-bold">
                       <i className={`fas ${sendResult.type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle'} mt-0.5`}></i>
                       <span>{sendResult.text}</span>
@@ -940,7 +938,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
             return (
               <div className="grid gap-3">
                 {filteredNotifications.length > 0 && (
-                  <div className="flex items-center justify-between bg-slate-900/50 p-3 rounded-2xl border border-slate-800">
+                  <div className="flex items-center justify-between bg-[#ffffff] dark:bg-neutral-900 p-3 rounded-2xl border border-neutral-200 dark:border-neutral-800">
                     <label className="flex items-center gap-2 cursor-pointer group px-2">
                       <div className="relative flex items-center justify-center">
                         <input
@@ -955,11 +953,11 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                             }
                           }}
                         />
-                        <div className="w-5 h-5 rounded border-2 border-slate-600 peer-checked:bg-orange-500 peer-checked:border-orange-500 transition-all flex items-center justify-center">
-                          <i className="fas fa-check text-white text-[10px] opacity-0 peer-checked:opacity-100 transition-opacity"></i>
+                        <div className="w-5 h-5 rounded border-2 border-neutral-300 dark:border-neutral-600 peer-checked:bg-orange-600 peer-checked:border-orange-600 transition-colors flex items-center justify-center">
+                          <i className="fas fa-check text-[#ffffff] text-[10px] opacity-0 peer-checked:opacity-100 transition-opacity"></i>
                         </div>
                       </div>
-                      <span className="text-xs font-black text-slate-400 uppercase tracking-widest group-hover:text-white transition-colors">
+                      <span className="text-xs font-bold text-neutral-600 dark:text-neutral-400 uppercase tracking-wider group-hover:text-neutral-900 dark:group-hover:text-[#ffffff] transition-colors">
                         {t('select_all_label')}
                       </span>
                     </label>
@@ -967,7 +965,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                     {selectedNotifications.length > 0 && (
                       <button
                         onClick={handleBulkDelete}
-                        className="px-4 py-2 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2"
+                        className="px-3.5 py-1.5 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-[#ffffff] rounded-xl text-xs font-bold transition-colors flex items-center gap-2"
                       >
                         <i className="fas fa-trash-alt"></i>
                         {t('delete_selected_label').replace('{{count}}', selectedNotifications.length.toString())}
@@ -977,9 +975,9 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                 )}
 
                 {filteredNotifications.length === 0 ? (
-                  <div className="bg-slate-900 border border-slate-800 rounded-3xl p-10 text-center space-y-2">
-                    <i className="fas fa-bell-slash text-slate-600 text-3xl mb-1"></i>
-                    <p className="text-slate-300 font-bold text-sm">
+                  <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-10 text-center space-y-2">
+                    <i className="fas fa-bell-slash text-neutral-400 dark:text-neutral-600 text-3xl mb-1"></i>
+                    <p className="text-neutral-600 dark:text-neutral-300 font-bold text-sm">
                       {filterMode === 'unread' ? 'Nessuna notifica non letta' : q ? 'Nessun risultato trovato' : t('no_notifications_found')}
                     </p>
                   </div>
@@ -991,7 +989,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                     return (
                       <div
                         key={notif.id}
-                        className={`bg-slate-900 border rounded-2xl transition-all hover:border-slate-700 ${isSelected ? 'ring-2 ring-orange-500 border-orange-500' : 'border-slate-800'} ${notif.read ? 'opacity-70' : 'border-l-4 border-l-orange-600'} ${adminCompactMode && isAdmin ? 'p-2.5' : 'p-4'}`}
+                        className={`bg-[#ffffff] dark:bg-neutral-900 border rounded-2xl transition-colors hover:border-neutral-300 dark:hover:border-neutral-700 ${isSelected ? 'ring-2 ring-orange-500 border-orange-500' : 'border-neutral-200 dark:border-neutral-800'} ${notif.read ? 'opacity-75' : 'border-l-4 border-l-orange-600'} ${adminCompactMode && isAdmin ? 'p-2.5' : 'p-4'}`}
                       >
                         <div className="flex justify-between items-start gap-3">
                           <div className="flex items-start gap-3 flex-1 min-w-0">
@@ -1008,8 +1006,8 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                                   }
                                 }}
                               />
-                              <div className={`rounded border-2 border-slate-600 bg-slate-900/80 peer-checked:bg-orange-500 peer-checked:border-orange-500 transition-all flex items-center justify-center backdrop-blur-sm ${adminCompactMode && isAdmin ? 'w-4 h-4' : 'w-5 h-5'}`}>
-                                <i className={`fas fa-check text-white opacity-0 peer-checked:opacity-100 transition-opacity ${adminCompactMode && isAdmin ? 'text-[8px]' : 'text-[10px]'}`}></i>
+                              <div className={`rounded border-2 border-neutral-300 dark:border-neutral-600 bg-neutral-50 dark:bg-neutral-950 peer-checked:bg-orange-600 peer-checked:border-orange-600 transition-colors flex items-center justify-center ${adminCompactMode && isAdmin ? 'w-4 h-4' : 'w-5 h-5'}`}>
+                                <i className={`fas fa-check text-[#ffffff] opacity-0 peer-checked:opacity-100 transition-opacity ${adminCompactMode && isAdmin ? 'text-[8px]' : 'text-[10px]'}`}></i>
                               </div>
                             </label>
 
@@ -1021,28 +1019,28 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
 
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 mb-1">
-                                <h3 className={`font-bold text-white truncate ${adminCompactMode && isAdmin ? 'text-xs' : 'text-sm'}`}>{notif.title}</h3>
+                                <h3 className={`font-bold text-neutral-900 dark:text-[#ffffff] truncate ${adminCompactMode && isAdmin ? 'text-xs' : 'text-sm'}`}>{notif.title}</h3>
                                 {!notif.read && <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span>}
                               </div>
                               {(!adminCompactMode || !isAdmin) && (
-                                <p className="text-xs text-slate-400 leading-relaxed mb-2.5 whitespace-pre-line">{notif.body}</p>
+                                <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed mb-2.5 whitespace-pre-line">{notif.body}</p>
                               )}
                               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
                                 {isAdmin && (notif.user_name || notif.user_surname) && (
-                                  <div className={`flex items-center gap-1.5 text-slate-500 font-bold uppercase tracking-widest ${adminCompactMode ? 'text-[8px]' : 'text-[10px]'}`}>
-                                    <i className="fas fa-user text-orange-500/60"></i>
-                                    {t('recipient_label')}: <span className="text-slate-300">{notif.user_name} {notif.user_surname}</span>
+                                  <div className={`flex items-center gap-1.5 text-neutral-500 dark:text-neutral-400 font-semibold uppercase tracking-wider ${adminCompactMode ? 'text-[8px]' : 'text-[10px]'}`}>
+                                    <i className="fas fa-user text-[#c2410c] dark:text-[#fb923c]/80"></i>
+                                    {t('recipient_label')}: <span className="text-neutral-700 dark:text-neutral-300">{notif.user_name} {notif.user_surname}</span>
                                   </div>
                                 )}
-                                <div className={`flex items-center gap-1.5 text-slate-500 font-bold uppercase tracking-widest ${adminCompactMode ? 'text-[8px]' : 'text-[10px]'}`}>
-                                  <i className="fas fa-calendar text-orange-500/60"></i>
+                                <div className={`flex items-center gap-1.5 text-neutral-500 dark:text-neutral-400 font-semibold uppercase tracking-wider ${adminCompactMode ? 'text-[8px]' : 'text-[10px]'}`}>
+                                  <i className="fas fa-calendar text-[#c2410c] dark:text-[#fb923c]/80"></i>
                                   {new Date(notif.created_at).toLocaleString()}
                                 </div>
                                 {hasOpenLink && (
                                   <button
                                     type="button"
                                     onClick={() => handleOpenNotification(notif)}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-600/15 hover:bg-orange-600/25 border border-orange-500/30 text-orange-400 text-[10px] font-bold transition-colors"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/25 text-[#c2410c] dark:text-[#fb923c] text-[10px] font-bold transition-colors"
                                   >
                                     <span>Apri sezione</span>
                                     <i className="fas fa-arrow-right text-[8px]"></i>
@@ -1052,11 +1050,11 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                             </div>
                           </div>
 
-                          <div className="flex gap-2 shrink-0">
+                          <div className="flex gap-1.5 shrink-0">
                             {!notif.read && (
                               <button
                                 onClick={() => markAsRead(notif.id)}
-                                className={`rounded-lg bg-orange-600/10 text-orange-500 flex items-center justify-center hover:bg-orange-600 hover:text-white transition-all ${adminCompactMode && isAdmin ? 'w-6 h-6' : 'w-8 h-8'}`}
+                                className={`rounded-lg bg-orange-500/10 text-[#c2410c] dark:text-[#fb923c] flex items-center justify-center hover:bg-orange-600 hover:text-[#ffffff] transition-colors ${adminCompactMode && isAdmin ? 'w-6 h-6' : 'w-8 h-8'}`}
                                 title={t('mark_as_read_tooltip')}
                               >
                                 <i className={`fas fa-check ${adminCompactMode && isAdmin ? 'text-[8px]' : 'text-[10px]'}`}></i>
@@ -1064,7 +1062,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                             )}
                             <button
                               onClick={() => deleteNotification(notif.id)}
-                              className={`rounded-lg bg-red-950/30 text-red-500 flex items-center justify-center hover:bg-red-600 hover:text-white transition-all ${adminCompactMode && isAdmin ? 'w-6 h-6' : 'w-8 h-8'}`}
+                              className={`rounded-lg bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 flex items-center justify-center hover:bg-red-600 hover:text-[#ffffff] transition-colors ${adminCompactMode && isAdmin ? 'w-6 h-6' : 'w-8 h-8'}`}
                               title={t('delete_tooltip')}
                             >
                               <i className={`fas fa-trash ${adminCompactMode && isAdmin ? 'text-[8px]' : 'text-[10px]'}`}></i>
@@ -1080,25 +1078,25 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
           })()}
         </>
       ) : (
-        <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
+        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
           {/* Global Controls */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
               <div>
-                <h3 className="text-lg font-black text-white uppercase tracking-tight">{t('global_status_label')}</h3>
-                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t('global_status_desc')}</p>
+                <h3 className="text-base font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight">{t('global_status_label')}</h3>
+                <p className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">{t('global_status_desc')}</p>
               </div>
               <button 
                 onClick={() => setGlobalEnabled(!globalEnabled)}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none self-start sm:self-auto ${globalEnabled ? 'bg-orange-600' : 'bg-slate-700'}`}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none self-start sm:self-auto ${globalEnabled ? 'bg-orange-600' : 'bg-neutral-300 dark:bg-neutral-700'}`}
               >
-                <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${globalEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
+                <span className={`inline-block h-4 w-4 transform rounded-full bg-[#ffffff] transition-transform ${globalEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
               </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('daily_limit_label')}</label>
+                <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('daily_limit_label')}</label>
                 <div className="flex items-center gap-4">
                   <input 
                     type="range" 
@@ -1108,66 +1106,66 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                     onChange={(e) => setRateLimit(parseInt(e.target.value))}
                     className="flex-1 accent-orange-600"
                   />
-                  <span className="bg-slate-950 border border-slate-800 px-3 py-1 rounded-lg text-xs font-bold text-orange-500 w-12 text-center">
+                  <span className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 px-3 py-1 rounded-lg text-xs font-bold text-[#c2410c] dark:text-[#fb923c] w-12 text-center">
                     {rateLimit}
                   </span>
                 </div>
-                <p className="text-[9px] text-slate-500 italic">{t('daily_limit_desc')}</p>
+                <p className="text-[10px] text-neutral-500 dark:text-neutral-400 italic">{t('daily_limit_desc')}</p>
               </div>
             </div>
           </div>
 
           {/* Admin Specific Settings */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6">
-            <h3 className="text-lg font-black text-white uppercase tracking-tight mb-4">{t('admin_personal_settings')}</h3>
-            <div className="space-y-6">
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-5">
+            <h3 className="text-base font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight mb-4">{t('admin_personal_settings')}</h3>
+            <div className="space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <p className="text-sm font-bold text-white">{t('block_others_notifications')}</p>
-                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">{t('block_others_desc')}</p>
+                  <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">{t('block_others_notifications')}</p>
+                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400 font-medium">{t('block_others_desc')}</p>
                 </div>
                 <button 
                   onClick={() => setBlockOtherUsersNotifications(!blockOtherUsersNotifications)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none self-start sm:self-auto ${blockOtherUsersNotifications ? 'bg-red-600' : 'bg-slate-700'}`}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none self-start sm:self-auto ${blockOtherUsersNotifications ? 'bg-red-600' : 'bg-neutral-300 dark:bg-neutral-700'}`}
                 >
-                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${blockOtherUsersNotifications ? 'translate-x-6' : 'translate-x-1'}`} />
+                  <span className={`inline-block h-4 w-4 transform rounded-full bg-[#ffffff] transition-transform ${blockOtherUsersNotifications ? 'translate-x-6' : 'translate-x-1'}`} />
                 </button>
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <p className="text-sm font-bold text-white">{t('compact_mode_label')}</p>
-                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">{t('compact_mode_desc')}</p>
+                  <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">{t('compact_mode_label')}</p>
+                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400 font-medium">{t('compact_mode_desc')}</p>
                 </div>
                 <button 
                   onClick={() => setAdminCompactMode(!adminCompactMode)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none self-start sm:self-auto ${adminCompactMode ? 'bg-orange-600' : 'bg-slate-700'}`}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none self-start sm:self-auto ${adminCompactMode ? 'bg-orange-600' : 'bg-neutral-300 dark:bg-neutral-700'}`}
                 >
-                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${adminCompactMode ? 'translate-x-6' : 'translate-x-1'}`} />
+                  <span className={`inline-block h-4 w-4 transform rounded-full bg-[#ffffff] transition-transform ${adminCompactMode ? 'translate-x-6' : 'translate-x-1'}`} />
                 </button>
               </div>
             </div>
           </div>
 
           {/* Template Management */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6">
-            <h3 className="text-lg font-black text-white uppercase tracking-tight mb-4">{t('template_management_label')}</h3>
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-5">
+            <h3 className="text-base font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight mb-4">{t('template_management_label')}</h3>
             <div className="space-y-4">
               {Object.entries(templates).map(([key, value]) => (
-                <div key={key} className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
+                <div key={key} className="space-y-1.5">
+                  <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">
                     {key.replace(/_/g, ' ')}
                   </label>
                   <textarea 
                     value={value}
                     onChange={(e) => setTemplates({...templates, [key]: e.target.value})}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all min-h-[60px] resize-none"
+                    className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-500 outline-none transition-colors min-h-[60px] resize-none"
                   />
                 </div>
               ))}
-              <div className="p-3 bg-orange-600/5 border border-orange-600/20 rounded-xl">
-                <p className="text-[9px] text-orange-500/80 font-bold uppercase tracking-widest mb-1">{t('placeholders_available')}</p>
-                <p className="text-[9px] text-slate-500 italic">
+              <div className="p-3 bg-orange-500/10 border border-orange-500/20 rounded-xl">
+                <p className="text-[10px] text-[#c2410c] dark:text-[#fb923c] font-bold uppercase tracking-wider mb-1">{t('placeholders_available')}</p>
+                <p className="text-[11px] text-neutral-600 dark:text-neutral-400 italic">
                   {'{competition_name}'}, {'{society_name}'}, {'{shooter_name}'}, {'{winner_name}'}, {'{loser_name}'}
                 </p>
               </div>
@@ -1175,36 +1173,36 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
           </div>
 
           {/* Muted Entities */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6">
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
               <div>
-                <h3 className="text-lg font-black text-white uppercase tracking-tight">{t('suspensions_mute_label')}</h3>
-                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t('suspensions_mute_desc')}</p>
+                <h3 className="text-base font-extrabold text-neutral-900 dark:text-[#ffffff] tracking-tight">{t('suspensions_mute_label')}</h3>
+                <p className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">{t('suspensions_mute_desc')}</p>
               </div>
               <button 
                 onClick={() => setShowMuteForm(!showMuteForm)}
-                className="bg-slate-800 hover:bg-slate-700 text-white text-[10px] font-black uppercase px-3 py-1.5 rounded-lg transition-all self-start sm:self-auto"
+                className="bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-[#ffffff] text-xs font-bold px-3 py-1.5 rounded-xl transition-colors self-start sm:self-auto"
               >
                 {showMuteForm ? t('close_label') : t('add_label')}
               </button>
             </div>
 
             {showMuteForm && (
-              <div className="mb-6 p-4 bg-slate-950 border border-slate-800 rounded-2xl space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="mb-5 p-4 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('type_label')}</label>
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('type_label')}</label>
                     <select 
                       value={muteType}
                       onChange={(e) => setMuteType(e.target.value as any)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none appearance-none"
+                      className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3.5 py-2 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-500 outline-none appearance-none"
                     >
                       <option value="society">{t('society')}</option>
                       <option value="shooter">{t('shooter')}</option>
                     </select>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('entity_id_label')}</label>
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">{t('entity_id_label')}</label>
                     <div className="flex gap-2">
                       {muteType === 'society' ? (
                         <SocietySearch 
@@ -1226,7 +1224,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
                       )}
                       <button 
                         onClick={handleAddMute}
-                        className="bg-orange-600 hover:bg-orange-500 text-white px-4 rounded-xl transition-all h-[46px] mt-auto"
+                        className="bg-orange-600 hover:bg-orange-700 text-[#ffffff] px-4 rounded-xl transition-colors h-[42px] mt-auto"
                       >
                         <i className="fas fa-plus"></i>
                       </button>
@@ -1238,22 +1236,22 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
 
             <div className="space-y-2">
               {mutedEntities.length === 0 ? (
-                <p className="text-xs text-slate-600 italic text-center py-4">{t('no_suspensions_active')}</p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 italic text-center py-4">{t('no_suspensions_active')}</p>
               ) : (
                 mutedEntities.map((entity) => (
-                  <div key={entity.id} className="flex items-center justify-between p-3 bg-slate-950 border border-slate-800 rounded-xl">
+                  <div key={entity.id} className="flex items-center justify-between p-3 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl">
                     <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${entity.type === 'society' ? 'bg-blue-500/10 text-blue-500' : 'bg-emerald-500/10 text-emerald-500'}`}>
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${entity.type === 'society' ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'}`}>
                         <i className={`fas ${entity.type === 'society' ? 'fa-building' : 'fa-user'}`}></i>
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-white">{entity.name}</p>
-                        <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest">{entity.type === 'society' ? t('society') : t('shooter')} ID: {entity.id}</p>
+                        <p className="text-xs font-bold text-neutral-900 dark:text-[#ffffff]">{entity.name}</p>
+                        <p className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">{entity.type === 'society' ? t('society') : t('shooter')} ID: {entity.id}</p>
                       </div>
                     </div>
                     <button 
                       onClick={() => removeMute(entity.id)}
-                      className="text-slate-500 hover:text-red-500 transition-colors p-2"
+                      className="text-neutral-400 hover:text-red-600 dark:hover:text-red-400 transition-colors p-2"
                     >
                       <i className="fas fa-times"></i>
                     </button>
@@ -1266,7 +1264,7 @@ export default function NotificationsManager({ token, userRole }: NotificationsM
           <div className="flex justify-end mt-4">
             <button 
               onClick={handleSaveSettings}
-              className="w-full sm:w-auto bg-orange-600 hover:bg-orange-500 text-white text-xs font-black uppercase px-8 py-4 rounded-2xl transition-all shadow-lg shadow-orange-600/20 active:scale-95"
+              className="w-full sm:w-auto bg-orange-600 hover:bg-orange-700 text-[#ffffff] text-xs font-bold uppercase px-6 py-3 rounded-xl transition-colors"
             >
               {t('save_configuration_btn')}
             </button>

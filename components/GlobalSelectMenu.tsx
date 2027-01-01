@@ -591,7 +591,7 @@ export const GlobalSelectMenu: React.FC = () => {
       className={`rounded-2xl border p-1.5 overflow-y-auto custom-scrollbar animate-in fade-in zoom-in-95 duration-150 ${
         menu.isLight
           ? 'bg-[#ffffff] border-neutral-200 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.22)]'
-          : 'bg-[#0f172a] border-slate-700/90 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.75)]'
+          : 'bg-neutral-900 border-neutral-800 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.75)]'
       }`}
     >
       {menu.items.map((item, i) => {
@@ -600,7 +600,7 @@ export const GlobalSelectMenu: React.FC = () => {
             <div
               key={`grp-${i}`}
               className={`px-3 pt-2.5 pb-1 text-[10px] font-black uppercase tracking-widest select-none ${
-                menu.isLight ? 'text-neutral-400' : 'text-slate-500'
+                menu.isLight ? 'text-neutral-400' : 'text-neutral-500'
               }`}
             >
               {item.label}
@@ -615,7 +615,7 @@ export const GlobalSelectMenu: React.FC = () => {
         if (item.disabled) {
           itemClasses = menu.isLight
             ? 'text-neutral-300 cursor-not-allowed'
-            : 'text-slate-600 cursor-not-allowed';
+            : 'text-neutral-600 cursor-not-allowed';
         } else if (isSelected && isActive) {
           itemClasses = menu.isLight
             ? 'bg-orange-100 text-[#c2410c] cursor-pointer'
@@ -627,11 +627,11 @@ export const GlobalSelectMenu: React.FC = () => {
         } else if (isActive) {
           itemClasses = menu.isLight
             ? 'bg-neutral-100 text-neutral-900 cursor-pointer'
-            : 'bg-slate-800 text-[#ffffff] cursor-pointer';
+            : 'bg-neutral-800 text-[#ffffff] cursor-pointer';
         } else {
           itemClasses = menu.isLight
             ? 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 cursor-pointer'
-            : 'text-slate-200 hover:bg-slate-800 hover:text-[#ffffff] cursor-pointer';
+            : 'text-neutral-200 hover:bg-neutral-800 hover:text-[#ffffff] cursor-pointer';
         }
 
         return (

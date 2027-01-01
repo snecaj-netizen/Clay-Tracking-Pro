@@ -372,7 +372,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
 
   if (teamTypes.length === 0) {
     return (
-      <div className="text-center py-12 text-slate-500">
+      <div className="text-center py-12 text-neutral-500 dark:text-neutral-400">
         <i className="fas fa-users-slash text-4xl mb-3 opacity-50"></i>
         <p>La gestione squadre non è disponibile per questa disciplina.</p>
       </div>
@@ -385,7 +385,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
         <div className="flex justify-end">
           <button
             onClick={() => setIsCreating(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-sm transition-all shadow-lg shadow-orange-600/20"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-[#ffffff] font-bold text-sm transition-all"
           >
             <i className="fas fa-plus"></i>
             {t('new_team_label')}
@@ -394,30 +394,30 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
       )}
 
       {(isCreating || editingTeamId) && !readOnly && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-          <h3 className="text-lg font-bold text-white mb-4">
+        <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6">
+          <h3 className="text-lg font-bold text-neutral-900 dark:text-[#ffffff] mb-4">
             {editingTeamId ? t('edit_team_title') : t('new_team_title')}
           </h3>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">{t('team_name_label')}</label>
+              <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-400 uppercase tracking-widest mb-2">{t('team_name_label')}</label>
               <input
                 type="text"
                 value={formData.name}
                 onChange={e => setFormData({...formData, name: e.target.value})}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white focus:border-orange-500 outline-none"
+                className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none"
                 placeholder={t('team_name_placeholder')}
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">{t('society')}</label>
+              <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-400 uppercase tracking-widest mb-2">{t('society')}</label>
               {currentUser?.role === 'society' ? (
                 <input 
                   type="text" 
                   readOnly 
                   value={formData.society} 
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white opacity-50 cursor-not-allowed outline-none" 
+                  className="w-full bg-neutral-100 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-600 dark:text-neutral-400 opacity-75 cursor-not-allowed outline-none" 
                 />
               ) : (
                 <SocietySearch
@@ -430,7 +430,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
               )}
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">{t('team_type_label')}</label>
+              <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-400 uppercase tracking-widest mb-2">{t('team_type_label')}</label>
               <div className="space-y-2">
                 <input
                   type="text"
@@ -441,7 +441,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
                     setFormData({...formData, type: val, society: targetSoc});
                   }}
                   placeholder="Es. Settore A, Veterani, Trofeo..."
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white focus:border-orange-500 outline-none"
+                  className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none"
                 />
                 <div className="flex flex-wrap gap-1">
                   {teamTypes.map(t => (
@@ -452,7 +452,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
                         const targetSoc = t.id === 'CACCIATORI' ? 'Cacciatori' : (currentUser?.role === 'society' ? (currentUser.society || '') : (formData.society === 'Cacciatori' ? '' : formData.society));
                         setFormData({...formData, type: t.id, society: targetSoc, memberIds: []});
                       }}
-                      className={`text-[9px] font-bold px-2 py-1 rounded-lg border transition-all ${formData.type === t.id ? 'bg-orange-600 border-orange-500 text-white' : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700'}`}
+                      className={`text-[9px] font-bold px-2 py-1 rounded-lg border transition-all ${formData.type === t.id ? 'bg-orange-600 border-orange-500 text-[#ffffff]' : 'bg-neutral-100 dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'}`}
                     >
                       {t.name}
                     </button>
@@ -464,14 +464,14 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
 
           <div className="mb-6">
             {formData.type === 'SP_A' && (
-              <div className="mb-4 p-3 bg-blue-900/30 border border-blue-800 rounded-lg flex gap-3 text-sm text-blue-200">
-                <i className="fas fa-info-circle mt-0.5 text-blue-400"></i>
+              <div className="mb-4 p-3 bg-blue-500/10 border border-blue-500/25 rounded-lg flex gap-3 text-sm text-blue-700 dark:text-blue-200">
+                <i className="fas fa-info-circle mt-0.5 text-blue-500 dark:text-blue-400"></i>
                 <p>
                   <strong>{t('composition_note_title')}</strong> {t('composition_note_body')}
                 </p>
               </div>
             )}
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">
+            <label className="block text-xs font-bold text-neutral-600 dark:text-neutral-400 uppercase tracking-widest mb-2">
               Seleziona Membri Squadra ({formData.memberIds.length} selezionati)
             </label>
             <ShooterSearch 
@@ -490,20 +490,20 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
+          <div className="flex justify-end gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
             <button
               onClick={() => {
                 setIsCreating(false);
                 setEditingTeamId(null);
                 setFormData({ name: '', society: '', type: '', memberIds: [] });
               }}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm transition-all"
+              className="px-4 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300 font-bold text-sm transition-all"
             >
               {t('cancel')}
             </button>
             <button
               onClick={handleSave}
-              className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-sm transition-all shadow-lg shadow-orange-600/20"
+              className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-[#ffffff] font-bold text-sm transition-all"
             >
               {t('save_team_label')}
             </button>
@@ -515,14 +515,14 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
         <div className="flex flex-wrap gap-2 mb-6">
           <button
             onClick={() => setSelectedTypeFilter('ALL')}
-            className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedTypeFilter === 'ALL' ? 'bg-slate-800 border-orange-500 text-orange-500 shadow-lg shadow-orange-600/20' : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-600'}`}
+            className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedTypeFilter === 'ALL' ? 'bg-orange-600 border-orange-600 text-[#ffffff]' : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'}`}
           >
             {t('all_teams')}
           </button>
           {sortedAndGroupedTeams.groupA.length > 0 && (
             <button
               onClick={() => setSelectedTypeFilter('A')}
-              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedTypeFilter === 'A' ? 'bg-slate-800 border-orange-500 text-orange-500 shadow-lg shadow-orange-600/20' : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-600'}`}
+              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedTypeFilter === 'A' ? 'bg-orange-600 border-orange-600 text-[#ffffff]' : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'}`}
             >
               {t('squads_a')}
             </button>
@@ -530,7 +530,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
           {sortedAndGroupedTeams.groupB.length > 0 && (
             <button
               onClick={() => setSelectedTypeFilter('B')}
-              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedTypeFilter === 'B' ? 'bg-slate-800 border-orange-500 text-orange-500 shadow-lg shadow-orange-600/20' : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-600'}`}
+              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedTypeFilter === 'B' ? 'bg-orange-600 border-orange-600 text-[#ffffff]' : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'}`}
             >
               {t('squads_b')}
             </button>
@@ -538,7 +538,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
           {sortedAndGroupedTeams.hunters.length > 0 && (
             <button
               onClick={() => setSelectedTypeFilter('CA')}
-              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedTypeFilter === 'CA' ? 'bg-slate-800 border-orange-500 text-orange-500 shadow-lg shadow-orange-600/20' : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-600'}`}
+              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedTypeFilter === 'CA' ? 'bg-orange-600 border-orange-600 text-[#ffffff]' : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'}`}
             >
               Squadre Cacciatori (CA)
             </button>
@@ -546,7 +546,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
           {sortedAndGroupedTeams.libera.length > 0 && (
             <button
               onClick={() => setSelectedTypeFilter('LIBERA')}
-              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedTypeFilter === 'LIBERA' ? 'bg-slate-800 border-orange-500 text-orange-500 shadow-lg shadow-orange-600/20' : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-600'}`}
+              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedTypeFilter === 'LIBERA' ? 'bg-orange-600 border-orange-600 text-[#ffffff]' : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'}`}
             >
               Squadra Tiratori
             </button>
@@ -558,7 +558,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
               <button
                 key={cName}
                 onClick={() => setSelectedTypeFilter(cName)}
-                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedTypeFilter === cName ? 'bg-slate-800 border-orange-500 text-orange-500 shadow-lg shadow-orange-600/20' : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-600'}`}
+                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${selectedTypeFilter === cName ? 'bg-orange-600 border-orange-600 text-[#ffffff]' : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'}`}
               >
                 {cName} ({count})
               </button>
@@ -569,10 +569,10 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
 
       <div className="space-y-8">
         {!isCreating && sortedAndGroupedTeams.filtered.length > 0 && (
-          <div className="overflow-x-auto bg-slate-900/30 rounded-2xl border border-slate-800">
+          <div className="overflow-x-auto bg-[#ffffff] dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800">
             <table className="w-full text-left border-collapse min-w-[700px]">
               <thead>
-                <tr className="bg-slate-950 border-b border-slate-800 text-[9px] uppercase font-black tracking-widest text-slate-500">
+                <tr className="bg-neutral-50 dark:bg-neutral-950 border-b border-neutral-200 dark:border-neutral-800 text-[9px] uppercase font-black tracking-widest text-neutral-500 dark:text-neutral-400">
                   <th className="py-2.5 px-3 w-10">Pos</th>
                   <th className="py-2.5 px-3 w-28">Sq</th>
                   <th className="py-2.5 px-3">Nominativo</th>
@@ -588,7 +588,7 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
                   <th className="py-2.5 px-3 text-right">Sp.</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/30">
+              <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
                 {sortedAndGroupedTeams.filtered.map((team, tIdx) => {
                   const teamMembers = (team.member_ids || []).map((id: string | number) => {
                     const result = results.find(r => String(r.user_id) === String(id));
@@ -621,17 +621,17 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
                   return (
                     <React.Fragment key={team.id}>
                       {teamMembers.map((m: any, mIdx: number) => (
-                        <tr key={`${team.id}-m-${m.id}`} className="group hover:bg-slate-800/30 transition-colors">
-                          <td className="py-2 px-3 border-r border-slate-800/30">
+                        <tr key={`${team.id}-m-${m.id}`} className="group hover:bg-neutral-50 dark:hover:bg-neutral-800/40 transition-colors">
+                          <td className="py-2 px-3 border-r border-neutral-200 dark:border-neutral-800">
                             {mIdx === 0 && (
                               <div className="flex flex-col items-center">
-                                <span className={`w-7 h-7 rounded-full flex items-center justify-center font-black text-xs transition-all ${tIdx < 3 ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' : 'bg-slate-800 text-slate-400'}`}>
+                                <span className={`w-7 h-7 rounded-full flex items-center justify-center font-black text-xs transition-all ${tIdx < 3 ? 'bg-orange-600 text-[#ffffff]' : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'}`}>
                                   {tIdx + 1}
                                 </span>
                               </div>
                             )}
                           </td>
-                          <td className="py-2 px-3 font-black text-[11px] text-blue-400 uppercase tracking-widest border-r border-slate-800/30">
+                          <td className="py-2 px-3 font-black text-[11px] text-blue-600 dark:text-blue-400 uppercase tracking-widest border-r border-neutral-200 dark:border-neutral-800">
                             {mIdx === 0 && (
                               <>
                                 <div className="flex items-center gap-1.5">
@@ -641,90 +641,90 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
                                     let displayType = typeVal;
                                     if (typeVal === 'A' || typeVal.includes('(A)') || typeVal.includes('_A')) displayType = 'A';
                                     else if (typeVal === 'B' || typeVal.includes('(B)') || typeVal.includes('_B')) displayType = 'B';
-                                    return <span className="text-[8px] font-black uppercase tracking-widest text-orange-500 bg-orange-500/10 border border-orange-500/20 px-1.5 py-0.5 rounded-full">{displayType}</span>;
+                                    return <span className="text-[8px] font-black uppercase tracking-widest text-[#c2410c] dark:text-[#fb923c] bg-orange-500/10 border border-orange-500/20 px-1.5 py-0.5 rounded-full">{displayType}</span>;
                                   })()}
                                 </div>
                               </>
                             )}
                           </td>
-                          <td className="py-2 px-3 font-bold text-slate-200 uppercase text-[11px]">
+                          <td className="py-2 px-3 font-bold text-neutral-900 dark:text-neutral-200 uppercase text-[11px]">
                             <div>
                               <span>{m.user_surname} {m.user_name}</span>
                               {m.society && m.society.toLowerCase().trim() !== (team.name || '').toLowerCase().trim() && (
-                                <div className="text-[9px] font-normal text-slate-400 capitalize tracking-normal">
+                                <div className="text-[9px] font-normal text-neutral-500 dark:text-neutral-400 capitalize tracking-normal">
                                   {m.society}
                                 </div>
                               )}
                             </div>
                           </td>
-                          <td className="py-2 px-3 text-[9px] font-mono text-slate-500 uppercase">
+                          <td className="py-2 px-3 text-[9px] font-mono text-neutral-500 dark:text-neutral-400 uppercase">
                             {m.shooter_code}
                           </td>
-                          <td className="py-2 px-3 text-[9px] font-black text-slate-400 uppercase">
+                          <td className="py-2 px-3 text-[9px] font-black text-neutral-600 dark:text-neutral-400 uppercase">
                             {m.category}
                           </td>
-                          <td className="py-2 px-3 text-[9px] font-black text-slate-400 uppercase">
+                          <td className="py-2 px-3 text-[9px] font-black text-neutral-600 dark:text-neutral-400 uppercase">
                             {m.qualification}
                           </td>
                           {[0, 1, 2, 3, 4].map(sIdx => {
                             if (sIdx === 4 && !hasFinalSeries) return null;
                             return (
-                              <td key={sIdx} className={`py-2 px-3 text-center tabular-nums text-xs ${m.scores[sIdx] === 25 ? 'text-red-500 font-black' : 'text-slate-400'}`}>
+                              <td key={sIdx} className={`py-2 px-3 text-center tabular-nums text-xs ${m.scores[sIdx] === 25 ? 'text-red-500 font-black' : 'text-neutral-600 dark:text-neutral-400'}`}>
                                 {m.scores[sIdx] !== undefined ? m.scores[sIdx] : '--'}
                               </td>
                             );
                           })}
-                          <td className="py-2 px-3 text-right font-black text-white tabular-nums text-xs">
+                          <td className="py-2 px-3 text-right font-black text-neutral-900 dark:text-[#ffffff] tabular-nums text-xs">
                             {m.totalscore}
                           </td>
-                          <td className="py-2 px-3 text-right tabular-nums text-slate-500 text-[11px]">
+                          <td className="py-2 px-3 text-right tabular-nums text-neutral-500 dark:text-neutral-400 text-[11px]">
                             {m.shoot_off}
                           </td>
                         </tr>
                       ))}
-                      <tr className="bg-emerald-600/20 border-b-2 border-emerald-500/30">
+                      <tr className="bg-emerald-500/10 border-b-2 border-emerald-500/30">
                         <td className="py-2 px-3 border-r border-emerald-500/20"></td>
                         <td className="py-2 px-3 border-r border-emerald-500/20"></td>
-                        <td colSpan={4} className="py-2 px-3 text-[9px] font-black text-emerald-500 uppercase tracking-[0.2em]">{team.name} - TOTAL</td>
+                        <td colSpan={4} className="py-2 px-3 text-[9px] font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-[0.2em]">{team.name} - TOTAL</td>
                         {[0, 1, 2, 3].map(sIdx => {
                           const seriesSum = teamMembers.reduce((sum: number, m: any) => sum + (m.scores[sIdx] || 0), 0);
                           return (
-                            <td key={sIdx} className="py-2 px-3 text-center font-black text-emerald-400 tabular-nums text-xs">
+                            <td key={sIdx} className="py-2 px-3 text-center font-black text-emerald-700 dark:text-emerald-400 tabular-nums text-xs">
                               {seriesSum || '--'}
                             </td>
                           )
                         })}
                         {hasFinalSeries && (
-                          <td className="py-2 px-3 text-center font-black text-emerald-400 tabular-nums text-xs">
+                          <td className="py-2 px-3 text-center font-black text-emerald-700 dark:text-emerald-400 tabular-nums text-xs">
                             {teamMembers.reduce((sum: number, m: any) => sum + (m.scores[4] || 0), 0) || '0'}
                           </td>
                         )}
-                        <td className="py-2 px-3 text-right font-black text-white bg-emerald-600/40">
+                        <td className="py-2 px-3 text-right font-black text-[#ffffff] bg-emerald-600">
                           <div className="flex flex-col items-end justify-center">
                             <span className="text-base tabular-nums">{team.totalScore}</span>
                             {teamShootOffTotal > 0 && (
-                              <span className="text-[9px] text-orange-400 font-black leading-none mt-0.5 uppercase tracking-wider">
+                              <span className="text-[9px] text-amber-200 font-black leading-none mt-0.5 uppercase tracking-wider">
                                 (Barrage: {teamShootOffTotal})
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="py-2 px-3 text-right bg-emerald-600/40 font-black text-white tabular-nums text-xs">
+                        <td className="py-2 px-3 text-right bg-emerald-600 font-black text-[#ffffff] tabular-nums text-xs">
                           {teamShootOffTotal > 0 ? teamShootOffTotal : '-'}
                         </td>
                       </tr>
                       {!readOnly && (
-                         <tr className="bg-slate-900/50">
-                           <td colSpan={hasFinalSeries ? 13 : 12} className="py-2 px-3 text-right border-b border-slate-800">
+                         <tr className="bg-neutral-50 dark:bg-neutral-950/60">
+                           <td colSpan={hasFinalSeries ? 13 : 12} className="py-2 px-3 text-right border-b border-neutral-200 dark:border-neutral-800">
                               <div className="flex justify-end gap-3 items-center">
                                 {team.is_sent ? (
-                                  <span className="text-[10px] font-black uppercase text-emerald-500 flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 rounded-lg">
+                                  <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 rounded-lg">
                                     <i className="fas fa-check-circle"></i> {t('team_confirmed_sent')}
                                   </span>
                                 ) : (
                                   <button
                                     onClick={() => handleSendTeam(team.id)}
-                                    className="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-black text-[10px] uppercase tracking-widest transition-all shadow-lg shadow-orange-600/20"
+                                    className="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-[#ffffff] font-black text-[10px] uppercase tracking-widest transition-all"
                                   >
                                     {t('send_team_btn')}
                                   </button>
@@ -740,13 +740,13 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
                                     setEditingTeamId(team.id);
                                     setIsCreating(true);
                                   }}
-                                  className="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 flex items-center justify-center transition-all"
+                                  className="w-8 h-8 rounded-lg bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-300 dark:hover:bg-neutral-700 flex items-center justify-center transition-all"
                                 >
                                   <i className="fas fa-edit text-xs"></i>
                                 </button>
                                 <button
                                   onClick={() => handleDelete(team.id)}
-                                  className="w-8 h-8 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white flex items-center justify-center transition-all"
+                                  className="w-8 h-8 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-[#ffffff] flex items-center justify-center transition-all"
                                 >
                                   <i className="fas fa-trash text-xs"></i>
                                 </button>
@@ -762,12 +762,12 @@ const TeamManager: React.FC<TeamManagerProps> = ({ event, results, users, teams,
           </div>
         )}
         {teams.length === 0 && !isCreating && (
-          <div className="col-span-full text-center py-16 bg-slate-900/50 rounded-[2rem] border border-slate-800/50 border-dashed">
-            <div className="w-20 h-20 rounded-full bg-slate-800/50 flex items-center justify-center mx-auto mb-6">
-              <i className="fas fa-users text-3xl text-slate-600"></i>
+          <div className="col-span-full text-center py-16 bg-[#ffffff] dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 border-dashed">
+            <div className="w-20 h-20 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mx-auto mb-6">
+              <i className="fas fa-users text-3xl text-neutral-400 dark:text-neutral-500"></i>
             </div>
-            <h4 className="text-lg font-black text-slate-400 uppercase tracking-widest">{t('no_teams_registered')}</h4>
-            <p className="text-xs text-slate-500 mt-2">{t('add_first_team_desc')}</p>
+            <h4 className="text-lg font-black text-neutral-700 dark:text-neutral-300 uppercase tracking-widest">{t('no_teams_registered')}</h4>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-2">{t('add_first_team_desc')}</p>
           </div>
         )}
       </div>

@@ -87,7 +87,7 @@ const ShootingOrderPreview: React.FC<ShootingOrderPreviewProps> = ({ event, squa
             e.stopPropagation();
             handlePrint();
           }}
-          className="px-6 py-3 rounded-2xl bg-orange-600 text-white font-black uppercase text-xs tracking-widest hover:bg-orange-500 transition-all flex items-center gap-2 shadow-2xl"
+          className="px-6 py-3 rounded-2xl bg-orange-600 text-[#ffffff] font-black uppercase text-xs tracking-widest hover:bg-orange-500 transition-all flex items-center gap-2 shadow-2xl"
         >
           <Printer className="w-4 h-4" /> {t('print')}
         </button>
@@ -96,7 +96,7 @@ const ShootingOrderPreview: React.FC<ShootingOrderPreviewProps> = ({ event, squa
             e.stopPropagation();
             onClose();
           }}
-          className="w-12 h-12 rounded-2xl bg-white text-slate-600 hover:bg-red-600 hover:text-white transition-all flex items-center justify-center shadow-2xl group border border-slate-200"
+          className="w-12 h-12 rounded-2xl bg-[#ffffff] text-neutral-600 hover:bg-red-600 hover:text-[#ffffff] transition-all flex items-center justify-center shadow-2xl group border border-neutral-200"
           title="Chiudi anteprima"
         >
           <X className="w-6 h-6 group-hover:rotate-90 transition-transform" />

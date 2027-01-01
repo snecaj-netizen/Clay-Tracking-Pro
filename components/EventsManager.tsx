@@ -71,38 +71,38 @@ const EventsSkeleton = () => {
   return (
     <div className="space-y-6 animate-pulse pt-4">
       {/* Header Skeleton */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-900/50">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800">
         <div className="space-y-2">
-          <div className="h-6 w-48 bg-slate-800/60 rounded-xl"></div>
-          <div className="h-3.5 w-64 bg-slate-800/40 rounded-lg"></div>
+          <div className="h-6 w-48 bg-neutral-200 dark:bg-neutral-800 rounded-xl"></div>
+          <div className="h-3.5 w-64 bg-neutral-100 dark:bg-neutral-800/60 rounded-lg"></div>
         </div>
         <div className="flex items-center gap-2 self-end sm:self-auto">
-          <div className="h-9 w-24 bg-slate-800/50 rounded-xl"></div>
-          <div className="h-9 w-28 bg-slate-800/50 rounded-xl"></div>
+          <div className="h-9 w-24 bg-neutral-200 dark:bg-neutral-800 rounded-xl"></div>
+          <div className="h-9 w-28 bg-neutral-200 dark:bg-neutral-800 rounded-xl"></div>
         </div>
       </div>
 
       {/* Events Grid Skeleton */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div key={i} className="bg-slate-950/40 border border-slate-900 rounded-2xl p-4 flex flex-col h-full min-h-[160px] relative overflow-hidden">
+          <div key={i} className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 flex flex-col h-full min-h-[160px] relative overflow-hidden">
             {/* Badges/Tags placeholders */}
             <div className="flex gap-2 mb-3.5">
-              <div className="h-4 w-14 bg-slate-800/60 rounded-md"></div>
-              <div className="h-4 w-12 bg-slate-800/40 rounded-md"></div>
-              <div className="h-4 w-10 bg-slate-800/30 rounded-md"></div>
+              <div className="h-4 w-14 bg-neutral-200 dark:bg-neutral-800 rounded-md"></div>
+              <div className="h-4 w-12 bg-neutral-100 dark:bg-neutral-800/70 rounded-md"></div>
+              <div className="h-4 w-10 bg-neutral-100 dark:bg-neutral-800/50 rounded-md"></div>
             </div>
             
             {/* Title & Location placeholders */}
             <div className="space-y-2.5 mb-4">
-              <div className="h-5 w-5/6 bg-slate-800/50 rounded-lg"></div>
-              <div className="h-3 w-1/2 bg-slate-800/30 rounded"></div>
+              <div className="h-5 w-5/6 bg-neutral-200 dark:bg-neutral-800 rounded-lg"></div>
+              <div className="h-3 w-1/2 bg-neutral-100 dark:bg-neutral-800/60 rounded"></div>
             </div>
 
             {/* Bottom Row */}
-            <div className="border-t border-slate-900 pt-3 mt-auto flex items-center justify-between">
-              <div className="h-3 w-28 bg-slate-800/40 rounded"></div>
-              <div className="h-4 w-12 bg-slate-800/50 rounded-md"></div>
+            <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3 mt-auto flex items-center justify-between">
+              <div className="h-3 w-28 bg-neutral-100 dark:bg-neutral-800/60 rounded"></div>
+              <div className="h-4 w-12 bg-neutral-200 dark:bg-neutral-800 rounded-md"></div>
             </div>
           </div>
         ))}
@@ -149,7 +149,7 @@ const EventCard = React.memo(({
   return (
     <div 
       onClick={() => setSelectedEvent(ev)}
-      className={`group relative bg-slate-950/50 border rounded-2xl p-3.5 transition-all hover:shadow-2xl hover:shadow-orange-600/10 cursor-pointer flex flex-col h-full ${isSelected ? 'border-orange-500 bg-orange-600/5' : 'border-slate-800 hover:border-slate-700'}`}
+      className={`group relative bg-[#ffffff] dark:bg-neutral-900 border rounded-2xl p-3.5 transition-all shadow-sm hover:shadow-md cursor-pointer flex flex-col h-full ${isSelected ? 'border-orange-500 bg-orange-50/40 dark:bg-orange-600/5' : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700'}`}
     >
       {viewMode === 'managed' && (
         <div className="absolute top-3 right-3 z-10" onClick={e => e.stopPropagation()}>
@@ -166,8 +166,8 @@ const EventCard = React.memo(({
                 }
               }}
             />
-            <div className="w-5 h-5 rounded-lg border-2 border-slate-600 bg-slate-900/80 peer-checked:bg-orange-500 peer-checked:border-orange-500 transition-all flex items-center justify-center backdrop-blur-sm">
-              <i className="fas fa-check text-white text-[10px] opacity-0 peer-checked:opacity-100 transition-opacity"></i>
+            <div className="w-5 h-5 rounded-lg border-2 border-neutral-300 dark:border-neutral-600 bg-[#ffffff] dark:bg-neutral-900 peer-checked:bg-orange-500 peer-checked:border-orange-500 transition-all flex items-center justify-center backdrop-blur-sm">
+              <i className="fas fa-check text-[#ffffff] text-[10px] opacity-0 peer-checked:opacity-100 transition-opacity"></i>
             </div>
           </label>
         </div>
@@ -177,30 +177,30 @@ const EventCard = React.memo(({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1 flex-wrap">
             {ongoing && (
-              <span className="text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter bg-orange-500 text-white animate-pulse shadow-lg shadow-orange-600/20">
+              <span className="text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter bg-orange-500 text-[#ffffff] animate-pulse shadow-sm">
                 {t('in_progress')}
               </span>
             )}
             {isNext && !ongoing && (
-              <span className="text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter bg-slate-700 text-white shadow-lg">
+              <span className="text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter bg-neutral-800 dark:bg-neutral-700 text-[#ffffff] shadow-sm">
                 {t('next_competition')}
               </span>
             )}
             {past && (
-              <span className="text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter bg-slate-800 text-slate-400 border border-slate-700">
+              <span className="text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700">
                 {t('past')}
               </span>
             )}
-            <span className={`text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter ${ev.discipline === Discipline.TRAINING ? 'bg-blue-900/30 text-blue-400 border border-blue-900/50' : 'bg-orange-900/30 text-orange-500 border border-orange-900/50'}`}>
+            <span className={`text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter ${ev.discipline === Discipline.TRAINING ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50' : 'bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-500 border border-orange-200 dark:border-orange-900/50'}`}>
               {getDisciplineAcronym(ev.discipline)}
             </span>
-            <span className={`text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter ${ev.visibility === 'Pubblica' ? 'bg-emerald-900/30 text-emerald-400 border border-emerald-900/50' : 'bg-slate-800 text-slate-400 border border-slate-700'}`}>
+            <span className={`text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter ${ev.visibility === 'Pubblica' ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700'}`}>
               {ev.visibility === 'Pubblica' ? t('public') : t('private')}
             </span>
             <EventCodeBadge event={ev} user={user} />
           </div>
-          <h3 className="text-sm font-black text-white truncate group-hover:text-orange-500 transition-colors uppercase italic tracking-tight">{ev.name}</h3>
-          <p className="text-[9px] text-slate-400 mt-0.5 truncate">
+          <h3 className="text-sm font-black text-neutral-900 dark:text-[#ffffff] truncate group-hover:text-orange-500 transition-colors uppercase italic tracking-tight">{ev.name}</h3>
+          <p className="text-[9px] text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
             <i className="fas fa-map-marker-alt mr-1"></i>
             <button 
               onClick={(e) => {
@@ -219,9 +219,9 @@ const EventCard = React.memo(({
         </div>
       </div>
       
-      <div className="flex items-center justify-between text-[9px] font-bold text-slate-500 uppercase tracking-widest pt-2.5 border-t border-slate-800/50 mt-2">
+      <div className="flex items-center justify-between text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-widest pt-2.5 border-t border-neutral-200 dark:border-neutral-800 mt-2">
         <div className="flex items-center gap-1.5 shrink-0">
-          <i className="fas fa-calendar-alt text-slate-600"></i>
+          <i className="fas fa-calendar-alt text-neutral-400 dark:text-neutral-500"></i>
           <span className="whitespace-nowrap">
             {new Date(ev.start_date || '').toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'short' })}
             {ev.end_date && ev.end_date !== ev.start_date && (
@@ -231,16 +231,16 @@ const EventCard = React.memo(({
         </div>
         <div className="flex items-center gap-1.5">
           <div className="text-right shrink-0 flex items-center gap-1">
-            <div className="text-xs font-black text-white leading-none">{ev.targets}</div>
-            <div className="text-[7px] font-bold text-slate-500 uppercase tracking-widest pt-0.5">{t('targets')}</div>
+            <div className="text-xs font-black text-neutral-900 dark:text-[#ffffff] leading-none">{ev.targets}</div>
+            <div className="text-[7px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-widest pt-0.5">{t('targets')}</div>
           </div>
         </div>
       </div>
 
-      <div className="absolute top-0 right-0 w-16 h-16 bg-orange-600/5 rounded-full blur-2xl -mr-8 -mt-8 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+      <div className="absolute top-0 right-0 w-16 h-16 bg-orange-600/5 rounded-full blur-2xl -mr-8 -mt-8 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
       
       {filterRegistrationOpen && (user?.role === 'user' || user?.role === 'admin') && !past && (
-        <div className="mt-2 pt-3 border-t border-slate-800/50 space-y-2">
+        <div className="mt-2 pt-3 border-t border-neutral-200 dark:border-neutral-800 space-y-2">
           {registrationData ? (
             <div className="grid grid-cols-2 gap-2">
               <button 
@@ -249,7 +249,7 @@ const EventCard = React.memo(({
                   e.stopPropagation();
                   onEditRegistration?.(registrationData);
                 }}
-                className="w-full py-2.5 rounded-xl bg-orange-600/20 text-orange-500 border border-orange-500/50 flex items-center justify-center gap-2 hover:bg-orange-600/30 transition-all text-[10px] font-black uppercase tracking-widest"
+                className="w-full py-2.5 rounded-xl bg-orange-600/15 text-orange-600 dark:text-orange-400 border border-orange-500/40 flex items-center justify-center gap-2 hover:bg-orange-600/25 transition-all text-[10px] font-black uppercase tracking-widest"
               >
                 <i className="fas fa-edit"></i> {t('edit_registration')}
               </button>
@@ -259,7 +259,7 @@ const EventCard = React.memo(({
                   e.stopPropagation();
                   onCancelRegistration?.(ev, registrationData);
                 }}
-                className="w-full py-2.5 rounded-xl bg-red-600/20 text-red-500 border border-red-500/50 flex items-center justify-center gap-2 hover:bg-red-600/30 transition-all text-[10px] font-black uppercase tracking-widest"
+                className="w-full py-2.5 rounded-xl bg-red-600/15 text-red-600 dark:text-red-400 border border-red-500/40 flex items-center justify-center gap-2 hover:bg-red-600/25 transition-all text-[10px] font-black uppercase tracking-widest"
               >
                 <i className="fas fa-user-minus"></i> {t('cancel_registration')}
               </button>
@@ -271,7 +271,7 @@ const EventCard = React.memo(({
                 e.stopPropagation();
                 setRegisteringEvent(ev);
               }}
-              className="w-full py-2.5 rounded-xl bg-green-600 text-white flex items-center justify-center gap-2 hover:bg-green-500 transition-all active:scale-95 shadow-lg shadow-green-600/20 text-[10px] font-black uppercase tracking-widest"
+              className="w-full py-2.5 rounded-xl bg-green-600 text-[#ffffff] flex items-center justify-center gap-2 hover:bg-green-500 transition-all active:scale-95 shadow-sm text-[10px] font-black uppercase tracking-widest"
             >
               <i className="fas fa-user-plus"></i> {t('register_now')}
             </button>
@@ -1339,19 +1339,19 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       <div className="space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {showTabs ? (
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-900/60 border border-slate-800 overflow-x-auto no-scrollbar max-w-full self-start">
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-x-auto no-scrollbar max-w-full self-start">
               <button
                 type="button"
                 onClick={() => setViewMode('managed')}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap shrink-0 ${
                   viewMode === 'managed' || viewMode === 'results'
                     ? 'bg-orange-600 text-[#ffffff] shadow-sm'
-                    : 'text-slate-500 hover:text-orange-500'
+                    : 'text-neutral-500 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-500'
                 }`}
               >
                 <i className="fas fa-tasks text-[10px]"></i>
                 <span>{managedLabel}</span>
-                <span className={`font-mono text-[10px] tabular-nums ${viewMode === 'managed' || viewMode === 'results' ? 'text-[#ffffff]/80' : 'text-slate-500'}`}>
+                <span className={`font-mono text-[10px] tabular-nums ${viewMode === 'managed' || viewMode === 'results' ? 'text-[#ffffff]/80' : 'text-neutral-500 dark:text-neutral-400'}`}>
                   {managedEvents.length}
                 </span>
               </button>
@@ -1361,12 +1361,12 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap shrink-0 ${
                   viewMode === 'portal'
                     ? 'bg-orange-600 text-[#ffffff] shadow-sm'
-                    : 'text-slate-500 hover:text-orange-500'
+                    : 'text-neutral-500 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-500'
                 }`}
               >
                 <i className="fas fa-globe text-[10px]"></i>
                 <span>Sul portale</span>
-                <span className={`font-mono text-[10px] tabular-nums ${viewMode === 'portal' ? 'text-[#ffffff]/80' : 'text-slate-500'}`}>
+                <span className={`font-mono text-[10px] tabular-nums ${viewMode === 'portal' ? 'text-[#ffffff]/80' : 'text-neutral-500 dark:text-neutral-400'}`}>
                   {portalEvents.length}
                 </span>
               </button>
@@ -1376,12 +1376,12 @@ const EventsManager: React.FC<EventsManagerProps> = ({
           )}
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
-            <div className="bg-slate-900/60 p-1 rounded-xl border border-slate-800 flex items-center shrink-0">
-              <div className="px-3 py-1 border-r border-slate-800">
-                <p className="text-[8px] text-slate-500 font-black uppercase tracking-widest leading-none">
+            <div className="bg-[#ffffff] dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 flex items-center shrink-0">
+              <div className="px-3 py-1 border-r border-neutral-200 dark:border-neutral-800">
+                <p className="text-[8px] text-neutral-500 dark:text-neutral-400 font-black uppercase tracking-widest leading-none">
                   {isSociety ? 'Tue gare' : 'Totale'}
                 </p>
-                <p className="text-xs font-black text-white mt-1 leading-none tabular-nums">
+                <p className="text-xs font-black text-neutral-900 dark:text-[#ffffff] mt-1 leading-none tabular-nums">
                   {viewMode === 'portal' ? portalEvents.length : managedEvents.length}
                 </p>
               </div>
@@ -1389,7 +1389,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                 <p className="text-[8px] text-orange-500 font-black uppercase tracking-widest leading-none">
                   {viewMode === 'portal' ? 'ODT attivi' : 'Attive'}
                 </p>
-                <p className="text-xs font-black text-white mt-1 leading-none tabular-nums">
+                <p className="text-xs font-black text-neutral-900 dark:text-[#ffffff] mt-1 leading-none tabular-nums">
                   {viewMode === 'portal' ? portalEvents.filter((ev) => ev.is_odt_public).length : activeLiveCount}
                 </p>
               </div>
@@ -1399,7 +1399,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
               <button
                 type="button"
                 onClick={() => { setFilterSociety(''); setFilterDiscipline(''); setFilterYear(''); setFilterMonth(''); }}
-                className="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-orange-500 transition-colors whitespace-nowrap"
+                className="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-neutral-500 dark:text-neutral-400 hover:text-orange-500 transition-colors whitespace-nowrap"
               >
                 Reimposta
               </button>
@@ -1411,8 +1411,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                 onClick={() => setShowFilters(!showFilters)}
                 className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all whitespace-nowrap shrink-0 ${
                   showFilters || hasActiveFilters
-                    ? 'bg-orange-600/10 border-orange-500/40 text-orange-500'
-                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-orange-500 hover:border-slate-700'
+                    ? 'bg-orange-600/10 border-orange-500/40 text-orange-600 dark:text-orange-500'
+                    : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-500 hover:border-neutral-300 dark:hover:border-neutral-700'
                 }`}
               >
                 <i className="fas fa-sliders-h text-[10px]"></i>
@@ -1433,14 +1433,14 @@ const EventsManager: React.FC<EventsManagerProps> = ({
         {renderResultsHeader()}
 
         {managedEvents.length === 0 ? (
-          <div className="text-center py-20 bg-slate-900/20 rounded-3xl border-2 border-dashed border-slate-800/50 px-6">
+          <div className="text-center py-20 bg-neutral-50 dark:bg-neutral-900/40 rounded-2xl border-2 border-dashed border-neutral-200 dark:border-neutral-800 px-6">
             <div className="w-12 h-12 rounded-xl bg-orange-600/15 text-orange-500 flex items-center justify-center text-xl mx-auto mb-3">
               <i className="fas fa-calendar-times"></i>
             </div>
-            <h4 className="text-base font-black text-white uppercase tracking-tight mb-1">
+            <h4 className="text-base font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight mb-1">
               {hasActiveFilters ? 'Nessuna gara corrisponde ai filtri' : t('no_managed_events')}
             </h4>
-            <p className="text-slate-500 text-sm font-medium max-w-md mx-auto">
+            <p className="text-neutral-500 dark:text-neutral-400 text-sm font-medium max-w-md mx-auto">
               {hasActiveFilters ? 'Prova a modificare o reimpostare i filtri per vedere le altre gare.' : t('no_managed_events_desc')}
             </p>
             {hasActiveFilters && (
@@ -1464,35 +1464,35 @@ const EventsManager: React.FC<EventsManagerProps> = ({
               return (
                 <div
                   key={ev.id}
-                  className={`border rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col h-full transition-all duration-300 ${
+                  className={`border rounded-2xl p-4 sm:p-6 flex flex-col h-full transition-all duration-300 ${
                     isActivated && !isPast
-                      ? 'bg-green-500/5 border-green-500/30 shadow-lg shadow-green-500/5'
+                      ? 'bg-green-50/70 dark:bg-green-500/5 border-green-500/30 shadow-sm'
                       : isPast
-                        ? 'bg-slate-900/30 border-slate-800 opacity-85 hover:opacity-100'
-                        : 'bg-slate-900/50 border-slate-800 hover:border-slate-700'
+                        ? 'bg-neutral-50 dark:bg-neutral-900/40 border-neutral-200 dark:border-neutral-800 opacity-85 hover:opacity-100'
+                        : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 shadow-sm'
                   }`}
                 >
                   <div className="flex justify-between items-start gap-2 mb-3">
                     <div className="flex items-center flex-wrap gap-1.5">
-                      <span className="px-2 py-0.5 rounded bg-slate-800 text-[9px] font-black text-slate-400 uppercase tracking-widest border border-slate-700">
+                      <span className="px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-[9px] font-black text-neutral-600 dark:text-neutral-400 uppercase tracking-widest border border-neutral-200 dark:border-neutral-700">
                         {getDisciplineAcronym(ev.discipline)}
                       </span>
                       {ev.status === 'validated' ? (
-                        <span className="px-2 py-0.5 rounded bg-green-500/10 text-[9px] font-black text-green-500 uppercase tracking-widest border border-green-500/20">
+                        <span className="px-2 py-0.5 rounded bg-green-500/10 text-[9px] font-black text-green-600 dark:text-green-500 uppercase tracking-widest border border-green-500/20">
                           {t('finished_label')}
                         </span>
                       ) : isActivated ? (
-                        <span className="px-2 py-0.5 rounded bg-green-500/10 text-[9px] font-black text-green-500 uppercase tracking-widest border border-green-500/20 flex items-center gap-1">
+                        <span className="px-2 py-0.5 rounded bg-green-500/10 text-[9px] font-black text-green-600 dark:text-green-500 uppercase tracking-widest border border-green-500/20 flex items-center gap-1">
                           <i className="fas fa-check-circle text-[8px]"></i>
                           {t('live_label')}
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded bg-amber-500/10 text-[9px] font-black text-amber-500 uppercase tracking-widest border border-amber-500/20">
+                        <span className="px-2 py-0.5 rounded bg-amber-500/10 text-[9px] font-black text-amber-600 dark:text-amber-500 uppercase tracking-widest border border-amber-500/20">
                           In attesa
                         </span>
                       )}
                       {ev.is_public && (
-                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-[9px] font-black text-emerald-500 uppercase tracking-widest border border-emerald-500/20">
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-[9px] font-black text-emerald-600 dark:text-emerald-500 uppercase tracking-widest border border-emerald-500/20">
                           Portale
                         </span>
                       )}
@@ -1504,19 +1504,19 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                         onClick={() => handleEdit(ev)}
                         title={t('edit_competition')}
                         aria-label={t('edit_competition')}
-                        className="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:bg-orange-600 hover:text-[#ffffff] border border-slate-700 flex items-center justify-center shrink-0 transition-all"
+                        className="w-8 h-8 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 hover:bg-orange-600 hover:text-[#ffffff] border border-neutral-200 dark:border-neutral-700 flex items-center justify-center shrink-0 transition-all"
                       >
                         <i className="fas fa-pen text-[10px]"></i>
                       </button>
                     )}
                   </div>
 
-                  <h4 className="text-base sm:text-lg font-black text-white uppercase tracking-tight leading-tight mb-3 line-clamp-2">
+                  <h4 className="text-base sm:text-lg font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight leading-tight mb-3 line-clamp-2">
                     {ev.name}
                   </h4>
 
                   <div className="space-y-1.5 mb-5">
-                    <p className="text-xs text-slate-500 flex items-center gap-2 font-medium">
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-2 font-medium">
                       <i className="far fa-calendar text-orange-500/70 w-3.5 text-center"></i>
                       <span className="tabular-nums">
                         {new Date(ev.start_date || '').toLocaleDateString(language === 'it' ? 'it-IT' : 'en-US')}
@@ -1526,12 +1526,12 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                       </span>
                     </p>
                     {ev.location && user?.role === 'admin' && (
-                      <p className="text-xs text-slate-500 flex items-center gap-2 font-medium">
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-2 font-medium">
                         <i className="fas fa-map-marker-alt text-orange-500/70 w-3.5 text-center"></i>
                         <span className="truncate">{ev.location}</span>
                       </p>
                     )}
-                    <p className="text-xs text-slate-500 flex items-center gap-2 font-medium">
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-2 font-medium">
                       <i className="fas fa-users text-orange-500/70 w-3.5 text-center"></i>
                       <span className="tabular-nums">
                         {ev.registration_count || 0} iscritti · {ev.targets} piattelli
@@ -1591,7 +1591,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                               disabled={!canOpen}
                               className={`py-2.5 px-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wide transition-all border flex items-center justify-center gap-1.5 whitespace-nowrap ${
                                 canOpen
-                                  ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-white'
+                                  ? 'bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-[#ffffff]'
                                   : disabledBtnClass
                               }`}
                             >
@@ -1616,8 +1616,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                                 !canToggleOdt
                                   ? disabledBtnClass
                                   : ev.is_odt_public
-                                    ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/30 hover:bg-indigo-600 hover:text-[#ffffff]'
-                                    : 'bg-transparent text-slate-500 border-slate-800 hover:border-slate-700 hover:text-orange-500'
+                                    ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/30 hover:bg-indigo-600 hover:text-[#ffffff]'
+                                    : 'bg-transparent text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 hover:text-orange-500'
                               }`}
                             >
                               <i className={`fas ${ev.is_odt_public ? 'fa-eye' : 'fa-users'} text-[9px] shrink-0`}></i>
@@ -1639,7 +1639,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                                 !canTogglePortal
                                   ? disabledBtnClass
                                   : ev.is_public
-                                    ? 'bg-red-500/10 text-red-500 border-red-500/20 hover:bg-red-500 hover:text-[#ffffff]'
+                                    ? 'bg-red-500/10 text-red-600 dark:text-red-500 border-red-500/20 hover:bg-red-500 hover:text-[#ffffff]'
                                     : 'bg-green-500/10 text-green-600 dark:text-green-500 border-green-500/20 hover:bg-green-600 hover:text-[#ffffff]'
                               }`}
                             >
@@ -1656,7 +1656,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                                   new CustomEvent('open-tv-board', { detail: { eventId: ev.id } })
                                 )
                               }
-                              className="w-full py-2 px-2.5 rounded-xl text-[9px] font-bold uppercase tracking-wide transition-all border bg-orange-500/10 text-orange-500 border-orange-500/25 hover:bg-orange-600 hover:text-white flex items-center justify-center gap-1.5 whitespace-nowrap"
+                              className="w-full py-2 px-2.5 rounded-xl text-[9px] font-bold uppercase tracking-wide transition-all border bg-orange-500/10 text-orange-600 dark:text-orange-500 border-orange-500/25 hover:bg-orange-600 hover:text-[#ffffff] flex items-center justify-center gap-1.5 whitespace-nowrap"
                             >
                               <i className="fas fa-tv text-[9px] shrink-0"></i>
                               <span className="truncate">Tabellone TV</span>
@@ -1683,15 +1683,15 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       <div className="space-y-6 animate-in fade-in duration-200">
         {renderResultsHeader()}
 
-        <div className="bg-slate-900/50 border border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
           <div className="space-y-0.5 min-w-0">
-            <div className="text-sm font-black text-white uppercase tracking-tight flex items-center flex-wrap gap-x-2 gap-y-0.5">
+            <div className="text-sm font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center flex-wrap gap-x-2 gap-y-0.5">
               <span>Portale pubblico risultati</span>
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest tabular-nums">
+              <span className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-widest tabular-nums">
                 · {portalEvents.length} gare · {odtCount} ODT attivi
               </span>
             </div>
-            <div className="text-xs font-mono text-slate-500 truncate">
+            <div className="text-xs font-mono text-neutral-500 dark:text-neutral-400 truncate">
               {portalUrl}
             </div>
           </div>
@@ -1705,7 +1705,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                   .then(() => triggerToast?.(t('portal_link_copied') || 'Link portale copiato', 'success'))
                   .catch(() => triggerToast?.('Impossibile copiare il link', 'error'));
               }}
-              className="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-all whitespace-nowrap"
+              className="px-4 py-2.5 rounded-2xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-[#ffffff] text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-all whitespace-nowrap"
             >
               <i className="fas fa-copy text-orange-500 text-[10px]"></i>
               <span>Copia link</span>
@@ -1724,12 +1724,12 @@ const EventsManager: React.FC<EventsManagerProps> = ({
         </div>
 
         {portalEvents.length === 0 ? (
-          <div className="text-center py-20 bg-slate-900/20 rounded-3xl border-2 border-dashed border-slate-800/50 px-6">
-            <div className="w-12 h-12 rounded-xl bg-green-500/10 text-green-500 flex items-center justify-center text-xl mx-auto mb-3">
+          <div className="text-center py-20 bg-neutral-50 dark:bg-neutral-900/40 rounded-2xl border-2 border-dashed border-neutral-200 dark:border-neutral-800 px-6">
+            <div className="w-12 h-12 rounded-xl bg-green-500/10 text-green-600 dark:text-green-500 flex items-center justify-center text-xl mx-auto mb-3">
               <i className="fas fa-globe"></i>
             </div>
-            <h4 className="text-base font-black text-white uppercase tracking-tight mb-1">{t('no_portal_events')}</h4>
-            <p className="text-slate-500 text-sm font-medium max-w-md mx-auto">
+            <h4 className="text-base font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight mb-1">{t('no_portal_events')}</h4>
+            <p className="text-neutral-500 dark:text-neutral-400 text-sm font-medium max-w-md mx-auto">
               {t('no_portal_events_desc')}
             </p>
           </div>
@@ -1740,32 +1740,32 @@ const EventsManager: React.FC<EventsManagerProps> = ({
               return (
                 <div
                   key={ev.id}
-                  className={`border rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col h-full transition-all duration-300 ${
+                  className={`border rounded-2xl p-4 sm:p-6 flex flex-col h-full transition-all duration-300 ${
                     isPast
-                      ? 'bg-slate-900/30 border-slate-800 opacity-85 hover:opacity-100'
-                      : 'bg-green-500/5 border-green-500/30 shadow-lg shadow-green-500/5'
+                      ? 'bg-neutral-50 dark:bg-neutral-900/40 border-neutral-200 dark:border-neutral-800 opacity-85 hover:opacity-100'
+                      : 'bg-green-50/70 dark:bg-green-500/5 border-green-500/30 shadow-sm'
                   }`}
                 >
                   <div className="flex items-center flex-wrap gap-1.5 mb-3">
-                    <span className="px-2 py-0.5 rounded bg-slate-800 text-[9px] font-black text-slate-400 uppercase tracking-widest border border-slate-700">
+                    <span className="px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-[9px] font-black text-neutral-600 dark:text-neutral-400 uppercase tracking-widest border border-neutral-200 dark:border-neutral-700">
                       {getDisciplineAcronym(ev.discipline)}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-green-500/10 text-[9px] font-black text-green-500 uppercase tracking-widest border border-green-500/20">
+                    <span className="px-2 py-0.5 rounded bg-green-500/10 text-[9px] font-black text-green-600 dark:text-green-500 uppercase tracking-widest border border-green-500/20">
                       Sul portale
                     </span>
                     {ev.is_odt_public && (
-                      <span className="px-2 py-0.5 rounded bg-indigo-500/10 text-[9px] font-black text-indigo-500 uppercase tracking-widest border border-indigo-500/20">
+                      <span className="px-2 py-0.5 rounded bg-indigo-500/10 text-[9px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest border border-indigo-500/20">
                         ODT pubblico
                       </span>
                     )}
                   </div>
 
-                  <h4 className="text-base sm:text-lg font-black text-white uppercase tracking-tight leading-tight mb-3 line-clamp-2">
+                  <h4 className="text-base sm:text-lg font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight leading-tight mb-3 line-clamp-2">
                     {ev.name}
                   </h4>
 
                   <div className="space-y-1.5 mb-5">
-                    <p className="text-xs text-slate-500 flex items-center gap-2 font-medium">
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-2 font-medium">
                       <i className="far fa-calendar text-orange-500/70 w-3.5 text-center"></i>
                       <span className="tabular-nums">
                         {new Date(ev.start_date || '').toLocaleDateString(language === 'it' ? 'it-IT' : 'en-US')}
@@ -1775,7 +1775,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                       </span>
                     </p>
                     {ev.location && user?.role === 'admin' && (
-                      <p className="text-xs text-slate-500 flex items-center gap-2 font-medium">
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-2 font-medium">
                         <i className="fas fa-map-marker-alt text-orange-500/70 w-3.5 text-center"></i>
                         <span className="truncate">{ev.location}</span>
                       </p>
@@ -1805,7 +1805,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                         className={`py-2 px-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all border flex items-center justify-center gap-1.5 ${
                           ev.is_odt_public
                             ? 'bg-indigo-600 hover:bg-indigo-500 text-[#ffffff] border-indigo-600'
-                            : 'bg-transparent text-slate-500 border-slate-800 hover:border-indigo-500/40 hover:text-indigo-500'
+                            : 'bg-transparent text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:border-indigo-500/40 hover:text-indigo-500'
                         }`}
                       >
                         <i className={`fas ${ev.is_odt_public ? 'fa-eye-slash' : 'fa-users'} text-[9px]`}></i>
@@ -1817,7 +1817,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                         onClick={() => handleTogglePublic(ev)}
                         className={`py-2 px-2.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all border flex items-center justify-center gap-1.5 ${
                           ev.is_public
-                            ? 'bg-red-500/10 text-red-500 border-red-500/20 hover:bg-red-500 hover:text-[#ffffff]'
+                            ? 'bg-red-500/10 text-red-600 dark:text-red-500 border-red-500/20 hover:bg-red-500 hover:text-[#ffffff]'
                             : 'bg-green-600 hover:bg-green-500 text-[#ffffff] border-green-600'
                         }`}
                       >
@@ -2823,15 +2823,15 @@ const EventsManager: React.FC<EventsManagerProps> = ({
     return (
       <div className="flex flex-col lg:flex-row gap-6 mt-6">
         {/* Calendar Column */}
-        <div className="w-full lg:w-7/12 xl:w-1/2 bg-slate-900/40 rounded-[2rem] p-6 border border-slate-800/50 shadow-2xl overflow-hidden backdrop-blur-sm relative h-fit">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-orange-600/5 rounded-full blur-3xl -mr-32 -mt-32"></div>
+        <div className="w-full lg:w-7/12 xl:w-1/2 bg-[#ffffff] dark:bg-neutral-900 rounded-2xl p-6 border border-neutral-200 dark:border-neutral-800 shadow-sm overflow-hidden relative h-fit">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-orange-600/5 rounded-full blur-3xl -mr-32 -mt-32 pointer-events-none"></div>
           
           <div className="flex flex-wrap items-center justify-between gap-2 mb-6 sm:mb-8 relative z-10">
             <div>
-              <h3 className="text-2xl font-black text-white uppercase tracking-tighter italic">{monthName.split(' ')[0]}</h3>
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.4em]">{monthName.split(' ')[1]}</p>
+              <h3 className="text-2xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tighter italic">{monthName.split(' ')[0]}</h3>
+              <p className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-[0.4em]">{monthName.split(' ')[1]}</p>
             </div>
-            <div className="flex items-center gap-1.5 bg-slate-950/50 p-1.5 rounded-2xl border border-slate-800">
+            <div className="flex items-center gap-1.5 bg-neutral-100 dark:bg-neutral-950 p-1.5 rounded-2xl border border-neutral-200 dark:border-neutral-800">
               {nextJumpEvent?.start_date && (() => {
                 const nextJumpIso = cleanDateStr(nextJumpEvent.start_date);
                 const isNextJumpActive = selectedDay === nextJumpIso;
@@ -2848,8 +2848,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     }}
                     className={`px-2.5 h-10 rounded-xl border text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap ${
                       isNextJumpActive
-                        ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
-                        : 'bg-emerald-950/50 border-emerald-500/40 text-emerald-400 hover:bg-emerald-600 hover:border-emerald-600 hover:text-white'
+                        ? 'bg-emerald-600 border-emerald-600 text-[#ffffff] shadow-sm'
+                        : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600 hover:border-emerald-600 hover:text-[#ffffff]'
                     }`}
                   >
                     {language === 'it' ? 'Prossima' : 'Next'}
@@ -2863,18 +2863,18 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                   setCurrentMonth(new Date(now.getFullYear(), now.getMonth(), 1));
                   setSelectedDay(todayIso);
                 }}
-                className="px-2.5 h-10 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-600 text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap"
+                className="px-2.5 h-10 rounded-xl bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:border-neutral-300 dark:hover:border-neutral-600 text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap"
               >
                 {language === 'it' ? 'Oggi' : 'Today'}
               </button>
-              <button onClick={() => changeMonth(-1)} className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-slate-400 hover:text-white hover:bg-orange-600 transition-all active:scale-90"><i className="fas fa-chevron-left text-xs"></i></button>
-              <button onClick={() => changeMonth(1)} className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-slate-400 hover:text-white hover:bg-orange-600 transition-all active:scale-90"><i className="fas fa-chevron-right text-xs"></i></button>
+              <button onClick={() => changeMonth(-1)} className="w-10 h-10 rounded-xl bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 flex items-center justify-center text-neutral-500 dark:text-neutral-400 hover:text-[#ffffff] hover:bg-orange-600 hover:border-orange-600 transition-all active:scale-90"><i className="fas fa-chevron-left text-xs"></i></button>
+              <button onClick={() => changeMonth(1)} className="w-10 h-10 rounded-xl bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 flex items-center justify-center text-neutral-500 dark:text-neutral-400 hover:text-[#ffffff] hover:bg-orange-600 hover:border-orange-600 transition-all active:scale-90"><i className="fas fa-chevron-right text-xs"></i></button>
             </div>
           </div>
 
           <div className="grid grid-cols-7 gap-2 mb-4 relative z-10">
             {weekDays.map(day => (
-              <div key={day} className="text-center text-xs font-black text-slate-500 uppercase tracking-[0.2em] py-2">
+              <div key={day} className="text-center text-xs font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-[0.2em] py-2">
                 {day.slice(0, 1)}
               </div>
             ))}
@@ -2886,7 +2886,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
               const isToday = slot.date === today;
               const isSelected = slot.date === selectedDay;
               
-              let highlightClass = 'bg-slate-900/40 border-slate-800/60 hover:border-slate-600 hover:bg-slate-800/60';
+              let highlightClass = 'bg-neutral-50 dark:bg-neutral-900/50 border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-800/60';
               let glowClass = '';
               
               if (dayEvents && dayEvents.length > 0) {
@@ -2903,15 +2903,15 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                 const hasNextUpcoming = dayEvents.some(e => e.id === nextUpcomingEventId);
 
                 if (hasOngoing) {
-                  highlightClass = 'bg-orange-950/40 border-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.4)] text-orange-500 z-10';
+                  highlightClass = 'bg-orange-50 dark:bg-orange-950/40 border-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.3)] text-orange-600 dark:text-orange-500 z-10';
                   glowClass = 'animate-pulse';
                 } else if (hasNextUpcoming) {
-                  highlightClass = 'bg-emerald-950/40 border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.3)] text-emerald-500 z-10';
+                  highlightClass = 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.25)] text-emerald-600 dark:text-emerald-500 z-10';
                 } else {
                   highlightClass = hasComp 
-                    ? 'bg-orange-600/10 border-orange-500/30 text-orange-500' 
-                    : 'bg-blue-600/10 border-blue-500/30 text-blue-400';
-                  glowClass = hasComp ? 'shadow-[0_0_15px_rgba(234,88,12,0.1)]' : 'shadow-[0_0_15px_rgba(59,130,246,0.1)]';
+                    ? 'bg-orange-50/70 dark:bg-orange-600/10 border-orange-500/30 text-orange-600 dark:text-orange-500' 
+                    : 'bg-blue-50/70 dark:bg-blue-600/10 border-blue-500/30 text-blue-600 dark:text-blue-400';
+                  glowClass = hasComp ? 'shadow-[0_0_15px_rgba(234,88,12,0.08)]' : 'shadow-[0_0_15px_rgba(59,130,246,0.08)]';
                 }
               }
 
@@ -2919,9 +2919,9 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                 <div 
                   key={idx} 
                   onClick={() => slot.date && setSelectedDay(slot.date)}
-                  className={`aspect-square rounded-xl sm:rounded-2xl flex flex-col items-center justify-center relative cursor-pointer transition-all border ${!slot.isCurrentMonth ? 'opacity-0 pointer-events-none' : ''} ${isSelected ? 'border-orange-600 bg-orange-600/20 scale-105 z-10' : highlightClass} ${glowClass}`}
+                  className={`aspect-square rounded-xl sm:rounded-2xl flex flex-col items-center justify-center relative cursor-pointer transition-all border ${!slot.isCurrentMonth ? 'opacity-0 pointer-events-none' : ''} ${isSelected ? 'border-orange-600 bg-orange-600/15 dark:bg-orange-600/20 scale-105 z-10' : highlightClass} ${glowClass}`}
                 >
-                  <span className={`font-black ${isToday ? 'text-white bg-orange-600 w-7 h-7 sm:w-9 sm:h-9 text-sm sm:text-base flex items-center justify-center rounded-full shadow-lg shadow-orange-600/20' : isSelected ? 'text-white text-base sm:text-lg' : 'text-slate-300 text-sm sm:text-base'}`}>
+                  <span className={`font-black ${isToday ? 'text-[#ffffff] bg-orange-600 w-7 h-7 sm:w-9 sm:h-9 text-sm sm:text-base flex items-center justify-center rounded-full shadow-sm' : isSelected ? 'text-orange-600 dark:text-[#ffffff] text-base sm:text-lg' : 'text-neutral-700 dark:text-neutral-200 text-sm sm:text-base'}`}>
                     {slot.day}
                   </span>
                   {dayEvents && dayEvents.length > 0 && !isToday && (
@@ -2938,23 +2938,23 @@ const EventsManager: React.FC<EventsManagerProps> = ({
         {/* Details Column */}
         <div className="w-full lg:w-5/12 xl:w-1/2 flex flex-col">
           {selectedDay ? (
-            <div className="bg-slate-900/40 rounded-[2rem] p-6 border border-slate-800/50 shadow-xl h-full animate-in fade-in slide-in-from-right-4">
-              <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-800/50">
+            <div className="bg-[#ffffff] dark:bg-neutral-900 rounded-2xl p-6 border border-neutral-200 dark:border-neutral-800 shadow-sm h-full animate-in fade-in slide-in-from-right-4">
+              <div className="flex items-center justify-between mb-6 pb-4 border-b border-neutral-200 dark:border-neutral-800">
                 <div>
-                  <h4 className="text-sm font-black text-white uppercase tracking-widest">
+                  <h4 className="text-sm font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-widest">
                     {t('day_events_title')}
                   </h4>
-                  <p className="text-[10px] text-slate-500 font-bold mt-1">
+                  <p className="text-[10px] text-neutral-500 dark:text-neutral-400 font-bold mt-1">
                     {new Date(selectedDay).toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
                   </p>
                 </div>
-                <button onClick={() => setSelectedDay(null)} className="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 flex items-center justify-center transition-colors"><i className="fas fa-times text-xs"></i></button>
+                <button onClick={() => setSelectedDay(null)} className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200 dark:hover:bg-neutral-700 flex items-center justify-center transition-colors"><i className="fas fa-times text-xs"></i></button>
               </div>
               
               {!eventsByDate[selectedDay] || eventsByDate[selectedDay].length === 0 ? (
-                <div className="bg-slate-950/30 p-8 rounded-2xl border border-dashed border-slate-800 text-center flex flex-col items-center justify-center h-48">
-                  <i className="fas fa-calendar-times text-slate-700 text-3xl mb-3"></i>
-                  <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">{t('no_events_registered')}</p>
+                <div className="bg-neutral-50 dark:bg-neutral-950/40 p-8 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-800 text-center flex flex-col items-center justify-center h-48">
+                  <i className="fas fa-calendar-times text-neutral-400 dark:text-neutral-600 text-3xl mb-3"></i>
+                  <p className="text-xs font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">{t('no_events_registered')}</p>
                 </div>
               ) : (
                 <div className="space-y-4 overflow-y-auto max-h-[500px] pr-2 custom-scrollbar">
@@ -2980,12 +2980,12 @@ const EventsManager: React.FC<EventsManagerProps> = ({
               )}
             </div>
           ) : (
-            <div className="bg-slate-900/20 rounded-[2rem] p-6 border border-slate-800/30 h-full flex flex-col items-center justify-center text-center min-h-[300px] lg:min-h-0">
-              <div className="w-16 h-16 rounded-full bg-slate-800/50 flex items-center justify-center mb-4">
-                <i className="fas fa-hand-pointer text-slate-600 text-2xl"></i>
+            <div className="bg-neutral-50 dark:bg-neutral-900/40 rounded-2xl p-6 border border-neutral-200 dark:border-neutral-800 h-full flex flex-col items-center justify-center text-center min-h-[300px] lg:min-h-0">
+              <div className="w-16 h-16 rounded-full bg-neutral-200/70 dark:bg-neutral-800/70 flex items-center justify-center mb-4">
+                <i className="fas fa-hand-pointer text-neutral-400 dark:text-neutral-500 text-2xl"></i>
               </div>
-              <h4 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-2">{t('select_date_instruction')}</h4>
-              <p className="text-xs text-slate-500 max-w-[200px]">{t('select_date_desc')}</p>
+              <h4 className="text-sm font-black text-neutral-700 dark:text-neutral-300 uppercase tracking-widest mb-2">{t('select_date_instruction')}</h4>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 max-w-[200px]">{t('select_date_desc')}</p>
             </div>
           )}
         </div>
@@ -3013,12 +3013,12 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       ) : (
         <>
           {!hideHeader && (
-            <div className={isSubPage ? 'sticky top-[calc(var(--header-top)+52px)] sm:top-[calc(var(--header-top)+104px)] z-30 -mx-4 px-4 bg-[#ffffff]/95 dark:bg-neutral-950/95 backdrop-blur-md py-3 sm:py-4 border-b border-slate-800/60 transition-colors' : 'relative z-10 mb-6'}>
+            <div className={isSubPage ? 'sticky top-[calc(var(--header-top)+52px)] sm:top-[calc(var(--header-top)+104px)] z-30 -mx-4 px-4 bg-[#ffffff]/95 dark:bg-neutral-950/95 backdrop-blur-md py-3 sm:py-4 border-b border-neutral-200 dark:border-neutral-800 transition-colors' : 'relative z-10 mb-6'}>
             <div className="flex flex-col gap-3">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+                  <h2 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-orange-600/15 text-orange-500 flex items-center justify-center text-lg shrink-0">
                       <i className={`fas ${viewMode === 'results' || viewMode === 'managed' || viewMode === 'portal' ? 'fa-tasks' : 'fa-calendar-alt'}`}></i>
                     </div>
                     <span>
@@ -3028,7 +3028,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     </span>
                   </h2>
                   {!showForm && viewMode !== 'results' && (
-                    <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1 max-w-2xl">
+                    <p className="text-neutral-500 dark:text-neutral-400 text-xs sm:text-sm font-medium mt-1 max-w-2xl">
                       {restrictToSociety 
                         ? t('society_events_desc')
                         : t('general_events_desc')}
@@ -3042,12 +3042,12 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                       <div className="hidden sm:flex items-center gap-2">
                         <button 
                           onClick={handleExportExcel}
-                          className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-[10px] font-black uppercase transition-all active:scale-95"
+                          className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#ffffff] dark:bg-neutral-900 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-[10px] font-black uppercase transition-all active:scale-95"
                           title={t('export_excel')}
                         >
                           <i className="fas fa-file-excel"></i> {t('export_excel')}
                         </button>
-                        <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-[10px] font-black uppercase transition-all active:scale-95 cursor-pointer" title={t('import_excel')}>
+                        <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#ffffff] dark:bg-neutral-900 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-[10px] font-black uppercase transition-all active:scale-95 cursor-pointer" title={t('import_excel')}>
                           <i className="fas fa-file-import"></i> {t('import_excel')}
                           <input type="file" ref={fileInputRef} accept=".xlsx, .xls" onChange={handleExcelImport} className="hidden" />
                         </label>
@@ -3060,7 +3060,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                           resetForm();
                           setShowForm(true);
                         }}
-                        className="hidden items-center gap-2 px-3 py-2 rounded-xl bg-orange-600 text-white hover:bg-orange-500 text-[10px] sm:text-xs font-black uppercase transition-all shadow-lg shadow-orange-600/20 active:scale-95"
+                        className="hidden items-center gap-2 px-3 py-2 rounded-xl bg-orange-600 text-[#ffffff] hover:bg-orange-500 text-[10px] sm:text-xs font-black uppercase transition-all shadow-sm active:scale-95"
                       >
                         <i className="fas fa-plus"></i> <span className="hidden sm:inline">{t('new_event_button')}</span>
                       </button>
@@ -3068,7 +3068,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     
                     <button 
                       onClick={() => setShowFilters(!showFilters)}
-                      className={`flex items-center gap-2 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-[9px] sm:text-xs font-black uppercase tracking-widest transition-all border relative ${showFilters || hasActiveFilters ? 'bg-orange-600/10 border-orange-500/50 text-orange-500' : 'bg-slate-900 border-slate-700 text-slate-500 hover:text-orange-500 hover:border-slate-700'}`}
+                      className={`flex items-center gap-2 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-[9px] sm:text-xs font-black uppercase tracking-widest transition-all border relative ${showFilters || hasActiveFilters ? 'bg-orange-600/10 border-orange-500/50 text-orange-600 dark:text-orange-500' : 'bg-[#ffffff] dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-500 hover:border-neutral-300 dark:hover:border-neutral-700'}`}
                     >
                       <i className={`fas fa-sliders-h ${showFilters ? 'rotate-180 text-orange-500' : ''} transition-transform`}></i> 
                       <span>{t('filters_label')}</span>
@@ -3078,10 +3078,10 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     </button>
 
                     {!hideViewSwitcher && (
-                      <div className="flex bg-slate-900 p-0.5 sm:p-1 rounded-xl border border-slate-800 shrink-0">
+                      <div className="flex bg-neutral-100 dark:bg-neutral-900 p-0.5 sm:p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 shrink-0">
                         <button 
                           onClick={() => setViewMode('calendar')} 
-                          className={`flex items-center justify-center w-8 sm:w-auto sm:px-3 h-7 sm:h-9 rounded-lg text-[9px] sm:text-[10px] font-black uppercase transition-all ${viewMode === 'calendar' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
+                          className={`flex items-center justify-center w-8 sm:w-auto sm:px-3 h-7 sm:h-9 rounded-lg text-[9px] sm:text-[10px] font-black uppercase transition-all ${viewMode === 'calendar' ? 'bg-orange-600 text-[#ffffff] shadow-sm' : 'text-neutral-500 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-500'}`}
                           title={t('calendar_label')}
                         >
                           <i className="fas fa-calendar-alt"></i>
@@ -3089,7 +3089,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                         </button>
                         <button 
                           onClick={() => setViewMode('list')} 
-                          className={`flex items-center justify-center w-8 sm:w-auto sm:px-3 h-7 sm:h-9 rounded-lg text-[9px] sm:text-[10px] font-black uppercase transition-all ${viewMode === 'list' ? 'bg-orange-600 text-white shadow-lg' : 'text-slate-500 hover:text-orange-500'}`}
+                          className={`flex items-center justify-center w-8 sm:w-auto sm:px-3 h-7 sm:h-9 rounded-lg text-[9px] sm:text-[10px] font-black uppercase transition-all ${viewMode === 'list' ? 'bg-orange-600 text-[#ffffff] shadow-sm' : 'text-neutral-500 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-500'}`}
                           title={t('list_view')}
                         >
                           <i className="fas fa-list"></i>
@@ -3098,7 +3098,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                         {(user?.role === 'admin' || (user?.role === 'society' && hasSocietaAccess) || (user?.role === 'user' && hasTiratoriAccess)) && !hideManagementInSwitcher && (
                           <button
                             onClick={() => setViewMode('managed')}
-                            className={`flex items-center justify-center w-8 sm:w-auto sm:px-3 h-7 sm:h-9 rounded-lg text-[9px] sm:text-[10px] font-black uppercase transition-all ${viewMode === 'results' || viewMode === 'managed' || viewMode === 'portal' ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-500 hover:text-orange-500'}`}
+                            className={`flex items-center justify-center w-8 sm:w-auto sm:px-3 h-7 sm:h-9 rounded-lg text-[9px] sm:text-[10px] font-black uppercase transition-all ${viewMode === 'results' || viewMode === 'managed' || viewMode === 'portal' ? 'bg-orange-600 text-[#ffffff] shadow-sm' : 'text-neutral-500 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-500'}`}
                             title={t('management_tab') || 'Gestione'}
                           >
                             <i className="fas fa-tasks"></i>
@@ -3116,22 +3116,22 @@ const EventsManager: React.FC<EventsManagerProps> = ({
 
       <div className={hideHeader ? "pt-0" : "pt-4"}>
         {!hideHeader && !showForm && showFilters && (
-          <div className="mt-4 p-5 bg-slate-950/50 rounded-2xl border border-slate-800/80 shadow-2xl backdrop-blur-xl animate-in slide-in-from-top-4 duration-300 mb-8 space-y-4">
+          <div className="mt-4 p-5 bg-[#ffffff] dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-lg animate-in slide-in-from-top-4 duration-300 mb-8 space-y-4">
             {(user?.role === 'admin' || user?.role === 'society') && (
               <div className="relative">
-                <i className="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                <i className="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500 text-xs"></i>
                 <input
                   type="text"
                   value={filterSearch}
                   onChange={(e) => setFilterSearch(e.target.value)}
                   placeholder={language === 'it' ? 'Cerca per nome gara, società o codice (es. GAR-2026-0001)...' : 'Search by event name, club, or code (e.g. GAR-2026-0001)...'}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-8 py-2.5 text-white text-xs font-bold focus:border-orange-500 outline-none transition-all"
+                  className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl pl-9 pr-8 py-2.5 text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 text-xs font-bold focus:border-orange-500 outline-none transition-all"
                 />
                 {filterSearch && (
                   <button
                     type="button"
                     onClick={() => setFilterSearch('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-orange-400 text-xs"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-orange-500 text-xs"
                     aria-label={language === 'it' ? 'Pulisci ricerca' : 'Clear search'}
                   >
                     <i className="fas fa-times"></i>
@@ -3142,7 +3142,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             <div className={`grid grid-cols-1 ${restrictToSociety && user?.role === 'society' ? 'sm:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4'} gap-6`}>
               {!(restrictToSociety && user?.role === 'society') && (
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest flex items-center gap-2">
                     <i className="fas fa-building text-orange-500"></i>
                     {t('society_label')}
                   </label>
@@ -3155,7 +3155,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                 </div>
               )}
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest flex items-center gap-2">
                   <i className="fas fa-crosshairs text-orange-500"></i>
                   {t('discipline')}
                 </label>
@@ -3163,18 +3163,18 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                   <select 
                     value={filterDiscipline} 
                     onChange={e => setFilterDiscipline(e.target.value)} 
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
+                    className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
                   >
                     <option value="">{t('all_disciplines')}</option>
                     {Object.values(Discipline).filter(d => (d as string) !== Discipline.TRAINING && (d as string) !== 'Allenamento / Pratica').map(d => <option key={d} value={d}>{d}</option>)}
                   </select>
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                  <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-400 dark:text-neutral-500">
                     <i className="fas fa-chevron-down text-[10px]"></i>
                   </div>
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest flex items-center gap-2">
                   <i className="fas fa-calendar text-orange-500"></i>
                   {t('year_label')}
                 </label>
@@ -3182,20 +3182,20 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                   <select 
                     value={filterYear} 
                     onChange={e => setFilterYear(e.target.value)} 
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
+                    className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
                   >
                     <option value="">{language === 'it' ? 'Tutti gli anni' : 'All years'}</option>
                     {yearOptions.map(y => (
                       <option key={y} value={y.toString()}>{y}</option>
                     ))}
                   </select>
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                  <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-400 dark:text-neutral-500">
                     <i className="fas fa-chevron-down text-[10px]"></i>
                   </div>
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest flex items-center gap-2">
                   <i className="fas fa-calendar-alt text-orange-500"></i>
                   {t('month_label')}
                 </label>
@@ -3203,14 +3203,14 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                   <select 
                     value={filterMonth} 
                     onChange={e => setFilterMonth(e.target.value)} 
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
+                    className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
                   >
                     <option value="">{t('all_months')}</option>
                     {monthOptions.map(opt => (
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
                     ))}
                   </select>
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                  <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-400 dark:text-neutral-500">
                     <i className="fas fa-chevron-down text-[10px]"></i>
                   </div>
                 </div>
@@ -3219,7 +3219,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
               <div className={`${restrictToSociety && user?.role === 'society' ? 'sm:col-span-3' : 'sm:col-span-2 lg:col-span-4'} flex justify-end pt-2`}>
                 <button 
                   onClick={() => { setFilterSociety(''); setFilterDiscipline(''); setFilterYear(''); setFilterMonth(''); }}
-                  className="text-[10px] font-black text-orange-500 uppercase tracking-widest hover:text-orange-400 transition-colors flex items-center gap-2"
+                  className="text-[10px] font-black text-orange-600 dark:text-orange-500 uppercase tracking-widest hover:text-orange-500 transition-colors flex items-center gap-2"
                 >
                   <i className="fas fa-undo-alt"></i>
                   {t('reset_filters')}
@@ -3230,11 +3230,11 @@ const EventsManager: React.FC<EventsManagerProps> = ({
         )}
       
       {showForm && createPortal(
-          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4">
-            <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] w-full max-w-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">
-              <div className="p-6 sm:p-8 border-b border-slate-800 flex items-center justify-between bg-slate-900/50 shrink-0 gap-3">
+          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[1200] flex items-center justify-center p-4">
+            <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">
+              <div className="p-6 sm:p-8 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between bg-neutral-50/70 dark:bg-neutral-950/50 shrink-0 gap-3">
                 <div className="flex items-center gap-3 flex-wrap min-w-0">
-                  <h3 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+                  <h3 className="text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-3">
                     <i className="fas fa-calendar-plus text-orange-500"></i>
                     {editingEvent ? t('edit_competition') : t('new_event_title')}
                   </h3>
@@ -3242,7 +3242,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                 </div>
                 <button 
                   onClick={resetForm}
-                  className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 hover:bg-red-600 hover:text-white transition-all flex items-center justify-center shadow-lg border border-slate-700"
+                  className="w-10 h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 hover:bg-red-600 hover:text-[#ffffff] transition-all flex items-center justify-center shadow-sm border border-neutral-200 dark:border-neutral-700"
                 >
                   <i className="fas fa-times"></i>
                 </button>
@@ -3252,13 +3252,13 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                 <form id="event-form" autoComplete="off" onSubmit={handleSubmit} className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('competition_title_label')}</label>
-                      <input type="text" required autoComplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" value={name} onChange={(e) => setName(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" />
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('competition_title_label')}</label>
+                      <input type="text" required autoComplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" value={name} onChange={(e) => setName(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none transition-all" />
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('type_label')}</label>
-                      <select value={type} onChange={(e) => setType(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all appearance-none">
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('type_label')}</label>
+                      <select value={type} onChange={(e) => setType(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none transition-all appearance-none">
                         <option value="Provinciale">{t('provincial')}</option>
                         <option value="Regionale">{t('regional')}</option>
                         <option value="Nazionale">{t('national')}</option>
@@ -3268,16 +3268,16 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('visibility')} *</label>
-                      <select value={visibility} onChange={(e) => setVisibility(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all appearance-none">
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('visibility')} *</label>
+                      <select value={visibility} onChange={(e) => setVisibility(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none transition-all appearance-none">
                         <option value="Gara di Società">{t('club_competition')} ({t('only_own_shooters')})</option>
                         <option value="Pubblica">{t('public_visibility')} ({t('all')})</option>
                       </select>
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('discipline_label')} *</label>
-                      <select value={discipline} onChange={(e) => setDiscipline(e.target.value as Discipline)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all appearance-none">
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('discipline_label')} *</label>
+                      <select value={discipline} onChange={(e) => setDiscipline(e.target.value as Discipline)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none transition-all appearance-none">
                         {Object.values(Discipline).filter(d => d !== Discipline.TRAINING).map(d => (
                           <option key={d} value={d}>{d}</option>
                         ))}
@@ -3285,7 +3285,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     </div>
 
                     <div className="space-y-2">
-                       <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('field_label')} *</label>
+                       <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('field_label')} *</label>
                       {user?.role === 'admin' ? (
                         <SocietySearch 
                           value={location}
@@ -3293,15 +3293,15 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                           societies={societies}
                           placeholder={t('select_club_placeholder')}
                           required
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all"
+                          className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none transition-all"
                         />
                       ) : (
-                        <input type="text" value={location} disabled className="w-full bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-3 text-slate-400 cursor-not-allowed" />
+                        <input type="text" value={location} disabled className="w-full bg-neutral-100 dark:bg-neutral-950/50 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-500 dark:text-neutral-400 cursor-not-allowed" />
                       )}
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('targets_count_label')} *</label>
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('targets_count_label')} *</label>
                       <input 
                         type="number" 
                         required 
@@ -3317,42 +3317,42 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                             setTotalFields(Math.max(1, Math.ceil(val / valPerSeries)));
                           }
                         }} 
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" 
+                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none transition-all" 
                       />
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('cost')} (€)</label>
-                      <input type="number" step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" />
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('cost')} (€)</label>
+                      <input type="number" step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none transition-all" />
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('begin_date')} *</label>
-                      <input type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" style={{ colorScheme: 'dark' }} />
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('begin_date')} *</label>
+                      <input type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none transition-all" />
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('end_date')} *</label>
-                      <input type="date" required value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" style={{ colorScheme: 'dark' }} />
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('end_date')} *</label>
+                      <input type="date" required value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none transition-all" />
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Orario Inizio Gara *</label>
-                      <input type="time" required value={startTime} onChange={(e) => setStartTime(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" style={{ colorScheme: 'dark' }} />
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">Orario Inizio Gara *</label>
+                      <input type="time" required value={startTime} onChange={(e) => setStartTime(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none transition-all" />
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Orario Fine Gara *</label>
-                      <input type="time" required value={endTime} onChange={(e) => setEndTime(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" style={{ colorScheme: 'dark' }} />
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">Orario Fine Gara *</label>
+                      <input type="time" required value={endTime} onChange={(e) => setEndTime(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none transition-all" />
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Campi</label>
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">Campi</label>
                       <select 
                         required 
                         value={totalFields} 
                         onChange={(e) => setTotalFields(parseInt(e.target.value))} 
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none transition-all appearance-none"
+                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:outline-none focus:border-orange-500 transition-all appearance-none"
                       >
                         {Array.from({ length: 12 }, (_, i) => i + 1).map(num => (
                           <option key={num} value={num}>{num} {num === 1 ? 'Campo' : 'Campi'}</option>
@@ -3361,59 +3361,59 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     </div>
 
                     <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="bg-slate-950/40 border border-slate-800/50 rounded-2xl p-4 flex items-center justify-between group hover:border-orange-500/30 transition-all">
+                      <div className="bg-neutral-50 dark:bg-neutral-950/50 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 flex items-center justify-between group hover:border-orange-500/30 transition-all">
                         <div className="flex items-center gap-3">
-                          <div className={`p-2 rounded-xl transition-colors ${useFieldsCapacity ? 'bg-orange-500/20 text-orange-500' : 'bg-slate-800 text-slate-500'}`}>
+                          <div className={`p-2 rounded-xl transition-colors ${useFieldsCapacity ? 'bg-orange-500/20 text-orange-500' : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400'}`}>
                             <Target className="w-4 h-4" />
                           </div>
                           <div>
-                            <p className="text-[10px] font-black text-white uppercase tracking-wider">Capacità basata sui campi</p>
-                            <p className="text-[9px] text-slate-500 font-medium">{useFieldsCapacity ? `Max ${totalFields * 6} iscritti per orario (${totalFields} campi x 6)` : 'Max 6 iscritti per orario (Default)'}</p>
+                            <p className="text-[10px] font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-wider">Capacità basata sui campi</p>
+                            <p className="text-[9px] text-neutral-500 dark:text-neutral-400 font-medium">{useFieldsCapacity ? `Max ${totalFields * 6} iscritti per orario (${totalFields} campi x 6)` : 'Max 6 iscritti per orario (Default)'}</p>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => setUseFieldsCapacity(!useFieldsCapacity)}
-                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${useFieldsCapacity ? 'bg-orange-600' : 'bg-slate-700'}`}
+                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${useFieldsCapacity ? 'bg-orange-600' : 'bg-neutral-300 dark:bg-neutral-700'}`}
                         >
-                          <span className={`${useFieldsCapacity ? 'translate-x-6' : 'translate-x-1'} inline-block h-4 w-4 transform rounded-full bg-white transition-transform`} />
+                          <span className={`${useFieldsCapacity ? 'translate-x-6' : 'translate-x-1'} inline-block h-4 w-4 transform rounded-full bg-[#ffffff] transition-transform`} />
                         </button>
                       </div>
 
-                      <div className="bg-slate-950/40 border border-slate-800/50 rounded-2xl p-4 flex items-center justify-between group hover:border-orange-500/30 transition-all">
+                      <div className="bg-neutral-50 dark:bg-neutral-950/50 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 flex items-center justify-between group hover:border-orange-500/30 transition-all">
                         <div className="flex items-center gap-3">
-                          <div className={`p-2 rounded-xl transition-colors ${showTimeSlotToShooters ? 'bg-orange-500/20 text-orange-500' : 'bg-slate-800 text-slate-500'}`}>
+                          <div className={`p-2 rounded-xl transition-colors ${showTimeSlotToShooters ? 'bg-orange-500/20 text-orange-500' : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400'}`}>
                             <Clock className="w-4 h-4" />
                           </div>
                           <div>
-                            <p className="text-[10px] font-black text-white uppercase tracking-wider">Mostra Orario ai tiratori</p>
-                            <p className="text-[9px] text-slate-500 font-medium">Visibilità campo Orario nel form iscrizione</p>
+                            <p className="text-[10px] font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-wider">Mostra Orario ai tiratori</p>
+                            <p className="text-[9px] text-neutral-500 dark:text-neutral-400 font-medium">Visibilità campo Orario nel form iscrizione</p>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => setShowTimeSlotToShooters(!showTimeSlotToShooters)}
-                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${showTimeSlotToShooters ? 'bg-orange-600' : 'bg-slate-700'}`}
+                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${showTimeSlotToShooters ? 'bg-orange-600' : 'bg-neutral-300 dark:bg-neutral-700'}`}
                         >
-                          <span className={`${showTimeSlotToShooters ? 'translate-x-6' : 'translate-x-1'} inline-block h-4 w-4 transform rounded-full bg-white transition-transform`} />
+                          <span className={`${showTimeSlotToShooters ? 'translate-x-6' : 'translate-x-1'} inline-block h-4 w-4 transform rounded-full bg-[#ffffff] transition-transform`} />
                         </button>
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('registration_link_label')}</label>
-                      <input type="url" placeholder="https://..." value={registrationLink} onChange={(e) => setRegistrationLink(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all" />
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('registration_link_label')}</label>
+                      <input type="url" placeholder="https://..." value={registrationLink} onChange={(e) => setRegistrationLink(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 focus:border-orange-500 outline-none transition-all" />
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('poster_image')}</label>
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('poster_image')}</label>
                       <div className="flex items-center gap-4">
-                        <label className="flex-1 cursor-pointer bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl px-4 py-3 text-center transition-all">
-                          <span className="text-sm font-bold text-white"><i className="fas fa-upload mr-2"></i> {t('upload_file_max_5mb')}</span>
+                        <label className="flex-1 cursor-pointer bg-neutral-50 dark:bg-neutral-950 hover:bg-neutral-100 dark:hover:bg-neutral-800 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-center transition-all">
+                          <span className="text-sm font-bold text-neutral-800 dark:text-[#ffffff]"><i className="fas fa-upload mr-2"></i> {t('upload_file_max_5mb')}</span>
                           <input type="file" accept="image/*,application/pdf" onChange={handleFileUpload} className="hidden" />
                         </label>
                         {posterUrl && (
-                          <div className="w-12 h-12 rounded-lg overflow-hidden border border-slate-800 flex items-center justify-center bg-slate-900">
+                          <div className="w-12 h-12 rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-800 flex items-center justify-center bg-neutral-100 dark:bg-neutral-900">
                             {isPdfPosterUrl(posterUrl) ? (
                               <i className="fas fa-file-pdf text-2xl text-red-500"></i>
                             ) : (
@@ -3425,18 +3425,18 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     </div>
 
                     <div className="col-span-full space-y-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('notes')}</label>
-                      <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-orange-600 outline-none transition-all resize-none"></textarea>
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('notes')}</label>
+                      <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none transition-all resize-none"></textarea>
                     </div>
 
                     {/* Ranking Preference Override */}
                     {type !== 'Allenamento' && (
-                      <div className="col-span-full p-4 bg-orange-600/10 rounded-2xl border border-orange-500/20 space-y-4">
-                        <div className="flex items-center gap-3 text-orange-500">
+                      <div className="col-span-full p-4 bg-orange-50/70 dark:bg-orange-600/10 rounded-2xl border border-orange-200 dark:border-orange-500/20 space-y-4">
+                        <div className="flex items-center gap-3 text-orange-600 dark:text-orange-500">
                           <i className="fas fa-exclamation-triangle"></i>
                           <h4 className="text-xs font-black uppercase tracking-widest">{t('ranking_priority_override')}</h4>
                         </div>
-                        <p className="text-[10px] text-slate-400 font-medium leading-relaxed">
+                        <p className="text-[10px] text-neutral-600 dark:text-neutral-400 font-medium leading-relaxed">
                           {t('ranking_priority_override_desc')}
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -3445,8 +3445,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                             onClick={() => setRankingPreferenceOverride(null)}
                             className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${
                               rankingPreferenceOverride === null 
-                                ? 'bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-600/20' 
-                                : 'bg-slate-900 text-slate-400 border-slate-800 hover:border-orange-500/50'
+                                ? 'bg-orange-600 text-[#ffffff] border-orange-500 shadow-sm' 
+                                : 'bg-[#ffffff] dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:border-orange-500/50'
                             }`}
                           >
                             {t('none')}
@@ -3456,8 +3456,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                             onClick={() => setRankingPreferenceOverride('categoria')}
                             className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${
                               rankingPreferenceOverride === 'categoria' 
-                                ? 'bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-600/20' 
-                                : 'bg-slate-900 text-slate-400 border-slate-800 hover:border-orange-500/50'
+                                ? 'bg-orange-600 text-[#ffffff] border-orange-500 shadow-sm' 
+                                : 'bg-[#ffffff] dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:border-orange-500/50'
                             }`}
                           >
                             {t('force_category')}
@@ -3467,8 +3467,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                             onClick={() => setRankingPreferenceOverride('qualifica')}
                             className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${
                               rankingPreferenceOverride === 'qualifica' 
-                                ? 'bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-600/20' 
-                                : 'bg-slate-900 text-slate-400 border-slate-800 hover:border-orange-500/50'
+                                ? 'bg-orange-600 text-[#ffffff] border-orange-500 shadow-sm' 
+                                : 'bg-[#ffffff] dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:border-orange-500/50'
                             }`}
                           >
                             {t('force_qualification')}
@@ -3478,34 +3478,34 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     )}
 
                     {/* Classifica Società Toggle */}
-                    <div className="flex items-center gap-3 bg-slate-900/50 p-4 rounded-xl border border-slate-800">
+                    <div className="flex items-center gap-3 bg-neutral-50 dark:bg-neutral-950/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800">
                       <input
                         type="checkbox"
                         id="hasSocietyRanking"
                         checked={hasSocietyRanking}
                         onChange={(e) => setHasSocietyRanking(e.target.checked)}
-                        className="w-5 h-5 rounded border-slate-700 text-orange-600 focus:ring-orange-500 bg-slate-950"
+                        className="w-5 h-5 rounded border-neutral-300 dark:border-neutral-700 text-orange-600 focus:ring-orange-500 bg-[#ffffff] dark:bg-neutral-950"
                       />
-                      <label htmlFor="hasSocietyRanking" className="text-sm font-bold text-slate-300">
+                      <label htmlFor="hasSocietyRanking" className="text-sm font-bold text-neutral-800 dark:text-neutral-200 cursor-pointer">
                         {t('enable_society_ranking')}
-                        <p className="text-xs font-normal text-slate-500 mt-1">
+                        <p className="text-xs font-normal text-neutral-500 dark:text-neutral-400 mt-1">
                           {t('society_ranking_desc')}
                         </p>
                       </label>
                     </div>
 
                     {/* Classifica Squadre Toggle */}
-                    <div className="flex items-center gap-3 bg-slate-900/50 p-4 rounded-xl border border-slate-800">
+                    <div className="flex items-center gap-3 bg-neutral-50 dark:bg-neutral-950/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800">
                       <input
                         type="checkbox"
                         id="hasTeamRanking"
                         checked={hasTeamRanking}
                         onChange={(e) => setHasTeamRanking(e.target.checked)}
-                        className="w-5 h-5 rounded border-slate-700 text-orange-600 focus:ring-orange-500 bg-slate-950"
+                        className="w-5 h-5 rounded border-neutral-300 dark:border-neutral-700 text-orange-600 focus:ring-orange-500 bg-[#ffffff] dark:bg-neutral-950"
                       />
-                      <label htmlFor="hasTeamRanking" className="text-sm font-bold text-slate-300">
+                      <label htmlFor="hasTeamRanking" className="text-sm font-bold text-neutral-800 dark:text-neutral-200 cursor-pointer">
                         {t('enable_team_ranking')}
-                        <p className="text-xs font-normal text-slate-500 mt-1">
+                        <p className="text-xs font-normal text-neutral-500 dark:text-neutral-400 mt-1">
                           {t('team_ranking_desc')}
                         </p>
                       </label>
@@ -3515,11 +3515,11 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                 </form>
               </div>
 
-              <div className="sticky bottom-0 bg-slate-900/95 backdrop-blur-sm p-6 sm:p-8 border-t border-slate-800 flex justify-end gap-3 shrink-0">
-                <button type="button" onClick={resetForm} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-slate-800 text-white hover:bg-slate-700">
+              <div className="sticky bottom-0 bg-[#ffffff] dark:bg-neutral-900/95 backdrop-blur-sm p-6 sm:p-8 border-t border-neutral-200 dark:border-neutral-800 flex justify-end gap-3 shrink-0">
+                <button type="button" onClick={resetForm} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700">
                   {t('cancel')}
                 </button>
-                <button type="submit" form="event-form" disabled={isSaving} className={`px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-orange-600 text-white hover:bg-orange-500 shadow-lg shadow-orange-600/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2`}>
+                <button type="submit" form="event-form" disabled={isSaving} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-orange-600 text-[#ffffff] hover:bg-orange-500 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
                   {isSaving && <i className="fas fa-circle-notch fa-spin"></i>}
                   {editingEvent ? t('update') : t('save')}
                 </button>
@@ -3546,13 +3546,13 @@ const EventsManager: React.FC<EventsManagerProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-3.5 sm:gap-4">
             {filteredEvents.length === 0 ? (
-              <div className="col-span-full py-20 text-center bg-slate-950/30 rounded-3xl border-2 border-dashed border-slate-800 flex flex-col items-center gap-4">
-                <div className="w-16 h-16 rounded-full bg-slate-900 flex items-center justify-center text-slate-700 text-2xl">
+              <div className="col-span-full py-20 text-center bg-neutral-50 dark:bg-neutral-900/40 rounded-2xl border-2 border-dashed border-neutral-200 dark:border-neutral-800 flex flex-col items-center gap-4">
+                <div className="w-16 h-16 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-400 dark:text-neutral-500 text-2xl">
                   <i className="fas fa-clipboard-list"></i>
                 </div>
                 <div>
-                  <p className="text-slate-400 font-bold uppercase tracking-widest text-sm">{t('no_results_available')}</p>
-                  <p className="text-slate-600 text-xs mt-1">{t('rankings_published_end_desc')}</p>
+                  <p className="text-neutral-700 dark:text-neutral-300 font-bold uppercase tracking-widest text-sm">{t('no_results_available')}</p>
+                  <p className="text-neutral-500 dark:text-neutral-400 text-xs mt-1">{t('rankings_published_end_desc')}</p>
                 </div>
               </div>
             ) : (
@@ -3578,12 +3578,12 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }
                     }}
-                    className={`group relative bg-slate-900/50 border ${ev.is_management_enabled ? 'border-green-500 shadow-[0_0_15px_rgba(34,197,94,0.15)] animate-in fade-in zoom-in duration-500' : 'border-slate-800'} rounded-2xl overflow-hidden hover:border-orange-500/50 transition-all duration-300 ${((user?.role === 'admin') || (user?.role === 'society' && hasSocietaAccess) || (user?.role === 'user' && hasTiratoriAccess)) ? 'cursor-pointer hover:shadow-2xl hover:shadow-orange-500/10' : 'opacity-75 cursor-default'}`}
+                    className={`group relative bg-[#ffffff] dark:bg-neutral-900 border ${ev.is_management_enabled ? 'border-green-500 shadow-sm animate-in fade-in zoom-in duration-500' : 'border-neutral-200 dark:border-neutral-800'} rounded-2xl overflow-hidden hover:border-orange-500/50 transition-all duration-300 ${((user?.role === 'admin') || (user?.role === 'society' && hasSocietaAccess) || (user?.role === 'user' && hasTiratoriAccess)) ? 'cursor-pointer hover:shadow-md' : 'opacity-75 cursor-default'}`}
                   >
                     {/* Results Badge */}
                     {Number(ev.result_count) > 0 && (
                       <div className="absolute top-2.5 right-2.5 z-10">
-                        <div className="bg-orange-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-md shadow-lg shadow-orange-500/20 flex items-center gap-1 animate-pulse">
+                        <div className="bg-orange-500 text-[#ffffff] text-[8px] font-black px-1.5 py-0.5 rounded-md shadow-sm flex items-center gap-1 animate-pulse">
                           <i className="fas fa-check-circle text-[8px]"></i>
                           {t('results_uploaded')}
                         </div>
@@ -3592,9 +3592,9 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     <div className="p-3 sm:p-3.5">
                       <div className="flex justify-between items-start mb-1.5">
                         <div className="flex-1 pr-10">
-                          <h3 className="font-black text-white text-xs sm:text-sm group-hover:text-orange-500 transition-colors uppercase tracking-tight leading-snug mb-0.5 line-clamp-2">{ev.name}</h3>
+                          <h3 className="font-black text-neutral-900 dark:text-[#ffffff] text-xs sm:text-sm group-hover:text-orange-500 transition-colors uppercase tracking-tight leading-snug mb-0.5 line-clamp-2">{ev.name}</h3>
                           <div className="flex flex-col gap-0.5">
-                            <p className="text-[9px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                            <p className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider flex items-center gap-1">
                               <i className="fas fa-map-marker-alt text-orange-500/50 w-2.5"></i> {ev.location || t('field_nd')}
                             </p>
                           </div>
@@ -3602,9 +3602,9 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 mb-2.5">
-                        <div className="bg-slate-950/50 rounded-xl p-2 border border-slate-800/50">
-                          <p className="text-[8px] font-black text-slate-600 uppercase tracking-wider mb-0.5">{t('competition_date_label')}</p>
-                          <p className="text-[10px] sm:text-xs font-bold text-white flex items-center gap-1.5">
+                        <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-xl p-2 border border-neutral-200 dark:border-neutral-800">
+                          <p className="text-[8px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mb-0.5">{t('competition_date_label')}</p>
+                          <p className="text-[10px] sm:text-xs font-bold text-neutral-900 dark:text-[#ffffff] flex items-center gap-1.5">
                             <i className="far fa-calendar text-orange-500 text-[10px]"></i>
                             <span className="whitespace-nowrap">
                               {new Date(ev.start_date || '').toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'short' })}
@@ -3614,11 +3614,11 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                             </span>
                           </p>
                         </div>
-                        <div className="bg-slate-950/50 rounded-xl p-2 border border-slate-800/50">
-                          <p className="text-[8px] font-black text-slate-600 uppercase tracking-wider mb-0.5">{t('status_label')}</p>
+                        <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-xl p-2 border border-neutral-200 dark:border-neutral-800">
+                          <p className="text-[8px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mb-0.5">{t('status_label')}</p>
                           <div className="flex items-center gap-1.5">
                             {ev.status === 'validated' ? (
-                              <span className="text-[8px] sm:text-[9px] font-black text-green-500 uppercase tracking-wider flex items-center gap-1">
+                              <span className="text-[8px] sm:text-[9px] font-black text-green-600 dark:text-green-500 uppercase tracking-wider flex items-center gap-1">
                                 <i className="fas fa-check-circle"></i> {t('validated_label')}
                               </span>
                             ) : ev.is_management_enabled ? (
@@ -3630,8 +3630,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-800/50">
-                        <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[8px] font-black uppercase tracking-wider">
+                      <div className="flex items-center justify-between pt-2 border-t border-neutral-200 dark:border-neutral-800">
+                        <span className="px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 text-[8px] font-black uppercase tracking-wider">
                           {getDisciplineAcronym(ev.discipline)}
                         </span>
                         
@@ -3642,7 +3642,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                                 e.stopPropagation();
                                 handleReopen(ev.id);
                               }}
-                              className="w-6 h-6 rounded-md bg-blue-600/10 text-blue-500 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-lg shadow-blue-600/5"
+                              className="w-6 h-6 rounded-md bg-blue-600/10 text-blue-600 dark:text-blue-500 flex items-center justify-center hover:bg-blue-600 hover:text-[#ffffff] transition-all shadow-sm"
                               title={t('reopen_for_edit')}
                             >
                               <i className="fas fa-unlock text-[10px]"></i>
@@ -3656,7 +3656,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     </div>
                     
                     {/* Decorative element */}
-                    <div className="absolute top-0 right-0 w-20 h-20 bg-orange-500/5 blur-2xl rounded-full -mr-10 -mt-10 group-hover:bg-orange-500/10 transition-colors"></div>
+                    <div className="absolute top-0 right-0 w-20 h-20 bg-orange-500/5 blur-2xl rounded-full -mr-10 -mt-10 group-hover:bg-orange-500/10 transition-colors pointer-events-none"></div>
                   </div>
                 );
               })
@@ -3667,7 +3667,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
         <div className="space-y-4">
           {viewMode === 'list' && !filterRegistrationOpen && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2">
-              <div className="text-[11px] font-bold text-slate-400">
+              <div className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
                 {effectiveListYear
                   ? (language === 'it'
                       ? `Stagione ${effectiveListYear} · ${listPeriod === 'past' ? 'Ultime 20 gare concluse' : listPeriod === 'upcoming' ? 'Prossime gare' : 'Tutte le gare'}`
@@ -3676,7 +3676,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                       ? `${listPeriod === 'past' ? 'Ultime 20 gare concluse' : listPeriod === 'upcoming' ? 'Prossime gare' : 'Tutte le gare'}`
                       : `${listPeriod === 'past' ? 'Latest 20 past competitions' : listPeriod === 'upcoming' ? 'Upcoming competitions' : 'All competitions'}`)}
               </div>
-              <div className="grid grid-cols-3 sm:inline-flex rounded-xl border border-slate-800 bg-slate-900 p-1 shrink-0">
+              <div className="grid grid-cols-3 sm:inline-flex rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 p-1 shrink-0">
                 {(
                   [
                     { id: 'upcoming', label: language === 'it' ? 'Prossime' : 'Upcoming' },
@@ -3690,8 +3690,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     onClick={() => setListPeriod(opt.id)}
                     className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap ${
                       listPeriod === opt.id
-                        ? 'bg-orange-600 text-white shadow-lg'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'bg-orange-600 text-[#ffffff] shadow-sm'
+                        : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                     }`}
                   >
                     {opt.label}
@@ -3701,7 +3701,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             </div>
           )}
           {user?.role === 'admin' && filteredEvents.length > 0 && (
-            <div className="flex items-center justify-between bg-slate-900/50 p-3 rounded-2xl border border-slate-800">
+            <div className="flex items-center justify-between bg-[#ffffff] dark:bg-neutral-900 p-3 rounded-2xl border border-neutral-200 dark:border-neutral-800">
               <label className="flex items-center gap-2 cursor-pointer group px-2">
                 <div className="relative flex items-center justify-center">
                   <input 
@@ -3716,11 +3716,11 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                       }
                     }}
                   />
-                  <div className="w-5 h-5 rounded border-2 border-slate-600 peer-checked:bg-orange-500 peer-checked:border-orange-500 transition-all flex items-center justify-center">
-                    <i className="fas fa-check text-white text-[10px] opacity-0 peer-checked:opacity-100 transition-opacity"></i>
+                  <div className="w-5 h-5 rounded border-2 border-neutral-300 dark:border-neutral-600 peer-checked:bg-orange-500 peer-checked:border-orange-500 transition-all flex items-center justify-center">
+                    <i className="fas fa-check text-[#ffffff] text-[10px] opacity-0 peer-checked:opacity-100 transition-opacity"></i>
                   </div>
                 </div>
-                <span className="text-xs font-black text-slate-400 uppercase tracking-widest group-hover:text-white transition-colors">
+                <span className="text-xs font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest group-hover:text-neutral-900 dark:group-hover:text-[#ffffff] transition-colors">
                   {t('select_all')}
                 </span>
               </label>
@@ -3728,7 +3728,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
               {selectedEvents.length > 0 && (
                 <button 
                   onClick={handleBulkDelete}
-                  className="px-4 py-2 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2"
+                  className="px-4 py-2 bg-red-500/10 text-red-600 dark:text-red-500 hover:bg-red-500 hover:text-[#ffffff] rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2"
                 >
                   <i className="fas fa-trash-alt"></i>
                   {t('delete_selected')} ({selectedEvents.length})
@@ -3747,10 +3747,10 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                     const el = document.getElementById(`events-month-${group.key}`);
                     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-orange-600/15 border border-slate-800 hover:border-orange-500/40 text-slate-300 hover:text-orange-400 text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap"
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#ffffff] dark:bg-neutral-900 hover:bg-orange-50 dark:hover:bg-orange-600/15 border border-neutral-200 dark:border-neutral-800 hover:border-orange-500/40 text-neutral-700 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-orange-400 text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap"
                 >
                   <span>{group.pillLabel}</span>
-                  <span className="inline-flex items-center justify-center min-w-[18px] h-4 px-1 rounded-md bg-slate-800 text-slate-400 text-[9px] font-bold tabular-nums">
+                  <span className="inline-flex items-center justify-center min-w-[18px] h-4 px-1 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 text-[9px] font-bold tabular-nums">
                     {group.events.length}
                   </span>
                 </button>
@@ -3759,7 +3759,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
           )}
 
           {filteredEvents.length === 0 ? (
-            <div className="py-12 text-center text-slate-600 italic text-sm bg-slate-950/30 rounded-2xl border border-dashed border-slate-800">
+            <div className="py-12 text-center text-neutral-500 dark:text-neutral-400 italic text-sm bg-neutral-50 dark:bg-neutral-900/40 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-800">
               {t('no_events_found')}
             </div>
           ) : (
@@ -3770,14 +3770,14 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                   id={`events-month-${group.key}`}
                   className="scroll-mt-40 sm:scroll-mt-44 space-y-2.5 sm:space-y-3"
                 >
-                  <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-800/80">
+                  <div className="flex items-center justify-between gap-3 pb-2 border-b border-neutral-200 dark:border-neutral-800">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="w-1.5 h-5 rounded-full bg-orange-500 shrink-0"></span>
-                      <h3 className="text-sm sm:text-base font-black text-white uppercase tracking-tight truncate">
+                      <h3 className="text-sm sm:text-base font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight truncate">
                         {group.label}
                       </h3>
                     </div>
-                    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-wider tabular-nums">
+                    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-[10px] font-bold text-neutral-600 dark:text-neutral-400 uppercase tracking-wider tabular-nums">
                       {group.events.length}{' '}
                       {group.events.length === 1
                         ? (language === 'it' ? 'gara' : 'event')
@@ -3814,16 +3814,16 @@ const EventsManager: React.FC<EventsManagerProps> = ({
 
       {/* Event Detail Modal */}
       {selectedEvent && createPortal(
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, () => setSelectedEvent(null))}>
-          <div className="bg-slate-950 border border-slate-800 rounded-3xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl relative" onClick={e => e.stopPropagation()}>
-            <div className="relative min-h-[160px] bg-slate-900 bg-gradient-to-br from-slate-900 to-slate-950 border-b border-slate-800 flex items-end p-4 sm:p-6 overflow-hidden">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[1200] flex items-center justify-center p-4" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, () => setSelectedEvent(null))}>
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl relative" onClick={e => e.stopPropagation()}>
+            <div className="relative min-h-[160px] bg-neutral-50 dark:bg-neutral-950 border-b border-neutral-200 dark:border-neutral-800 flex items-end p-4 sm:p-6 overflow-hidden">
               {/* Decorative background elements */}
               <div className="absolute top-0 right-0 w-64 h-64 bg-orange-600/10 rounded-full blur-3xl -mr-32 -mt-32"></div>
               <div className="absolute bottom-0 left-0 w-32 h-32 bg-blue-600/5 rounded-full blur-3xl -ml-16 -mb-16"></div>
               
               <button 
                 onClick={() => setSelectedEvent(null)} 
-                className="absolute top-3 right-3 sm:top-4 sm:right-4 w-12 h-12 rounded-2xl bg-slate-800 text-slate-400 hover:bg-red-600 hover:text-white transition-all flex items-center justify-center shadow-lg z-20"
+                className="absolute top-3 right-3 sm:top-4 sm:right-4 w-11 h-11 rounded-2xl bg-[#ffffff] dark:bg-neutral-800 text-neutral-500 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 hover:bg-red-600 hover:text-[#ffffff] hover:border-red-600 transition-all flex items-center justify-center shadow-sm z-20"
               >
                 <i className="fas fa-times text-lg"></i>
               </button>
@@ -3831,7 +3831,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
               <button 
                 type="button"
                 onClick={() => setShowCompetitionShare(selectedEvent)} 
-                className="absolute top-3 right-[68px] sm:top-4 sm:right-[76px] w-12 h-12 rounded-2xl bg-slate-800 text-slate-400 hover:bg-orange-600 hover:text-white transition-all flex items-center justify-center shadow-lg z-20"
+                className="absolute top-3 right-[64px] sm:top-4 sm:right-[72px] w-11 h-11 rounded-2xl bg-[#ffffff] dark:bg-neutral-800 text-neutral-500 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 hover:bg-orange-600 hover:text-[#ffffff] hover:border-orange-600 transition-all flex items-center justify-center shadow-sm z-20"
                 title={t('share_label') || 'Condividi Gara'}
               >
                 <i className="fas fa-share-alt text-lg"></i>
@@ -3839,18 +3839,18 @@ const EventsManager: React.FC<EventsManagerProps> = ({
               
               <div className="relative z-10 w-full pr-[110px] sm:pr-0">
                 <div className="flex flex-wrap items-center gap-1.5 mb-2">
-                  <span className={`text-[9px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider ${selectedEvent.discipline === Discipline.TRAINING ? 'bg-blue-900/40 text-blue-400 border border-blue-900/50' : 'bg-orange-900/40 text-orange-500 border border-orange-900/50'}`}>
+                  <span className={`text-[9px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider ${selectedEvent.discipline === Discipline.TRAINING ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/25' : 'bg-orange-500/10 text-[#c2410c] dark:text-orange-400 border border-orange-500/25'}`}>
                     {selectedEvent.discipline === Discipline.TRAINING ? selectedEvent.discipline : getDisciplineAcronym(selectedEvent.discipline)}
                   </span>
-                  <span className={`text-[9px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider ${selectedEvent.visibility === 'Pubblica' ? 'bg-emerald-900/40 text-emerald-400 border border-emerald-900/50' : 'bg-slate-800 text-slate-400 border border-slate-700'}`}>
+                  <span className={`text-[9px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider ${selectedEvent.visibility === 'Pubblica' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25' : 'bg-neutral-200/80 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border border-neutral-300 dark:border-neutral-700'}`}>
                     {selectedEvent.visibility}
                   </span>
                   <EventCodeBadge event={selectedEvent} user={user} />
                 </div>
-                <h2 className="text-xl sm:text-2xl font-black text-white leading-tight uppercase italic tracking-tighter break-words">
+                <h2 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-[#ffffff] leading-tight uppercase italic tracking-tighter break-words">
                   {selectedEvent.name}
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-400 mt-1 flex items-center gap-2">
+                <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mt-1 flex items-center gap-2">
                   <i className="fas fa-map-marker-alt text-orange-500"></i> 
                   {selectedEvent.location}
                   {societies.find(s => s.name === selectedEvent.location)?.code && (
@@ -3862,40 +3862,40 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             
             <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto custom-scrollbar">
               <div className="grid grid-cols-2 gap-4">
-                <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
-                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('begin_date')}</p>
-                  <p className="text-sm font-bold text-white">{new Date(selectedEvent.start_date).toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800">
+                  <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1">{t('begin_date')}</p>
+                  <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">{new Date(selectedEvent.start_date).toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
                 </div>
-                <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
-                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('end_date')}</p>
-                  <p className="text-sm font-bold text-white">{new Date(selectedEvent.end_date).toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800">
+                  <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1">{t('end_date')}</p>
+                  <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">{new Date(selectedEvent.end_date).toLocaleDateString(language === 'it' ? 'it-IT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
                 </div>
-                <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
-                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('competition_type')}</p>
-                  <p className="text-sm font-bold text-white">{selectedEvent.type}</p>
+                <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800">
+                  <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1">{t('competition_type')}</p>
+                  <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">{selectedEvent.type}</p>
                 </div>
-                <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
-                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('targets_count_label')}</p>
-                  <p className="text-sm font-bold text-white">{selectedEvent.targets} {t('bersagli_label')}</p>
+                <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800">
+                  <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1">{t('targets_count_label')}</p>
+                  <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">{selectedEvent.targets} {t('bersagli_label')}</p>
                 </div>
-                <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
-                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('cost')}</p>
-                  <p className="text-sm font-bold text-white">{selectedEvent.cost ? `€ ${parseFloat(selectedEvent.cost).toFixed(2)}` : t('unspecified')}</p>
+                <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800">
+                  <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1">{t('cost')}</p>
+                  <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">{selectedEvent.cost ? `€ ${parseFloat(selectedEvent.cost).toFixed(2)}` : t('unspecified')}</p>
                 </div>
               </div>
 
               {selectedEvent.notes && (
-                <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
-                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">{t('notes_and_info')}</p>
-                  <p className="text-sm text-slate-300 leading-relaxed italic">{selectedEvent.notes}</p>
+                <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800">
+                  <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-2">{t('notes_and_info')}</p>
+                  <p className="text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed italic">{selectedEvent.notes}</p>
                 </div>
               )}
 
               {(selectedEvent.registration_link || (selectedEvent.is_management_enabled || user?.role === 'admin')) && !isPastEvent(selectedEvent) && (
-                <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('online_registration')}</p>
-                    <p className="text-sm text-slate-300">
+                    <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1">{t('online_registration')}</p>
+                    <p className="text-sm text-neutral-700 dark:text-neutral-300">
                       {selectedEvent.is_registered ? t('online_registration_registered_desc') : t('online_registration_desc')}
                     </p>
                   </div>
@@ -3905,7 +3905,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                         href={selectedEvent.registration_link} 
                         target="_blank" 
                         rel="noopener noreferrer"
-                        className="h-10 px-4 rounded-xl bg-slate-800 text-white font-black text-[10px] uppercase tracking-widest hover:bg-slate-700 transition-all shadow-lg flex items-center justify-center gap-2 whitespace-nowrap active:scale-95 border border-slate-700"
+                        className="h-10 px-4 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-[#ffffff] font-black text-[10px] uppercase tracking-widest hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-all shadow-sm flex items-center justify-center gap-2 whitespace-nowrap active:scale-95 border border-neutral-200 dark:border-neutral-700"
                       >
                         <i className="fas fa-external-link-alt"></i> {t('external_site')}
                       </a>
@@ -3919,7 +3919,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                               onEditRegistration?.(registrationData);
                               setSelectedEvent(null);
                             }}
-                            className="h-10 px-4 rounded-xl bg-orange-600/20 text-orange-500 font-black text-[10px] uppercase tracking-widest hover:bg-orange-600/30 transition-all flex items-center justify-center gap-2 border border-orange-500/50 active:scale-95 flex-1"
+                            className="h-10 px-4 rounded-xl bg-orange-600/15 text-[#c2410c] dark:text-orange-400 font-black text-[10px] uppercase tracking-widest hover:bg-orange-600/25 transition-all flex items-center justify-center gap-2 border border-orange-500/40 active:scale-95 flex-1"
                           >
                             <i className="fas fa-edit"></i> {t('edit_registration')}
                           </button>
@@ -3928,13 +3928,13 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                               handleCancelRegistration(selectedEvent, registrationData);
                               setSelectedEvent(null);
                             }}
-                            className="h-10 px-4 rounded-xl bg-red-600/10 text-red-500 font-black text-[10px] uppercase tracking-widest hover:bg-red-600/20 transition-all flex items-center justify-center gap-2 border border-red-500/30 active:scale-95 flex-1"
+                            className="h-10 px-4 rounded-xl bg-red-600/10 text-red-600 dark:text-red-400 font-black text-[10px] uppercase tracking-widest hover:bg-red-600/20 transition-all flex items-center justify-center gap-2 border border-red-500/30 active:scale-95 flex-1"
                           >
                             <i className="fas fa-trash-alt"></i> {t('cancel_registration')}
                           </button>
                         </div>
                       ) : selectedEvent.is_registered ? (
-                        <div className="h-10 px-4 rounded-xl bg-green-900/30 text-green-500 font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 border border-green-900/50 cursor-default">
+                        <div className="h-10 px-4 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 border border-emerald-500/30 cursor-default">
                           <i className="fas fa-check-circle"></i> {t('already_registered')}
                         </div>
                       ) : (
@@ -3943,7 +3943,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                             setRegisteringEvent(selectedEvent);
                             setSelectedEvent(null);
                           }}
-                          className="h-10 px-4 rounded-xl bg-green-600 text-white font-black text-[10px] uppercase tracking-widest hover:bg-green-500 transition-all shadow-lg shadow-green-600/20 flex items-center justify-center gap-2 whitespace-nowrap active:scale-95"
+                          className="h-10 px-4 rounded-xl bg-green-600 text-[#ffffff] font-black text-[10px] uppercase tracking-widest hover:bg-green-500 transition-all shadow-sm flex items-center justify-center gap-2 whitespace-nowrap active:scale-95"
                         >
                           <i className="fas fa-user-plus"></i> {t('register_now')}
                         </button>
@@ -3955,34 +3955,34 @@ const EventsManager: React.FC<EventsManagerProps> = ({
 
               {selectedEvent.poster_url && (
                 <div className="space-y-2">
-                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{t('poster_image')}</p>
+                  <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest">{t('poster_image')}</p>
                   <div 
                     onClick={() => setViewingPosterUrl({ url: selectedEvent.poster_url!, name: selectedEvent.name })}
-                    className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-900 aspect-video relative group cursor-pointer"
+                    className="rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-950 aspect-video relative group cursor-pointer"
                   >
                     {isPdfPosterUrl(selectedEvent.poster_url) ? (
                       <div className="w-full h-full flex flex-col items-center justify-center gap-3">
                         <i className="fas fa-file-pdf text-5xl text-red-500"></i>
-                        <span className="text-xs font-bold text-slate-400">{t('pdf_document')}</span>
+                        <span className="text-xs font-bold text-neutral-600 dark:text-neutral-400">{t('pdf_document')}</span>
                       </div>
                     ) : (
                       <img src={selectedEvent.poster_url} alt="Locandina" className="w-full h-full object-cover" />
                     )}
-                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3 text-white font-black uppercase text-xs tracking-widest">
+                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3 text-[#ffffff] font-black uppercase text-xs tracking-widest">
                       <i className="fas fa-expand text-xl"></i> {t('view_poster')}
                     </div>
                   </div>
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-6 border-t border-slate-800">
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-6 border-t border-neutral-200 dark:border-neutral-800">
                 {onParticipate && user?.role !== 'society' && (
                   <button 
                     onClick={() => {
                       onParticipate(selectedEvent);
                       setSelectedEvent(null);
                     }}
-                    className="flex-1 min-w-[120px] h-9 px-3 rounded-xl bg-orange-600 text-white hover:bg-orange-500 transition-all shadow-lg shadow-orange-600/20 flex items-center justify-center gap-2 active:scale-95 text-[9px] font-black uppercase tracking-widest"
+                    className="flex-1 min-w-[120px] h-9 px-3 rounded-xl bg-orange-600 text-[#ffffff] hover:bg-orange-500 transition-all shadow-sm flex items-center justify-center gap-2 active:scale-95 text-[9px] font-black uppercase tracking-widest"
                     title={user?.role === 'admin' ? t('add_shooter') : t('add_to_my_events')}
                   >
                     <i className="fas fa-calendar-plus"></i> {t('add_label')}
@@ -3995,7 +3995,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                       onCreateTeam(selectedEvent);
                       setSelectedEvent(null);
                     }}
-                    className="flex-1 min-w-[120px] h-9 px-3 rounded-xl bg-blue-600 text-white hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 active:scale-95 text-[9px] font-black uppercase tracking-widest"
+                    className="flex-1 min-w-[120px] h-9 px-3 rounded-xl bg-blue-600 text-[#ffffff] hover:bg-blue-500 transition-all shadow-sm flex items-center justify-center gap-2 active:scale-95 text-[9px] font-black uppercase tracking-widest"
                     title={t('create_team')}
                   >
                     <i className="fas fa-users"></i> {t('team_label')}
@@ -4012,7 +4012,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                       setSelectedEvent(null);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }} 
-                    className="flex-1 min-w-[120px] h-9 px-3 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center gap-2 hover:bg-slate-700 hover:text-white transition-all border border-slate-700 active:scale-95 text-[9px] font-black uppercase tracking-widest"
+                    className="flex-1 min-w-[120px] h-9 px-3 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 flex items-center justify-center gap-2 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-all border border-neutral-200 dark:border-neutral-700 active:scale-95 text-[9px] font-black uppercase tracking-widest"
                     title={t('ranking_label')}
                   >
                     <i className="fas fa-trophy"></i> {t('ranking_label')}
@@ -4032,10 +4032,10 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                     disabled={!selectedEvent.is_management_enabled && user?.role !== 'admin'}
-                    className={`flex-1 min-w-[120px] h-9 px-3 rounded-xl text-white flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95 text-[9px] font-black uppercase tracking-widest ${
+                    className={`flex-1 min-w-[120px] h-9 px-3 rounded-xl flex items-center justify-center gap-2 transition-all active:scale-95 text-[9px] font-black uppercase tracking-widest ${
                       !selectedEvent.is_management_enabled && user?.role !== 'admin'
-                        ? 'bg-slate-800 text-slate-500 cursor-not-allowed shadow-none border border-slate-700'
-                        : 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/20'
+                        ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-400 dark:text-neutral-500 cursor-not-allowed border border-neutral-200 dark:border-neutral-700'
+                        : 'bg-indigo-600 text-[#ffffff] hover:bg-indigo-500 shadow-sm'
                     }`}
                     title={t('manage_registrations_title')}
                   >
@@ -4072,8 +4072,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                       disabled={!canInsertResults}
                       className={`flex-1 min-w-[120px] h-9 px-3 rounded-xl flex items-center justify-center gap-2 transition-all active:scale-95 text-[9px] font-black uppercase tracking-widest ${
                         canInsertResults
-                          ? 'bg-orange-600 text-white hover:bg-orange-500 shadow-lg shadow-orange-600/20'
-                          : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700'
+                          ? 'bg-orange-600 text-[#ffffff] hover:bg-orange-500 shadow-sm'
+                          : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-400 dark:text-neutral-500 cursor-not-allowed border border-neutral-200 dark:border-neutral-700'
                       }`}
                       title={canInsertResults ? t('insert_results') : disabledReason}
                     >
@@ -4089,7 +4089,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                         handleEdit(selectedEvent);
                         setSelectedEvent(null);
                       }} 
-                      className="flex-1 min-w-[120px] h-9 px-3 rounded-xl bg-orange-600 text-white flex items-center justify-center gap-2 hover:bg-orange-500 transition-all active:scale-95 text-[9px] font-black uppercase tracking-widest shadow-lg shadow-orange-600/20"
+                      className="flex-1 min-w-[120px] h-9 px-3 rounded-xl bg-orange-600 text-[#ffffff] flex items-center justify-center gap-2 hover:bg-orange-500 transition-all active:scale-95 text-[9px] font-black uppercase tracking-widest shadow-sm"
                       title={t('edit_label')}
                     >
                       <i className="fas fa-edit"></i> {t('edit_label')}
@@ -4099,7 +4099,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                         handleDelete(selectedEvent.id);
                         setSelectedEvent(null);
                       }} 
-                      className="flex-1 min-w-[120px] h-9 px-3 rounded-xl bg-red-600 text-white flex items-center justify-center gap-2 hover:bg-red-500 transition-all active:scale-95 text-[9px] font-black uppercase tracking-widest shadow-lg shadow-red-600/20"
+                      className="flex-1 min-w-[120px] h-9 px-3 rounded-xl bg-red-600 text-[#ffffff] flex items-center justify-center gap-2 hover:bg-red-500 transition-all active:scale-95 text-[9px] font-black uppercase tracking-widest shadow-sm"
                       title={t('delete_label')}
                     >
                       <i className="fas fa-trash-alt"></i> {t('delete_label')}
@@ -4199,7 +4199,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                    triggerToast?.(t('share_not_supported'), 'info');
                 }
               }}
-              className="w-10 h-10 rounded-full bg-slate-800 text-white flex items-center justify-center hover:bg-slate-700 transition-all shadow-xl border border-slate-700"
+              className="w-10 h-10 rounded-full bg-neutral-800 text-[#ffffff] flex items-center justify-center hover:bg-neutral-700 transition-all shadow-xl border border-neutral-700"
               title={t('share')}
             >
               <i className="fas fa-share-alt"></i>
@@ -4207,7 +4207,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             <a 
               href={viewingPosterUrl.url} 
               download={`Locandina_${viewingPosterUrl.name.replace(/\s+/g, '_')}`}
-              className="w-10 h-10 rounded-full bg-orange-600 text-white flex items-center justify-center hover:bg-orange-500 transition-all shadow-xl active:scale-95"
+              className="w-10 h-10 rounded-full bg-orange-600 text-[#ffffff] flex items-center justify-center hover:bg-orange-500 transition-all shadow-xl active:scale-95"
               title={t('download_file')}
               onClick={e => e.stopPropagation()}
             >
@@ -4215,7 +4215,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             </a>
             <button 
               onClick={() => setViewingPosterUrl(null)}
-              className="w-10 h-10 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center hover:bg-red-600 transition-all shadow-xl border border-slate-700"
+              className="w-10 h-10 rounded-full bg-neutral-800 text-neutral-300 hover:text-[#ffffff] flex items-center justify-center hover:bg-red-600 transition-all shadow-xl border border-neutral-700"
             >
               <i className="fas fa-times"></i>
             </button>
@@ -4225,7 +4225,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             {isPdfPosterUrl(viewingPosterUrl.url) ? (
               <iframe 
                 src={viewingPosterUrl.url} 
-                className="w-full h-full rounded-2xl bg-white shadow-2xl"
+                className="w-full h-full rounded-2xl bg-[#ffffff] shadow-2xl"
                 title="PDF Document"
               />
             ) : (
@@ -4238,8 +4238,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
           </div>
           
           <div className="mt-4 text-center" onClick={e => e.stopPropagation()}>
-            <h3 className="text-white font-black uppercase tracking-tight text-lg">{viewingPosterUrl.name}</h3>
-            <p className="text-slate-400 text-xs mt-1 font-bold uppercase tracking-widest">{t('poster_image')}</p>
+            <h3 className="text-[#ffffff] font-black uppercase tracking-tight text-lg">{viewingPosterUrl.name}</h3>
+            <p className="text-neutral-400 text-xs mt-1 font-bold uppercase tracking-widest">{t('poster_image')}</p>
           </div>
         </div>,
         document.body
@@ -4255,25 +4255,24 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       )}
 
       {validationRows && createPortal(
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[3000] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden relative">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[3000] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden relative">
             
             {/* Modal Header */}
-            <div className="relative bg-slate-900 border-b border-slate-800 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shrink-0">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-orange-600/10 rounded-full blur-3xl -mr-32 -mt-32 pointer-events-none"></div>
+            <div className="relative bg-neutral-50 dark:bg-neutral-950/60 border-b border-neutral-200 dark:border-neutral-800 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shrink-0">
               <div className="relative z-10">
-                <h3 className="text-lg sm:text-xl font-black text-white uppercase italic tracking-wider flex items-center gap-2.5">
-                  <i className="fas fa-calendar-check text-orange-500 animate-pulse"></i> Validazione Importazione Gare
+                <h3 className="text-lg sm:text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-2.5">
+                  <i className="fas fa-calendar-check text-orange-500"></i> Validazione Importazione Gare
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">Verifica, aggiorna o aggiungi le gare dal file Excel prima del caricamento definitivo</p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">Verifica, aggiorna o aggiungi le gare dal file Excel prima del caricamento definitivo</p>
               </div>
               <div className="relative z-10 shrink-0 flex items-center gap-3 self-end sm:self-auto">
-                <span className="bg-slate-800 border border-slate-700 text-xs text-slate-300 font-bold px-3 py-1.5 rounded-xl">
+                <span className="bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-xs text-neutral-700 dark:text-neutral-300 font-bold px-3 py-1.5 rounded-xl">
                   {validationRows.length} gare nel file
                 </span>
                 <button 
                   onClick={() => setValidationRows(null)} 
-                  className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-red-600/20 hover:text-red-500 text-slate-400 transition-all flex items-center justify-center shadow-md cursor-pointer"
+                  className="w-9 h-9 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-red-500/15 hover:text-red-500 text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700 transition-all flex items-center justify-center cursor-pointer"
                 >
                   <i className="fas fa-times text-sm"></i>
                 </button>
@@ -4281,27 +4280,27 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             </div>
 
             {/* Information safeguard notice */}
-            <div className="bg-blue-950/40 border-b border-blue-800/40 px-5 py-3.5 flex items-start gap-3 shrink-0">
-              <i className="fas fa-shield-alt text-blue-400 text-lg mt-0.5 shrink-0"></i>
-              <div className="text-xs text-blue-200/90 leading-relaxed">
-                <strong className="text-blue-300 font-black uppercase tracking-wide">Salvaguardia Dati Esistenti:</strong> Per le gare già presenti nel sistema, l'importazione aggiornerà i dettagli base senza sovrascrivere o eliminare locandine PDF caricate, note personalizzate, iscrizioni o impostazioni avanzate inserite da admin o società.
+            <div className="bg-blue-50 dark:bg-blue-950/40 border-b border-blue-200 dark:border-blue-800/40 px-5 py-3.5 flex items-start gap-3 shrink-0">
+              <i className="fas fa-shield-alt text-blue-600 dark:text-blue-400 text-lg mt-0.5 shrink-0"></i>
+              <div className="text-xs text-blue-900 dark:text-blue-200/90 leading-relaxed">
+                <strong className="text-blue-800 dark:text-blue-300 font-black uppercase tracking-wide">Salvaguardia Dati Esistenti:</strong> Per le gare già presenti nel sistema, l'importazione aggiornerà i dettagli base senza sovrascrivere o eliminare locandine PDF caricate, note personalizzate, iscrizioni o impostazioni avanzate inserite da admin o società.
               </div>
             </div>
 
             {/* Filter Tabs */}
-            <div className="bg-slate-900/60 border-b border-slate-800/80 p-3 flex gap-2 overflow-x-auto shrink-0 justify-center">
+            <div className="bg-neutral-50 dark:bg-neutral-950/40 border-b border-neutral-200 dark:border-neutral-800 p-3 flex gap-2 overflow-x-auto shrink-0 justify-center">
               <button
                 type="button"
                 onClick={() => setValidationFilterTab('all')}
                 className={`px-3.5 py-1.5 rounded-xl border text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
                   validationFilterTab === 'all'
-                    ? 'border-slate-700 bg-slate-800 text-white shadow-lg'
-                    : 'border-slate-800/60 bg-slate-950/40 text-slate-400 hover:border-slate-800'
+                    ? 'border-neutral-300 dark:border-neutral-700 bg-neutral-900 dark:bg-neutral-800 text-[#ffffff] shadow-sm'
+                    : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'
                 }`}
               >
                 <span>Tutti</span>
                 <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${
-                  validationFilterTab === 'all' ? 'bg-orange-600 text-white' : 'bg-slate-800 text-slate-400'
+                  validationFilterTab === 'all' ? 'bg-orange-600 text-[#ffffff]' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
                 }`}>
                   {validationRows.length}
                 </span>
@@ -4312,14 +4311,14 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                 onClick={() => setValidationFilterTab('update')}
                 className={`px-3.5 py-1.5 rounded-xl border text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
                   validationFilterTab === 'update'
-                    ? 'border-blue-500/50 bg-blue-900/40 text-blue-200 shadow-[0_0_15px_rgba(59,130,246,0.1)]'
-                    : 'border-slate-800/60 bg-slate-950/40 text-slate-400 hover:border-blue-500/30'
+                    ? 'border-blue-500/50 bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-200 shadow-sm'
+                    : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:border-blue-500/40'
                 }`}
               >
-                <i className="fas fa-sync-alt text-blue-400"></i>
+                <i className="fas fa-sync-alt text-blue-500 dark:text-blue-400"></i>
                 <span>Da Aggiornare</span>
                 <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${
-                  validationFilterTab === 'update' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400'
+                  validationFilterTab === 'update' ? 'bg-blue-600 text-[#ffffff]' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
                 }`}>
                   {validationRows.filter(r => r.decisionAction === 'update').length}
                 </span>
@@ -4330,14 +4329,14 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                 onClick={() => setValidationFilterTab('create')}
                 className={`px-3.5 py-1.5 rounded-xl border text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
                   validationFilterTab === 'create'
-                    ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.1)]'
-                    : 'border-slate-800/60 bg-slate-950/40 text-slate-400 hover:border-emerald-500/30'
+                    ? 'border-emerald-500/50 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 shadow-sm'
+                    : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:border-emerald-500/40'
                 }`}
               >
-                <i className="fas fa-plus text-emerald-400"></i>
+                <i className="fas fa-plus text-emerald-600 dark:text-emerald-400"></i>
                 <span>Nuove Gare</span>
                 <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${
-                  validationFilterTab === 'create' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400'
+                  validationFilterTab === 'create' ? 'bg-emerald-600 text-[#ffffff]' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
                 }`}>
                   {validationRows.filter(r => r.decisionAction === 'create').length}
                 </span>
@@ -4348,14 +4347,14 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                 onClick={() => setValidationFilterTab('skip')}
                 className={`px-3.5 py-1.5 rounded-xl border text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
                   validationFilterTab === 'skip'
-                    ? 'border-slate-700 bg-slate-800 text-slate-300'
-                    : 'border-slate-800/60 bg-slate-950/40 text-slate-400'
+                    ? 'border-neutral-300 dark:border-neutral-700 bg-neutral-200 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200'
+                    : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'
                 }`}
               >
                 <i className="fas fa-ban"></i>
                 <span>Da Saltare</span>
                 <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${
-                  validationFilterTab === 'skip' ? 'bg-slate-700 text-white' : 'bg-slate-800 text-slate-400'
+                  validationFilterTab === 'skip' ? 'bg-neutral-700 text-[#ffffff]' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
                 }`}>
                   {validationRows.filter(r => r.decisionAction === 'skip').length}
                 </span>
@@ -4363,7 +4362,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             </div>
 
             {/* List of rows */}
-            <div className="p-4 overflow-y-auto space-y-3 flex-1 custom-scrollbar">
+            <div className="p-4 overflow-y-auto space-y-3 flex-1 custom-scrollbar bg-neutral-50/50 dark:bg-neutral-950/30">
               {validationRows
                 .filter(row => {
                   if (validationFilterTab === 'update') return row.decisionAction === 'update';
@@ -4374,123 +4373,123 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                 .map((row) => (
                   <div 
                     key={row.tempId}
-                    className={`bg-slate-950/80 border p-4 rounded-2xl transition-all relative overflow-hidden ${
+                    className={`bg-[#ffffff] dark:bg-neutral-950/80 border p-4 rounded-2xl transition-all relative overflow-hidden ${
                       row.decisionAction === 'skip' 
-                        ? 'border-slate-800/50 opacity-60' 
+                        ? 'border-neutral-200 dark:border-neutral-800/60 opacity-65' 
                         : row.decisionAction === 'update' 
-                        ? 'border-blue-500/30 bg-blue-950/10' 
-                        : 'border-emerald-500/30 bg-emerald-950/10'
+                        ? 'border-blue-300 dark:border-blue-500/30 bg-blue-50/40 dark:bg-blue-950/10' 
+                        : 'border-emerald-300 dark:border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/10'
                     }`}
                   >
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                       <div className="space-y-1.5 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           {row.isProtected ? (
-                            <span className="px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
-                              <i className="fas fa-shield-alt text-amber-400"></i> Gara Protetta (Non Modificabile)
+                            <span className="px-2.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5">
+                              <i className="fas fa-shield-alt text-amber-600 dark:text-amber-400"></i> Gara Protetta (Non Modificabile)
                             </span>
                           ) : row.hasNoChanges ? (
-                            <span className="px-2.5 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
-                              <i className="fas fa-check text-emerald-400 text-[9px]"></i> Già Allineata (Nessuna Modifica)
+                            <span className="px-2.5 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+                              <i className="fas fa-check text-emerald-500 dark:text-emerald-400 text-[9px]"></i> Già Allineata (Nessuna Modifica)
                             </span>
                           ) : row.decisionAction === 'update' ? (
-                            <span className="px-2.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+                            <span className="px-2.5 py-0.5 rounded-md bg-blue-100 dark:bg-blue-500/20 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
                               <i className="fas fa-sync-alt text-[9px]"></i> Aggiornamento Gara Esistente ({row.changes?.length || 0})
                             </span>
                           ) : row.decisionAction === 'create' ? (
-                            <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+                            <span className="px-2.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
                               <i className="fas fa-plus text-[9px]"></i> Nuova Gara
                             </span>
                           ) : (
-                            <span className="px-2.5 py-0.5 rounded-md bg-slate-800 text-slate-400 border border-slate-700 text-[10px] font-black uppercase tracking-wider">
+                            <span className="px-2.5 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700 text-[10px] font-black uppercase tracking-wider">
                               Incrocio Saltato
                             </span>
                           )}
 
-                          <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-orange-400 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-orange-600 dark:text-orange-400 text-[10px] font-bold">
                             {getDisciplineAcronym(row.discipline)}
                           </span>
 
-                          <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300 text-[10px]">
+                          <span className="px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300 text-[10px]">
                             {row.type} ({row.visibility})
                           </span>
                         </div>
 
-                        <h4 className="text-base font-black text-white tracking-tight italic">
+                        <h4 className="text-base font-black text-neutral-900 dark:text-[#ffffff] tracking-tight">
                           {row.name}
                         </h4>
 
-                        <div className="flex items-center gap-2 text-xs text-slate-300 flex-wrap">
-                          <span className="flex items-center gap-1 text-slate-200 font-medium">
+                        <div className="flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-300 flex-wrap">
+                          <span className="flex items-center gap-1 text-neutral-800 dark:text-neutral-200 font-medium">
                             <i className="fas fa-map-marker-alt text-orange-500"></i> {row.location}
                           </span>
 
                           {row.society_code && (
-                            <span className="px-2 py-0.5 rounded bg-slate-800/90 text-orange-400 text-[10px] font-mono border border-slate-700 font-bold">
+                            <span className="px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-orange-600 dark:text-orange-400 text-[10px] font-mono border border-neutral-200 dark:border-neutral-700 font-bold">
                               Cod. Società: {row.society_code}
                             </span>
                           )}
 
                           {row.isSocietyMatched ? (
-                            <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
+                            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
                               <i className="fas fa-check-circle"></i> Società Riconosciuta
                             </span>
                           ) : row.isPlaceholderLoc ? (
-                            <span className="text-[10px] text-sky-400 font-bold flex items-center gap-1">
+                            <span className="text-[10px] text-sky-600 dark:text-sky-400 font-bold flex items-center gap-1">
                               <i className="fas fa-clock"></i> Sede da definire
                             </span>
                           ) : row.society_code ? (
-                            <span className="text-[10px] text-amber-400 font-bold flex items-center gap-1">
+                            <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
                               <i className="fas fa-exclamation-triangle"></i> Società Non in Anagrafica
                             </span>
                           ) : null}
 
                           {row.hasResults && (
-                            <span className="text-[10px] text-purple-400 font-bold flex items-center gap-1 bg-purple-950/60 border border-purple-800/50 px-2 py-0.5 rounded-md">
-                              <i className="fas fa-trophy text-purple-400"></i> {row.existingEvent?.result_count || 0} Risultati Registrati
+                            <span className="text-[10px] text-purple-700 dark:text-purple-400 font-bold flex items-center gap-1 bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800/50 px-2 py-0.5 rounded-md">
+                              <i className="fas fa-trophy text-purple-600 dark:text-purple-400"></i> {row.existingEvent?.result_count || 0} Risultati Registrati
                             </span>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-3 text-[11px] text-slate-400 flex-wrap pt-0.5">
-                          <span><i className="far fa-calendar-alt text-slate-500 mr-1"></i>{row.start_date ? row.start_date.split('-').reverse().join('/') : ''} {row.end_date && row.end_date !== row.start_date ? `➜ ${row.end_date.split('-').reverse().join('/')}` : ''}</span>
-                          <span><i className="fas fa-bullseye text-slate-500 mr-1"></i>{row.targets} piattelli</span>
-                          {row.cost && <span><i className="fas fa-tag text-slate-500 mr-1"></i>€ {row.cost}</span>}
+                        <div className="flex items-center gap-3 text-[11px] text-neutral-500 dark:text-neutral-400 flex-wrap pt-0.5">
+                          <span><i className="far fa-calendar-alt text-neutral-400 dark:text-neutral-500 mr-1"></i>{row.start_date ? row.start_date.split('-').reverse().join('/') : ''} {row.end_date && row.end_date !== row.start_date ? `➜ ${row.end_date.split('-').reverse().join('/')}` : ''}</span>
+                          <span><i className="fas fa-bullseye text-neutral-400 dark:text-neutral-500 mr-1"></i>{row.targets} piattelli</span>
+                          {row.cost && <span><i className="fas fa-tag text-neutral-400 dark:text-neutral-500 mr-1"></i>€ {row.cost}</span>}
                           {row.isPastDate && (
-                            <span className="text-amber-400 font-semibold text-[10px]"><i className="fas fa-history mr-1"></i>Gara Passata</span>
+                            <span className="text-amber-600 dark:text-amber-400 font-semibold text-[10px]"><i className="fas fa-history mr-1"></i>Gara Passata</span>
                           )}
                         </div>
 
                         {/* Protection explanation banner */}
                         {row.isProtected && (
-                          <div className="mt-2 p-2 rounded-xl bg-amber-950/30 border border-amber-800/40 text-[11px] text-amber-200/90 flex items-center gap-2">
-                            <i className="fas fa-lock text-amber-400 shrink-0"></i>
+                          <div className="mt-2 p-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 text-[11px] text-amber-900 dark:text-amber-200/90 flex items-center gap-2">
+                            <i className="fas fa-lock text-amber-600 dark:text-amber-400 shrink-0"></i>
                             <span><strong>Protezione Dati Storici:</strong> {row.protectionReason}{row.existingEvent?.start_date ? ` (${cleanDateStr(row.existingEvent.start_date).split('-').reverse().join('/')})` : ''}. Questa gara non verrà modificata dall'importazione Excel per salvaguardare lo storico ed i risultati ufficiali.</span>
                           </div>
                         )}
 
                         {/* Match reason banner if updated */}
                         {!row.isProtected && row.decisionAction === 'update' && row.matchReason && (
-                          <div className="mt-1.5 p-2 rounded-xl bg-blue-950/30 border border-blue-800/40 text-[11px] text-blue-200/90 flex items-center gap-2">
-                            <i className="fas fa-link text-blue-400 shrink-0"></i>
+                          <div className="mt-1.5 p-2 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/40 text-[11px] text-blue-900 dark:text-blue-200/90 flex items-center gap-2">
+                            <i className="fas fa-link text-blue-600 dark:text-blue-400 shrink-0"></i>
                             <span><strong>Corrispondenza Rilevata:</strong> {row.matchReason}</span>
                           </div>
                         )}
 
                         {/* Field-by-field diff box */}
                         {!row.isProtected && row.decisionAction === 'update' && row.existingEvent && row.changes && row.changes.length > 0 && (
-                          <div className="mt-2 p-2.5 rounded-xl bg-slate-900/90 border border-blue-500/30 text-xs space-y-1.5">
-                            <div className="text-[10px] font-black uppercase tracking-wider text-blue-300 flex items-center gap-1.5">
+                          <div className="mt-2 p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-900 border border-blue-200 dark:border-blue-500/30 text-xs space-y-1.5">
+                            <div className="text-[10px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
                               <i className="fas fa-exchange-alt"></i>
                               <span>Nuovi dati che verranno aggiornati (solo questi campi):</span>
                             </div>
                             <div className="space-y-1">
                               {row.changes.map((chg: any) => (
-                                <div key={chg.field} className="text-[11px] text-slate-300 flex items-center gap-1.5 flex-wrap">
-                                  <span className="font-bold text-slate-400">{chg.label}:</span>
-                                  <span className="line-through text-slate-500">{chg.oldVal}</span>
-                                  <i className="fas fa-arrow-right text-[9px] text-orange-400"></i>
-                                  <strong className="text-emerald-300">{chg.newVal}</strong>
+                                <div key={chg.field} className="text-[11px] text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5 flex-wrap">
+                                  <span className="font-bold text-neutral-500 dark:text-neutral-400">{chg.label}:</span>
+                                  <span className="line-through text-neutral-400 dark:text-neutral-500">{chg.oldVal}</span>
+                                  <i className="fas fa-arrow-right text-[9px] text-orange-500 dark:text-orange-400"></i>
+                                  <strong className="text-emerald-700 dark:text-emerald-300">{chg.newVal}</strong>
                                 </div>
                               ))}
                             </div>
@@ -4499,25 +4498,25 @@ const EventsManager: React.FC<EventsManagerProps> = ({
 
                         {/* Preserved details indicator for update */}
                         {!row.isProtected && row.decisionAction === 'update' && row.existingEvent && (
-                          <div className="mt-2 pt-2 border-t border-slate-800/60 flex items-center gap-3 text-[10px] text-slate-400 flex-wrap">
-                            <span className="text-blue-300 font-bold">Integrazione sicura:</span>
+                          <div className="mt-2 pt-2 border-t border-neutral-200 dark:border-neutral-800 flex items-center gap-3 text-[10px] text-neutral-500 dark:text-neutral-400 flex-wrap">
+                            <span className="text-blue-700 dark:text-blue-300 font-bold">Integrazione sicura:</span>
                             {row.existingEvent.poster_url && (
-                              <span className="text-emerald-400 font-medium flex items-center gap-1">
+                              <span className="text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1">
                                 <i className="fas fa-file-pdf"></i> Locandina/PDF conservata
                               </span>
                             )}
                             {row.existingEvent.notes && !row.notes && (
-                              <span className="text-yellow-400 font-medium flex items-center gap-1">
+                              <span className="text-amber-600 dark:text-yellow-400 font-medium flex items-center gap-1">
                                 <i className="fas fa-sticky-note"></i> Note esistenti conservate
                               </span>
                             )}
-                            <span className="text-slate-400 italic">Iscrizioni, allegati e campi invariati non verranno toccati</span>
+                            <span className="text-neutral-500 dark:text-neutral-400 italic">Iscrizioni, allegati e campi invariati non verranno toccati</span>
                           </div>
                         )}
                       </div>
 
                       {/* Decision buttons */}
-                      <div className="flex items-center gap-1.5 shrink-0 self-start md:self-center bg-slate-900 p-1 rounded-xl border border-slate-800">
+                      <div className="flex items-center gap-1.5 shrink-0 self-start md:self-center bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800">
                         {!row.hasNoChanges && (
                           <button
                             type="button"
@@ -4526,8 +4525,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                             }}
                             className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all cursor-pointer ${
                               row.decisionAction !== 'skip'
-                                ? row.decisionAction === 'update' ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white'
-                                : 'text-slate-400 hover:text-white'
+                                ? row.decisionAction === 'update' ? 'bg-blue-600 text-[#ffffff]' : 'bg-emerald-600 text-[#ffffff]'
+                                : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                             }`}
                           >
                             {row.existingEvent ? 'Aggiorna' : 'Crea'}
@@ -4540,8 +4539,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                           }}
                           className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all cursor-pointer ${
                             row.decisionAction === 'skip'
-                              ? 'bg-slate-700 text-white'
-                              : 'text-slate-400 hover:text-white'
+                              ? 'bg-neutral-700 text-[#ffffff]'
+                              : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                           }`}
                         >
                           {row.hasNoChanges ? 'OK' : 'Salta'}
@@ -4553,11 +4552,11 @@ const EventsManager: React.FC<EventsManagerProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800 flex items-center justify-between gap-4 shrink-0">
+            <div className="p-4 sm:p-5 bg-neutral-50 dark:bg-neutral-950/60 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-4 shrink-0">
               <button
                 type="button"
                 onClick={() => setValidationRows(null)}
-                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-black uppercase tracking-wider transition-all cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700 text-xs font-black uppercase tracking-wider transition-all cursor-pointer"
               >
                 Annulla
               </button>
@@ -4566,7 +4565,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
                 type="button"
                 disabled={isSavingImport || validationRows.filter(r => r.decisionAction !== 'skip').length === 0}
                 onClick={handleConfirmValidationImport}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider transition-all shadow-lg shadow-orange-600/20 flex items-center gap-2 cursor-pointer"
+                className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-[#ffffff] text-xs font-black uppercase tracking-wider transition-all shadow-sm flex items-center gap-2 cursor-pointer"
               >
                 {isSavingImport ? (
                   <>

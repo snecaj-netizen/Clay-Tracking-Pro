@@ -52,8 +52,8 @@ const StatsCharts: React.FC<StatsChartsProps> = ({ competitions }) => {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl shadow-xl">
-        <h3 className="text-sm font-bold text-slate-500 uppercase tracking-widest mb-6">Andamento Media (Solo Concluse)</h3>
+      <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-5 sm:p-6 rounded-2xl">
+        <h3 className="text-xs font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mb-5">Andamento Media (Solo Concluse)</h3>
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData}>
@@ -95,8 +95,8 @@ const StatsCharts: React.FC<StatsChartsProps> = ({ competitions }) => {
         </div>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl shadow-xl">
-        <h3 className="text-sm font-bold text-slate-500 uppercase tracking-widest mb-6">Media per Disciplina</h3>
+      <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-5 sm:p-6 rounded-2xl">
+        <h3 className="text-xs font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mb-5">Media per Disciplina</h3>
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={disciplineData}>

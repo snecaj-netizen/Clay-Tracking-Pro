@@ -119,24 +119,24 @@ export const SocietyRequestsPanel: React.FC<SocietyRequestsPanelProps> = ({ toke
   }
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden mb-6">
-      <div className="p-4 sm:px-6 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl overflow-hidden mb-6">
+      <div className="p-4 sm:px-6 border-b border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-            <i className="fas fa-shield-halved text-orange-500"></i>
+          <h3 className="text-sm sm:text-base font-bold text-neutral-900 dark:text-[#ffffff] flex items-center gap-2">
+            <i className="fas fa-shield-halved text-orange-600 dark:text-orange-500"></i>
             <span>Richieste Accesso Società</span>
             {pendingCount > 0 && (
-              <span className="text-xs font-bold text-orange-400 tabular-nums">
+              <span className="text-xs font-bold text-orange-600 dark:text-orange-400 tabular-nums">
                 ({pendingCount} in attesa)
               </span>
             )}
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
             Scegli Base o Pro prima di approvare: il piano e le relative funzioni verranno applicati automaticamente alla società.
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-lg overflow-x-auto no-scrollbar shrink-0">
+        <div className="flex items-center gap-1 p-1 bg-neutral-100 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-lg overflow-x-auto no-scrollbar shrink-0">
           {(
             [
               { id: 'pending', label: 'In attesa' },
@@ -151,8 +151,8 @@ export const SocietyRequestsPanel: React.FC<SocietyRequestsPanelProps> = ({ toke
               onClick={() => setStatusFilter(tab.id)}
               className={`px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
                 statusFilter === tab.id
-                  ? 'bg-orange-600 text-white'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-orange-600 text-[#ffffff]'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
               }`}
             >
               {tab.label}
@@ -162,15 +162,15 @@ export const SocietyRequestsPanel: React.FC<SocietyRequestsPanelProps> = ({ toke
       </div>
 
       {loading ? (
-        <div className="p-6 text-center text-xs text-slate-400">
+        <div className="p-6 text-center text-xs text-neutral-500 dark:text-neutral-400">
           <i className="fas fa-spinner fa-spin mr-2"></i>Caricamento richieste...
         </div>
       ) : filtered.length === 0 ? (
-        <div className="p-6 text-center text-xs text-slate-400">
+        <div className="p-6 text-center text-xs text-neutral-500 dark:text-neutral-400">
           Nessuna richiesta in questa categoria.
         </div>
       ) : (
-        <div className="divide-y divide-slate-800">
+        <div className="divide-y divide-neutral-200 dark:divide-neutral-800">
           {filtered.map((req) => (
             <div
               key={req.id}
@@ -178,55 +178,55 @@ export const SocietyRequestsPanel: React.FC<SocietyRequestsPanelProps> = ({ toke
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-bold text-white">{req.society_name}</span>
+                  <span className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">{req.society_name}</span>
                   {req.society_code && (
-                    <span className="text-xs font-mono text-slate-400">{req.society_code}</span>
+                    <span className="text-xs font-mono text-neutral-500 dark:text-neutral-400">{req.society_code}</span>
                   )}
-                  <span className="text-xs font-semibold text-orange-400 uppercase">
+                  <span className="text-xs font-semibold text-orange-600 dark:text-orange-400 uppercase">
                     · {req.requested_plan === 'pro' ? 'Pro' : 'Base'}
                   </span>
                   <span
                     className={`text-xs font-semibold ${
                       req.status === 'approved'
-                        ? 'text-emerald-400'
+                        ? 'text-emerald-600 dark:text-emerald-400'
                         : req.status === 'rejected'
-                          ? 'text-red-400'
-                          : 'text-amber-400'
+                          ? 'text-red-600 dark:text-red-400'
+                          : 'text-amber-600 dark:text-amber-400'
                     }`}
                   >
                     · {req.status === 'approved' ? 'Approvata' : req.status === 'rejected' ? 'Rifiutata' : 'In attesa'}
                   </span>
                 </div>
-                <div className="text-xs text-slate-300 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <div className="text-xs text-neutral-700 dark:text-neutral-300 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span>{req.contact_name}</span>
-                  <span className="text-slate-600">·</span>
-                  <span className="text-slate-400">{req.contact_email}</span>
+                  <span className="text-neutral-300 dark:text-neutral-600">·</span>
+                  <span className="text-neutral-500 dark:text-neutral-400">{req.contact_email}</span>
                   {req.contact_phone && (
                     <>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-slate-400">{req.contact_phone}</span>
+                      <span className="text-neutral-300 dark:text-neutral-600">·</span>
+                      <span className="text-neutral-500 dark:text-neutral-400">{req.contact_phone}</span>
                     </>
                   )}
-                  <span className="text-slate-600">·</span>
-                  <span className="text-slate-500 tabular-nums">{formatDate(req.created_at)}</span>
+                  <span className="text-neutral-300 dark:text-neutral-600">·</span>
+                  <span className="text-neutral-500 tabular-nums">{formatDate(req.created_at)}</span>
                 </div>
                 {req.notes && (
-                  <p className="text-xs text-slate-400 italic">{req.notes}</p>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 italic">{req.notes}</p>
                 )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {req.status !== 'approved' && (
                   <>
-                    <div className="grid grid-cols-2 p-0.5 rounded-lg bg-slate-950 border border-slate-800">
+                    <div className="grid grid-cols-2 p-0.5 rounded-lg bg-neutral-100 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800">
                       <button
                         type="button"
                         disabled={updatingId === req.id}
                         onClick={() => setPlanChoices((prev) => ({ ...prev, [req.id]: 'base' }))}
                         className={`px-2.5 py-1.5 rounded-md text-[10px] font-black uppercase transition-colors ${
                           (planChoices[req.id] ?? req.requested_plan) === 'base'
-                            ? 'bg-slate-700 text-[#ffffff]'
-                            : 'text-slate-400 hover:text-white'
+                            ? 'bg-neutral-800 dark:bg-neutral-700 text-[#ffffff]'
+                            : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                         }`}
                       >
                         Base
@@ -238,7 +238,7 @@ export const SocietyRequestsPanel: React.FC<SocietyRequestsPanelProps> = ({ toke
                         className={`px-2.5 py-1.5 rounded-md text-[10px] font-black uppercase transition-colors ${
                           (planChoices[req.id] ?? req.requested_plan) === 'pro'
                             ? 'bg-orange-600 text-[#ffffff]'
-                            : 'text-slate-400 hover:text-white'
+                            : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                         }`}
                       >
                         Pro
@@ -259,7 +259,7 @@ export const SocietyRequestsPanel: React.FC<SocietyRequestsPanelProps> = ({ toke
                     type="button"
                     disabled={updatingId === req.id}
                     onClick={() => handleUpdateStatus(req.id, 'rejected')}
-                    className="px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 hover:border-red-500/60 text-slate-300 hover:text-red-300 text-xs font-semibold whitespace-nowrap disabled:opacity-50"
+                    className="px-3.5 py-2 rounded-lg bg-neutral-100 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-700 hover:border-red-500/60 text-neutral-700 dark:text-neutral-300 hover:text-red-600 dark:hover:text-red-300 text-xs font-semibold whitespace-nowrap disabled:opacity-50"
                   >
                     Rifiuta
                   </button>
@@ -269,7 +269,7 @@ export const SocietyRequestsPanel: React.FC<SocietyRequestsPanelProps> = ({ toke
                     type="button"
                     disabled={updatingId === req.id}
                     onClick={() => handleUpdateStatus(req.id, 'pending')}
-                    className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-400 hover:text-white text-xs font-semibold whitespace-nowrap disabled:opacity-50"
+                    className="px-3 py-2 rounded-lg bg-neutral-100 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] text-xs font-semibold whitespace-nowrap disabled:opacity-50"
                   >
                     Ripristina
                   </button>

@@ -452,10 +452,10 @@ const Warehouse: React.FC<WarehouseProps> = ({
                     <form id="type-form" onSubmit={handleTypeSubmit} className="space-y-6">
                       <div className="flex flex-col sm:flex-row gap-8">
                         <div className="w-full sm:w-1/3 space-y-3 text-center">
-                          <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block text-left ml-1">{t('box_image')}</label>
+                          <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest block text-left ml-1">{t('box_image')}</label>
                           <div 
                               onClick={() => typeFileInputRef.current?.click()}
-                              className="aspect-square bg-slate-950 rounded-2xl border-2 border-dashed border-slate-800 hover:border-orange-500 transition-all cursor-pointer flex flex-col items-center justify-center overflow-hidden relative group shadow-inner"
+                              className="aspect-square bg-neutral-50 dark:bg-neutral-950 rounded-2xl border-2 border-dashed border-neutral-300 dark:border-neutral-800 hover:border-orange-500 transition-all cursor-pointer flex flex-col items-center justify-center overflow-hidden relative group shadow-inner"
                           >
                               {typeImageUrl ? (
                                 <>
@@ -466,8 +466,8 @@ const Warehouse: React.FC<WarehouseProps> = ({
                                 </>
                               ) : (
                                 <div className="p-4">
-                                  <i className="fas fa-box-open text-slate-700 text-4xl mb-3"></i>
-                                  <p className="text-[10px] text-slate-500 font-black uppercase tracking-widest">{t('upload_photo')}</p>
+                                  <i className="fas fa-box-open text-neutral-400 dark:text-neutral-600 text-4xl mb-3"></i>
+                                  <p className="text-[10px] text-neutral-500 dark:text-neutral-400 font-black uppercase tracking-widest">{t('upload_photo')}</p>
                                 </div>
                               )}
                           </div>
@@ -475,7 +475,7 @@ const Warehouse: React.FC<WarehouseProps> = ({
                           <button 
                               type="button" 
                               onClick={() => searchOnGoogle(typeProducer, typeModel)}
-                              className="text-[10px] font-black text-blue-500 uppercase hover:text-blue-400 tracking-widest mt-2"
+                              className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase hover:text-blue-500 tracking-widest mt-2"
                           >
                               <i className="fab fa-google mr-1"></i> {t('search_image')}
                           </button>
@@ -483,7 +483,7 @@ const Warehouse: React.FC<WarehouseProps> = ({
 
                         <div className="flex-1 grid grid-cols-1 gap-5">
                           <div className="space-y-2">
-                            <label className="text-[10px] font-black text-neutral-500 dark:text-slate-400 uppercase tracking-widest ml-1">{t('producer')}</label>
+                            <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('producer')}</label>
                             <input
                               type="text"
                               required
@@ -491,7 +491,7 @@ const Warehouse: React.FC<WarehouseProps> = ({
                               value={typeProducer}
                               onChange={e => setTypeProducer(e.target.value)}
                               placeholder={t('producer_placeholder')}
-                              className="w-full bg-neutral-50 dark:bg-slate-950 border border-neutral-300 dark:border-slate-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-white text-sm focus:border-orange-600 outline-none transition-all"
+                              className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all"
                             />
                             <datalist id="warehouse-producers-list">
                               {knownProducers.map((prod) => (
@@ -500,25 +500,25 @@ const Warehouse: React.FC<WarehouseProps> = ({
                             </datalist>
                           </div>
                           <div className="space-y-2">
-                            <label className="text-[10px] font-black text-neutral-500 dark:text-slate-400 uppercase tracking-widest ml-1">{t('model')}</label>
+                            <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('model')}</label>
                             <input
                               type="text"
                               required
                               value={typeModel}
                               onChange={e => setTypeModel(e.target.value)}
                               placeholder={t('model_placeholder')}
-                              className="w-full bg-neutral-50 dark:bg-slate-950 border border-neutral-300 dark:border-slate-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-white text-sm focus:border-orange-600 outline-none transition-all"
+                              className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all"
                             />
                           </div>
                           <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                              <label className="text-[10px] font-black text-neutral-500 dark:text-slate-400 uppercase tracking-widest ml-1">{t('lead_label')}</label>
+                              <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('lead_label')}</label>
                               <div className="relative">
                                 <select
                                   required
                                   value={typeLeadNumber}
                                   onChange={e => setTypeLeadNumber(e.target.value)}
-                                  className="w-full bg-neutral-50 dark:bg-slate-950 border border-neutral-300 dark:border-slate-800 rounded-xl px-4 py-3 pr-9 text-neutral-900 dark:text-white text-sm font-semibold focus:border-orange-600 outline-none transition-all appearance-none cursor-pointer"
+                                  className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 pr-9 text-neutral-900 dark:text-[#ffffff] text-sm font-semibold focus:border-orange-600 outline-none transition-all appearance-none cursor-pointer"
                                 >
                                   {!(LEAD_NUMBER_OPTIONS as readonly string[]).includes(typeLeadNumber) && typeLeadNumber && (
                                     <option value={typeLeadNumber}>{typeLeadNumber}</option>
@@ -527,11 +527,11 @@ const Warehouse: React.FC<WarehouseProps> = ({
                                     <option key={lead} value={lead}>{lead}</option>
                                   ))}
                                 </select>
-                                <i className="fas fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] text-neutral-400 dark:text-slate-500 pointer-events-none"></i>
+                                <i className="fas fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] text-neutral-400 dark:text-neutral-500 pointer-events-none"></i>
                               </div>
                             </div>
                             <div className="space-y-2">
-                              <label className="text-[10px] font-black text-neutral-500 dark:text-slate-400 uppercase tracking-widest ml-1">{t('grams_label')}</label>
+                              <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('grams_label')}</label>
                               <input
                                 type="number"
                                 required
@@ -539,7 +539,7 @@ const Warehouse: React.FC<WarehouseProps> = ({
                                 placeholder="28"
                                 value={typeGrams === 0 ? '' : typeGrams}
                                 onChange={e => setTypeGrams(e.target.value === '' ? 0 : parseInt(e.target.value) || 0)}
-                                className="w-full bg-neutral-50 dark:bg-slate-950 border border-neutral-300 dark:border-slate-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-white text-sm focus:border-orange-600 outline-none transition-all"
+                                className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all"
                               />
                             </div>
                           </div>
@@ -666,12 +666,12 @@ const Warehouse: React.FC<WarehouseProps> = ({
                     <form id="stock-form" onSubmit={handleStockSubmit} className="space-y-6">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                         <div className="sm:col-span-2 space-y-2">
-                          <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('select_cartridge_type')}</label>
+                          <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('select_cartridge_type')}</label>
                           <select 
                             required 
                             value={selectedTypeId} 
                             onChange={e => setSelectedTypeId(e.target.value)}
-                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none"
+                            className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all appearance-none"
                           >
                             <option value="">{t('choose_type_placeholder')}</option>
                             {cartridgeTypes.map(ct => (
@@ -682,7 +682,7 @@ const Warehouse: React.FC<WarehouseProps> = ({
 
                         <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('purchased_pieces')}</label>
+                            <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('purchased_pieces')}</label>
                             <input 
                               type="number" 
                               required 
@@ -693,11 +693,11 @@ const Warehouse: React.FC<WarehouseProps> = ({
                                 setInitialQuantity(val);
                                 if (!editingCart) setQuantity(val);
                               }} 
-                              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" 
+                              className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all" 
                             />
                           </div>
                           <div className="space-y-2">
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('cost_label')} (€)</label>
+                            <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('cost_label')} (€)</label>
                             <input 
                               type="number" 
                               step="0.01" 
@@ -705,14 +705,14 @@ const Warehouse: React.FC<WarehouseProps> = ({
                               placeholder="0.00"
                               value={cost === 0 ? '' : cost} 
                               onChange={e => setCost(e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)} 
-                              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" 
+                              className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all" 
                             />
                           </div>
                         </div>
 
                         {editingCart && (
                           <div className="sm:col-span-2 space-y-2 bg-orange-600/5 p-4 rounded-2xl border border-orange-600/20">
-                            <label className="text-[10px] font-black text-orange-500 uppercase tracking-widest ml-1">{t('current_stock_edit_label')}</label>
+                            <label className="text-[10px] font-black text-[#c2410c] dark:text-[#fb923c] uppercase tracking-widest ml-1">{t('current_stock_edit_label')}</label>
                             <div className="flex items-center gap-4">
                               <input 
                                 type="number" 
@@ -720,9 +720,9 @@ const Warehouse: React.FC<WarehouseProps> = ({
                                 placeholder="0"
                                 value={quantity === 0 ? '' : quantity} 
                                 onChange={e => setQuantity(e.target.value === '' ? 0 : parseInt(e.target.value) || 0)} 
-                                className="flex-1 bg-slate-950 border-2 border-orange-600/30 rounded-xl px-4 py-3 text-white text-sm font-black focus:border-orange-600 outline-none transition-all" 
+                                className="flex-1 bg-neutral-50 dark:bg-neutral-950 border-2 border-orange-600/30 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm font-black focus:border-orange-600 outline-none transition-all" 
                               />
-                              <div className="text-[10px] text-slate-500 font-black uppercase tracking-widest leading-tight">
+                              <div className="text-[10px] text-neutral-500 dark:text-neutral-400 font-black uppercase tracking-widest leading-tight">
                                 {t('originally')}: {editingCart.initialQuantity} <br/>
                                 {t('remaining')}: {quantity}
                               </div>
@@ -731,14 +731,14 @@ const Warehouse: React.FC<WarehouseProps> = ({
                         )}
 
                         <div className="space-y-2">
-                          <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('armory_label')}</label>
-                          <input type="text" value={armory} onChange={e => setArmory(e.target.value)} list="armory-list" className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                          <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('armory_label')}</label>
+                          <input type="text" value={armory} onChange={e => setArmory(e.target.value)} list="armory-list" className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all" />
                           <datalist id="armory-list">{knownArmories.map(a => <option key={a} value={a} />)}</datalist>
                         </div>
 
                         <div className="space-y-2">
-                          <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('purchase_date_label')}</label>
-                          <input type="date" required value={purchaseDate} onChange={e => setPurchaseDate(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                          <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('purchase_date_label')}</label>
+                          <input type="date" required value={purchaseDate} onChange={e => setPurchaseDate(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-3 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all" />
                         </div>
                       </div>
                     </form>
@@ -957,15 +957,15 @@ const Warehouse: React.FC<WarehouseProps> = ({
                               <div className="border-t border-neutral-200/80 dark:border-neutral-800 p-3 space-y-3 bg-neutral-50/70 dark:bg-neutral-950/50">
                                 {items.map(type => (
                                   <div key={type.typeId || `${type.producer}-${type.model}-${type.leadNumber}-${type.grams || 0}`} className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl overflow-hidden group hover:border-orange-500/40 transition-all flex flex-col sm:flex-row sm:h-40">
-                                    <div className="w-full sm:w-28 h-24 sm:h-full bg-slate-800 relative overflow-hidden flex-shrink-0">
+                                    <div className="w-full sm:w-28 h-24 sm:h-full bg-neutral-100 dark:bg-neutral-800 relative overflow-hidden flex-shrink-0">
                                       {type.imageUrl ? (
                                         <img src={type.imageUrl} alt={type.model} className="w-full h-full object-cover" />
                                       ) : (
                                         <div className="w-full h-full flex items-center justify-center">
-                                          <i className="fas fa-box text-slate-700 text-3xl"></i>
+                                          <i className="fas fa-box text-neutral-400 dark:text-neutral-600 text-3xl"></i>
                                         </div>
                                       )}
-                                      <div className="absolute top-2 left-2 bg-orange-600 text-white w-8 h-8 rounded-lg flex flex-col items-center justify-center font-black text-[10px] shadow-lg">
+                                      <div className="absolute top-2 left-2 bg-orange-600 text-[#ffffff] w-8 h-8 rounded-lg flex flex-col items-center justify-center font-black text-[10px] shadow-lg">
                                         {type.leadNumber}
                                       </div>
                                     </div>
@@ -973,27 +973,27 @@ const Warehouse: React.FC<WarehouseProps> = ({
                                     <div className="flex-1 p-4 flex flex-col justify-between">
                                       <div className="flex justify-between items-start gap-2">
                                         <div className="min-w-0 flex-1">
-                                          <h4 className="text-white font-black text-base sm:text-lg leading-tight uppercase truncate">{type.producer}</h4>
-                                          <p className="text-orange-500 font-bold text-xs uppercase tracking-wider truncate">{type.model} • {type.grams}g</p>
+                                          <h4 className="text-neutral-900 dark:text-[#ffffff] font-black text-base sm:text-lg leading-tight uppercase truncate">{type.producer}</h4>
+                                          <p className="text-[#c2410c] dark:text-[#fb923c] font-bold text-xs uppercase tracking-wider truncate">{type.model} • {type.grams}g</p>
                                         </div>
                                         <div className="flex items-center gap-3 shrink-0">
                                           <div className="text-right relative">
                                             {updatingGroupId === (type.typeId || `${type.producer.toLowerCase().trim()}-${type.model.toLowerCase().trim()}-${type.leadNumber}-${type.grams || 0}`) ? (
                                               <div className="flex flex-col items-end">
                                                 <i className="fas fa-circle-notch fa-spin text-orange-500 text-xl mb-1"></i>
-                                                <span className="text-[7px] text-orange-500 font-black uppercase tracking-tighter">{t('updating_short')}...</span>
+                                                <span className="text-[7px] text-[#c2410c] dark:text-[#fb923c] font-black uppercase tracking-tighter">{t('updating_short')}...</span>
                                               </div>
                                             ) : (
                                               <>
-                                                <span className="text-xl sm:text-2xl font-black text-white block leading-none">{type.total}</span>
-                                                <span className="text-[9px] text-slate-600 font-black uppercase tracking-widest">{t('pieces_short')}</span>
+                                                <span className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-[#ffffff] block leading-none">{type.total}</span>
+                                                <span className="text-[9px] text-neutral-500 dark:text-neutral-400 font-black uppercase tracking-widest">{t('pieces_short')}</span>
                                               </>
                                             )}
                                           </div>
                                           <button 
                                             onClick={() => handleSetExact(type)} 
                                             disabled={updatingGroupId !== null}
-                                            className="bg-slate-800 hover:bg-orange-600 text-slate-400 hover:text-white w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all border border-slate-700 active:scale-95 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                                            className="bg-neutral-100 dark:bg-neutral-800 hover:bg-orange-600 text-neutral-600 dark:text-neutral-400 hover:text-[#ffffff] w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all border border-neutral-200 dark:border-neutral-700 active:scale-95 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                                             title={t('edit_exact_stock_title')}
                                           >
                                             <i className="fas fa-pencil-alt text-xs"></i>
@@ -1005,28 +1005,28 @@ const Warehouse: React.FC<WarehouseProps> = ({
                                         <button 
                                           onClick={() => handleQuickAdjust(type, -250)} 
                                           disabled={type.total < 250 || updatingGroupId !== null} 
-                                          className="bg-slate-950 hover:bg-red-900/20 text-red-500 py-2 rounded-lg text-[9px] font-black border border-slate-800 disabled:opacity-20 disabled:cursor-not-allowed flex items-center justify-center"
+                                          className="bg-neutral-50 dark:bg-neutral-950 hover:bg-red-500/15 text-red-600 dark:text-red-400 py-2 rounded-lg text-[9px] font-black border border-neutral-200 dark:border-neutral-800 disabled:opacity-20 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
                                         >
                                           {updatingGroupId === (type.typeId || `${type.producer.toLowerCase().trim()}-${type.model.toLowerCase().trim()}-${type.leadNumber}-${type.grams || 0}`) ? <i className="fas fa-circle-notch fa-spin"></i> : '-250'}
                                         </button>
                                         <button 
                                           onClick={() => handleQuickAdjust(type, -25)} 
                                           disabled={type.total < 25 || updatingGroupId !== null} 
-                                          className="bg-slate-950 hover:bg-red-900/20 text-red-500 py-2 rounded-lg text-[9px] font-black border border-slate-800 disabled:opacity-20 disabled:cursor-not-allowed flex items-center justify-center"
+                                          className="bg-neutral-50 dark:bg-neutral-950 hover:bg-red-500/15 text-red-600 dark:text-red-400 py-2 rounded-lg text-[9px] font-black border border-neutral-200 dark:border-neutral-800 disabled:opacity-20 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
                                         >
                                           {updatingGroupId === (type.typeId || `${type.producer.toLowerCase().trim()}-${type.model.toLowerCase().trim()}-${type.leadNumber}-${type.grams || 0}`) ? <i className="fas fa-circle-notch fa-spin"></i> : '-25'}
                                         </button>
                                         <button 
                                           onClick={() => handleQuickAdjust(type, 25)} 
                                           disabled={updatingGroupId !== null} 
-                                          className="bg-slate-950 hover:bg-green-900/20 text-green-500 py-2 rounded-lg text-[9px] font-black border border-slate-800 disabled:opacity-20 disabled:cursor-not-allowed flex items-center justify-center"
+                                          className="bg-neutral-50 dark:bg-neutral-950 hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 py-2 rounded-lg text-[9px] font-black border border-neutral-200 dark:border-neutral-800 disabled:opacity-20 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
                                         >
                                           {updatingGroupId === (type.typeId || `${type.producer.toLowerCase().trim()}-${type.model.toLowerCase().trim()}-${type.leadNumber}-${type.grams || 0}`) ? <i className="fas fa-circle-notch fa-spin"></i> : '+25'}
                                         </button>
                                         <button 
                                           onClick={() => handleQuickAdjust(type, 250)} 
                                           disabled={updatingGroupId !== null} 
-                                          className="bg-slate-950 hover:bg-green-900/20 text-green-500 py-2 rounded-lg text-[9px] font-black border border-slate-800 disabled:opacity-20 disabled:cursor-not-allowed flex items-center justify-center"
+                                          className="bg-neutral-50 dark:bg-neutral-950 hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 py-2 rounded-lg text-[9px] font-black border border-neutral-200 dark:border-neutral-800 disabled:opacity-20 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
                                         >
                                           {updatingGroupId === (type.typeId || `${type.producer.toLowerCase().trim()}-${type.model.toLowerCase().trim()}-${type.leadNumber}-${type.grams || 0}`) ? <i className="fas fa-circle-notch fa-spin"></i> : '+250'}
                                         </button>

@@ -101,26 +101,24 @@ const DashboardAIReport: React.FC<DashboardAIReportProps> = ({ competitions }) =
   };
 
   return (
-    <div className="bg-slate-900 p-6 rounded-3xl border border-slate-800 shadow-xl overflow-hidden relative transition-all duration-300">
-      <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none"></div>
-      
-      <div className="flex items-center justify-between relative z-10 cursor-pointer" onClick={toggleOpen}>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center border border-purple-500/30">
-            <i className="fas fa-robot text-purple-400 text-lg"></i>
+    <div className="bg-[#ffffff] dark:bg-neutral-900 p-5 sm:p-6 rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden relative transition-colors">
+      <div className="flex items-center justify-between gap-3 cursor-pointer" onClick={toggleOpen}>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-purple-500/10 dark:bg-purple-500/15 flex items-center justify-center border border-purple-500/25 shrink-0">
+            <i className="fas fa-robot text-purple-600 dark:text-purple-400 text-base"></i>
           </div>
-          <div>
-            <h3 className="text-sm font-black text-white uppercase tracking-wider">{t('ai_report_title')}</h3>
-            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{t('ai_report_subtitle')}</p>
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-neutral-900 dark:text-[#ffffff] truncate">{t('ai_report_title')}</h3>
+            <p className="text-[11px] text-neutral-500 dark:text-neutral-400 font-medium truncate">{t('ai_report_subtitle')}</p>
           </div>
         </div>
         
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 shrink-0">
           {isOpen && (
             <button 
               onClick={(e) => { e.stopPropagation(); generateReport(); }}
               disabled={loading}
-              className="text-xs font-bold text-purple-400 hover:text-purple-300 bg-purple-500/10 hover:bg-purple-500/20 px-3 py-1.5 rounded-lg border border-purple-500/20 transition-colors disabled:opacity-50 flex items-center gap-2"
+              className="text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-500/10 hover:bg-purple-500/20 px-3 py-1.5 rounded-xl border border-purple-500/25 transition-colors disabled:opacity-50 flex items-center gap-2"
             >
               {loading ? (
                 <><i className="fas fa-circle-notch fa-spin"></i> {t('analyzing_short')}...</>
@@ -130,7 +128,7 @@ const DashboardAIReport: React.FC<DashboardAIReportProps> = ({ competitions }) =
             </button>
           )}
           <button 
-            className="text-slate-400 hover:text-white transition-colors p-2"
+            className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] transition-colors p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800"
             aria-label={isOpen ? t('close_report') : t('open_report')}
           >
             <i className={`fas fa-chevron-${isOpen ? 'up' : 'down'} transition-transform duration-300`}></i>
@@ -139,27 +137,27 @@ const DashboardAIReport: React.FC<DashboardAIReportProps> = ({ competitions }) =
       </div>
 
       {isOpen && (
-        <div className="relative z-10 mt-6 animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="mt-5 animate-in fade-in slide-in-from-top-2 duration-300">
           {error ? (
-            <div className="bg-red-950/30 p-4 rounded-xl border border-red-900/50 text-red-400 text-sm flex items-start gap-3">
+            <div className="bg-red-50 dark:bg-red-950/30 p-4 rounded-xl border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-400 text-sm flex items-start gap-3">
               <i className="fas fa-exclamation-triangle mt-0.5"></i>
               <p>{error}</p>
             </div>
           ) : loading && !report ? (
             <div className="flex flex-col items-center justify-center py-8 space-y-4">
-              <div className="w-12 h-12 border-4 border-purple-500/30 border-t-purple-500 rounded-full animate-spin"></div>
-              <p className="text-sm font-bold text-purple-400 animate-pulse">{t('analyzing_wait')}</p>
+              <div className="w-10 h-10 border-4 border-purple-500/30 border-t-purple-500 rounded-full animate-spin"></div>
+              <p className="text-sm font-bold text-purple-600 dark:text-purple-400 animate-pulse">{t('analyzing_wait')}</p>
             </div>
           ) : report ? (
-            <div className="bg-slate-950/50 p-5 rounded-2xl border border-slate-800/80 prose prose-invert prose-sm max-w-none prose-p:leading-relaxed prose-headings:text-purple-400 prose-a:text-purple-400">
-              <div className="markdown-body text-slate-300 text-sm leading-relaxed">
+            <div className="bg-neutral-50 dark:bg-neutral-950 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 prose prose-neutral dark:prose-invert prose-sm max-w-none prose-p:leading-relaxed prose-headings:text-purple-700 dark:prose-headings:text-purple-400 prose-a:text-purple-600 dark:prose-a:text-purple-400">
+              <div className="markdown-body text-neutral-700 dark:text-neutral-300 text-sm leading-relaxed">
                 <ReactMarkdown>{report}</ReactMarkdown>
               </div>
             </div>
           ) : (
-            <div className="bg-slate-950/30 p-6 rounded-2xl border border-dashed border-slate-800 text-center">
-              <i className="fas fa-chart-line text-slate-600 text-3xl mb-3"></i>
-              <p className="text-sm font-bold text-slate-500">{t('insufficient_data')}</p>
+            <div className="bg-neutral-50 dark:bg-neutral-950 p-6 rounded-xl border border-dashed border-neutral-300 dark:border-neutral-800 text-center">
+              <i className="fas fa-chart-line text-neutral-400 dark:text-neutral-600 text-3xl mb-3"></i>
+              <p className="text-sm font-semibold text-neutral-500 dark:text-neutral-400">{t('insufficient_data')}</p>
             </div>
           )}
         </div>

@@ -103,40 +103,40 @@ const GeminiCoach: React.FC<GeminiCoachProps> = ({ competitions }) => {
   };
 
   return (
-    <div className="bg-slate-900 border border-orange-900/30 p-8 rounded-3xl shadow-2xl relative overflow-hidden group">
+    <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-8 rounded-2xl shadow-sm relative overflow-hidden group">
       <div className="absolute -right-4 -top-4 text-orange-600/10 text-9xl transition-transform group-hover:scale-110 duration-1000">
         <i className="fas fa-user-tie"></i>
       </div>
       
       <div className="relative z-10">
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 bg-orange-600 rounded-full flex items-center justify-center text-white shadow-lg shadow-orange-600/40">
+          <div className="w-10 h-10 bg-orange-600 rounded-full flex items-center justify-center text-[#ffffff] shadow-lg shadow-orange-600/30">
             <i className="fas fa-robot"></i>
           </div>
-          <h3 className="text-xl font-black text-white tracking-tight uppercase">{t('ai_coach_title')}</h3>
+          <h3 className="text-xl font-black text-neutral-900 dark:text-[#ffffff] tracking-tight uppercase">{t('ai_coach_title')}</h3>
         </div>
 
         {advice ? (
           <div className="space-y-4 animate-in fade-in duration-700">
-            <div className="prose prose-invert prose-orange max-w-none text-slate-300 whitespace-pre-line text-sm leading-relaxed">
+            <div className="prose dark:prose-invert prose-orange max-w-none text-neutral-700 dark:text-neutral-300 whitespace-pre-line text-sm leading-relaxed">
               {advice}
             </div>
             <button 
               onClick={() => setAdvice(null)}
-              className="text-orange-500 text-xs font-bold uppercase tracking-widest hover:text-orange-400 transition-colors"
+              className="text-orange-600 dark:text-orange-400 text-xs font-bold uppercase tracking-widest hover:text-orange-500 transition-colors"
             >
               {t('ai_coach_refresh')}
             </button>
           </div>
         ) : (
           <div className="flex flex-col items-start gap-4">
-            <p className="text-slate-400 text-sm max-w-md">
+            <p className="text-neutral-600 dark:text-neutral-400 text-sm max-w-md">
               {t('ai_coach_desc')}
             </p>
             <button 
               onClick={() => getCoachAdvice()}
               disabled={loading}
-              className="bg-white hover:bg-orange-50 text-slate-950 font-black py-3 px-6 rounded-xl transition-all shadow-lg active:scale-95 disabled:opacity-50 flex items-center gap-2"
+              className="bg-orange-600 hover:bg-orange-500 text-[#ffffff] font-black py-3 px-6 rounded-xl transition-all shadow-sm active:scale-95 disabled:opacity-50 flex items-center gap-2"
             >
               {loading ? (
                 <>

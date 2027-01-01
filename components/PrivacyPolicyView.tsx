@@ -94,7 +94,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
         </div>
       )}
 
-      <article className={`${surface} border rounded-3xl p-6 sm:p-10 shadow-sm space-y-8`}>
+      <article className={`${surface} border rounded-2xl p-6 sm:p-10 shadow-sm space-y-8`}>
         {/* Document Header */}
         <header className={`space-y-4 pb-6 border-b ${divider}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">

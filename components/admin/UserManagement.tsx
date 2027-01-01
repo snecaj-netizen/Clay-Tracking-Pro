@@ -23,20 +23,20 @@ const UserSearchInput = ({ value, onChange, placeholder }: { value: string, onCh
   const { t } = useLanguage();
   return (
     <div className="relative flex-1">
-      <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+      <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500 text-xs"></i>
       <input 
         type="text" 
         placeholder={placeholder} 
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2 pl-9 pr-10 text-sm text-white focus:outline-none focus:border-orange-500/50 focus:ring-1 focus:ring-orange-500/50 transition-all placeholder:text-slate-600 font-bold"
+        className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl py-2 pl-9 pr-10 text-sm text-neutral-900 dark:text-[#ffffff] focus:outline-none focus:border-orange-500/50 focus:ring-1 focus:ring-orange-500/50 transition-all placeholder:text-neutral-400 dark:placeholder:text-neutral-500 font-bold"
       />
       {value && (
         <button
           onClick={() => {
             onChange('');
           }}
-          className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center text-slate-500 hover:text-orange-500 hover:bg-orange-500/10 rounded-full transition-all"
+          className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center text-neutral-400 dark:text-neutral-500 hover:text-orange-500 hover:bg-orange-500/10 rounded-full transition-all"
           title={t('reset_search')}
         >
           <i className="fas fa-times-circle text-sm"></i>
@@ -109,7 +109,7 @@ const UserRow = React.memo(({
     : (!isTargetAdmin || isCurrentSuperAdmin || String(u.id) === String(currentUser?.id));
   
   return (
-    <tr key={u.id} className="border-b border-slate-800/50 hover:bg-slate-800/20 transition-colors">
+    <tr key={u.id} className="border-b border-neutral-200/70 dark:border-neutral-800/50 hover:bg-neutral-50 dark:hover:bg-neutral-800/40 transition-colors">
       <td className="py-3 px-4">
         {currentUser?.role === 'admin' && (
           <input 
@@ -118,57 +118,57 @@ const UserRow = React.memo(({
             disabled={!canDeleteTarget}
             title={!canDeleteTarget ? (targetIsSuperAdmin ? 'Impossibile selezionare il Super Admin' : 'Solo il Super Admin può eliminare altri Admin') : undefined}
             onChange={() => onToggleSelect(u.id)}
-            className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-orange-600 focus:ring-orange-500 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+            className="w-4 h-4 rounded border-neutral-300 dark:border-neutral-700 bg-[#ffffff] dark:bg-neutral-800 text-orange-600 focus:ring-orange-500 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
           />
         )}
       </td>
-      <td className="py-3 px-4 text-sm text-white font-bold">
+      <td className="py-3 px-4 text-sm text-neutral-900 dark:text-[#ffffff] font-bold">
         <div 
           className="flex items-center gap-3 cursor-pointer hover:text-orange-500 transition-colors"
           onClick={() => onSelect(u)}
         >
           <div 
-            className={`w-8 h-8 rounded-full bg-slate-800 overflow-hidden flex-shrink-0 flex items-center justify-center ${
+            className={`w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden flex-shrink-0 flex items-center justify-center ${
               u.is_logged_in 
                 ? 'border-2 border-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]' 
-                : 'border border-slate-700'
+                : 'border border-neutral-200 dark:border-neutral-700'
             }`}
             title={u.is_logged_in ? t('online') : undefined}
           >
             {u.avatar ? (
               <img src={u.avatar} alt="Avatar" className="w-full h-full object-cover" />
             ) : (
-              <i className="fas fa-user text-slate-500 text-xs"></i>
+              <i className="fas fa-user text-neutral-400 dark:text-neutral-500 text-xs"></i>
             )}
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center gap-1.5">
             <span className="text-xs uppercase font-semibold">{u.name} {u.surname}</span>
             {u.claim_status === 'pending' && (
-              <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 px-1.5 py-0.5 rounded-md leading-none tracking-wider animate-pulse">
+              <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 px-1.5 py-0.5 rounded-md leading-none tracking-wider animate-pulse">
                 Richiesta Attivazione
               </span>
             )}
             {u.status === 'pending' && u.claim_status !== 'pending' && (
-              <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase bg-orange-500/20 text-orange-400 border border-orange-500/30 px-1.5 py-0.5 rounded-md leading-none tracking-wider animate-pulse">
+              <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase bg-orange-500/15 text-orange-600 dark:text-orange-400 border border-orange-500/30 px-1.5 py-0.5 rounded-md leading-none tracking-wider animate-pulse">
                 Pending
               </span>
             )}
             {currentUser?.role !== 'society' && u.status === 'preloaded' && u.claim_status !== 'pending' && (
-              <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase bg-slate-700/60 text-slate-300 border border-slate-600/60 px-1.5 py-0.5 rounded-md leading-none tracking-wider">
+              <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase bg-neutral-200/80 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-300 dark:border-neutral-700 px-1.5 py-0.5 rounded-md leading-none tracking-wider">
                 Pre-caricato
               </span>
             )}
             {u.status === 'suspended' && (
-              <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase bg-red-500/20 text-red-400 border border-red-500/30 px-1.5 py-0.5 rounded-md leading-none tracking-wider">
+              <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 px-1.5 py-0.5 rounded-md leading-none tracking-wider">
                 Sospeso
               </span>
             )}
           </div>
         </div>
       </td>
-      <td className="py-3 px-4 text-[10px] text-slate-400 font-bold uppercase">{u.shooter_code || '-'}</td>
+      <td className="py-3 px-4 text-[10px] text-neutral-500 dark:text-neutral-400 font-bold uppercase">{u.shooter_code || '-'}</td>
       {currentUser?.role !== 'society' && (
-        <td className="py-3 px-4 text-[10px] text-slate-400 font-bold uppercase">
+        <td className="py-3 px-4 text-[10px] text-neutral-500 dark:text-neutral-400 font-bold uppercase">
           {u.society ? (
             <>
               {u.society}
@@ -179,7 +179,7 @@ const UserRow = React.memo(({
           ) : '-'}
         </td>
       )}
-      <td className="py-3 px-4 text-[10px] text-slate-400 font-bold uppercase flex items-center gap-2">
+      <td className="py-3 px-4 text-[10px] text-neutral-500 dark:text-neutral-400 font-bold uppercase flex items-center gap-2">
         {(u.role === 'user' || u.role === 'admin') && !u.is_cacciatore && !u.is_amatore && (
             <div 
               className={`w-2 h-2 rounded-full shrink-0 ${u.discipline_categories ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]' : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.4)]'}`} 
@@ -189,7 +189,7 @@ const UserRow = React.memo(({
         {getUserCategory(u) || '-'} / {formatQualificationDisplay(u.qualification, undefined, true) || '-'}
         {Array.isArray(u.scheduled_categories) && u.scheduled_categories.length > 0 && (
           <span
-            className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[9px] font-black uppercase"
+            className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-[9px] font-black uppercase"
             title={`Cambio categoria programmato dal ${u.scheduled_categories[0].effective_date}`}
           >
             <i className="fas fa-clock mr-1"></i>
@@ -197,7 +197,7 @@ const UserRow = React.memo(({
           </span>
         )}
       </td>
-      <td className="py-3 px-4 text-sm text-slate-400">
+      <td className="py-3 px-4 text-sm text-neutral-600 dark:text-neutral-400">
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2">
             <div 
@@ -205,7 +205,7 @@ const UserRow = React.memo(({
                 u.email_verified && !isPlaceholderMail
                   ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]'
                   : isPlaceholderMail
-                    ? 'bg-slate-600'
+                    ? 'bg-neutral-400 dark:bg-neutral-600'
                     : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.4)]'
               }`} 
               title={
@@ -218,7 +218,7 @@ const UserRow = React.memo(({
             />
             <div className="min-w-0 max-w-[230px]">
               {isPlaceholderMail ? (
-                <span className="truncate italic text-slate-500 text-xs">Email da attivare</span>
+                <span className="truncate italic text-neutral-400 dark:text-neutral-500 text-xs">Email da attivare</span>
               ) : (
                 <MaskedContactReveal
                   value={u.email}
@@ -233,7 +233,7 @@ const UserRow = React.memo(({
             </div>
           </div>
           {u.claim_status === 'pending' && u.pending_claim_email && (
-            <div className="flex items-center gap-1 pl-4 min-w-0 max-w-[230px] text-[10px] font-bold text-cyan-300">
+            <div className="flex items-center gap-1 pl-4 min-w-0 max-w-[230px] text-[10px] font-bold text-cyan-600 dark:text-cyan-300">
               <span className="shrink-0">Richiesta:</span>
               <MaskedContactReveal
                 value={u.pending_claim_email}
@@ -248,7 +248,7 @@ const UserRow = React.memo(({
           )}
         </div>
       </td>
-      <td className="py-3 px-4 text-sm text-slate-400 whitespace-nowrap">
+      <td className="py-3 px-4 text-sm text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
         {u.phone ? (
           <MaskedContactReveal
             value={u.phone}
@@ -260,17 +260,17 @@ const UserRow = React.memo(({
             compact
           />
         ) : (
-          <span className="text-slate-600 text-xs">-</span>
+          <span className="text-neutral-400 dark:text-neutral-500 text-xs">-</span>
         )}
       </td>
       {currentUser?.role !== 'society' && (
         <td className="py-3 px-4">
           {targetIsSuperAdmin ? (
-            <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-1 rounded-md uppercase bg-amber-500/20 text-amber-400 border border-amber-500/40 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-1 rounded-md uppercase bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/40 whitespace-nowrap">
               <i className="fas fa-crown text-[9px]"></i> Super Admin
             </span>
           ) : (
-            <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase ${u.role === 'admin' ? 'bg-orange-500/20 text-orange-500' : u.role === 'society' ? 'bg-blue-500/20 text-blue-500' : 'bg-slate-800 text-slate-400'}`}>
+            <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase ${u.role === 'admin' ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400' : u.role === 'society' ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'}`}>
               {u.role === 'user' ? t('shooter') : u.role === 'society' ? t('club_label') : t('admin')}
             </span>
           )}
@@ -282,7 +282,7 @@ const UserRow = React.memo(({
             <button
               type="button"
               onClick={() => onApproveActivation?.(u)}
-              className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-cyan-600 text-white flex items-center justify-center hover:bg-cyan-500 transition-all shadow-lg shadow-cyan-600/20 cursor-pointer"
+              className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-cyan-600 text-[#ffffff] flex items-center justify-center hover:bg-cyan-500 transition-all shadow-lg shadow-cyan-600/20 cursor-pointer"
               title={`Approva attivazione (${u.pending_claim_email || ''})`}
             >
               <i className="fas fa-user-check text-sm sm:text-xs"></i>
@@ -290,7 +290,7 @@ const UserRow = React.memo(({
             <button
               type="button"
               onClick={() => onRejectActivation?.(u)}
-              className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-red-600/15 text-red-400 border border-red-500/30 flex items-center justify-center hover:bg-red-600 hover:text-white transition-all cursor-pointer"
+              className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/30 flex items-center justify-center hover:bg-red-600 hover:text-[#ffffff] transition-all cursor-pointer"
               title="Rifiuta richiesta attivazione"
             >
               <i className="fas fa-times text-sm sm:text-xs"></i>
@@ -301,7 +301,7 @@ const UserRow = React.memo(({
           u.status === 'pending' && u.claim_status !== 'pending' ? (
             <button 
               onClick={() => onToggleStatus(u.id, 'pending')} 
-              className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center hover:bg-emerald-500 transition-all shadow-lg shadow-emerald-600/20"
+              className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-emerald-600 text-[#ffffff] flex items-center justify-center hover:bg-emerald-500 transition-all shadow-lg shadow-emerald-600/20"
               title="Approva Tiratore"
             >
               <i className="fas fa-check text-sm sm:text-xs"></i>
@@ -312,8 +312,8 @@ const UserRow = React.memo(({
               disabled={!canToggleStatusTarget}
               className={`w-11 h-11 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
                 u.status === 'suspended' 
-                  ? 'bg-red-600/10 text-red-500 hover:bg-red-600 hover:text-white' 
-                  : 'bg-red-500/5 text-red-500/60 hover:bg-red-600 hover:text-white'
+                  ? 'bg-red-600/10 text-red-500 hover:bg-red-600 hover:text-[#ffffff]' 
+                  : 'bg-red-500/5 text-red-500/70 hover:bg-red-600 hover:text-[#ffffff]'
               }`}
               title={
                 targetIsSuperAdmin
@@ -332,8 +332,8 @@ const UserRow = React.memo(({
           disabled={!canEditTarget}
           className={`w-11 h-11 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
             currentUser?.role === 'society'
-              ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
-              : 'bg-orange-600 text-white hover:bg-orange-500 shadow-lg shadow-orange-600/20'
+              ? 'bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700'
+              : 'bg-orange-600 text-[#ffffff] hover:bg-orange-500 shadow-lg shadow-orange-600/20'
           }`}
           title={
             !canEditTarget
@@ -346,7 +346,7 @@ const UserRow = React.memo(({
         <button 
           onClick={() => onDelete(u.id)} 
           disabled={!canDeleteTarget} 
-          className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-red-600 text-white flex items-center justify-center hover:bg-red-500 transition-all shadow-lg shadow-red-600/20 disabled:opacity-30 disabled:cursor-not-allowed"
+          className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-red-600 text-[#ffffff] flex items-center justify-center hover:bg-red-500 transition-all shadow-lg shadow-red-600/20 disabled:opacity-30 disabled:cursor-not-allowed"
           title={
             currentUser?.role === 'society'
               ? t('only_admin_can_delete')
@@ -2655,14 +2655,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
       <div className="flex flex-col gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-4">
-            <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+            <h2 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-500 flex items-center justify-center text-lg shrink-0">
                 <i className="fas fa-users-cog"></i>
               </div>
               <span>{currentUser?.role === 'society' ? t('shooter_management') : (currentUser?.role === 'admin' ? t('user_management_label') : t('users'))}</span>
               {(loading || backgroundLoading) && <i className="fas fa-circle-notch fa-spin text-orange-500 text-xs ml-1"></i>}
             </h2>
-            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest whitespace-nowrap bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
+            <span className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest whitespace-nowrap bg-[#ffffff] dark:bg-neutral-900 px-2.5 py-1 rounded-lg border border-neutral-200 dark:border-neutral-800">
               {totalUsers} {totalUsers === 1 ? t('user') : t('users')}
             </span>
           </div>
@@ -2673,8 +2673,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 onClick={() => setShowFilters(!showFilters)}
                 className={`w-10 h-10 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center sm:gap-2 border shrink-0 ${
                   showFilters || hasActiveFilters 
-                    ? 'bg-orange-600/10 text-orange-500 border-orange-500/30 shadow-[0_0_15px_rgba(249,115,22,0.1)]' 
-                    : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
+                    ? 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/30 shadow-[0_0_15px_rgba(249,115,22,0.1)]' 
+                    : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-200 dark:hover:bg-neutral-700'
                 }`}
               >
                 <i className={`fas fa-sliders-h ${showFilters ? 'rotate-180 text-orange-500' : ''} transition-transform`}></i>
@@ -2692,7 +2692,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   setUsersPerPage(Number(e.target.value));
                   setUsersPage(1);
                 }}
-                className="bg-slate-900 border border-slate-800 rounded-lg py-1.5 px-2 text-[10px] font-black text-slate-400 uppercase focus:outline-none focus:border-orange-500/50 max-w-full"
+                className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg py-1.5 px-2 text-[10px] font-black text-neutral-600 dark:text-neutral-400 uppercase focus:outline-none focus:border-orange-500/50 max-w-full"
               >
                 <option value={25}>{t('entries_per_page').replace('{{count}}', '25')}</option>
                 <option value={50}>{t('entries_per_page').replace('{{count}}', '50')}</option>
@@ -2703,10 +2703,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
         </div>
 
         {currentUser?.role === 'admin' && !showUserForm && (
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-2 border-t border-slate-800/60">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-2 border-t border-neutral-200 dark:border-neutral-800/60">
             <button 
               onClick={handleDownloadTemplate}
-              className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border border-slate-700 shrink-0"
+              className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 hover:text-neutral-900 dark:hover:text-[#ffffff] border border-neutral-200 dark:border-neutral-700 shrink-0"
               title={t('download_template')}
             >
               <i className="fas fa-file-download text-lg sm:text-xs"></i>
@@ -2714,19 +2714,19 @@ const UserManagement: React.FC<UserManagementProps> = ({
             </button>
             <button 
               onClick={handleExportUsersExcel}
-              className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border border-slate-700 shrink-0"
+              className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 hover:text-neutral-900 dark:hover:text-[#ffffff] border border-neutral-200 dark:border-neutral-700 shrink-0"
               title={t('export_excel')}
             >
               <i className="fas fa-file-excel text-lg sm:text-xs"></i>
               <span className="hidden sm:inline">{t('export')}</span>
             </button>
-            <label className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border border-slate-700 cursor-pointer shrink-0">
+            <label className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 hover:text-neutral-900 dark:hover:text-[#ffffff] border border-neutral-200 dark:border-neutral-700 cursor-pointer shrink-0">
               <i className="fas fa-file-import text-lg sm:text-xs"></i>
               <span className="hidden sm:inline">{t('import')}</span>
               <input type="file" accept=".xlsx, .xls" onChange={handleImportUsersExcel} className="hidden" />
             </label>
             <label
-              className={`w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300 border border-slate-700 cursor-pointer shrink-0 ${isCategoryParsing ? 'opacity-60 pointer-events-none' : ''}`}
+              className={`w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 hover:text-neutral-900 dark:hover:text-[#ffffff] border border-neutral-200 dark:border-neutral-700 cursor-pointer shrink-0 ${isCategoryParsing ? 'opacity-60 pointer-events-none' : ''}`}
               title="Carica PDF ufficiale FITAV o Excel per aggiornare le categorie"
             >
               <i className={`fas ${isCategoryParsing ? 'fa-circle-notch fa-spin text-orange-500' : 'fa-edit'} text-lg sm:text-xs`}></i>
@@ -2743,7 +2743,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   autoSearch: Boolean(userFilterSociety || userSearchTerm.trim()),
                 })
               }
-              className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-cyan-600/15 text-cyan-400 hover:bg-cyan-600/25 border border-cyan-500/30 shrink-0 cursor-pointer"
+              className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-2 bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 hover:bg-cyan-500/20 border border-cyan-500/30 shrink-0 cursor-pointer"
               title="Cerca, importa e allinea i tiratori dalla Banca Dati ufficiale FITAV"
             >
               <i className="fas fa-cloud-download-alt text-lg sm:text-xs"></i>
@@ -2760,15 +2760,15 @@ const UserManagement: React.FC<UserManagementProps> = ({
               }}
               className={`w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-1.5 border shrink-0 cursor-pointer relative ${
                 Number(fitavSyncReport?.total_pending || 0) > 0
-                  ? 'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border-amber-500/40'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border-slate-700'
+                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 border-amber-500/40'
+                  : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 border-neutral-200 dark:border-neutral-700'
               }`}
               title="Controllo settimanale automatico e allineamento rapido con la Banca Dati FITAV"
             >
-              <i className={`fas ${fitavSyncRunning ? 'fa-circle-notch fa-spin text-cyan-400' : 'fa-clipboard-check'} text-lg sm:text-xs`}></i>
+              <i className={`fas ${fitavSyncRunning ? 'fa-circle-notch fa-spin text-cyan-500' : 'fa-clipboard-check'} text-lg sm:text-xs`}></i>
               <span className="hidden sm:inline">Allineamento FITAV</span>
               {Number(fitavSyncReport?.total_pending || 0) > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black leading-none">
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-neutral-950 text-[9px] font-black leading-none">
                   {fitavSyncReport.total_pending}
                 </span>
               )}
@@ -2780,12 +2780,12 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   fetchScheduledCategories();
                   setShowScheduledModal(true);
                 }}
-                className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-1.5 bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 border border-amber-500/30 shrink-0 cursor-pointer relative"
+                className="w-11 h-11 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center sm:gap-1.5 bg-amber-500/15 text-amber-700 dark:text-amber-400 hover:bg-amber-500/25 border border-amber-500/30 shrink-0 cursor-pointer relative"
                 title="Visualizza o annulla i cambi categoria programmati"
               >
                 <i className="fas fa-clock text-lg sm:text-xs"></i>
                 <span className="hidden sm:inline">Programmate</span>
-                <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black leading-none">
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-neutral-950 text-[9px] font-black leading-none">
                   {scheduledCategoriesList.length}
                 </span>
               </button>
@@ -2793,8 +2793,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
           </div>
         )}
         {currentUser?.role === 'society' && !showUserForm && canFitavImport && (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/60">
-            <span className="text-[11px] text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-200 dark:border-neutral-800/60">
+            <span className="text-[11px] text-neutral-600 dark:text-neutral-400">
               Per aggiungere o aggiornare tiratori tesserati FITAV della tua società usa la Banca Dati ufficiale.
             </span>
             <button
@@ -2806,7 +2806,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   autoSearch: true,
                 })
               }
-              className="px-3.5 py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center gap-2 bg-cyan-600/15 text-cyan-400 hover:bg-cyan-600/25 border border-cyan-500/30 shrink-0 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center gap-2 bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 hover:bg-cyan-500/20 border border-cyan-500/30 shrink-0 cursor-pointer"
               title="Importa o aggiorna i tiratori della tua società dalla Banca Dati ufficiale FITAV"
             >
               <i className="fas fa-cloud-download-alt text-xs"></i>
@@ -2820,11 +2820,11 @@ const UserManagement: React.FC<UserManagementProps> = ({
       {!showUserForm && (
         <div className="mb-4 space-y-2.5">
           {Number(userStatusCounts?.pending_requests || 0) > 0 && userFilterStatus !== 'pending_requests' && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 rounded-2xl bg-cyan-950/35 border border-cyan-500/40 text-xs">
-              <div className="flex items-center gap-2.5 text-cyan-200 font-bold">
-                <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0"></span>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-xs">
+              <div className="flex items-center gap-2.5 text-cyan-800 dark:text-cyan-200 font-bold">
+                <span className="w-2.5 h-2.5 rounded-full bg-cyan-500 animate-pulse shrink-0"></span>
                 <span>
-                  Ci sono <strong className="text-white">{userStatusCounts?.pending_requests}</strong>{' '}
+                  Ci sono <strong className="text-neutral-900 dark:text-[#ffffff]">{userStatusCounts?.pending_requests}</strong>{' '}
                   {userStatusCounts?.pending_requests === 1 ? 'richiesta in attesa' : 'richieste in attesa'} (nuove registrazioni o attivazioni profilo FITAV).
                 </span>
               </div>
@@ -2834,7 +2834,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   setUserFilterStatus('pending_requests');
                   setUsersPage(1);
                 }}
-                className="px-3.5 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-[10px] font-black uppercase tracking-wider shrink-0 cursor-pointer self-start sm:self-center"
+                className="px-3.5 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-[#ffffff] text-[10px] font-black uppercase tracking-wider shrink-0 cursor-pointer self-start sm:self-center"
               >
                 Mostra richieste
               </button>
@@ -2842,9 +2842,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
           )}
 
           {currentUser?.role !== 'society' && userLegacyMigration?.running && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-amber-950/30 [.light-theme_&]:bg-amber-50 border border-amber-500/35 [.light-theme_&]:border-amber-300 text-xs">
-              <div className="flex items-center gap-2 text-amber-200 [.light-theme_&]:text-amber-900 font-bold">
-                <i className="fas fa-sync-alt fa-spin text-amber-400 [.light-theme_&]:text-amber-700"></i>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/35 text-xs">
+              <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 font-bold">
+                <i className="fas fa-sync-alt fa-spin text-amber-600 dark:text-amber-400"></i>
                 <span>
                   Allineamento in corso dei vecchi account con password = codice tiratore:{' '}
                   <strong>{userLegacyMigration.scanned}</strong> su <strong>{userLegacyMigration.total}</strong> verificati
@@ -2854,7 +2854,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
               <button
                 type="button"
                 onClick={() => fetchUsers()}
-                className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-black uppercase tracking-wider shrink-0 cursor-pointer self-start sm:self-center"
+                className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-[#ffffff] text-[10px] font-black uppercase tracking-wider shrink-0 cursor-pointer self-start sm:self-center"
               >
                 Aggiorna conteggi
               </button>
@@ -2867,53 +2867,53 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 key: '',
                 label: 'Tutti',
                 count: userStatusCounts?.total,
-                activeCls: 'bg-slate-800 text-white border-slate-600 [.light-theme_&]:bg-slate-900 [.light-theme_&]:text-white [.light-theme_&]:border-slate-900',
-                idleCls: 'bg-slate-900/70 text-slate-300 border-slate-800 hover:text-white [.light-theme_&]:bg-white [.light-theme_&]:text-slate-700 [.light-theme_&]:border-slate-300 [.light-theme_&]:hover:text-slate-950',
+                activeCls: 'bg-neutral-900 text-[#ffffff] border-neutral-900 dark:bg-neutral-800 dark:text-[#ffffff] dark:border-neutral-600',
+                idleCls: 'bg-[#ffffff] text-neutral-700 border-neutral-200 hover:text-neutral-900 dark:bg-neutral-900/70 dark:text-neutral-300 dark:border-neutral-800 dark:hover:text-[#ffffff]',
                 badgeCls: (isActive: boolean) => isActive
-                  ? 'bg-slate-700 text-white [.light-theme_&]:bg-slate-700 [.light-theme_&]:text-white'
-                  : 'bg-slate-800 text-slate-200 [.light-theme_&]:bg-slate-200 [.light-theme_&]:text-slate-800',
+                  ? 'bg-neutral-700 text-[#ffffff]'
+                  : 'bg-neutral-200 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200',
               },
               {
                 key: 'pending_requests',
                 label: 'Richieste in attesa',
                 count: userStatusCounts?.pending_requests,
-                activeCls: 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50 [.light-theme_&]:bg-cyan-100 [.light-theme_&]:text-cyan-900 [.light-theme_&]:border-cyan-500',
-                idleCls: 'bg-slate-900/70 text-slate-300 border-slate-800 hover:text-cyan-300 [.light-theme_&]:bg-white [.light-theme_&]:text-slate-700 [.light-theme_&]:border-slate-300 [.light-theme_&]:hover:text-cyan-800',
+                activeCls: 'bg-cyan-500/15 text-cyan-800 border-cyan-500/50 dark:text-cyan-200',
+                idleCls: 'bg-[#ffffff] text-neutral-700 border-neutral-200 hover:text-cyan-700 dark:bg-neutral-900/70 dark:text-neutral-300 dark:border-neutral-800 dark:hover:text-cyan-300',
                 badgeCls: (isActive: boolean, count?: number) => Number(count || 0) > 0
-                  ? 'bg-cyan-500 text-slate-950 [.light-theme_&]:bg-cyan-600 [.light-theme_&]:text-white'
+                  ? 'bg-cyan-600 text-[#ffffff]'
                   : isActive
-                    ? 'bg-cyan-700/60 text-white [.light-theme_&]:bg-cyan-700 [.light-theme_&]:text-white'
-                    : 'bg-slate-800 text-slate-300 [.light-theme_&]:bg-slate-200 [.light-theme_&]:text-slate-800',
+                    ? 'bg-cyan-700 text-[#ffffff]'
+                    : 'bg-neutral-200 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-300',
               },
               {
                 key: 'active',
                 label: 'Attivi',
                 count: userStatusCounts?.active,
-                activeCls: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50 [.light-theme_&]:bg-emerald-100 [.light-theme_&]:text-emerald-900 [.light-theme_&]:border-emerald-500',
-                idleCls: 'bg-slate-900/70 text-slate-300 border-slate-800 hover:text-emerald-300 [.light-theme_&]:bg-white [.light-theme_&]:text-slate-700 [.light-theme_&]:border-slate-300 [.light-theme_&]:hover:text-emerald-800',
+                activeCls: 'bg-emerald-500/15 text-emerald-800 border-emerald-500/50 dark:text-emerald-200',
+                idleCls: 'bg-[#ffffff] text-neutral-700 border-neutral-200 hover:text-emerald-700 dark:bg-neutral-900/70 dark:text-neutral-300 dark:border-neutral-800 dark:hover:text-emerald-300',
                 badgeCls: (isActive: boolean) => isActive
-                  ? 'bg-emerald-600 text-white [.light-theme_&]:bg-emerald-700 [.light-theme_&]:text-white'
-                  : 'bg-emerald-900/60 text-emerald-200 [.light-theme_&]:bg-emerald-100 [.light-theme_&]:text-emerald-900',
+                  ? 'bg-emerald-600 text-[#ffffff]'
+                  : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-200',
               },
               {
                 key: 'preloaded',
                 label: 'Pre-caricati',
                 count: userStatusCounts?.preloaded,
-                activeCls: 'bg-slate-700/80 text-white border-slate-500 [.light-theme_&]:bg-slate-700 [.light-theme_&]:text-white [.light-theme_&]:border-slate-700',
-                idleCls: 'bg-slate-900/70 text-slate-300 border-slate-800 hover:text-white [.light-theme_&]:bg-white [.light-theme_&]:text-slate-700 [.light-theme_&]:border-slate-300 [.light-theme_&]:hover:text-slate-950',
+                activeCls: 'bg-neutral-700 text-[#ffffff] border-neutral-700',
+                idleCls: 'bg-[#ffffff] text-neutral-700 border-neutral-200 hover:text-neutral-900 dark:bg-neutral-900/70 dark:text-neutral-300 dark:border-neutral-800 dark:hover:text-[#ffffff]',
                 badgeCls: (isActive: boolean) => isActive
-                  ? 'bg-slate-900 text-white [.light-theme_&]:bg-slate-900 [.light-theme_&]:text-white'
-                  : 'bg-slate-800 text-slate-200 [.light-theme_&]:bg-slate-200 [.light-theme_&]:text-slate-800',
+                  ? 'bg-neutral-900 text-[#ffffff]'
+                  : 'bg-neutral-200 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200',
               },
               {
                 key: 'suspended',
                 label: 'Sospesi',
                 count: userStatusCounts?.suspended,
-                activeCls: 'bg-red-500/20 text-red-200 border-red-500/50 [.light-theme_&]:bg-red-100 [.light-theme_&]:text-red-900 [.light-theme_&]:border-red-500',
-                idleCls: 'bg-slate-900/70 text-slate-300 border-slate-800 hover:text-red-300 [.light-theme_&]:bg-white [.light-theme_&]:text-slate-700 [.light-theme_&]:border-slate-300 [.light-theme_&]:hover:text-red-800',
+                activeCls: 'bg-red-500/15 text-red-800 border-red-500/50 dark:text-red-200',
+                idleCls: 'bg-[#ffffff] text-neutral-700 border-neutral-200 hover:text-red-700 dark:bg-neutral-900/70 dark:text-neutral-300 dark:border-neutral-800 dark:hover:text-red-300',
                 badgeCls: (isActive: boolean) => isActive
-                  ? 'bg-red-600 text-white [.light-theme_&]:bg-red-700 [.light-theme_&]:text-white'
-                  : 'bg-red-900/50 text-red-200 [.light-theme_&]:bg-red-100 [.light-theme_&]:text-red-900',
+                  ? 'bg-red-600 text-[#ffffff]'
+                  : 'bg-red-500/15 text-red-700 dark:text-red-200',
               },
             ].filter((tab) => !(currentUser?.role === 'society' && tab.key === 'preloaded')).map((tab) => {
               const isActive = userFilterStatus === tab.key;
@@ -2943,11 +2943,11 @@ const UserManagement: React.FC<UserManagementProps> = ({
       )}
 
       {(showFilters || currentUser?.role === 'society') && !showUserForm && (
-        <div className="mt-4 p-3 sm:p-5 bg-slate-950/50 rounded-xl sm:rounded-2xl border border-slate-800/80 shadow-2xl backdrop-blur-xl animate-in slide-in-from-top-4 duration-300 mb-4 sm:mb-6">
+        <div className="mt-4 p-3 sm:p-5 bg-[#ffffff] dark:bg-neutral-900 rounded-xl sm:rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm animate-in slide-in-from-top-4 duration-300 mb-4 sm:mb-6">
           <div className={`grid grid-cols-1 ${currentUser?.role === 'admin' ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-6`}>
             {currentUser?.role === 'admin' && (
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest flex items-center gap-2 ml-1">
                   <i className="fas fa-user-tag text-orange-500"></i>
                   {t('filter_role')}
                 </label>
@@ -2957,7 +2957,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     setFilterRole(e.target.value);
                     setUsersPage(1);
                   }}
-                  className="w-full bg-slate-900 border border-slate-800 text-white text-xs rounded-xl px-4 py-3 focus:border-orange-500 transition-colors appearance-none cursor-pointer font-bold"
+                  className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 text-neutral-900 dark:text-[#ffffff] text-xs rounded-xl px-4 py-3 focus:border-orange-500 transition-colors appearance-none cursor-pointer font-bold"
                 >
                   <option value="">{t('all_roles')}</option>
                   <option value="user">{t('shooter_role')}</option>
@@ -2968,7 +2968,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
             )}
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest flex items-center gap-2 ml-1">
                   <i className="fas fa-search text-orange-500"></i>
                   {t('search_user_placeholder')}
                 </label>
@@ -2990,7 +2990,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         autoSearch: true,
                       })
                     }
-                    className="text-[10px] font-black uppercase text-cyan-400 hover:text-cyan-300 flex items-center gap-1.5 cursor-pointer ml-1 pt-0.5"
+                    className="text-[10px] font-black uppercase text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 flex items-center gap-1.5 cursor-pointer ml-1 pt-0.5"
                   >
                     <i className="fas fa-globe"></i>
                     <span>Non trovato o da aggiornare? Cerca &quot;{userSearchTerm.trim()}&quot; su FITAV</span>
@@ -3000,7 +3000,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
               {currentUser?.role === 'admin' && (
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest flex items-center gap-2 ml-1">
                     <i className="fas fa-building text-orange-500"></i>
                     {t('society')}
                   </label>
@@ -3018,11 +3018,11 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
               {currentUser?.role === 'admin' && (
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest flex items-center gap-2 ml-1">
                     <i className="fas fa-exclamation-triangle text-amber-500"></i>
                     Filtro Stato Dati
                   </label>
-                  <label className="flex items-center gap-2.5 bg-slate-900 border border-slate-800 text-white text-xs rounded-xl px-4 py-3 cursor-pointer hover:border-amber-500/50 transition-colors">
+                  <label className="flex items-center gap-2.5 bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 text-neutral-900 dark:text-[#ffffff] text-xs rounded-xl px-4 py-3 cursor-pointer hover:border-amber-500/50 transition-colors">
                     <input
                       type="checkbox"
                       checked={filterIncomplete}
@@ -3030,7 +3030,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         setFilterIncomplete(e.target.checked);
                         setUsersPage(1);
                       }}
-                      className="w-4 h-4 rounded bg-slate-950 border-slate-700 text-amber-500 focus:ring-0 focus:ring-offset-0 cursor-pointer"
+                      className="w-4 h-4 rounded bg-[#ffffff] dark:bg-neutral-950 border-neutral-300 dark:border-neutral-700 text-amber-500 focus:ring-0 focus:ring-offset-0 cursor-pointer"
                     />
                     <span className="font-bold">Profili incompleti (Senza Società o Dati)</span>
                   </label>
@@ -3058,14 +3058,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
       )}
 
       {error && (
-        <div className="bg-red-950/50 text-red-500 p-3 rounded-xl text-sm mb-4 border border-red-900/50 flex items-center justify-between gap-4">
+        <div className="bg-red-500/10 text-red-700 dark:text-red-400 p-3 rounded-xl text-sm mb-4 border border-red-500/30 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <i className="fas fa-exclamation-circle"></i>
             <span>{error}</span>
           </div>
           <button 
             onClick={handleRetry}
-            className="px-3 py-1 bg-red-600 text-white rounded-lg text-xs font-black uppercase hover:bg-red-500 transition-colors shrink-0"
+            className="px-3 py-1 bg-red-600 text-[#ffffff] rounded-lg text-xs font-black uppercase hover:bg-red-500 transition-colors shrink-0"
           >
             Riprova
           </button>
@@ -3073,14 +3073,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
       )}
 
       {isCategoryParsing && createPortal(
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9990] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl space-y-4">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-orange-600/15 border border-orange-500/30 flex items-center justify-center">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[9990] flex items-center justify-center p-4">
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center">
               <i className="fas fa-circle-notch fa-spin text-2xl text-orange-500"></i>
             </div>
             <div>
-              <h4 className="text-base font-black text-white uppercase tracking-tight">Analisi File Categorie</h4>
-              <p className="text-xs text-slate-400 mt-1">
+              <h4 className="text-base font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight">Analisi File Categorie</h4>
+              <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
                 Estrazione dei tiratori e verifica dei codici nell&apos;archivio in corso...
               </p>
             </div>
@@ -3145,39 +3145,39 @@ const UserManagement: React.FC<UserManagementProps> = ({
         };
 
         return (
-          <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[9980] flex items-center justify-center p-2 sm:p-4">
-            <div className="bg-slate-950 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl relative">
+          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[9980] flex items-center justify-center p-2 sm:p-4">
+            <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl relative">
               {/* Header */}
-              <div className="bg-slate-900 border-b border-slate-800 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
+              <div className="bg-neutral-50 dark:bg-neutral-950/60 border-b border-neutral-200 dark:border-neutral-800 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
-                      <i className={`fas ${categoryModalData.sourceType === 'pdf' ? 'fa-file-pdf text-red-400' : 'fa-file-excel text-emerald-400'}`}></i>
+                    <h3 className="text-lg sm:text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-2">
+                      <i className={`fas ${categoryModalData.sourceType === 'pdf' ? 'fa-file-pdf text-red-500' : 'fa-file-excel text-emerald-500'}`}></i>
                       Verifica Aggiornamento Categorie
                     </h3>
                     {categoryModalData.detectedDiscipline && (
-                      <span className="px-2.5 py-0.5 rounded-lg bg-orange-600/20 border border-orange-500/40 text-orange-400 text-[10px] font-black uppercase">
+                      <span className="px-2.5 py-0.5 rounded-lg bg-orange-500/15 border border-orange-500/30 text-orange-600 dark:text-orange-400 text-[10px] font-black uppercase">
                         Disciplina rilevata: {categoryModalData.detectedDiscipline}
                       </span>
                     )}
                     {categoryModalData.activationMode === 'scheduled' && categoryModalData.effectiveDate && (
-                      <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-black uppercase flex items-center gap-1">
+                      <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase flex items-center gap-1">
                         <i className="fas fa-clock"></i> Attiva dal {formatDateIt(categoryModalData.effectiveDate)}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-400 mt-1 truncate">
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 truncate">
                     {categoryModalData.title || categoryModalData.fileName} — controlla i tiratori abbinati per codice, le discipline e la data di decorrenza.
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="bg-slate-800 border border-slate-700 text-[11px] text-slate-300 font-bold px-3 py-1.5 rounded-xl">
+                  <span className="bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-[11px] text-neutral-700 dark:text-neutral-300 font-bold px-3 py-1.5 rounded-xl">
                     {items.length} righe nel file
                   </span>
                   <button
                     type="button"
                     onClick={() => setCategoryModalData(null)}
-                    className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-red-600/20 hover:text-red-400 text-slate-400 transition-all flex items-center justify-center cursor-pointer"
+                    className="w-9 h-9 rounded-xl bg-neutral-200 dark:bg-neutral-800 hover:bg-red-600 hover:text-[#ffffff] text-neutral-600 dark:text-neutral-400 transition-all flex items-center justify-center cursor-pointer"
                   >
                     <i className="fas fa-times"></i>
                   </button>
@@ -3185,14 +3185,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
               </div>
 
               {/* Discipline Scope & Effective Date Configurator */}
-              <div className="bg-slate-900/70 border-b border-slate-800 p-4 space-y-3 shrink-0 max-h-[42vh] overflow-y-auto custom-scrollbar">
+              <div className="bg-neutral-50/70 dark:bg-neutral-900/70 border-b border-neutral-200 dark:border-neutral-800 p-4 space-y-3 shrink-0 max-h-[42vh] overflow-y-auto custom-scrollbar">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <span className="text-[11px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                  <span className="text-[11px] font-black text-neutral-700 dark:text-neutral-300 uppercase tracking-wider flex items-center gap-2">
                     <i className="fas fa-crosshairs text-orange-500"></i>
                     Ambito di applicazione categorie
                   </span>
                   {!categoryModalData.detectedDiscipline && (
-                    <span className="text-[11px] text-amber-400 font-semibold">
+                    <span className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">
                       <i className="fas fa-info-circle mr-1"></i>
                       Disciplina non rilevata nel file: verifica la scelta sotto prima di confermare.
                     </span>
@@ -3205,16 +3205,16 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     onClick={() => setCategoryModalData((prev) => prev ? { ...prev, scope: 'all' } : prev)}
                     className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${
                       categoryModalData.scope === 'all'
-                        ? 'border-orange-500 bg-orange-600/15 text-white'
-                        : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700'
+                        ? 'border-orange-500 bg-orange-500/10 text-neutral-900 dark:text-[#ffffff]'
+                        : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-950/60 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'
                     }`}
                   >
-                    <span className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${categoryModalData.scope === 'all' ? 'border-orange-500' : 'border-slate-600'}`}>
+                    <span className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${categoryModalData.scope === 'all' ? 'border-orange-500' : 'border-neutral-400 dark:border-neutral-600'}`}>
                       {categoryModalData.scope === 'all' && <span className="w-2 h-2 rounded-full bg-orange-500"></span>}
                     </span>
                     <div>
                       <div className="text-xs font-black uppercase tracking-wide">Tutte le discipline</div>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
                         Aggiorna tutte le discipline del tiratore e la categoria principale.
                       </p>
                     </div>
@@ -3225,16 +3225,16 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     onClick={() => setCategoryModalData((prev) => prev ? { ...prev, scope: 'specific' } : prev)}
                     className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${
                       categoryModalData.scope === 'specific'
-                        ? 'border-orange-500 bg-orange-600/15 text-white'
-                        : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700'
+                        ? 'border-orange-500 bg-orange-500/10 text-neutral-900 dark:text-[#ffffff]'
+                        : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-950/60 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'
                     }`}
                   >
-                    <span className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${categoryModalData.scope === 'specific' ? 'border-orange-500' : 'border-slate-600'}`}>
+                    <span className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${categoryModalData.scope === 'specific' ? 'border-orange-500' : 'border-neutral-400 dark:border-neutral-600'}`}>
                       {categoryModalData.scope === 'specific' && <span className="w-2 h-2 rounded-full bg-orange-500"></span>}
                     </span>
                     <div>
                       <div className="text-xs font-black uppercase tracking-wide">Seleziona discipline specifiche</div>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
                         Aggiorna solo le discipline spuntate mantenendo invariate le altre.
                       </p>
                     </div>
@@ -3242,9 +3242,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 </div>
 
                 {categoryModalData.scope === 'specific' && (
-                  <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2">
+                  <div className="bg-[#ffffff] dark:bg-neutral-950/80 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
+                      <span className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
                         Discipline selezionate ({categoryModalData.selectedDisciplines.length})
                       </span>
                       <div className="flex items-center gap-2">
@@ -3257,11 +3257,11 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                 : prev
                             )
                           }
-                          className="text-[10px] font-bold text-orange-400 hover:text-orange-300 uppercase cursor-pointer"
+                          className="text-[10px] font-bold text-orange-600 dark:text-orange-400 hover:text-orange-500 uppercase cursor-pointer"
                         >
                           Seleziona tutte
                         </button>
-                        <span className="text-slate-700">|</span>
+                        <span className="text-neutral-300 dark:text-neutral-700">|</span>
                         <button
                           type="button"
                           onClick={() =>
@@ -3269,7 +3269,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                               prev ? { ...prev, selectedDisciplines: [] } : prev
                             )
                           }
-                          className="text-[10px] font-bold text-slate-400 hover:text-slate-200 uppercase cursor-pointer"
+                          className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 uppercase cursor-pointer"
                         >
                           Deseleziona
                         </button>
@@ -3287,21 +3287,21 @@ const UserManagement: React.FC<UserManagementProps> = ({
                             title={d.label}
                             className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase border transition-all cursor-pointer flex items-center gap-1.5 ${
                               isSelected
-                                ? 'bg-orange-600 text-white border-orange-500 shadow-sm'
-                                : 'bg-slate-900 text-slate-400 border-slate-800 hover:border-slate-700 hover:text-slate-200'
+                                ? 'bg-orange-600 text-[#ffffff] border-orange-500 shadow-sm'
+                                : 'bg-neutral-50 dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                             }`}
                           >
                             <i className={`fas ${isSelected ? 'fa-check-square' : 'fa-square'} text-[10px]`}></i>
                             <span>{d.code}</span>
                             {isDetected && (
-                              <span className={`text-[9px] px-1.5 py-0.5 rounded font-black ${isSelected ? 'bg-black/25 text-white' : 'bg-orange-500/15 text-orange-400'}`}>PDF</span>
+                              <span className={`text-[9px] px-1.5 py-0.5 rounded font-black ${isSelected ? 'bg-black/25 text-[#ffffff]' : 'bg-orange-500/15 text-orange-600 dark:text-orange-400'}`}>PDF</span>
                             )}
                           </button>
                         );
                       })}
                     </div>
                     {categoryModalData.selectedDisciplines.length === 0 && (
-                      <p className="text-[11px] text-red-400 font-semibold">
+                      <p className="text-[11px] text-red-600 dark:text-red-400 font-semibold">
                         Seleziona almeno una disciplina per procedere con l&apos;aggiornamento.
                       </p>
                     )}
@@ -3310,8 +3310,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
                 {missingItems.length > 0 && (
                   <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-start sm:items-center gap-2 text-xs text-amber-200">
-                      <i className="fas fa-exclamation-triangle text-amber-400 mt-0.5 sm:mt-0"></i>
+                    <div className="flex items-start sm:items-center gap-2 text-xs text-amber-800 dark:text-amber-200">
+                      <i className="fas fa-exclamation-triangle text-amber-600 dark:text-amber-400 mt-0.5 sm:mt-0"></i>
                       <span>
                         <strong>{missingItems.length} tiratori</strong> del file non esistono in archivio ({toCreateCount} da creare, {missingIgnoredCount} ignorati). Scegli se crearli come nuovi utenti.
                       </span>
@@ -3320,14 +3320,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       <button
                         type="button"
                         onClick={() => setMissingBulkAction('ignore')}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] font-black text-slate-300 uppercase cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#ffffff] dark:bg-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 text-[10px] font-black text-neutral-700 dark:text-neutral-300 uppercase cursor-pointer"
                       >
                         Ignora tutti
                       </button>
                       <button
                         type="button"
                         onClick={() => setMissingBulkAction('create')}
-                        className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[10px] font-black text-white uppercase cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[10px] font-black text-[#ffffff] uppercase cursor-pointer"
                       >
                         Crea tutti i mancanti
                       </button>
@@ -3336,13 +3336,13 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 )}
 
                 {/* Effective Date / Scheduling Configurator */}
-                <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                <div className="bg-[#ffffff] dark:bg-neutral-950/75 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3 space-y-2.5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <span className="text-[11px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                      <i className="fas fa-calendar-alt text-amber-400"></i>
+                    <span className="text-[11px] font-black text-neutral-700 dark:text-neutral-300 uppercase tracking-wider flex items-center gap-2">
+                      <i className="fas fa-calendar-alt text-amber-500"></i>
                       Decorrenza aggiornamento categorie
                     </span>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-neutral-500 dark:text-neutral-400">
                       Le gare già registrate mantengono sempre la categoria dell&apos;anno della gara.
                     </span>
                   </div>
@@ -3353,16 +3353,16 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       onClick={() => setCategoryModalData((prev) => prev ? { ...prev, activationMode: 'immediate' } : prev)}
                       className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2.5 ${
                         categoryModalData.activationMode === 'immediate'
-                          ? 'border-orange-500 bg-orange-600/15 text-white'
-                          : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700'
+                          ? 'border-orange-500 bg-orange-500/10 text-neutral-900 dark:text-[#ffffff]'
+                          : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'
                       }`}
                     >
-                      <span className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${categoryModalData.activationMode === 'immediate' ? 'border-orange-500' : 'border-slate-600'}`}>
+                      <span className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${categoryModalData.activationMode === 'immediate' ? 'border-orange-500' : 'border-neutral-400 dark:border-neutral-600'}`}>
                         {categoryModalData.activationMode === 'immediate' && <span className="w-2 h-2 rounded-full bg-orange-500"></span>}
                       </span>
                       <div>
                         <div className="text-xs font-black uppercase tracking-wide">Applica subito</div>
-                        <p className="text-[11px] text-slate-400 mt-0.5">
+                        <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
                           Aggiorna immediatamente i profili dei tiratori.
                         </p>
                       </div>
@@ -3373,16 +3373,16 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       onClick={() => setCategoryModalData((prev) => prev ? { ...prev, activationMode: 'scheduled' } : prev)}
                       className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2.5 ${
                         categoryModalData.activationMode === 'scheduled'
-                          ? 'border-amber-500 bg-amber-500/15 text-white'
-                          : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700'
+                          ? 'border-amber-500 bg-amber-500/10 text-neutral-900 dark:text-[#ffffff]'
+                          : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700'
                       }`}
                     >
-                      <span className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${categoryModalData.activationMode === 'scheduled' ? 'border-amber-500' : 'border-slate-600'}`}>
+                      <span className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${categoryModalData.activationMode === 'scheduled' ? 'border-amber-500' : 'border-neutral-400 dark:border-neutral-600'}`}>
                         {categoryModalData.activationMode === 'scheduled' && <span className="w-2 h-2 rounded-full bg-amber-500"></span>}
                       </span>
                       <div>
                         <div className="text-xs font-black uppercase tracking-wide">Programma da una data</div>
-                        <p className="text-[11px] text-slate-400 mt-0.5">
+                        <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
                           Attivazione automatica dalla data scelta (es. 01/01/2027).
                         </p>
                       </div>
@@ -3392,7 +3392,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   {categoryModalData.activationMode === 'scheduled' && (
                     <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
                       <div className="flex items-center gap-2 shrink-0">
-                        <label className="text-[10px] font-black text-amber-300 uppercase tracking-wider">
+                        <label className="text-[10px] font-black text-amber-700 dark:text-amber-300 uppercase tracking-wider">
                           Attiva dal:
                         </label>
                         <input
@@ -3401,10 +3401,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           onChange={(e) =>
                             setCategoryModalData((prev) => prev ? { ...prev, effectiveDate: e.target.value } : prev)
                           }
-                          className="bg-slate-900 border border-amber-500/40 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-amber-400"
+                          className="bg-neutral-50 dark:bg-neutral-900 border border-amber-500/40 rounded-lg px-2.5 py-1.5 text-xs font-bold text-neutral-900 dark:text-[#ffffff] focus:outline-none focus:border-amber-400"
                         />
                       </div>
-                      <p className="text-[11px] text-amber-200/80 leading-snug">
+                      <p className="text-[11px] text-amber-700 dark:text-amber-200/80 leading-snug">
                         Fino al giorno precedente restano attive le categorie attuali; eventuali nuovi tiratori creati vengono registrati subito.
                       </p>
                     </div>
@@ -3413,43 +3413,43 @@ const UserManagement: React.FC<UserManagementProps> = ({
               </div>
 
               {/* Filter Tabs & Search */}
-              <div className="bg-slate-900/40 border-b border-slate-800 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+              <div className="bg-neutral-50 dark:bg-neutral-900/40 border-b border-neutral-200 dark:border-neutral-800 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
                 <div className="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
                   <button
                     type="button"
                     onClick={() => setCategoryFilterTab('all')}
                     className={`px-3 py-1.5 rounded-xl border text-[11px] font-black uppercase transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
                       categoryFilterTab === 'all'
-                        ? 'border-slate-700 bg-slate-800 text-white'
-                        : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-slate-200'
+                        ? 'border-neutral-900 dark:border-neutral-700 bg-neutral-900 dark:bg-neutral-800 text-[#ffffff]'
+                        : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-950/60 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                     }`}
                   >
                     <span>Tutti</span>
-                    <span className="px-1.5 py-0.5 rounded bg-slate-950 text-[10px]">{items.length}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-black/15 dark:bg-neutral-950 text-[10px]">{items.length}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setCategoryFilterTab('found')}
                     className={`px-3 py-1.5 rounded-xl border text-[11px] font-black uppercase transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
                       categoryFilterTab === 'found'
-                        ? 'border-blue-500/50 bg-blue-900/40 text-blue-200'
-                        : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-blue-300'
+                        ? 'border-blue-500/50 bg-blue-500/15 text-blue-700 dark:text-blue-200'
+                        : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-950/60 text-neutral-600 dark:text-neutral-400 hover:text-blue-600 dark:hover:text-blue-300'
                     }`}
                   >
                     <span>Trovati</span>
-                    <span className="px-1.5 py-0.5 rounded bg-slate-950 text-[10px]">{foundItems.length}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-black/10 dark:bg-neutral-950 text-[10px]">{foundItems.length}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setCategoryFilterTab('missing')}
                     className={`px-3 py-1.5 rounded-xl border text-[11px] font-black uppercase transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
                       categoryFilterTab === 'missing'
-                        ? 'border-amber-500/50 bg-amber-500/15 text-amber-300'
-                        : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-amber-300'
+                        ? 'border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                        : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-950/60 text-neutral-600 dark:text-neutral-400 hover:text-amber-600 dark:hover:text-amber-300'
                     }`}
                   >
                     <span>Non Trovati</span>
-                    <span className="px-1.5 py-0.5 rounded bg-slate-950 text-[10px]">{missingItems.length}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-black/10 dark:bg-neutral-950 text-[10px]">{missingItems.length}</span>
                   </button>
                   {invalidItems.length > 0 && (
                     <button
@@ -3457,24 +3457,24 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       onClick={() => setCategoryFilterTab('invalid')}
                       className={`px-3 py-1.5 rounded-xl border text-[11px] font-black uppercase transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
                         categoryFilterTab === 'invalid'
-                          ? 'border-red-500/50 bg-red-500/15 text-red-300'
-                          : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-red-300'
+                          ? 'border-red-500/50 bg-red-500/15 text-red-700 dark:text-red-300'
+                          : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-950/60 text-neutral-600 dark:text-neutral-400 hover:text-red-600 dark:hover:text-red-300'
                       }`}
                     >
                       <span>Errori</span>
-                      <span className="px-1.5 py-0.5 rounded bg-slate-950 text-[10px]">{invalidItems.length}</span>
+                      <span className="px-1.5 py-0.5 rounded bg-black/10 dark:bg-neutral-950 text-[10px]">{invalidItems.length}</span>
                     </button>
                   )}
                 </div>
 
                 <div className="relative sm:w-64">
-                  <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                  <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500 text-xs"></i>
                   <input
                     type="text"
                     value={categorySearchQuery}
                     onChange={(e) => setCategorySearchQuery(e.target.value)}
                     placeholder="Cerca codice, cognome o nome..."
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl py-1.5 pl-8 pr-3 text-xs text-white focus:outline-none focus:border-orange-500/60"
+                    className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl py-1.5 pl-8 pr-3 text-xs text-neutral-900 dark:text-[#ffffff] focus:outline-none focus:border-orange-500/60"
                   />
                 </div>
               </div>
@@ -3482,7 +3482,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
               {/* Scrollable List */}
               <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3">
                 {filteredItems.length === 0 ? (
-                  <div className="text-center py-10 text-xs text-slate-400">
+                  <div className="text-center py-10 text-xs text-neutral-500 dark:text-neutral-400">
                     Nessun tiratore corrisponde ai filtri selezionati.
                   </div>
                 ) : (
@@ -3526,28 +3526,28 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         className={`rounded-2xl border overflow-hidden transition-all ${
                           isMissing
                             ? item.action === 'create'
-                              ? 'border-emerald-500/40 bg-emerald-500/[0.03]'
-                              : 'border-amber-500/40 bg-amber-500/[0.03]'
+                              ? 'border-emerald-500/40 bg-emerald-500/[0.04]'
+                              : 'border-amber-500/40 bg-amber-500/[0.04]'
                             : isInvalid
-                              ? 'border-red-500/40 bg-red-500/[0.03]'
+                              ? 'border-red-500/40 bg-red-500/[0.04]'
                               : item.action === 'update'
-                                ? 'border-blue-500/35 bg-blue-500/[0.02]'
-                                : 'border-slate-800 bg-slate-900/40 opacity-80'
+                                ? 'border-blue-500/35 bg-blue-500/[0.03]'
+                                : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/40 opacity-80'
                         }`}
                       >
                         <div className="p-3 sm:p-4 flex flex-col gap-3">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2 min-w-0">
-                              <span className="font-mono text-xs font-black bg-slate-900 border border-slate-700 text-orange-400 px-2 py-0.5 rounded-lg uppercase">
+                              <span className="font-mono text-xs font-black bg-neutral-100 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 text-orange-600 dark:text-orange-400 px-2 py-0.5 rounded-lg uppercase">
                                 {item.row.shooter_code || 'SENZA CODICE'}
                               </span>
-                              <span className="text-sm font-black text-white uppercase truncate">
+                              <span className="text-sm font-black text-neutral-900 dark:text-[#ffffff] uppercase truncate">
                                 {isFound
                                   ? `${item.existing?.surname || ''} ${item.existing?.name || ''}`.trim()
                                   : `${item.row.surname || ''} ${item.row.name || ''}`.trim() || 'Nominativo non specificato'}
                               </span>
                               {isFound && item.existing?.society && (
-                                <span className="text-[10px] text-slate-400 font-semibold italic">
+                                <span className="text-[10px] text-neutral-500 dark:text-neutral-400 font-semibold italic">
                                   ({item.existing.society})
                                 </span>
                               )}
@@ -3560,8 +3560,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                   onClick={() => updateItemAt({ action: item.action === 'update' ? 'ignore' : 'update' })}
                                   className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
                                     item.action === 'update'
-                                      ? 'bg-blue-600 text-white border-blue-500'
-                                      : 'bg-slate-800 text-slate-400 border-slate-700'
+                                      ? 'bg-blue-600 text-[#ffffff] border-blue-500'
+                                      : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border-neutral-300 dark:border-neutral-700'
                                   }`}
                                 >
                                   {item.action === 'update' ? 'Aggiorna' : 'Saltato'}
@@ -3575,8 +3575,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                     onClick={() => updateItemAt({ action: 'ignore' })}
                                     className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
                                       item.action !== 'create'
-                                        ? 'bg-amber-600/20 text-amber-300 border-amber-500/50'
-                                        : 'bg-slate-900 text-slate-400 border-slate-700'
+                                        ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/50'
+                                        : 'bg-[#ffffff] dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-300 dark:border-neutral-700'
                                     }`}
                                   >
                                     Ignora
@@ -3586,8 +3586,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                     onClick={() => updateItemAt({ action: 'create' })}
                                     className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
                                       item.action === 'create'
-                                        ? 'bg-emerald-600 text-white border-emerald-500'
-                                        : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-emerald-500/50'
+                                        ? 'bg-emerald-600 text-[#ffffff] border-emerald-500'
+                                        : 'bg-[#ffffff] dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 border-neutral-300 dark:border-neutral-700 hover:border-emerald-500/50'
                                     }`}
                                   >
                                     <i className="fas fa-user-plus mr-1"></i> Crea Nuovo
@@ -3596,7 +3596,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                               )}
 
                               {isInvalid && (
-                                <span className="px-2.5 py-1 rounded-lg bg-red-500/15 border border-red-500/30 text-red-400 text-[10px] font-black uppercase">
+                                <span className="px-2.5 py-1 rounded-lg bg-red-500/15 border border-red-500/30 text-red-600 dark:text-red-400 text-[10px] font-black uppercase">
                                   {item.reason || 'Non valido'}
                                 </span>
                               )}
@@ -3605,11 +3605,11 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
                           {isFound && (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
-                              <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5">
-                                <div className="text-[10px] font-black text-slate-400 uppercase mb-1">Attuale in archivio</div>
+                              <div className="bg-neutral-50 dark:bg-neutral-900/70 border border-neutral-200 dark:border-neutral-800 rounded-xl p-2.5">
+                                <div className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase mb-1">Attuale in archivio</div>
                                 <div className="flex flex-wrap gap-1 items-center">
                                   {item.existing?.category && (
-                                    <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold">
+                                    <span className="px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-[10px] font-bold">
                                       Cat: {item.existing.category}
                                     </span>
                                   )}
@@ -3619,27 +3619,27 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                       .replace(/SK\s+ISSF\s*:/gi, 'SK_ISSF:')
                                       .split(/\s+/)
                                       .map((tok: string, tIdx: number) => (
-                                        <span key={tIdx} className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-300 text-[10px] font-semibold">
+                                        <span key={tIdx} className="px-1.5 py-0.5 rounded bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300 text-[10px] font-semibold">
                                           {formatDisciplineDisplayToken(tok)}
                                         </span>
                                       ))
                                   ) : (
-                                    <span className="text-[11px] text-slate-400 italic">Nessuna categoria disciplina</span>
+                                    <span className="text-[11px] text-neutral-500 dark:text-neutral-400 italic">Nessuna categoria disciplina</span>
                                   )}
                                 </div>
                               </div>
 
-                              <div className="bg-blue-950/25 border border-blue-500/25 rounded-xl p-2.5 flex flex-col justify-center">
-                                <div className="text-[10px] font-black text-blue-400 uppercase mb-1">
+                              <div className="bg-blue-500/10 border border-blue-500/25 rounded-xl p-2.5 flex flex-col justify-center">
+                                <div className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase mb-1">
                                   {categoryModalData.activationMode === 'scheduled' && categoryModalData.effectiveDate
                                     ? `Nuova categoria dal ${formatDateIt(categoryModalData.effectiveDate)}`
                                     : 'Nuova categoria dal file'}
                                 </div>
-                                <div className="text-xs font-bold text-white flex items-center gap-2 flex-wrap">
-                                  <span className="px-2 py-0.5 rounded bg-blue-600/25 border border-blue-500/40 text-blue-300 font-black">
+                                <div className="text-xs font-bold text-neutral-900 dark:text-[#ffffff] flex items-center gap-2 flex-wrap">
+                                  <span className="px-2 py-0.5 rounded bg-blue-500/20 border border-blue-500/40 text-blue-700 dark:text-blue-300 font-black">
                                     {item.row.category || item.row.discipline_categories}
                                   </span>
-                                  <span className="text-[11px] text-slate-300">{previewTargetLabel}</span>
+                                  <span className="text-[11px] text-neutral-700 dark:text-neutral-300">{previewTargetLabel}</span>
                                 </div>
                               </div>
                             </div>
@@ -3647,7 +3647,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
                           {isMissing && (
                             <div className="space-y-2">
-                              <div className="text-[11px] text-amber-300/90 flex items-center gap-2">
+                              <div className="text-[11px] text-amber-700 dark:text-amber-300 flex items-center gap-2">
                                 <i className="fas fa-user-times"></i>
                                 <span>
                                   Tiratore non trovato tramite codice <strong>{item.row.shooter_code}</strong>. Nuova categoria dal file: <strong>{item.row.category || item.row.discipline_categories}</strong>.
@@ -3655,32 +3655,32 @@ const UserManagement: React.FC<UserManagementProps> = ({
                               </div>
 
                               {item.action === 'create' && (
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-900/70 border border-emerald-500/30 rounded-xl p-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-neutral-50 dark:bg-neutral-900/70 border border-emerald-500/30 rounded-xl p-3">
                                   <div>
-                                    <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Cognome</label>
+                                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase block mb-1">Cognome</label>
                                     <input
                                       type="text"
                                       value={item.row.surname || ''}
                                       onChange={(e) => updateRowAt({ surname: e.target.value })}
-                                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white uppercase font-semibold focus:border-emerald-500 focus:outline-none"
+                                      className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-lg px-2.5 py-1.5 text-xs text-neutral-900 dark:text-[#ffffff] uppercase font-semibold focus:border-emerald-500 focus:outline-none"
                                     />
                                   </div>
                                   <div>
-                                    <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Nome</label>
+                                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase block mb-1">Nome</label>
                                     <input
                                       type="text"
                                       value={item.row.name || ''}
                                       onChange={(e) => updateRowAt({ name: e.target.value })}
-                                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white uppercase font-semibold focus:border-emerald-500 focus:outline-none"
+                                      className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-lg px-2.5 py-1.5 text-xs text-neutral-900 dark:text-[#ffffff] uppercase font-semibold focus:border-emerald-500 focus:outline-none"
                                     />
                                   </div>
                                   <div>
-                                    <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Email di accesso</label>
+                                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase block mb-1">Email di accesso</label>
                                     <input
                                       type="email"
                                       value={item.row.email || ''}
                                       onChange={(e) => updateRowAt({ email: e.target.value })}
-                                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white font-semibold focus:border-emerald-500 focus:outline-none"
+                                      className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-lg px-2.5 py-1.5 text-xs text-neutral-900 dark:text-[#ffffff] font-semibold focus:border-emerald-500 focus:outline-none"
                                     />
                                   </div>
                                 </div>
@@ -3695,23 +3695,23 @@ const UserManagement: React.FC<UserManagementProps> = ({
               </div>
 
               {/* Footer */}
-              <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-                <div className="text-xs text-slate-400 flex flex-wrap items-center gap-3">
+              <div className="p-4 sm:p-5 bg-neutral-50 dark:bg-neutral-950/60 border-t border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+                <div className="text-xs text-neutral-600 dark:text-neutral-400 flex flex-wrap items-center gap-3">
                   <span>
-                    <strong className="text-blue-400">{toUpdateCount}</strong> da aggiornare
+                    <strong className="text-blue-600 dark:text-blue-400">{toUpdateCount}</strong> da aggiornare
                   </span>
                   <span>
-                    <strong className="text-emerald-400">{toCreateCount}</strong> nuovi da creare
+                    <strong className="text-emerald-600 dark:text-emerald-400">{toCreateCount}</strong> nuovi da creare
                   </span>
                   <span>
-                    <strong className="text-slate-300">{items.length - toUpdateCount - toCreateCount}</strong> ignorati
+                    <strong className="text-neutral-800 dark:text-neutral-300">{items.length - toUpdateCount - toCreateCount}</strong> ignorati
                   </span>
                 </div>
                 <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => setCategoryModalData(null)}
-                    className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-xs uppercase tracking-wider cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-neutral-200 dark:bg-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700 text-neutral-800 dark:text-[#ffffff] font-black text-xs uppercase tracking-wider cursor-pointer"
                   >
                     Annulla
                   </button>
@@ -3724,7 +3724,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       (categoryModalData.scope === 'specific' && categoryModalData.selectedDisciplines.length === 0) ||
                       (categoryModalData.activationMode === 'scheduled' && !categoryModalData.effectiveDate)
                     }
-                    className={`px-6 py-2.5 rounded-xl disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer ${
+                    className={`px-6 py-2.5 rounded-xl disabled:opacity-40 disabled:cursor-not-allowed text-[#ffffff] font-black text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer ${
                       categoryModalData.activationMode === 'scheduled'
                         ? 'bg-amber-600 hover:bg-amber-500'
                         : 'bg-orange-600 hover:bg-orange-500'
@@ -3752,22 +3752,22 @@ const UserManagement: React.FC<UserManagementProps> = ({
       })(), document.body)}
 
       {showScheduledModal && createPortal(
-        <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[9980] flex items-center justify-center p-2 sm:p-4" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, () => setShowScheduledModal(false))}>
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-slate-900 border-b border-slate-800 p-4 sm:p-6 flex items-center justify-between gap-3 shrink-0">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[9980] flex items-center justify-center p-2 sm:p-4" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, () => setShowScheduledModal(false))}>
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-neutral-50 dark:bg-neutral-950/60 border-b border-neutral-200 dark:border-neutral-800 p-4 sm:p-6 flex items-center justify-between gap-3 shrink-0">
               <div>
-                <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
-                  <i className="fas fa-clock text-amber-400"></i>
+                <h3 className="text-lg sm:text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-2">
+                  <i className="fas fa-clock text-amber-500"></i>
                   Passaggi di Categoria Programmati
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
                   Questi aggiornamenti si attiveranno automaticamente alle 00:00 della data indicata. Le gare già registrate conserveranno sempre la categoria dell&apos;anno della gara.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowScheduledModal(false)}
-                className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-red-600/20 hover:text-red-400 text-slate-400 transition-all flex items-center justify-center cursor-pointer shrink-0"
+                className="w-9 h-9 rounded-xl bg-neutral-200 dark:bg-neutral-800 hover:bg-red-600 hover:text-[#ffffff] text-neutral-600 dark:text-neutral-400 transition-all flex items-center justify-center cursor-pointer shrink-0"
               >
                 <i className="fas fa-times"></i>
               </button>
@@ -3775,48 +3775,48 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3 custom-scrollbar">
               {loadingScheduled ? (
-                <div className="py-12 text-center text-slate-400 text-xs">
-                  <i className="fas fa-circle-notch fa-spin text-amber-400 text-lg mb-2 block"></i>
+                <div className="py-12 text-center text-neutral-500 dark:text-neutral-400 text-xs">
+                  <i className="fas fa-circle-notch fa-spin text-amber-500 text-lg mb-2 block"></i>
                   Caricamento programmazioni...
                 </div>
               ) : scheduledCategoriesList.length === 0 ? (
                 <div className="py-12 text-center space-y-2">
-                  <i className="fas fa-calendar-check text-3xl text-slate-600"></i>
-                  <p className="text-sm font-bold text-slate-300">Nessun passaggio di categoria programmato.</p>
-                  <p className="text-xs text-slate-400">
+                  <i className="fas fa-calendar-check text-3xl text-neutral-400 dark:text-neutral-600"></i>
+                  <p className="text-sm font-bold text-neutral-700 dark:text-neutral-300">Nessun passaggio di categoria programmato.</p>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
                     Puoi programmare un cambio futuro caricando un file da &quot;Aggiorna Categorie&quot; e scegliendo &quot;Programma da una data&quot;.
                   </p>
                 </div>
               ) : (
                 scheduledCategoriesList.map((sc: any) => (
-                  <div key={sc.id} className="bg-slate-900/60 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div key={sc.id} className="bg-neutral-50 dark:bg-neutral-950/60 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1.5 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-black uppercase">
+                        <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase">
                           Dal {formatDateIt(sc.effective_date)}
                         </span>
-                        <span className="font-mono text-xs font-black text-orange-400 bg-slate-950 border border-slate-800 px-2 py-0.5 rounded-lg uppercase">
+                        <span className="font-mono text-xs font-black text-orange-600 dark:text-orange-400 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-2 py-0.5 rounded-lg uppercase">
                           {sc.shooter_code || '-'}
                         </span>
-                        <span className="text-sm font-black text-white uppercase truncate">
+                        <span className="text-sm font-black text-neutral-900 dark:text-[#ffffff] uppercase truncate">
                           {sc.surname} {sc.name}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-300 flex flex-wrap items-center gap-2">
-                        <span className="text-slate-400">Ambito:</span>
-                        <span className="font-bold text-white">{formatScheduledDisciplinesText(sc)}</span>
-                        <span className="text-slate-500">•</span>
-                        <span className="text-slate-400">Attuale:</span>
-                        <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[11px] font-bold">
+                      <div className="text-xs text-neutral-700 dark:text-neutral-300 flex flex-wrap items-center gap-2">
+                        <span className="text-neutral-500 dark:text-neutral-400">Ambito:</span>
+                        <span className="font-bold text-neutral-900 dark:text-[#ffffff]">{formatScheduledDisciplinesText(sc)}</span>
+                        <span className="text-neutral-400 dark:text-neutral-500">•</span>
+                        <span className="text-neutral-500 dark:text-neutral-400">Attuale:</span>
+                        <span className="px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-[11px] font-bold">
                           {sc.current_category || '-'}
                         </span>
-                        <i className="fas fa-arrow-right text-[10px] text-amber-400"></i>
-                        <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-200 text-[11px] font-black">
+                        <i className="fas fa-arrow-right text-[10px] text-amber-500"></i>
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-200 text-[11px] font-black">
                           {sc.new_category || sc.new_discipline_categories || '-'}
                         </span>
                       </div>
                       {sc.source_label && (
-                        <div className="text-[10px] text-slate-400 truncate">
+                        <div className="text-[10px] text-neutral-500 dark:text-neutral-400 truncate">
                           Origine: {sc.source_label}
                         </div>
                       )}
@@ -3825,7 +3825,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     <button
                       type="button"
                       onClick={() => handleCancelScheduledCategory(sc.id)}
-                      className="px-3 py-2 rounded-xl bg-red-950/40 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 text-[10px] font-black uppercase tracking-wider transition-all shrink-0 cursor-pointer self-start sm:self-center"
+                      className="px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-600 text-red-600 dark:text-red-400 hover:text-[#ffffff] border border-red-500/30 text-[10px] font-black uppercase tracking-wider transition-all shrink-0 cursor-pointer self-start sm:self-center"
                     >
                       <i className="fas fa-times mr-1"></i> Annulla
                     </button>
@@ -3834,16 +3834,16 @@ const UserManagement: React.FC<UserManagementProps> = ({
               )}
             </div>
 
-            <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
-              <span className="text-xs text-slate-400">
-                Totale in sospeso: <strong className="text-amber-300">{scheduledCategoriesList.length}</strong>
+            <div className="p-4 sm:p-5 bg-neutral-50 dark:bg-neutral-950/60 border-t border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <span className="text-xs text-neutral-600 dark:text-neutral-400">
+                Totale in sospeso: <strong className="text-amber-600 dark:text-amber-300">{scheduledCategoriesList.length}</strong>
               </span>
               <div className="flex items-center gap-2.5">
                 {scheduledCategoriesList.length > 0 && (
                   <button
                     type="button"
                     onClick={handleCancelAllScheduledCategories}
-                    className="px-4 py-2 rounded-xl bg-red-950/50 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 text-xs font-black uppercase tracking-wider transition-all cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-600 text-red-600 dark:text-red-400 hover:text-[#ffffff] border border-red-500/30 text-xs font-black uppercase tracking-wider transition-all cursor-pointer"
                   >
                     Annulla tutti
                   </button>
@@ -3851,7 +3851,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowScheduledModal(false)}
-                  className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black uppercase tracking-wider cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-neutral-200 dark:bg-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700 text-neutral-800 dark:text-[#ffffff] text-xs font-black uppercase tracking-wider cursor-pointer"
                 >
                   Chiudi
                 </button>
@@ -3863,14 +3863,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
       )}
 
       {isFitavSearching && createPortal(
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9995] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-cyan-500/30 rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl space-y-4">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[9995] flex items-center justify-center p-4">
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border border-cyan-500/30 rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl space-y-4">
             <div className="w-14 h-14 mx-auto rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center">
-              <i className="fas fa-globe fa-spin text-2xl text-cyan-400"></i>
+              <i className="fas fa-globe fa-spin text-2xl text-cyan-600 dark:text-cyan-400"></i>
             </div>
             <div>
-              <h4 className="text-base font-black text-white uppercase tracking-tight">Banca Dati FITAV.it</h4>
-              <p className="text-xs text-slate-400 mt-1">
+              <h4 className="text-base font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight">Banca Dati FITAV.it</h4>
+              <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
                 Consultazione diretta dell&apos;archivio ufficiale FITAV (nessun consumo di token AI)...
               </p>
             </div>
@@ -3883,27 +3883,27 @@ const UserManagement: React.FC<UserManagementProps> = ({
         const applyCount = fitavLookupResults.filter((i) => i.apply).length;
         const foundCount = fitavLookupResults.filter((i) => i.found).length;
         return (
-          <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[9985] flex items-center justify-center p-2 sm:p-4">
+          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[9985] flex items-center justify-center p-2 sm:p-4">
             <datalist id="fitav-societies-datalist">
               {societies.map((s: any) => (
                 <option key={s.id || s.name} value={s.name} />
               ))}
             </datalist>
-            <div className="bg-slate-950 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl">
-              <div className="bg-slate-900 border-b border-slate-800 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+            <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl">
+              <div className="bg-neutral-50 dark:bg-neutral-950/60 border-b border-neutral-200 dark:border-neutral-800 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
                 <div>
-                  <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
-                    <i className="fas fa-globe text-cyan-400"></i>
+                  <h3 className="text-lg sm:text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-2">
+                    <i className="fas fa-globe text-cyan-600 dark:text-cyan-400"></i>
                     Verifica Dati Trovati su FITAV.it
                   </h3>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
                     Controlla Società, Data di nascita e Categorie trovate prima di salvarle sui profili ({foundCount}/{fitavLookupResults.length} trovati).
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setFitavLookupResults(null)}
-                  className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-red-600/20 hover:text-red-400 text-slate-400 transition-all flex items-center justify-center cursor-pointer shrink-0 self-end sm:self-center"
+                  className="w-9 h-9 rounded-xl bg-neutral-200 dark:bg-neutral-800 hover:bg-red-600 hover:text-[#ffffff] text-neutral-600 dark:text-neutral-400 transition-all flex items-center justify-center cursor-pointer shrink-0 self-end sm:self-center"
                 >
                   <i className="fas fa-times"></i>
                 </button>
@@ -3936,24 +3936,24 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       key={`${item.userId ?? 'new'}-${idx}`}
                       className={`rounded-2xl border p-3.5 sm:p-4 space-y-3 transition-all ${
                         item.apply
-                          ? 'border-cyan-500/40 bg-cyan-950/10'
-                          : 'border-slate-800 bg-slate-900/40 opacity-85'
+                          ? 'border-cyan-500/40 bg-cyan-500/[0.04]'
+                          : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950/40 opacity-85'
                       }`}
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2 min-w-0">
-                          <span className="font-mono text-xs font-black bg-slate-900 border border-slate-700 text-orange-400 px-2 py-0.5 rounded-lg uppercase">
+                          <span className="font-mono text-xs font-black bg-neutral-100 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 text-orange-600 dark:text-orange-400 px-2 py-0.5 rounded-lg uppercase">
                             {item.proposed?.shooter_code || item.current?.shooter_code || 'SENZA CODICE'}
                           </span>
-                          <span className="text-sm font-black text-white uppercase truncate">
+                          <span className="text-sm font-black text-neutral-900 dark:text-[#ffffff] uppercase truncate">
                             {item.current?.surname} {item.current?.name}
                           </span>
                           {item.found ? (
-                            <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-black uppercase">
+                            <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-[10px] font-black uppercase">
                               Trovato su FITAV
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-black uppercase">
+                            <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase">
                               {item.error || 'Non trovato'}
                             </span>
                           )}
@@ -3964,8 +3964,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           onClick={() => updateFitavItem({ apply: !item.apply })}
                           className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase border cursor-pointer transition-all shrink-0 self-start sm:self-center ${
                             item.apply
-                              ? 'bg-cyan-600 text-white border-cyan-500'
-                              : 'bg-slate-800 text-slate-400 border-slate-700'
+                              ? 'bg-cyan-600 text-[#ffffff] border-cyan-500'
+                              : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border-neutral-300 dark:border-neutral-700'
                           }`}
                         >
                           {item.apply ? 'Applica' : 'Ignora'}
@@ -3975,14 +3975,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                         <div className="sm:col-span-2">
                           <div className="flex items-center justify-between mb-1">
-                            <label className="text-[10px] font-black text-slate-400 uppercase">Società</label>
+                            <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase">Società</label>
                             {item.proposed?.society_raw && !item.proposed?.society_matched && (
-                              <span className="text-[9px] text-amber-400 font-bold">
+                              <span className="text-[9px] text-amber-600 dark:text-amber-400 font-bold">
                                 FITAV: {item.proposed.society_raw} (verifica corrispondenza)
                               </span>
                             )}
                             {item.proposed?.society_matched && (
-                              <span className="text-[9px] text-emerald-400 font-bold">
+                              <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold">
                                 Abbinata a società in archivio
                               </span>
                             )}
@@ -3993,32 +3993,32 @@ const UserManagement: React.FC<UserManagementProps> = ({
                             value={item.proposed?.society || ''}
                             onChange={(e) => updateProposed({ society: e.target.value })}
                             placeholder={item.current?.society || 'Nessuna società trovata'}
-                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
+                            className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-2 text-xs text-neutral-900 dark:text-[#ffffff] font-bold uppercase focus:border-cyan-500 focus:outline-none"
                           />
                         </div>
 
                         <div>
-                          <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Data di nascita</label>
+                          <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase block mb-1">Data di nascita</label>
                           <input
                             type="date"
                             value={item.proposed?.birth_date || ''}
                             onChange={(e) => updateProposed({ birth_date: e.target.value })}
-                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold focus:border-cyan-500 focus:outline-none"
+                            className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-2 text-xs text-neutral-900 dark:text-[#ffffff] font-bold focus:border-cyan-500 focus:outline-none"
                           />
                         </div>
 
                         <div>
-                          <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Qualifica</label>
+                          <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase block mb-1">Qualifica</label>
                           <input
                             type="text"
                             value={item.proposed?.qualification || ''}
                             onChange={(e) => updateProposed({ qualification: e.target.value })}
-                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
+                            className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-2 text-xs text-neutral-900 dark:text-[#ffffff] font-bold uppercase focus:border-cyan-500 focus:outline-none"
                           />
                         </div>
 
                         <div className="sm:col-span-2 lg:col-span-4">
-                          <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">
+                          <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase block mb-1">
                             Categorie per Disciplina (FITAV)
                           </label>
                           <input
@@ -4026,14 +4026,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
                             value={item.proposed?.discipline_categories || ''}
                             onChange={(e) => updateProposed({ discipline_categories: e.target.value })}
                             placeholder="es. DT:3 EL:2 FO:2 FU:E PC:3 SK:3 SP:3 T1:2 TA:2 TC:3"
-                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:border-cyan-500 focus:outline-none"
+                            className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-2 text-xs text-neutral-900 dark:text-[#ffffff] font-mono focus:border-cyan-500 focus:outline-none"
                           />
                         </div>
                       </div>
 
                       {Array.isArray(item.scheduled_categories) && item.scheduled_categories.length > 0 && (
-                        <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 flex flex-wrap items-center gap-2 text-[11px] text-amber-200">
-                          <span className="font-black text-amber-400 uppercase flex items-center gap-1.5">
+                        <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 flex flex-wrap items-center gap-2 text-[11px] text-amber-800 dark:text-amber-200">
+                          <span className="font-black text-amber-700 dark:text-amber-400 uppercase flex items-center gap-1.5">
                             <i className="fas fa-clock"></i> Programmazione attiva:
                           </span>
                           {item.scheduled_categories.map((sc: any) => (
@@ -4041,20 +4041,20 @@ const UserManagement: React.FC<UserManagementProps> = ({
                               dal {formatDateIt(sc.effective_date)} ➔ {sc.new_category || sc.new_discipline_categories}
                             </span>
                           ))}
-                          <span className="text-amber-300/80">(resterà attiva automaticamente)</span>
+                          <span className="text-amber-700 dark:text-amber-300/80">(resterà attiva automaticamente)</span>
                         </div>
                       )}
 
                       {Array.isArray(item.sources) && item.sources.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                          <span className="text-[10px] font-black text-slate-400 uppercase">Fonti:</span>
+                          <span className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase">Fonti:</span>
                           {item.sources.slice(0, 3).map((src: any, sIdx: number) => (
                             <a
                               key={sIdx}
                               href={src.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-cyan-500/50 text-[10px] text-cyan-400 truncate max-w-[260px]"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-cyan-500/50 text-[10px] text-cyan-600 dark:text-cyan-400 truncate max-w-[260px]"
                             >
                               <i className="fas fa-external-link-alt text-[9px]"></i>
                               <span className="truncate">{src.title || src.url}</span>
@@ -4067,15 +4067,15 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 })}
               </div>
 
-              <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-                <span className="text-xs text-slate-400">
-                  Selezionati per l&apos;aggiornamento: <strong className="text-cyan-400">{applyCount}</strong> di {fitavLookupResults.length}
+              <div className="p-4 sm:p-5 bg-neutral-50 dark:bg-neutral-950/60 border-t border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+                <span className="text-xs text-neutral-600 dark:text-neutral-400">
+                  Selezionati per l&apos;aggiornamento: <strong className="text-cyan-600 dark:text-cyan-400">{applyCount}</strong> di {fitavLookupResults.length}
                 </span>
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => setFitavLookupResults(null)}
-                    className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black uppercase tracking-wider cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-neutral-200 dark:bg-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700 text-neutral-800 dark:text-[#ffffff] text-xs font-black uppercase tracking-wider cursor-pointer"
                   >
                     Annulla
                   </button>
@@ -4083,7 +4083,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     type="button"
                     disabled={isFitavApplying || applyCount === 0}
                     onClick={handleApplyFitavResults}
-                    className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-wider shadow-lg flex items-center gap-2 cursor-pointer"
+                    className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed text-[#ffffff] text-xs font-black uppercase tracking-wider shadow-lg flex items-center gap-2 cursor-pointer"
                   >
                     {isFitavApplying ? (
                       <>
@@ -4145,22 +4145,22 @@ const UserManagement: React.FC<UserManagementProps> = ({
           : getSocietyDisplayLabel(currentUser?.society);
 
         return (
-          <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[9985] flex items-center justify-center p-2 sm:p-4">
+          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[9985] flex items-center justify-center p-2 sm:p-4">
             <datalist id="fitav-import-app-societies-datalist">
               {societies.map((s: any) => (
                 <option key={`assign-${s.id || s.name}`} value={s.name} />
               ))}
             </datalist>
 
-            <div className="bg-slate-950 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl">
+            <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl">
               {/* Header */}
-              <div className="bg-slate-900 border-b border-slate-800 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+              <div className="bg-neutral-50 dark:bg-neutral-950/60 border-b border-neutral-200 dark:border-neutral-800 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
                 <div>
-                  <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
-                    <i className="fas fa-cloud-download-alt text-cyan-400"></i>
+                  <h3 className="text-lg sm:text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-2">
+                    <i className="fas fa-cloud-download-alt text-cyan-600 dark:text-cyan-400"></i>
                     Carica / Aggiorna Tiratori da Banca Dati FITAV
                   </h3>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
                     {isSocietyUser
                       ? 'Aggiungi i nuovi tiratori o aggiorna i dati mancanti/disallineati della tua società. I cambi categoria programmati restano protetti.'
                       : 'Cerca per nome, cognome, codice tiratore, regione o società per importare i nuovi tiratori o aggiornare i dati mancanti/disallineati (cambi programmati protetti).'}
@@ -4176,16 +4176,16 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         runFitavDirectorySearch({ forceRefresh: true });
                       }
                     }}
-                    className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-black uppercase border border-slate-700 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="px-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 text-[10px] font-black uppercase border border-neutral-200 dark:border-neutral-700 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     title="Aggiorna elenco ufficiale da FITAV.it"
                   >
-                    <i className={`fas fa-sync-alt ${fitavDirectoryLoading || fitavSocietiesLoading ? 'fa-spin text-cyan-400' : ''}`}></i>
+                    <i className={`fas fa-sync-alt ${fitavDirectoryLoading || fitavSocietiesLoading ? 'fa-spin text-cyan-600 dark:text-cyan-400' : ''}`}></i>
                     <span className="hidden sm:inline">Aggiorna FITAV</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowFitavImportModal(false)}
-                    className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-red-600/20 hover:text-red-400 text-slate-400 transition-all flex items-center justify-center cursor-pointer"
+                    className="w-9 h-9 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700 transition-all flex items-center justify-center cursor-pointer"
                   >
                     <i className="fas fa-times"></i>
                   </button>
@@ -4193,14 +4193,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
               </div>
 
               {/* Search Controls */}
-              <div className="relative z-20 bg-slate-900/70 border-b border-slate-800 p-4 space-y-3 shrink-0">
+              <div className="relative z-20 bg-neutral-50/70 dark:bg-neutral-900/70 border-b border-neutral-200 dark:border-neutral-800 p-4 space-y-3 shrink-0">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                   <div className={isSocietyUser ? 'md:col-span-5' : 'md:col-span-4'}>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1">
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-wider block mb-1">
                       Nome, Cognome o Codice Tiratore
                     </label>
                     <div className="relative">
-                      <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                      <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500 text-xs"></i>
                       <input
                         type="text"
                         value={fitavDirectoryQuery}
@@ -4212,13 +4212,13 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           }
                         }}
                         placeholder="Es. ROSSI MARIO oppure BMM09TO01"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-8 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
+                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl pl-8 pr-8 py-2 text-xs text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 font-bold uppercase focus:border-cyan-500 focus:outline-none"
                       />
                       {fitavDirectoryQuery && (
                         <button
                           type="button"
                           onClick={() => setFitavDirectoryQuery('')}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] cursor-pointer"
                         >
                           <i className="fas fa-times-circle text-xs"></i>
                         </button>
@@ -4229,8 +4229,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   {/* Regione custom in-app dropdown (Admin only) */}
                   {!isSocietyUser && (
                     <div className="md:col-span-3 relative" ref={fitavRegionDropdownRef}>
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1">
-                        Regione (FITAV) {fitavSocietiesLoading && <i className="fas fa-circle-notch fa-spin text-cyan-400 ml-1"></i>}
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-wider block mb-1">
+                        Regione (FITAV) {fitavSocietiesLoading && <i className="fas fa-circle-notch fa-spin text-cyan-600 dark:text-cyan-400 ml-1"></i>}
                       </label>
                       <div className="relative">
                         <button
@@ -4239,14 +4239,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
                             setShowFitavRegionDropdown((prev) => !prev);
                             setShowFitavSocietyDropdown(false);
                           }}
-                          className={`w-full bg-slate-950 border rounded-xl pl-8 pr-12 py-2 text-left text-xs font-bold uppercase transition-colors cursor-pointer flex items-center justify-between ${
+                          className={`w-full bg-neutral-50 dark:bg-neutral-950 border rounded-xl pl-8 pr-12 py-2 text-left text-xs font-bold uppercase transition-colors cursor-pointer flex items-center justify-between ${
                             showFitavRegionDropdown
-                              ? 'border-cyan-500 text-white'
-                              : 'border-slate-800 text-white hover:border-slate-700'
+                              ? 'border-cyan-500 text-neutral-900 dark:text-[#ffffff]'
+                              : 'border-neutral-300 dark:border-neutral-800 text-neutral-900 dark:text-[#ffffff] hover:border-neutral-400 dark:hover:border-neutral-700'
                           }`}
                         >
-                          <i className="fas fa-map-marker-alt absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-                          <span className={`truncate ${fitavDirectoryRegion ? 'text-white' : 'text-slate-400 font-semibold normal-case'}`}>
+                          <i className="fas fa-map-marker-alt absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500 text-xs"></i>
+                          <span className={`truncate ${fitavDirectoryRegion ? 'text-neutral-900 dark:text-[#ffffff]' : 'text-neutral-500 dark:text-neutral-400 font-semibold normal-case'}`}>
                             {fitavDirectoryRegion || 'Tutte le regioni'}
                           </span>
                         </button>
@@ -4258,28 +4258,28 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                 e.stopPropagation();
                                 setFitavDirectoryRegion('');
                               }}
-                              className="text-slate-400 hover:text-white cursor-pointer"
+                              className="text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] cursor-pointer"
                               title="Rimuovi filtro regione"
                             >
                               <i className="fas fa-times-circle text-xs"></i>
                             </button>
                           )}
-                          <i className={`fas fa-chevron-down text-[10px] text-slate-400 pointer-events-none transition-transform duration-150 ${showFitavRegionDropdown ? 'rotate-180 text-cyan-400' : ''}`}></i>
+                          <i className={`fas fa-chevron-down text-[10px] text-neutral-400 pointer-events-none transition-transform duration-150 ${showFitavRegionDropdown ? 'rotate-180 text-cyan-600 dark:text-cyan-400' : ''}`}></i>
                         </div>
                       </div>
 
                       {showFitavRegionDropdown && (
-                        <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-slate-950 border border-slate-700 rounded-xl shadow-2xl max-h-60 overflow-y-auto custom-scrollbar">
+                        <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-700 rounded-xl shadow-2xl max-h-60 overflow-y-auto custom-scrollbar">
                           <button
                             type="button"
                             onClick={() => {
                               setFitavDirectoryRegion('');
                               setShowFitavRegionDropdown(false);
                             }}
-                            className={`w-full text-left px-3.5 py-2.5 text-xs font-bold border-b border-slate-800 transition-colors cursor-pointer flex items-center justify-between ${
+                            className={`w-full text-left px-3.5 py-2.5 text-xs font-bold border-b border-neutral-200 dark:border-neutral-800 transition-colors cursor-pointer flex items-center justify-between ${
                               !fitavDirectoryRegion
-                                ? 'bg-cyan-500/15 text-cyan-400'
-                                : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                                ? 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400'
+                                : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                             }`}
                           >
                             <span>Tutte le regioni</span>
@@ -4305,21 +4305,21 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                       }
                                     }
                                   }}
-                                  className={`w-full text-left px-3.5 py-2 text-xs font-bold border-b border-slate-800/70 last:border-0 transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                                  className={`w-full text-left px-3.5 py-2 text-xs font-bold border-b border-neutral-200/70 dark:border-neutral-800/70 last:border-0 transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                                     isSelected
-                                      ? 'bg-cyan-500/15 text-cyan-400'
-                                      : 'text-white hover:bg-slate-800'
+                                      ? 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400'
+                                      : 'text-neutral-900 dark:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-800'
                                   }`}
                                 >
                                   <span className="uppercase truncate">{r.name}</span>
-                                  <span className="text-[10px] font-semibold text-slate-400 shrink-0">
+                                  <span className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 shrink-0">
                                     {r.societyCount} soc. • {r.shooterCount}
                                   </span>
                                 </button>
                               );
                             })
                           ) : (
-                            <div className="px-3.5 py-3 text-xs text-slate-400 italic">
+                            <div className="px-3.5 py-3 text-xs text-neutral-500 dark:text-neutral-400 italic">
                               {fitavSocietiesLoading ? 'Caricamento regioni FITAV...' : 'Nessuna regione disponibile'}
                             </div>
                           )}
@@ -4330,24 +4330,24 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
                   {/* Società (locked for Society user, custom dropdown for Admin) */}
                   <div className={isSocietyUser ? 'md:col-span-5 relative' : 'md:col-span-3 relative'} ref={fitavSocietyDropdownRef}>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1">
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-wider block mb-1">
                       {isSocietyUser ? 'La tua Società (bloccata)' : 'Filtra per Società (App o FITAV)'}
                     </label>
                     {isSocietyUser ? (
                       <div className="relative">
-                        <i className="fas fa-lock absolute left-3 top-1/2 -translate-y-1/2 text-amber-400 text-xs"></i>
+                        <i className="fas fa-lock absolute left-3 top-1/2 -translate-y-1/2 text-amber-600 dark:text-amber-400 text-xs"></i>
                         <input
                           type="text"
                           value={lockedSocietyLabel}
                           readOnly
                           disabled
-                          className="w-full bg-slate-950/70 border border-slate-700 rounded-xl pl-8 pr-4 py-2 text-xs text-slate-300 font-bold uppercase opacity-80 cursor-not-allowed"
+                          className="w-full bg-neutral-100 dark:bg-neutral-950/70 border border-neutral-300 dark:border-neutral-700 rounded-xl pl-8 pr-4 py-2 text-xs text-neutral-700 dark:text-neutral-300 font-bold uppercase opacity-80 cursor-not-allowed"
                         />
                       </div>
                     ) : (
                       <>
                         <div className="relative">
-                          <i className="fas fa-building absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                          <i className="fas fa-building absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500 text-xs"></i>
                           <input
                             type="text"
                             autoComplete="off"
@@ -4375,8 +4375,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                               }
                             }}
                             placeholder={fitavDirectoryRegion ? `Società in ${fitavDirectoryRegion}...` : 'Cerca società o codice...'}
-                            className={`w-full bg-slate-950 border rounded-xl pl-8 pr-12 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none ${
-                              showFitavSocietyDropdown ? 'border-cyan-500' : 'border-slate-800'
+                            className={`w-full bg-neutral-50 dark:bg-neutral-950 border rounded-xl pl-8 pr-12 py-2 text-xs text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 font-bold uppercase focus:border-cyan-500 focus:outline-none ${
+                              showFitavSocietyDropdown ? 'border-cyan-500' : 'border-neutral-300 dark:border-neutral-800'
                             }`}
                           />
                           <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
@@ -4387,7 +4387,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                   setFitavDirectorySocietyInput('');
                                   setShowFitavSocietyDropdown(true);
                                 }}
-                                className="text-slate-400 hover:text-white cursor-pointer"
+                                className="text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] cursor-pointer"
                                 title="Rimuovi filtro società"
                               >
                                 <i className="fas fa-times-circle text-xs"></i>
@@ -4399,16 +4399,16 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                 setShowFitavSocietyDropdown((prev) => !prev);
                                 setShowFitavRegionDropdown(false);
                               }}
-                              className="text-slate-400 hover:text-white cursor-pointer"
+                              className="text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] cursor-pointer"
                               tabIndex={-1}
                             >
-                              <i className={`fas fa-chevron-down text-[10px] transition-transform duration-150 ${showFitavSocietyDropdown ? 'rotate-180 text-cyan-400' : ''}`}></i>
+                              <i className={`fas fa-chevron-down text-[10px] transition-transform duration-150 ${showFitavSocietyDropdown ? 'rotate-180 text-cyan-600 dark:text-cyan-400' : ''}`}></i>
                             </button>
                           </div>
                         </div>
 
                         {showFitavSocietyDropdown && (
-                          <div className="absolute left-0 right-0 md:left-auto md:w-[340px] lg:w-[380px] top-full mt-1.5 z-50 bg-slate-950 border border-slate-700 rounded-xl shadow-2xl max-h-64 overflow-y-auto custom-scrollbar">
+                          <div className="absolute left-0 right-0 md:left-auto md:w-[340px] lg:w-[380px] top-full mt-1.5 z-50 bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-700 rounded-xl shadow-2xl max-h-64 overflow-y-auto custom-scrollbar">
                             {fitavSocietyDropdownOptions.items.length > 0 ? (
                               <>
                                 {fitavSocietyDropdownOptions.items.map((opt) => {
@@ -4421,31 +4421,31 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                         setFitavDirectorySocietyInput(opt.value);
                                         setShowFitavSocietyDropdown(false);
                                       }}
-                                      className={`w-full text-left px-3.5 py-2.5 border-b border-slate-800/70 last:border-0 transition-colors cursor-pointer ${
+                                      className={`w-full text-left px-3.5 py-2.5 border-b border-neutral-200/70 dark:border-neutral-800/70 last:border-0 transition-colors cursor-pointer ${
                                         isSelected
-                                          ? 'bg-cyan-500/15 text-cyan-400'
-                                          : 'text-white hover:bg-slate-800'
+                                          ? 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400'
+                                          : 'text-neutral-900 dark:text-[#ffffff] hover:bg-neutral-100 dark:hover:bg-neutral-800'
                                       }`}
                                     >
                                       <div className="flex items-center justify-between gap-2">
                                         <span className="text-xs font-bold uppercase truncate">
                                           {opt.name}
                                           {opt.code && (
-                                            <span className="text-orange-400 font-mono font-black ml-1">({opt.code})</span>
+                                            <span className="text-orange-600 dark:text-orange-400 font-mono font-black ml-1">({opt.code})</span>
                                           )}
                                         </span>
                                         <span
                                           className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase shrink-0 ${
                                             opt.source === 'app'
-                                              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                                              : 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30'
+                                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
+                                              : 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400 border border-cyan-500/30'
                                           }`}
                                         >
                                           {opt.source === 'app' ? 'APP' : 'FITAV'}
                                         </span>
                                       </div>
                                       {(opt.city || opt.region || opt.shooterCount != null) && (
-                                        <div className="flex items-center justify-between gap-2 mt-0.5 text-[10px] text-slate-400">
+                                        <div className="flex items-center justify-between gap-2 mt-0.5 text-[10px] text-neutral-500 dark:text-neutral-400">
                                           <span className="truncate uppercase">
                                             {[opt.city, opt.province ? `(${opt.province})` : '', opt.region].filter(Boolean).join(' ')}
                                           </span>
@@ -4458,13 +4458,13 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                   );
                                 })}
                                 {fitavSocietyDropdownOptions.totalCount > fitavSocietyDropdownOptions.items.length && (
-                                  <div className="px-3.5 py-2 text-[10px] text-slate-400 bg-slate-900 border-t border-slate-800 text-center">
+                                  <div className="px-3.5 py-2 text-[10px] text-neutral-500 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800 text-center">
                                     Mostrate le prime {fitavSocietyDropdownOptions.items.length} di {fitavSocietyDropdownOptions.totalCount} società. Scrivi per affinare la ricerca.
                                   </div>
                                 )}
                               </>
                             ) : (
-                              <div className="px-3.5 py-3 text-xs text-slate-400 italic">
+                              <div className="px-3.5 py-3 text-xs text-neutral-500 dark:text-neutral-400 italic">
                                 {fitavSocietiesLoading
                                   ? 'Caricamento società FITAV...'
                                   : fitavDirectoryRegion
@@ -4483,7 +4483,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       type="button"
                       disabled={fitavDirectoryLoading}
                       onClick={() => runFitavDirectorySearch()}
-                      className="w-full py-2 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full py-2 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-[#ffffff] text-xs font-black uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <i className={`fas ${fitavDirectoryLoading ? 'fa-circle-notch fa-spin' : 'fa-search'}`}></i>
                       <span>Cerca</span>
@@ -4492,7 +4492,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 </div>
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
-                  <label className="inline-flex items-center gap-2 text-xs text-slate-300 font-semibold cursor-pointer">
+                  <label className="inline-flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-300 font-semibold cursor-pointer">
                     <input
                       type="checkbox"
                       checked={fitavDirectoryShowUnchanged}
@@ -4503,17 +4503,17 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           runFitavDirectorySearch({ showUnchanged: val });
                         }
                       }}
-                      className="w-4 h-4 rounded bg-slate-950 border-slate-700 text-cyan-500 focus:ring-0 cursor-pointer"
+                      className="w-4 h-4 rounded bg-neutral-50 dark:bg-neutral-950 border-neutral-300 dark:border-neutral-700 text-cyan-500 focus:ring-0 cursor-pointer"
                     />
                     <span>Mostra anche tiratori già allineati</span>
                   </label>
 
                   {fitavDirectoryMeta && (
-                    <span className="text-[11px] text-slate-400">
-                      Trovati <strong className="text-white">{fitavDirectoryMeta.totalMatches}</strong> su FITAV:
-                      {' '}<strong className="text-cyan-400">{fitavDirectoryMeta.totalNew}</strong> nuovi,
-                      {' '}<strong className="text-amber-300">{fitavDirectoryMeta.totalUpdates}</strong> da aggiornare,
-                      {' '}<strong className="text-emerald-400">{fitavDirectoryMeta.totalUnchanged}</strong> allineati
+                    <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                      Trovati <strong className="text-neutral-900 dark:text-[#ffffff]">{fitavDirectoryMeta.totalMatches}</strong> su FITAV:
+                      {' '}<strong className="text-cyan-600 dark:text-cyan-400">{fitavDirectoryMeta.totalNew}</strong> nuovi,
+                      {' '}<strong className="text-amber-600 dark:text-amber-300">{fitavDirectoryMeta.totalUpdates}</strong> da aggiornare,
+                      {' '}<strong className="text-emerald-600 dark:text-emerald-400">{fitavDirectoryMeta.totalUnchanged}</strong> allineati
                       {fitavDirectoryMeta.totalFiltered > fitavDirectoryItems.length
                         ? ` (caricati ${fitavDirectoryItems.length} di ${fitavDirectoryMeta.totalFiltered})`
                         : ''}
@@ -4522,15 +4522,15 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 </div>
 
                 {fitavDirectoryItems.length > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-200 dark:border-neutral-800/80">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setFitavDirectoryResultTab('all')}
                         className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
                           fitavDirectoryResultTab === 'all'
-                            ? 'bg-slate-800 text-white border-slate-600'
-                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                            ? 'bg-neutral-900 dark:bg-neutral-800 text-[#ffffff] border-neutral-900 dark:border-neutral-600'
+                            : 'bg-[#ffffff] dark:bg-neutral-950 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                         }`}
                       >
                         Tutti ({indexedItems.length})
@@ -4540,8 +4540,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         onClick={() => setFitavDirectoryResultTab('new')}
                         className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
                           fitavDirectoryResultTab === 'new'
-                            ? 'bg-cyan-500/15 text-cyan-400 border-cyan-500/40'
-                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-cyan-400'
+                            ? 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400 border-cyan-500/40'
+                            : 'bg-[#ffffff] dark:bg-neutral-950 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:text-cyan-600 dark:hover:text-cyan-400'
                         }`}
                       >
                         Nuovi ({newItems.length})
@@ -4551,8 +4551,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         onClick={() => setFitavDirectoryResultTab('update')}
                         className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
                           fitavDirectoryResultTab === 'update'
-                            ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
-                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-amber-300'
+                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40'
+                            : 'bg-[#ffffff] dark:bg-neutral-950 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:text-amber-600 dark:hover:text-amber-300'
                         }`}
                       >
                         Da aggiornare ({updateItems.length})
@@ -4568,7 +4568,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                               prev.map((it, i) => (visibleSelectableIndexes.has(i) ? { ...it, selected: true } : it))
                             )
                           }
-                          className="px-2.5 py-1 rounded-lg bg-cyan-600/15 hover:bg-cyan-600/25 border border-cyan-500/30 text-[10px] font-black text-cyan-400 uppercase cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-[10px] font-black text-cyan-700 dark:text-cyan-400 uppercase cursor-pointer"
                         >
                           Seleziona visibili ({visibleSelectableIndexes.size})
                         </button>
@@ -4579,7 +4579,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                               prev.map((it, i) => (visibleSelectableIndexes.has(i) ? { ...it, selected: false } : it))
                             )
                           }
-                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-black text-slate-300 uppercase cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 text-[10px] font-black text-neutral-700 dark:text-neutral-300 uppercase cursor-pointer"
                         >
                           Deseleziona visibili
                         </button>
@@ -4592,7 +4592,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
               {/* Body */}
               <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3 custom-scrollbar">
                 {fitavDirectoryError && (
-                  <div className="bg-red-950/40 border border-red-500/40 rounded-xl p-3 text-xs text-red-400 flex items-center gap-2">
+                  <div className="bg-red-500/10 border border-red-500/40 rounded-xl p-3 text-xs text-red-600 dark:text-red-400 flex items-center gap-2">
                     <i className="fas fa-exclamation-triangle"></i>
                     <span>{fitavDirectoryError}</span>
                   </div>
@@ -4600,14 +4600,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
                 {fitavDirectoryLoading ? (
                   <div className="py-16 text-center space-y-3">
-                    <i className="fas fa-globe fa-spin text-3xl text-cyan-400"></i>
-                    <p className="text-sm font-black text-white uppercase">Consultazione Banca Dati FITAV...</p>
-                    <p className="text-xs text-slate-400">Confronto di nuovi tesserati, date di nascita, società e categorie con l&apos;archivio dell&apos;app.</p>
+                    <i className="fas fa-globe fa-spin text-3xl text-cyan-600 dark:text-cyan-400"></i>
+                    <p className="text-sm font-black text-neutral-900 dark:text-[#ffffff] uppercase">Consultazione Banca Dati FITAV...</p>
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">Confronto di nuovi tesserati, date di nascita, società e categorie con l&apos;archivio dell&apos;app.</p>
                   </div>
                 ) : visibleItems.length === 0 ? (
                   <div className="py-14 text-center space-y-2 max-w-md mx-auto">
-                    <i className="fas fa-address-book text-3xl text-slate-600"></i>
-                    <p className="text-sm font-bold text-slate-300">
+                    <i className="fas fa-address-book text-3xl text-neutral-400 dark:text-neutral-600"></i>
+                    <p className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
                       {fitavDirectoryMeta
                         ? fitavDirectoryResultTab === 'new'
                           ? 'Nessun nuovo tiratore da aggiungere in questo elenco.'
@@ -4616,7 +4616,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                             : 'Tutto allineato! Nessun tiratore nuovo o da aggiornare.'
                         : 'Cerca un tiratore o scegli una regione o una società per consultare la Banca Dati FITAV.'}
                     </p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
                       {fitavDirectoryMeta && !fitavDirectoryShowUnchanged && fitavDirectoryMeta.totalUnchanged > 0
                         ? `${fitavDirectoryMeta.totalUnchanged} tiratori risultano già allineati ai dati ufficiali FITAV.`
                         : 'Attiva "Mostra anche tiratori già allineati" per verificare l\'intero elenco.'}
@@ -4628,14 +4628,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     const isUpdate = item.status === 'update';
                     const isUnchanged = item.status === 'unchanged';
                     const cardClass = isUnchanged
-                      ? 'border-slate-800 bg-slate-900/40 opacity-85'
+                      ? 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/40 opacity-85'
                       : isUpdate
                         ? item.selected
-                          ? 'border-amber-500/40 bg-amber-950/10'
-                          : 'border-slate-800 bg-slate-900/40 opacity-85'
+                          ? 'border-amber-500/40 bg-amber-500/5 dark:bg-amber-950/10'
+                          : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/40 opacity-85'
                         : item.selected
-                          ? 'border-cyan-500/40 bg-cyan-950/10'
-                          : 'border-slate-800 bg-slate-900/40 opacity-85';
+                          ? 'border-cyan-500/40 bg-cyan-500/5 dark:bg-cyan-950/10'
+                          : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/40 opacity-85';
 
                     return (
                       <div
@@ -4644,36 +4644,36 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2 min-w-0">
-                            <span className="font-mono text-xs font-black bg-slate-900 border border-slate-700 text-orange-400 px-2 py-0.5 rounded-lg uppercase">
+                            <span className="font-mono text-xs font-black bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-orange-600 dark:text-orange-400 px-2 py-0.5 rounded-lg uppercase">
                               {item.shooter_code || 'SENZA CODICE'}
                             </span>
-                            <span className="text-sm font-black text-white uppercase truncate">
+                            <span className="text-sm font-black text-neutral-900 dark:text-[#ffffff] uppercase truncate">
                               {item.fullName || `${item.surname} ${item.name}`}
                             </span>
                             {item.region && (
-                              <span className="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold uppercase">
+                              <span className="px-2 py-0.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 text-[10px] font-bold uppercase">
                                 {item.region}
                               </span>
                             )}
                             {isUnchanged ? (
-                              <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-black uppercase">
+                              <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-[10px] font-black uppercase">
                                 Già allineato
                               </span>
                             ) : isUpdate ? (
-                              <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-black uppercase">
+                              <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase">
                                 Da aggiornare
                               </span>
                             ) : item.possibleHomonym ? (
-                              <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-black uppercase">
+                              <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase">
                                 Omonimo senza codice in archivio
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 text-[10px] font-black uppercase">
+                              <span className="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-700 dark:text-cyan-400 text-[10px] font-black uppercase">
                                 Nuovo in app
                               </span>
                             )}
                             {item.hasPendingSchedule && (
-                              <span className="px-2 py-0.5 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-black uppercase flex items-center gap-1">
+                              <span className="px-2 py-0.5 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-[10px] font-black uppercase flex items-center gap-1">
                                 <i className="fas fa-clock text-[9px]"></i>
                                 Categoria programmata attiva — protetta
                               </span>
@@ -4687,9 +4687,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
                               className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase border cursor-pointer transition-all shrink-0 self-start sm:self-center flex items-center gap-1.5 ${
                                 item.selected
                                   ? isUpdate
-                                    ? 'bg-amber-600 text-white border-amber-500'
-                                    : 'bg-cyan-600 text-white border-cyan-500'
-                                  : 'bg-slate-800 text-slate-400 border-slate-700'
+                                    ? 'bg-amber-600 text-[#ffffff] border-amber-500'
+                                    : 'bg-cyan-600 text-[#ffffff] border-cyan-500'
+                                  : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700'
                               }`}
                             >
                               <i className={`fas ${item.selected ? 'fa-check-square' : 'fa-square'}`}></i>
@@ -4701,19 +4701,19 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         {isUpdate && Array.isArray(item.changes) && item.changes.length > 0 && (
                           <div className="space-y-2">
                             {item.existingUser?.shooter_code && (
-                              <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-2">
+                              <div className="text-[11px] text-neutral-500 dark:text-neutral-400 flex flex-wrap items-center gap-2">
                                 <span>Corrispondenza verificata per codice tiratore:</span>
-                                <span className="font-mono font-bold text-orange-400">FITAV {item.shooter_code}</span>
-                                <i className="fas fa-equals text-[9px] text-emerald-400"></i>
-                                <span className="font-mono font-bold text-emerald-400">App {item.existingUser.shooter_code}</span>
+                                <span className="font-mono font-bold text-orange-600 dark:text-orange-400">FITAV {item.shooter_code}</span>
+                                <i className="fas fa-equals text-[9px] text-emerald-600 dark:text-emerald-400"></i>
+                                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">App {item.existingUser.shooter_code}</span>
                               </div>
                             )}
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[10px] font-black text-slate-400 uppercase mr-1">Campi da aggiornare:</span>
+                              <span className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase mr-1">Campi da aggiornare:</span>
                               {item.changes.map((ch: any) => (
                                 <span
                                   key={`${idx}-chip-${ch.field}`}
-                                  className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold uppercase"
+                                  className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[10px] font-bold uppercase"
                                 >
                                   {ch.label}
                                 </span>
@@ -4723,48 +4723,48 @@ const UserManagement: React.FC<UserManagementProps> = ({
                               {item.changes.map((ch: any) => (
                                 <div
                                   key={`${idx}-diff-${ch.field}`}
-                                  className="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2 text-xs space-y-1"
+                                  className="rounded-xl bg-[#ffffff] dark:bg-neutral-950/80 border border-neutral-200 dark:border-neutral-800 px-3 py-2 text-xs space-y-1"
                                 >
-                                  <div className="text-[10px] font-black text-amber-300 uppercase tracking-wider">{ch.label}</div>
+                                  <div className="text-[10px] font-black text-amber-700 dark:text-amber-300 uppercase tracking-wider">{ch.label}</div>
                                   <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                                    <span className="text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                                    <span className="text-neutral-600 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-900 px-2 py-0.5 rounded border border-neutral-200 dark:border-neutral-800">
                                       App: {formatDiffValue(ch.field, ch.oldValue)}
                                     </span>
-                                    <i className="fas fa-arrow-right text-amber-400 text-[10px]"></i>
-                                    <span className="text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30 font-bold">
+                                    <i className="fas fa-arrow-right text-amber-600 dark:text-amber-400 text-[10px]"></i>
+                                    <span className="text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30 font-bold">
                                       FITAV: {formatDiffValue(ch.field, ch.newValue)}
                                     </span>
                                   </div>
                                 </div>
                               ))}
                             </div>
-                            <p className="text-[10px] text-slate-400">
+                            <p className="text-[10px] text-neutral-500 dark:text-neutral-400">
                               Email, password, telefono, avatar e attrezzatura esistenti non verranno toccati.
                             </p>
                           </div>
                         )}
 
                         {isUnchanged && item.existingUser && (
-                          <div className="text-xs text-slate-300 bg-slate-900/60 border border-slate-800 rounded-xl p-2.5 flex flex-wrap items-center gap-3">
+                          <div className="text-xs text-neutral-700 dark:text-neutral-300 bg-[#ffffff] dark:bg-neutral-900/60 border border-neutral-200 dark:border-neutral-800 rounded-xl p-2.5 flex flex-wrap items-center gap-3">
                             <span>
-                              <strong className="text-emerald-400">Archivio App:</strong> {item.existingUser.surname} {item.existingUser.name}
+                              <strong className="text-emerald-600 dark:text-emerald-400">Archivio App:</strong> {item.existingUser.surname} {item.existingUser.name}
                               {item.existingUser.shooter_code && (
-                                <span className="ml-1.5 font-mono text-[11px] font-bold text-orange-400">({item.existingUser.shooter_code})</span>
+                                <span className="ml-1.5 font-mono text-[11px] font-bold text-orange-600 dark:text-orange-400">({item.existingUser.shooter_code})</span>
                               )}
                             </span>
-                            {item.existingUser.society && <span className="text-slate-400">• {item.existingUser.society}</span>}
-                            {item.existingUser.birth_date && <span className="text-slate-400">• {formatDateIt(item.existingUser.birth_date)}</span>}
+                            {item.existingUser.society && <span className="text-neutral-500 dark:text-neutral-400">• {item.existingUser.society}</span>}
+                            {item.existingUser.birth_date && <span className="text-neutral-500 dark:text-neutral-400">• {formatDateIt(item.existingUser.birth_date)}</span>}
                             {item.existingUser.discipline_categories && (
-                              <span className="text-slate-400 font-mono text-[11px]">• {item.existingUser.discipline_categories}</span>
+                              <span className="text-neutral-500 dark:text-neutral-400 font-mono text-[11px]">• {item.existingUser.discipline_categories}</span>
                             )}
                           </div>
                         )}
 
                         {isNew && item.possibleHomonym && (
-                          <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] text-amber-200 flex flex-wrap items-center gap-2">
-                            <i className="fas fa-exclamation-triangle text-amber-400"></i>
+                          <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200 flex flex-wrap items-center gap-2">
+                            <i className="fas fa-exclamation-triangle text-amber-600 dark:text-amber-400"></i>
                             <span>
-                              Codice FITAV: <strong className="font-mono text-orange-300">{item.shooter_code}</strong>. In archivio esiste un omonimo{' '}
+                              Codice FITAV: <strong className="font-mono text-orange-600 dark:text-orange-300">{item.shooter_code}</strong>. In archivio esiste un omonimo{' '}
                               <strong>{item.possibleHomonym.surname} {item.possibleHomonym.name}</strong>{' '}
                               <strong>senza codice tiratore</strong>
                               {item.possibleHomonym.society ? ` — ${item.possibleHomonym.society}` : ''}. Verifica se si tratta della stessa persona prima di creare un nuovo profilo.
@@ -4775,36 +4775,36 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         {isNew && (
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                             <div>
-                              <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Cognome</label>
+                              <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase block mb-1">Cognome</label>
                               <input
                                 type="text"
                                 value={item.surname || ''}
                                 onChange={(e) => updateDirItem(idx, { surname: e.target.value })}
-                                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
+                                className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-2 text-xs text-neutral-900 dark:text-[#ffffff] font-bold uppercase focus:border-cyan-500 focus:outline-none"
                               />
                             </div>
                             <div>
-                              <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Nome</label>
+                              <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase block mb-1">Nome</label>
                               <input
                                 type="text"
                                 value={item.name || ''}
                                 onChange={(e) => updateDirItem(idx, { name: e.target.value })}
-                                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
+                                className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-2 text-xs text-neutral-900 dark:text-[#ffffff] font-bold uppercase focus:border-cyan-500 focus:outline-none"
                               />
                             </div>
                             <div className="sm:col-span-2">
                               <div className="flex items-center justify-between mb-1 gap-2">
-                                <label className="text-[10px] font-black text-slate-400 uppercase">Società</label>
+                                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase">Società</label>
                                 {isSocietyUser ? (
-                                  <span className="text-[9px] text-amber-400 font-bold flex items-center gap-1">
+                                  <span className="text-[9px] text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
                                     <i className="fas fa-lock"></i> Bloccata
                                   </span>
                                 ) : item.society_raw && !item.society_matched ? (
-                                  <span className="text-[9px] text-amber-400 font-bold truncate">
+                                  <span className="text-[9px] text-amber-600 dark:text-amber-400 font-bold truncate">
                                     FITAV: {item.society_raw}
                                   </span>
                                 ) : item.society_matched ? (
-                                  <span className="text-[9px] text-emerald-400 font-bold">
+                                  <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold">
                                     Abbinata in archivio
                                   </span>
                                 ) : null}
@@ -4816,43 +4816,43 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                 readOnly={isSocietyUser}
                                 disabled={isSocietyUser}
                                 onChange={(e) => updateDirItem(idx, { society: e.target.value })}
-                                className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold uppercase focus:border-cyan-500 focus:outline-none ${isSocietyUser ? 'text-slate-400 opacity-75 cursor-not-allowed' : 'text-white'}`}
+                                className={`w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-2 text-xs font-bold uppercase focus:border-cyan-500 focus:outline-none ${isSocietyUser ? 'text-neutral-500 dark:text-neutral-400 opacity-75 cursor-not-allowed' : 'text-neutral-900 dark:text-[#ffffff]'}`}
                               />
                             </div>
 
                             <div>
-                              <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Data di nascita</label>
+                              <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase block mb-1">Data di nascita</label>
                               <input
                                 type="date"
                                 value={item.birth_date || ''}
                                 onChange={(e) => updateDirItem(idx, { birth_date: e.target.value })}
-                                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold focus:border-cyan-500 focus:outline-none"
+                                className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-2 text-xs text-neutral-900 dark:text-[#ffffff] font-bold focus:border-cyan-500 focus:outline-none"
                               />
                             </div>
                             <div>
-                              <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">Qualifica</label>
+                              <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase block mb-1">Qualifica</label>
                               <input
                                 type="text"
                                 value={item.qualification || ''}
                                 onChange={(e) => updateDirItem(idx, { qualification: e.target.value })}
-                                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold uppercase focus:border-cyan-500 focus:outline-none"
+                                className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-2 text-xs text-neutral-900 dark:text-[#ffffff] font-bold uppercase focus:border-cyan-500 focus:outline-none"
                               />
                             </div>
                             <div className="sm:col-span-2">
                               <div className="flex items-center justify-between mb-1 gap-2">
-                                <label className="text-[10px] font-black text-slate-400 uppercase">Email di accesso</label>
-                                <span className="text-[9px] text-slate-400">Password iniziale: <strong className="font-mono">{item.shooter_code}</strong></span>
+                                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase">Email di accesso</label>
+                                <span className="text-[9px] text-neutral-500 dark:text-neutral-400">Password iniziale: <strong className="font-mono">{item.shooter_code}</strong></span>
                               </div>
                               <input
                                 type="email"
                                 value={item.email || ''}
                                 onChange={(e) => updateDirItem(idx, { email: e.target.value })}
-                                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-semibold focus:border-cyan-500 focus:outline-none"
+                                className="w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-2 text-xs text-neutral-900 dark:text-[#ffffff] font-semibold focus:border-cyan-500 focus:outline-none"
                               />
                             </div>
 
                             <div className="sm:col-span-2 lg:col-span-4">
-                              <label className="text-[10px] font-black text-slate-400 uppercase block mb-1">
+                              <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase block mb-1">
                                 Categorie per Disciplina (FITAV)
                               </label>
                               <input
@@ -4861,7 +4861,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                 readOnly={isSocietyUser}
                                 disabled={isSocietyUser}
                                 onChange={(e) => updateDirItem(idx, { discipline_categories: e.target.value })}
-                                className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono focus:border-cyan-500 focus:outline-none ${isSocietyUser ? 'text-slate-400 opacity-75 cursor-not-allowed' : 'text-white'}`}
+                                className={`w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-2 text-xs font-mono focus:border-cyan-500 focus:outline-none ${isSocietyUser ? 'text-neutral-500 dark:text-neutral-400 opacity-75 cursor-not-allowed' : 'text-neutral-900 dark:text-[#ffffff]'}`}
                               />
                             </div>
                           </div>
@@ -4877,7 +4877,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       type="button"
                       disabled={fitavDirectoryLoadingMore || fitavDirectoryCreating}
                       onClick={() => runFitavDirectorySearch({ append: true, offset: fitavDirectoryItems.length })}
-                      className="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 text-cyan-400 text-xs font-black uppercase tracking-wider flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-all shadow-lg"
+                      className="px-6 py-2.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-cyan-500/40 text-cyan-700 dark:text-cyan-400 text-xs font-black uppercase tracking-wider flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-all shadow-lg"
                     >
                       <i className={`fas ${fitavDirectoryLoadingMore ? 'fa-circle-notch fa-spin' : 'fa-plus-circle'}`}></i>
                       <span>
@@ -4886,7 +4886,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           : `Carica altri (${Math.max(fitavDirectoryMeta.totalFiltered - fitavDirectoryItems.length, 0)} rimanenti)`}
                       </span>
                     </button>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-neutral-500 dark:text-neutral-400">
                       Caricati {fitavDirectoryItems.length} di {fitavDirectoryMeta.totalFiltered} tiratori. Le selezioni e modifiche già fatte restano salvate.
                     </span>
                   </div>
@@ -4894,18 +4894,18 @@ const UserManagement: React.FC<UserManagementProps> = ({
               </div>
 
               {/* Footer */}
-              <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800 flex flex-col gap-3 shrink-0">
+              <div className="p-4 sm:p-5 bg-neutral-50 dark:bg-neutral-950/60 border-t border-neutral-200 dark:border-neutral-800 flex flex-col gap-3 shrink-0">
                 {fitavDirectoryCreating && fitavDirectoryProgress && (
                   <div className="w-full space-y-1.5">
                     <div className="flex items-center justify-between text-[11px] font-bold">
-                      <span className="text-cyan-400">
+                      <span className="text-cyan-600 dark:text-cyan-400">
                         Invio a blocchi di {FITAV_BATCH_SIZE} — {fitavDirectoryProgress.done} di {fitavDirectoryProgress.total} elaborati
                       </span>
-                      <span className="text-slate-400">
+                      <span className="text-neutral-500 dark:text-neutral-400">
                         {fitavDirectoryProgress.total > 0 ? Math.round((fitavDirectoryProgress.done / fitavDirectoryProgress.total) * 100) : 0}%
                       </span>
                     </div>
-                    <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div className="w-full h-2 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden">
                       <div
                         className="h-full bg-cyan-500 transition-all duration-300"
                         style={{
@@ -4916,18 +4916,18 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   </div>
                 )}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-neutral-500 dark:text-neutral-400">
                     Selezionati:{' '}
-                    <strong className="text-cyan-400">{selectedNewCount} nuovi</strong>
+                    <strong className="text-cyan-600 dark:text-cyan-400">{selectedNewCount} nuovi</strong>
                     {' · '}
-                    <strong className="text-amber-300">{selectedUpdateCount} da aggiornare</strong>
+                    <strong className="text-amber-600 dark:text-amber-300">{selectedUpdateCount} da aggiornare</strong>
                   </span>
                   <div className="flex items-center gap-2.5">
                     <button
                       type="button"
                       disabled={fitavDirectoryCreating}
                       onClick={() => setShowFitavImportModal(false)}
-                      className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-wider cursor-pointer"
+                      className="px-5 py-2.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-neutral-700 dark:text-neutral-200 text-xs font-black uppercase tracking-wider cursor-pointer"
                     >
                       Chiudi
                     </button>
@@ -4935,7 +4935,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       type="button"
                       disabled={fitavDirectoryCreating || selectedCount === 0}
                       onClick={handleCreateFromFitavDirectory}
-                      className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-wider shadow-lg flex items-center gap-2 cursor-pointer"
+                      className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed text-[#ffffff] text-xs font-black uppercase tracking-wider shadow-lg flex items-center gap-2 cursor-pointer"
                     >
                       {fitavDirectoryCreating ? (
                         <>
@@ -5005,24 +5005,24 @@ const UserManagement: React.FC<UserManagementProps> = ({
           : null;
 
         return (
-          <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[9988] flex items-center justify-center p-2 sm:p-4">
-            <div className="bg-slate-950 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl">
+          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[9988] flex items-center justify-center p-2 sm:p-4">
+            <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl">
               {/* Header */}
-              <div className="bg-slate-900 border-b border-slate-800 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+              <div className="bg-neutral-50 dark:bg-neutral-950/60 border-b border-neutral-200 dark:border-neutral-800 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
                 <div>
-                  <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
-                    <i className="fas fa-clipboard-check text-amber-400"></i>
+                  <h3 className="text-lg sm:text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-2">
+                    <i className="fas fa-clipboard-check text-amber-600 dark:text-amber-400"></i>
                     Allineamento Settimanale FITAV
                   </h3>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Verifica automatica ogni <strong className="text-slate-200">lunedì alle 08:00</strong> su tutti i tiratori e le società in app (notifica ed email a tutti gli admin).
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+                    Verifica automatica ogni <strong className="text-neutral-800 dark:text-neutral-200">lunedì alle 08:00</strong> su tutti i tiratori e le società in app (notifica ed email a tutti gli admin).
                   </p>
                   {checkedDateLabel && (
-                    <p className="text-[11px] text-slate-400 mt-1 flex flex-wrap items-center gap-2">
-                      <span>Ultima verifica: <strong className="text-white">{checkedDateLabel}</strong> ({fitavSyncReport.trigger_type === 'weekly' ? 'Automatica' : 'Manuale'})</span>
+                    <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1 flex flex-wrap items-center gap-2">
+                      <span>Ultima verifica: <strong className="text-neutral-900 dark:text-[#ffffff]">{checkedDateLabel}</strong> ({fitavSyncReport.trigger_type === 'weekly' ? 'Automatica' : 'Manuale'})</span>
                       <span>• {fitavSyncReport.total_app_shooters} tiratori e {fitavSyncReport.total_app_societies} società controllate</span>
                       {Number(fitavSyncReport.total_protected || 0) > 0 && (
-                        <span className="px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
                           {fitavSyncReport.total_protected} protetti da cambio programmato
                         </span>
                       )}
@@ -5034,7 +5034,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     type="button"
                     disabled={fitavSyncRunning || fitavSyncApplying}
                     onClick={() => handleRunFitavSyncNow(false)}
-                    className="px-3.5 py-2 rounded-xl bg-cyan-600/15 hover:bg-cyan-600/25 border border-cyan-500/40 text-cyan-400 text-[10px] font-black uppercase flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-700 dark:text-cyan-400 text-[10px] font-black uppercase flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <i className={`fas ${fitavSyncRunning ? 'fa-circle-notch fa-spin' : 'fa-sync-alt'}`}></i>
                     <span>{fitavSyncRunning ? 'Verifica...' : 'Esegui verifica ora'}</span>
@@ -5042,7 +5042,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowFitavSyncModal(false)}
-                    className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-red-600/20 hover:text-red-400 text-slate-400 transition-all flex items-center justify-center cursor-pointer"
+                    className="w-9 h-9 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700 transition-all flex items-center justify-center cursor-pointer"
                   >
                     <i className="fas fa-times"></i>
                   </button>
@@ -5051,7 +5051,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
               {/* Filter Bar */}
               {fitavSyncItems.length > 0 && (
-                <div className="bg-slate-900/70 border-b border-slate-800 p-3.5 sm:p-4 space-y-3 shrink-0">
+                <div className="bg-neutral-50/70 dark:bg-neutral-900/70 border-b border-neutral-200 dark:border-neutral-800 p-3.5 sm:p-4 space-y-3 shrink-0">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
@@ -5059,8 +5059,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         onClick={() => setFitavSyncTab('all')}
                         className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
                           fitavSyncTab === 'all'
-                            ? 'bg-slate-800 text-white border-slate-600'
-                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                            ? 'bg-neutral-900 dark:bg-neutral-800 text-[#ffffff] border-neutral-900 dark:border-neutral-600'
+                            : 'bg-[#ffffff] dark:bg-neutral-950 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                         }`}
                       >
                         Tutti ({filteredBySearch.length})
@@ -5070,8 +5070,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         onClick={() => setFitavSyncTab('update')}
                         className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
                           fitavSyncTab === 'update'
-                            ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
-                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-amber-300'
+                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40'
+                            : 'bg-[#ffffff] dark:bg-neutral-950 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:text-amber-600 dark:hover:text-amber-300'
                         }`}
                       >
                         Da aggiornare ({updateList.length})
@@ -5081,8 +5081,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         onClick={() => setFitavSyncTab('new')}
                         className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border cursor-pointer transition-all ${
                           fitavSyncTab === 'new'
-                            ? 'bg-cyan-500/15 text-cyan-400 border-cyan-500/40'
-                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-cyan-400'
+                            ? 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400 border-cyan-500/40'
+                            : 'bg-[#ffffff] dark:bg-neutral-950 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:text-cyan-600 dark:hover:text-cyan-400'
                         }`}
                       >
                         Nuovi ({newList.length})
@@ -5091,13 +5091,13 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="relative">
-                        <i className="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[10px]"></i>
+                        <i className="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500 text-[10px]"></i>
                         <input
                           type="text"
                           value={fitavSyncSearch}
                           onChange={(e) => setFitavSyncSearch(e.target.value)}
                           placeholder="Filtra nome, codice, società..."
-                          className="bg-slate-950 border border-slate-800 rounded-lg pl-7 pr-3 py-1.5 text-xs text-white focus:border-cyan-500 focus:outline-none w-52"
+                          className="bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-lg pl-7 pr-3 py-1.5 text-xs text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-cyan-500 focus:outline-none w-52"
                         />
                       </div>
                       {visibleIdxSet.size > 0 && (
@@ -5109,7 +5109,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                 prev.map((it, i) => (visibleIdxSet.has(i) ? { ...it, selected: true } : it))
                               )
                             }
-                            className="px-2.5 py-1.5 rounded-lg bg-cyan-600/15 hover:bg-cyan-600/25 border border-cyan-500/30 text-[10px] font-black text-cyan-400 uppercase cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-[10px] font-black text-cyan-700 dark:text-cyan-400 uppercase cursor-pointer"
                           >
                             Seleziona visibili ({visibleIdxSet.size})
                           </button>
@@ -5120,7 +5120,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                 prev.map((it, i) => (visibleIdxSet.has(i) ? { ...it, selected: false } : it))
                               )
                             }
-                            className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-black text-slate-300 uppercase cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 text-[10px] font-black text-neutral-700 dark:text-neutral-300 uppercase cursor-pointer"
                           >
                             Deseleziona
                           </button>
@@ -5134,7 +5134,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
               {/* Body */}
               <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3 custom-scrollbar">
                 {fitavSyncError && (
-                  <div className="bg-red-950/40 border border-red-500/40 rounded-xl p-3 text-xs text-red-400 flex items-center gap-2">
+                  <div className="bg-red-500/10 border border-red-500/40 rounded-xl p-3 text-xs text-red-600 dark:text-red-400 flex items-center gap-2">
                     <i className="fas fa-exclamation-triangle"></i>
                     <span>{fitavSyncError}</span>
                   </div>
@@ -5142,31 +5142,31 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
                 {fitavSyncRunning || fitavSyncLoading ? (
                   <div className="py-16 text-center space-y-3">
-                    <i className="fas fa-globe fa-spin text-3xl text-cyan-400"></i>
-                    <p className="text-sm font-black text-white uppercase">
+                    <i className="fas fa-globe fa-spin text-3xl text-cyan-600 dark:text-cyan-400"></i>
+                    <p className="text-sm font-black text-neutral-900 dark:text-[#ffffff] uppercase">
                       {fitavSyncRunning ? 'Confronto completo con Banca Dati FITAV...' : 'Caricamento ultimo report...'}
                     </p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
                       Controllo di tutti i tiratori registrati e delle società presenti in app.
                     </p>
                   </div>
                 ) : !fitavSyncReport ? (
                   <div className="py-14 text-center space-y-3 max-w-md mx-auto">
-                    <i className="fas fa-calendar-check text-3xl text-slate-600"></i>
-                    <p className="text-sm font-bold text-white">Nessuna verifica ancora eseguita</p>
-                    <p className="text-xs text-slate-400">
-                      Il primo controllo automatico partirà lunedì alle 08:00. Puoi anche cliccare <strong className="text-cyan-400">Esegui verifica ora</strong> per controllare subito.
+                    <i className="fas fa-calendar-check text-3xl text-neutral-400 dark:text-neutral-600"></i>
+                    <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">Nessuna verifica ancora eseguita</p>
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Il primo controllo automatico partirà lunedì alle 08:00. Puoi anche cliccare <strong className="text-cyan-600 dark:text-cyan-400">Esegui verifica ora</strong> per controllare subito.
                     </p>
                   </div>
                 ) : visibleList.length === 0 ? (
                   <div className="py-14 text-center space-y-2 max-w-md mx-auto">
-                    <i className="fas fa-check-circle text-3xl text-emerald-400"></i>
-                    <p className="text-sm font-bold text-white">
+                    <i className="fas fa-check-circle text-3xl text-emerald-600 dark:text-emerald-400"></i>
+                    <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">
                       {fitavSyncItems.length === 0
                         ? 'Tutto allineato con la Banca Dati FITAV!'
                         : 'Nessun risultato per i filtri selezionati.'}
                     </p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
                       {fitavSyncItems.length === 0
                         ? 'Non ci sono tiratori nuovi o dati disallineati da applicare al momento.'
                         : 'Prova a cambiare filtro o ricerca per visualizzare gli altri nominativi.'}
@@ -5181,39 +5181,39 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         className={`rounded-2xl border p-3.5 sm:p-4 space-y-2.5 transition-all ${
                           isUpdate
                             ? item.selected
-                              ? 'border-amber-500/40 bg-amber-950/10'
-                              : 'border-slate-800 bg-slate-900/40 opacity-80'
+                              ? 'border-amber-500/40 bg-amber-500/5 dark:bg-amber-950/10'
+                              : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/40 opacity-80'
                             : item.selected
-                              ? 'border-cyan-500/40 bg-cyan-950/10'
-                              : 'border-slate-800 bg-slate-900/40 opacity-80'
+                              ? 'border-cyan-500/40 bg-cyan-500/5 dark:bg-cyan-950/10'
+                              : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/40 opacity-80'
                         }`}
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2 min-w-0">
-                            <span className="font-mono text-xs font-black bg-slate-900 border border-slate-700 text-orange-400 px-2 py-0.5 rounded-lg uppercase">
+                            <span className="font-mono text-xs font-black bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-orange-600 dark:text-orange-400 px-2 py-0.5 rounded-lg uppercase">
                               {item.shooter_code}
                             </span>
-                            <span className="text-sm font-black text-white uppercase truncate">
+                            <span className="text-sm font-black text-neutral-900 dark:text-[#ffffff] uppercase truncate">
                               {item.fullName || `${item.surname} ${item.name}`}
                             </span>
                             <span
                               className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase border ${
                                 isUpdate
-                                  ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                                  ? 'bg-amber-500/15 border-amber-500/30 text-amber-700 dark:text-amber-300'
                                   : item.possibleHomonym
-                                    ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
-                                    : 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400'
+                                    ? 'bg-amber-500/15 border-amber-500/30 text-amber-700 dark:text-amber-300'
+                                    : 'bg-cyan-500/15 border-cyan-500/30 text-cyan-700 dark:text-cyan-400'
                               }`}
                             >
                               {isUpdate ? 'Da aggiornare' : item.possibleHomonym ? 'Omonimo senza codice' : 'Nuovo in app'}
                             </span>
                             {item.society && (
-                              <span className="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold uppercase">
+                              <span className="px-2 py-0.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 text-[10px] font-bold uppercase">
                                 {item.society}
                               </span>
                             )}
                             {item.hasPendingSchedule && (
-                              <span className="px-2 py-0.5 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-black uppercase flex items-center gap-1">
+                              <span className="px-2 py-0.5 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-[10px] font-black uppercase flex items-center gap-1">
                                 <i className="fas fa-clock text-[9px]"></i>
                                 Protetto da cambio programmato
                               </span>
@@ -5225,9 +5225,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
                             className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase border cursor-pointer transition-all shrink-0 self-start sm:self-center flex items-center gap-1.5 ${
                               item.selected
                                 ? isUpdate
-                                  ? 'bg-amber-600 text-white border-amber-500'
-                                  : 'bg-cyan-600 text-white border-cyan-500'
-                                : 'bg-slate-800 text-slate-400 border-slate-700'
+                                  ? 'bg-amber-600 text-[#ffffff] border-amber-500'
+                                  : 'bg-cyan-600 text-[#ffffff] border-cyan-500'
+                                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700'
                             }`}
                           >
                             <i className={`fas ${item.selected ? 'fa-check-square' : 'fa-square'}`}></i>
@@ -5238,14 +5238,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         {isUpdate && Array.isArray(item.changes) && item.changes.length > 0 ? (
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                             {item.changes.map((ch: any) => (
-                              <div key={`sync-ch-${idx}-${ch.field}`} className="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2 text-xs space-y-1">
-                                <div className="text-[10px] font-black text-amber-300 uppercase tracking-wider">{ch.label}</div>
+                              <div key={`sync-ch-${idx}-${ch.field}`} className="rounded-xl bg-[#ffffff] dark:bg-neutral-950/80 border border-neutral-200 dark:border-neutral-800 px-3 py-2 text-xs space-y-1">
+                                <div className="text-[10px] font-black text-amber-700 dark:text-amber-300 uppercase tracking-wider">{ch.label}</div>
                                 <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                                  <span className="text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                                  <span className="text-neutral-600 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-900 px-2 py-0.5 rounded border border-neutral-200 dark:border-neutral-800">
                                     App: {formatDiffValue(ch.field, ch.oldValue)}
                                   </span>
-                                  <i className="fas fa-arrow-right text-amber-400 text-[10px]"></i>
-                                  <span className="text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30 font-bold">
+                                  <i className="fas fa-arrow-right text-amber-600 dark:text-amber-400 text-[10px]"></i>
+                                  <span className="text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30 font-bold">
                                     FITAV: {formatDiffValue(ch.field, ch.newValue)}
                                   </span>
                                 </div>
@@ -5253,28 +5253,28 @@ const UserManagement: React.FC<UserManagementProps> = ({
                             ))}
                           </div>
                         ) : (
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300 bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2">
-                            {item.birth_date && <span>Nascita: <strong className="text-white">{formatDateIt(item.birth_date)}</strong></span>}
-                            {item.qualification && <span>Qualifica: <strong className="text-white">{item.qualification}</strong></span>}
-                            {item.discipline_categories && <span className="font-mono text-[11px]">Cat: <strong className="text-cyan-400">{item.discipline_categories}</strong></span>}
-                            {item.email && <span className="text-slate-400">Email suggerita: {item.email}</span>}
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-700 dark:text-neutral-300 bg-[#ffffff] dark:bg-neutral-950/60 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3 py-2">
+                            {item.birth_date && <span>Nascita: <strong className="text-neutral-900 dark:text-[#ffffff]">{formatDateIt(item.birth_date)}</strong></span>}
+                            {item.qualification && <span>Qualifica: <strong className="text-neutral-900 dark:text-[#ffffff]">{item.qualification}</strong></span>}
+                            {item.discipline_categories && <span className="font-mono text-[11px]">Cat: <strong className="text-cyan-600 dark:text-cyan-400">{item.discipline_categories}</strong></span>}
+                            {item.email && <span className="text-neutral-500 dark:text-neutral-400">Email suggerita: {item.email}</span>}
                           </div>
                         )}
 
                         {isUpdate && item.existingUser?.shooter_code && (
-                          <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-2 px-1">
+                          <div className="text-[11px] text-neutral-500 dark:text-neutral-400 flex flex-wrap items-center gap-2 px-1">
                             <span>Corrispondenza verificata per codice tiratore:</span>
-                            <span className="font-mono font-bold text-orange-400">FITAV {item.shooter_code}</span>
-                            <i className="fas fa-equals text-[9px] text-emerald-400"></i>
-                            <span className="font-mono font-bold text-emerald-400">App {item.existingUser.shooter_code}</span>
+                            <span className="font-mono font-bold text-orange-600 dark:text-orange-400">FITAV {item.shooter_code}</span>
+                            <i className="fas fa-equals text-[9px] text-emerald-600 dark:text-emerald-400"></i>
+                            <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">App {item.existingUser.shooter_code}</span>
                           </div>
                         )}
 
                         {!isUpdate && item.possibleHomonym && (
-                          <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] text-amber-200 flex items-center gap-2">
-                            <i className="fas fa-exclamation-triangle text-amber-400"></i>
+                          <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200 flex items-center gap-2">
+                            <i className="fas fa-exclamation-triangle text-amber-600 dark:text-amber-400"></i>
                             <span>
-                              Codice FITAV: <strong className="font-mono text-orange-300">{item.shooter_code}</strong>. In archivio esiste un omonimo{' '}
+                              Codice FITAV: <strong className="font-mono text-orange-600 dark:text-orange-300">{item.shooter_code}</strong>. In archivio esiste un omonimo{' '}
                               <strong>{item.possibleHomonym.surname} {item.possibleHomonym.name}</strong>{' '}
                               <strong>senza codice tiratore</strong>
                               {item.possibleHomonym.society ? ` — ${item.possibleHomonym.society}` : ''}.
@@ -5290,11 +5290,11 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     <button
                       type="button"
                       onClick={() => setFitavSyncVisibleLimit((prev) => prev + 80)}
-                      className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 text-xs font-black uppercase tracking-wider cursor-pointer transition-all"
+                      className="px-5 py-2.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 text-cyan-700 dark:text-cyan-300 text-xs font-black uppercase tracking-wider cursor-pointer transition-all"
                     >
                       Mostra altri ({visibleList.length - fitavSyncVisibleLimit} rimanenti)
                     </button>
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-[10px] text-neutral-500 dark:text-neutral-400">
                       Visualizzati {fitavSyncVisibleLimit} di {visibleList.length} (le selezioni valgono su tutti i {visibleList.length} filtrati)
                     </span>
                   </div>
@@ -5302,18 +5302,18 @@ const UserManagement: React.FC<UserManagementProps> = ({
               </div>
 
               {/* Footer */}
-              <div className="p-4 sm:p-5 bg-slate-900 border-t border-slate-800 flex flex-col gap-3 shrink-0">
+              <div className="p-4 sm:p-5 bg-neutral-50 dark:bg-neutral-950/60 border-t border-neutral-200 dark:border-neutral-800 flex flex-col gap-3 shrink-0">
                 {fitavSyncApplying && fitavSyncProgress && (
                   <div className="w-full space-y-1.5">
                     <div className="flex items-center justify-between text-[11px] font-bold">
-                      <span className="text-emerald-400">
+                      <span className="text-emerald-600 dark:text-emerald-400">
                         Invio a blocchi di {FITAV_BATCH_SIZE} — {fitavSyncProgress.done} di {fitavSyncProgress.total} elaborati
                       </span>
-                      <span className="text-slate-400">
+                      <span className="text-neutral-500 dark:text-neutral-400">
                         {fitavSyncProgress.total > 0 ? Math.round((fitavSyncProgress.done / fitavSyncProgress.total) * 100) : 0}%
                       </span>
                     </div>
-                    <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div className="w-full h-2 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden">
                       <div
                         className="h-full bg-emerald-500 transition-all duration-300"
                         style={{
@@ -5324,17 +5324,17 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   </div>
                 )}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <span className="text-xs text-slate-400">
-                    Pronti: <strong className="text-amber-300">{selectedUpdateCount} da aggiornare</strong>
+                  <span className="text-xs text-neutral-500 dark:text-neutral-400">
+                    Pronti: <strong className="text-amber-600 dark:text-amber-300">{selectedUpdateCount} da aggiornare</strong>
                     {' · '}
-                    <strong className="text-cyan-400">{selectedNewCount} nuovi</strong>
+                    <strong className="text-cyan-600 dark:text-cyan-400">{selectedNewCount} nuovi</strong>
                   </span>
                   <div className="flex items-center gap-2.5">
                     <button
                       type="button"
                       disabled={fitavSyncApplying}
                       onClick={() => setShowFitavSyncModal(false)}
-                      className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-wider cursor-pointer"
+                      className="px-5 py-2.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-neutral-700 dark:text-neutral-200 text-xs font-black uppercase tracking-wider cursor-pointer"
                     >
                       Chiudi
                     </button>
@@ -5342,7 +5342,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       type="button"
                       disabled={fitavSyncApplying || fitavSyncRunning || selectedTotal === 0}
                       onClick={handleApplyFitavSyncItems}
-                      className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-wider shadow-lg flex items-center gap-2 cursor-pointer"
+                      className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-[#ffffff] text-xs font-black uppercase tracking-wider shadow-lg flex items-center gap-2 cursor-pointer"
                     >
                       {fitavSyncApplying ? (
                         <>
@@ -5366,46 +5366,46 @@ const UserManagement: React.FC<UserManagementProps> = ({
       })(), document.body)}
 
       {successPopupDetails && createPortal(
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1300] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-emerald-500/20 rounded-[2.5rem] p-6 sm:p-8 w-full max-w-md shadow-[0_0_50px_rgba(16,185,129,0.15)] animate-in zoom-in-95 duration-200 max-h-[85vh] flex flex-col">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[1300] flex items-center justify-center p-4">
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border border-emerald-500/30 rounded-2xl p-6 sm:p-8 w-full max-w-md shadow-[0_0_50px_rgba(16,185,129,0.15)] animate-in zoom-in-95 duration-200 max-h-[85vh] flex flex-col">
             <div className="flex flex-col items-center text-center mb-5">
-              <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mb-3 shadow-[0_0_20px_rgba(16,185,129,0.1)]">
+              <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3 shadow-[0_0_20px_rgba(16,185,129,0.1)]">
                 <i className="fas fa-check-circle text-2xl"></i>
               </div>
-              <h3 className="text-xl font-black text-white uppercase tracking-tight">
+              <h3 className="text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight">
                 {language === 'it' ? 'Modifica Completata' : 'Update Successful'}
               </h3>
-              <p className="text-slate-400 text-xs mt-1 uppercase tracking-wider font-bold">
+              <p className="text-neutral-500 dark:text-neutral-400 text-xs mt-1 uppercase tracking-wider font-bold">
                 {successPopupDetails.userName}
               </p>
             </div>
 
             <div className="flex-1 overflow-y-auto custom-scrollbar my-2 space-y-3 pr-1">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
+              <p className="text-[10px] font-black uppercase text-neutral-500 dark:text-neutral-400 tracking-wider">
                 {language === 'it' ? 'Dettaglio variazioni:' : 'Changes details:'}
               </p>
               
               {successPopupDetails.changes.length === 0 ? (
-                <div className="bg-slate-950/40 border border-slate-800 p-4 rounded-2xl text-center">
-                  <p className="text-xs text-slate-400">
+                <div className="bg-neutral-50 dark:bg-neutral-950/40 border border-neutral-200 dark:border-neutral-800 p-4 rounded-2xl text-center">
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
                     {language === 'it' ? 'Nessun campo modificato.' : 'No fields changed.'}
                   </p>
                 </div>
               ) : (
                 <div className="space-y-2.5">
                   {successPopupDetails.changes.map((ch: any, i: number) => (
-                    <div key={i} className="bg-slate-950/60 border border-slate-900 rounded-2xl p-3 flex flex-col gap-1.5 hover:border-slate-800 transition-colors">
-                      <div className="flex justify-between items-center text-[10px] font-black text-orange-500 uppercase tracking-widest">
+                    <div key={i} className="bg-neutral-50 dark:bg-neutral-950/60 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-3 flex flex-col gap-1.5 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors">
+                      <div className="flex justify-between items-center text-[10px] font-black text-orange-600 dark:text-orange-500 uppercase tracking-widest">
                         <span>{ch.label}</span>
                       </div>
                       <div className="grid grid-cols-11 gap-1 items-center text-xs">
-                        <div className="col-span-5 text-slate-300 font-medium line-through bg-red-950/10 border border-red-500/10 px-2 py-1 rounded-lg truncate text-center" title={ch.old}>
+                        <div className="col-span-5 text-neutral-600 dark:text-neutral-300 font-medium line-through bg-red-500/10 border border-red-500/20 px-2 py-1 rounded-lg truncate text-center" title={ch.old}>
                           {ch.old}
                         </div>
-                        <div className="col-span-1 text-center text-slate-400">
+                        <div className="col-span-1 text-center text-neutral-400">
                           <i className="fas fa-arrow-right text-[10px]"></i>
                         </div>
-                        <div className="col-span-5 text-emerald-400 font-bold bg-emerald-950/20 border border-emerald-500/10 px-2 py-1 rounded-lg truncate text-center" title={ch.new}>
+                        <div className="col-span-5 text-emerald-700 dark:text-emerald-400 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-1 rounded-lg truncate text-center" title={ch.new}>
                           {ch.new}
                         </div>
                       </div>
@@ -5415,10 +5415,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
               )}
             </div>
 
-            <div className="mt-5 pt-3 border-t border-slate-800 shrink-0">
+            <div className="mt-5 pt-3 border-t border-neutral-200 dark:border-neutral-800 shrink-0">
               <button 
                 onClick={() => setSuccessPopupDetails(null)} 
-                className="w-full bg-emerald-600/95 hover:bg-emerald-500 text-white font-black py-3.5 rounded-2xl transition-all uppercase text-xs tracking-widest active:scale-[0.98] shadow-lg shadow-emerald-500/10 hover:shadow-emerald-500/20"
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-[#ffffff] font-black py-3.5 rounded-2xl transition-all uppercase text-xs tracking-widest active:scale-[0.98] shadow-lg shadow-emerald-500/10 hover:shadow-emerald-500/20"
               >
                 {language === 'it' ? 'Chiudi e continua' : 'Close and continue'}
               </button>
@@ -5433,16 +5433,16 @@ const UserManagement: React.FC<UserManagementProps> = ({
         const isSocietyCreating = currentUser?.role === 'society' && !editingUser;
         const isNonFitav = isCacciatore || isAmatore;
         return createPortal(
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] w-full max-w-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">
-            <div className="p-6 sm:p-8 border-b border-slate-800 flex justify-between items-center bg-slate-900/50 shrink-0">
-              <h3 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[1200] flex items-center justify-center p-4">
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">
+            <div className="p-6 sm:p-8 border-b border-neutral-200 dark:border-neutral-800 flex justify-between items-center bg-neutral-50 dark:bg-neutral-950/60 shrink-0">
+              <h3 className="text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-2">
                 <i className={`fas ${isSocietyReadOnly ? 'fa-id-card' : editingUser ? 'fa-user-edit' : 'fa-user-plus'} text-orange-500`}></i> 
                 {editingUser 
                   ? (currentUser?.role === 'society' ? 'Scheda Tiratore (sola lettura)' : t('edit_user_title')) 
                   : (currentUser?.role === 'society' ? t('new_shooter_title') : t('new_user_title'))}
               </h3>
-              <button onClick={() => { setShowUserForm(false); setEditingUser(null); setName(''); setSurname(''); setEmail(''); setPassword(''); setRole('user'); setCategory(''); setQualification(''); setShooterCode(''); setUserAvatar(''); setBirthDate(''); setPhone(''); setIsCacciatore(false); setIsAmatore(false); }} className="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all active:scale-95 shadow-lg border border-slate-700">
+              <button onClick={() => { setShowUserForm(false); setEditingUser(null); setName(''); setSurname(''); setEmail(''); setPassword(''); setRole('user'); setCategory(''); setQualification(''); setShooterCode(''); setUserAvatar(''); setBirthDate(''); setPhone(''); setIsCacciatore(false); setIsAmatore(false); }} className="w-10 h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 flex items-center justify-center hover:bg-red-500 hover:text-[#ffffff] transition-all active:scale-95 shadow-lg border border-neutral-200 dark:border-neutral-700">
                 <i className="fas fa-times"></i>
               </button>
             </div>
@@ -5452,10 +5452,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
                 {isSocietyCreating && (
                   <div className="rounded-2xl bg-cyan-500/10 border border-cyan-500/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-start gap-2.5 text-xs text-slate-300">
-                      <i className="fas fa-info-circle text-cyan-400 mt-0.5 shrink-0"></i>
+                    <div className="flex items-start gap-2.5 text-xs text-neutral-700 dark:text-neutral-300">
+                      <i className="fas fa-info-circle text-cyan-600 dark:text-cyan-400 mt-0.5 shrink-0"></i>
                       <span>
-                        Da questo modulo puoi inserire manualmente solo un <strong className="text-white">Cacciatore (CA)</strong> o un <strong className="text-white">Amatore (AMA)</strong>.
+                        Da questo modulo puoi inserire manualmente solo un <strong className="text-neutral-900 dark:text-[#ffffff]">Cacciatore (CA)</strong> o un <strong className="text-neutral-900 dark:text-[#ffffff]">Amatore (AMA)</strong>.
                         {canFitavImport
                           ? ' Per aggiungere un tiratore con codice FITAV, usa la ricerca ufficiale.'
                           : " Per aggiungere un tiratore con codice FITAV, contatta l'amministratore."}
@@ -5469,7 +5469,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           setEditingUser(null);
                           openFitavImportModal({ showUnchanged: false, autoSearch: true });
                         }}
-                        className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-[10px] font-black uppercase tracking-wider shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-[#ffffff] text-[10px] font-black uppercase tracking-wider shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <i className="fas fa-cloud-download-alt"></i>
                         <span>Importa da FITAV</span>
@@ -5479,32 +5479,32 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 )}
 
                 {isSocietyReadOnly && (
-                  <div className="rounded-2xl bg-slate-950 border border-amber-500/30 p-3.5 flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed">
+                  <div className="rounded-2xl bg-neutral-50 dark:bg-neutral-950 border border-amber-500/30 p-3.5 flex items-start gap-2.5 text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed">
                     <i className="fas fa-lock text-amber-500 mt-0.5 shrink-0"></i>
                     <span>
-                      I dati anagrafici e di contatto del tiratore sono in <strong className="text-white">sola lettura</strong>. Per i tiratori tesserati puoi aggiornare le sole <strong className="text-white">Discipline Categories</strong> tramite il tasto <strong className="text-cyan-400">Aggiorna da FITAV</strong>.
+                      I dati anagrafici e di contatto del tiratore sono in <strong className="text-neutral-900 dark:text-[#ffffff]">sola lettura</strong>. Per i tiratori tesserati puoi aggiornare le sole <strong className="text-neutral-900 dark:text-[#ffffff]">Discipline Categories</strong> tramite il tasto <strong className="text-cyan-600 dark:text-cyan-400">Aggiorna da FITAV</strong>.
                     </span>
                   </div>
                 )}
 
                 <div className="flex flex-col items-center mb-6">
             <div className="relative group">
-              <div className="w-24 h-24 rounded-full bg-slate-900 border-2 border-slate-800 overflow-hidden flex items-center justify-center mb-2">
+              <div className="w-24 h-24 rounded-full bg-neutral-100 dark:bg-neutral-900 border-2 border-neutral-200 dark:border-neutral-800 overflow-hidden flex items-center justify-center mb-2">
                 {userAvatar ? (
                   <img src={userAvatar} alt="Avatar" className="w-full h-full object-cover" />
                 ) : (
-                  <i className="fas fa-user text-4xl text-slate-500"></i>
+                  <i className="fas fa-user text-4xl text-neutral-400 dark:text-neutral-500"></i>
                 )}
               </div>
               {!isSocietyReadOnly && (
                 <label className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-full cursor-pointer">
-                  <i className="fas fa-camera text-white text-xl"></i>
+                  <i className="fas fa-camera text-[#ffffff] text-xl"></i>
                   <input type="file" accept="image/*" className="hidden" onChange={handleUserAvatarChange} />
                 </label>
               )}
             </div>
             {!isSocietyReadOnly && (
-              <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{t('profile_photo')} (Max 2MB)</span>
+              <span className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">{t('profile_photo')} (Max 2MB)</span>
             )}
           </div>
 
@@ -5512,8 +5512,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
             {/* Row 0 (Society Create): Tipologia inserimento manuale Cacciatore / Amatore */}
             {isSocietyCreating && (
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 block mb-1.5">Tipologia inserimento manuale *</label>
-                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950 border border-slate-800">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1 block mb-1.5">Tipologia inserimento manuale *</label>
+                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-neutral-100 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800">
                   <button
                     type="button"
                     onClick={() => {
@@ -5526,8 +5526,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     }}
                     className={`py-2.5 px-3 rounded-lg text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer ${
                       isCacciatore
-                        ? 'bg-orange-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'bg-orange-600 text-[#ffffff] shadow-sm'
+                        : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                     }`}
                   >
                     <i className="fas fa-feather-alt"></i>
@@ -5545,8 +5545,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     }}
                     className={`py-2.5 px-3 rounded-lg text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer ${
                       isAmatore
-                        ? 'bg-orange-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'bg-orange-600 text-[#ffffff] shadow-sm'
+                        : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                     }`}
                   >
                     <i className="fas fa-user-friends"></i>
@@ -5564,12 +5564,12 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 const canChangeRole = isCurrentSuperAdmin && !editingIsSuperAdmin;
                 return (
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('role')}</label>
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('role')}</label>
                     <select 
                       value={role} 
                       onChange={e => setRole(e.target.value)} 
                       disabled={editingUser ? !canChangeRole : false}
-                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none ${(editingUser && !canChangeRole) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all appearance-none ${(editingUser && !canChangeRole) ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
                       <option value="user">{t('shooter')}</option>
                       <option value="society">{t('club_label')}</option>
@@ -5578,11 +5578,11 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       )}
                     </select>
                     {editingIsSuperAdmin ? (
-                      <p className="text-[10px] text-amber-400/90 mt-1 ml-1 flex items-center gap-1">
+                      <p className="text-[10px] text-amber-600 dark:text-amber-400/90 mt-1 ml-1 flex items-center gap-1">
                         <i className="fas fa-crown text-[9px]"></i> Il ruolo Super Admin non può essere modificato.
                       </p>
                     ) : !isCurrentSuperAdmin ? (
-                      <p className="text-[10px] text-slate-500 mt-1 ml-1 flex items-center gap-1">
+                      <p className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-1 ml-1 flex items-center gap-1">
                         <i className="fas fa-lock text-[9px]"></i> {editingUser ? 'Solo il Super Admin può modificare i ruoli.' : 'Solo il Super Admin può assegnare il ruolo Admin.'}
                       </p>
                     ) : null}
@@ -5590,7 +5590,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 );
               })()}
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('club')}</label>
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('club')}</label>
                 <SocietySearch 
                   value={society}
                   onChange={setSociety}
@@ -5601,7 +5601,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
               </div>
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">
                     {role === 'society' ? `${t('club_code_required')} *` : isNonFitav ? `${t('shooter_code')}` : `${t('shooter_code')} *`}
                   </label>
                   {currentUser?.role === 'admin' && role !== 'society' && !isNonFitav && (shooterCode.trim() || (name.trim() && surname.trim())) && (
@@ -5625,7 +5625,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           ]
                         })
                       }
-                      className="text-[10px] font-black uppercase text-cyan-400 hover:text-cyan-300 flex items-center gap-1 cursor-pointer"
+                      className="text-[10px] font-black uppercase text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300 flex items-center gap-1 cursor-pointer"
                       title="Cerca Società, Data di nascita e Categorie su FITAV.it"
                     >
                       <i className="fas fa-globe"></i> Cerca su FITAV
@@ -5641,7 +5641,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   pattern={(role === 'user' && !isNonFitav) ? "[A-Z]{3}\\d{2}[A-Z]{2}\\d{2}" : undefined}
                   title={(role === 'user' && !isNonFitav) ? t('shooter_code_format_title') : undefined}
                   placeholder={role === 'user' ? (isNonFitav ? 'Generato automaticamente' : t('shooter_code_placeholder')) : ""}
-                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${currentUser?.role === 'society' || isNonFitav ? 'opacity-60 cursor-not-allowed' : ''} ${role === 'user' ? 'uppercase' : ''}`} 
+                  className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 text-sm focus:border-orange-600 outline-none transition-all ${currentUser?.role === 'society' || isNonFitav ? 'opacity-60 cursor-not-allowed' : ''} ${role === 'user' ? 'uppercase' : ''}`} 
                 />
               </div>
             </div>
@@ -5649,7 +5649,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
             {/* Row 2: Nome, Cognome */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className={role === 'society' ? 'md:col-span-2' : ''}>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{role === 'society' ? t('society_name') : t('name')}</label>
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{role === 'society' ? t('society_name') : t('name')}</label>
                 <input 
                   type="text" 
                   required 
@@ -5657,12 +5657,12 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   onChange={e => setName(e.target.value)} 
                   disabled={isSocietyReadOnly}
                   readOnly={isSocietyReadOnly}
-                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
+                  className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
                 />
               </div>
               {role !== 'society' && (
                 <div>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('surname')}</label>
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('surname')}</label>
                   <input 
                     type="text" 
                     required 
@@ -5670,7 +5670,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     onChange={e => setSurname(e.target.value)} 
                     disabled={isSocietyReadOnly}
                     readOnly={isSocietyReadOnly}
-                    className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
+                    className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
                   />
                 </div>
               )}
@@ -5678,18 +5678,18 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
             {/* Equipment Row */}
             {role !== 'society' && (
-              <div className="bg-slate-950/50 p-6 rounded-2xl border border-slate-800 space-y-4">
-                <h4 className="text-[10px] font-black text-orange-500 uppercase tracking-[0.2em] flex items-center gap-2 mb-2">
+              <div className="bg-neutral-50 dark:bg-neutral-950/50 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-800 space-y-4">
+                <h4 className="text-[10px] font-black text-orange-600 dark:text-orange-500 uppercase tracking-[0.2em] flex items-center gap-2 mb-2">
                   <i className="fas fa-crosshairs"></i> {t('equipment_label')}
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('shotgun_brand')}</label>
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('shotgun_brand')}</label>
                     <select 
                       value={shotgunBrand} 
                       disabled={isSocietyReadOnly}
                       onChange={e => setShotgunBrand(e.target.value)} 
-                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none ${isSocietyReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
+                      className={`w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all appearance-none ${isSocietyReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
                     >
                       <option value="">{t('select_dot')}</option>
                       {SHOTGUN_BRANDS.map(brand => (
@@ -5698,7 +5698,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('shotgun_model')}</label>
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('shotgun_model')}</label>
                     <input 
                       type="text" 
                       value={shotgunModel} 
@@ -5706,18 +5706,18 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       readOnly={isSocietyReadOnly}
                       onChange={e => setShotgunModel(e.target.value)} 
                       placeholder={t('shotgun_model_placeholder')}
-                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${isSocietyReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`} 
+                      className={`w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 text-sm focus:border-orange-600 outline-none transition-all ${isSocietyReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`} 
                     />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('cartridge_brand')}</label>
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('cartridge_brand')}</label>
                     <select 
                       value={cartridgeBrand} 
                       disabled={isSocietyReadOnly}
                       onChange={e => setCartridgeBrand(e.target.value)} 
-                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none ${isSocietyReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
+                      className={`w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all appearance-none ${isSocietyReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
                     >
                       <option value="">{t('select_dot')}</option>
                       {CARTRIDGE_BRANDS.map(brand => (
@@ -5726,7 +5726,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('cartridge_model')}</label>
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('cartridge_model')}</label>
                     <input 
                       type="text" 
                       value={cartridgeModel} 
@@ -5734,7 +5734,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       readOnly={isSocietyReadOnly}
                       onChange={e => setCartridgeModel(e.target.value)} 
                       placeholder={t('cartridge_model_placeholder')}
-                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${isSocietyReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`} 
+                      className={`w-full bg-[#ffffff] dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 text-sm focus:border-orange-600 outline-none transition-all ${isSocietyReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`} 
                     />
                   </div>
                 </div>
@@ -5742,7 +5742,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
             )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('birth_date')}</label>
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('birth_date')}</label>
                 <input 
                   type="text" 
                   inputMode="numeric"
@@ -5751,17 +5751,17 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   onChange={e => handleBirthDateChange(e.target.value)} 
                   disabled={isSocietyReadOnly}
                   readOnly={isSocietyReadOnly}
-                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 placeholder-slate-700 ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
+                  className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all min-w-0 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
                 />
               </div>
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center justify-between gap-2">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1 flex items-center justify-between gap-2">
                   <span>{t('phone')}</span>
                   {editingUser && isMaskedValue(phone) && (currentUser?.role === 'admin' || currentUser?.role === 'society') && (
                     <button
                       type="button"
                       onClick={() => setEditRevealModal({ field: 'phone', loading: false, error: null })}
-                      className="text-[9px] font-black uppercase tracking-wide text-orange-400 hover:text-orange-300 cursor-pointer flex items-center gap-1"
+                      className="text-[9px] font-black uppercase tracking-wide text-orange-600 dark:text-orange-400 hover:text-orange-500 dark:hover:text-orange-300 cursor-pointer flex items-center gap-1"
                     >
                       <i className="fas fa-eye text-[9px]"></i> Mostra
                     </button>
@@ -5773,10 +5773,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   onChange={e => setPhone(e.target.value)} 
                   disabled={currentUser?.role === 'society'}
                   readOnly={currentUser?.role === 'society' || (!!editingUser && isMaskedValue(phone))}
-                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${(currentUser?.role === 'society' || (!!editingUser && isMaskedValue(phone))) ? 'opacity-70 cursor-not-allowed font-mono' : ''}`} 
+                  className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${(currentUser?.role === 'society' || (!!editingUser && isMaskedValue(phone))) ? 'opacity-70 cursor-not-allowed font-mono' : ''}`} 
                 />
                 {editingUser && isMaskedValue(phone) && (
-                  <p className="text-[10px] text-slate-500 mt-1 ml-1">Dato protetto: verrà mantenuto invariato se non sbloccato.</p>
+                  <p className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-1 ml-1">Dato protetto: verrà mantenuto invariato se non sbloccato.</p>
                 )}
               </div>
             </div>
@@ -5786,8 +5786,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {isNonFitav && (
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('category')}</label>
-                    <select value={category} disabled onChange={e => setCategory(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-60 disabled:cursor-not-allowed">
+                    <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('category')}</label>
+                    <select value={category} disabled onChange={e => setCategory(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-60 disabled:cursor-not-allowed">
                       {isCacciatore ? (
                         <option value="Cacciatore">{language === 'it' ? 'Cacciatore (CA)' : 'Hunter (CA)'}</option>
                       ) : (
@@ -5797,8 +5797,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   </div>
                 )}
                 <div className={!isNonFitav ? 'md:col-span-2' : ''}>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('qualification')}</label>
-                  <select value={qualification} disabled={isNonFitav || isSocietyReadOnly} onChange={e => setQualification(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-60 disabled:cursor-not-allowed">
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('qualification')}</label>
+                  <select value={qualification} disabled={isNonFitav || isSocietyReadOnly} onChange={e => setQualification(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all appearance-none disabled:opacity-60 disabled:cursor-not-allowed">
                     {isCacciatore ? (
                       <option value="Cacciatori">{language === 'it' ? 'Cacciatori' : 'Hunters'}</option>
                     ) : isAmatore ? (
@@ -5820,11 +5820,11 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 {(currentUser?.role === 'admin' || isSocietyReadOnly) && !isNonFitav && (role === 'user' || role === 'admin') && (
                   <div className="md:col-span-2 space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center gap-1.5">
-                        {currentUser?.role === 'society' && <i className="fas fa-lock text-amber-400 text-[9px]"></i>}
+                      <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1 flex items-center gap-1.5">
+                        {currentUser?.role === 'society' && <i className="fas fa-lock text-amber-500 dark:text-amber-400 text-[9px]"></i>}
                         Discipline Categories
                         {currentUser?.role === 'society' && (
-                          <span className="text-[9px] font-bold text-slate-400 normal-case tracking-normal">(aggiornabile solo da FITAV)</span>
+                          <span className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 normal-case tracking-normal">(aggiornabile solo da FITAV)</span>
                         )}
                       </label>
                       {editingUser?.id && shooterCode.trim() && (
@@ -5832,7 +5832,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           type="button"
                           disabled={isSyncingSingleFitavCats}
                           onClick={handleSyncSingleFitavCategories}
-                          className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 border border-cyan-500 text-[10px] font-black uppercase text-white flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all shadow-sm"
+                          className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 border border-cyan-500 text-[10px] font-black uppercase text-[#ffffff] flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all shadow-sm"
                           title="Aggiorna le categorie ufficiali esclusivamente dalla Banca Dati FITAV"
                         >
                           <i className={`fas ${isSyncingSingleFitavCats ? 'fa-circle-notch fa-spin' : 'fa-sync-alt'}`}></i>
@@ -5847,7 +5847,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       disabled={currentUser?.role === 'society'}
                       onChange={e => setDisciplineCategories(e.target.value)}
                       placeholder="es. DT:3 EL:2 FO:2 FU:E PC:3 SK:3 SP:3 T1:2 TA:2 TC:3"
-                      className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm font-mono focus:border-orange-600 outline-none transition-all ${currentUser?.role === 'society' ? 'text-slate-300 opacity-80 cursor-not-allowed' : 'text-white'}`} 
+                      className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-sm font-mono focus:border-orange-600 outline-none transition-all ${currentUser?.role === 'society' ? 'text-neutral-600 dark:text-neutral-300 opacity-80 cursor-not-allowed' : 'text-neutral-900 dark:text-[#ffffff]'}`} 
                     />
                   </div>
                 )}
@@ -5858,10 +5858,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
             {role === 'user' && currentUser?.role === 'admin' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Cacciatore Toggle */}
-                <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2.5">
+                <div className="flex items-center justify-between bg-neutral-50 dark:bg-neutral-950/50 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-2.5">
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Tiratore Cacciatore (CA)</span>
-                    <span className="text-[9px] text-slate-400 font-medium leading-none">
+                    <span className="text-[10px] font-black text-neutral-700 dark:text-neutral-300 uppercase tracking-widest leading-none mb-1">Tiratore Cacciatore (CA)</span>
+                    <span className="text-[9px] text-neutral-500 dark:text-neutral-400 font-medium leading-none">
                       Non richiede codice FITAV, categoria Cacciatore
                     </span>
                   </div>
@@ -5882,17 +5882,17 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         setQualification('');
                       }
                     }}
-                    className={`w-10 h-5 rounded-full transition-all relative cursor-pointer ${isCacciatore ? 'bg-orange-600' : 'bg-slate-700'}`}
+                    className={`w-10 h-5 rounded-full transition-all relative cursor-pointer ${isCacciatore ? 'bg-orange-600' : 'bg-neutral-300 dark:bg-neutral-700'}`}
                   >
-                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isCacciatore ? 'right-1' : 'left-1'}`}></div>
+                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-[#ffffff] transition-all ${isCacciatore ? 'right-1' : 'left-1'}`}></div>
                   </button>
                 </div>
 
                 {/* Amatore Toggle */}
-                <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2.5">
+                <div className="flex items-center justify-between bg-neutral-50 dark:bg-neutral-950/50 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-2.5">
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Tiratore Amatore (AMA)</span>
-                    <span className="text-[9px] text-slate-400 font-medium leading-none">
+                    <span className="text-[10px] font-black text-neutral-700 dark:text-neutral-300 uppercase tracking-widest leading-none mb-1">Tiratore Amatore (AMA)</span>
+                    <span className="text-[9px] text-neutral-500 dark:text-neutral-400 font-medium leading-none">
                       Non richiede codice FITAV, categoria Amatore
                     </span>
                   </div>
@@ -5913,17 +5913,17 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         setQualification('');
                       }
                     }}
-                    className={`w-10 h-5 rounded-full transition-all relative cursor-pointer ${isAmatore ? 'bg-orange-600' : 'bg-slate-700'}`}
+                    className={`w-10 h-5 rounded-full transition-all relative cursor-pointer ${isAmatore ? 'bg-orange-600' : 'bg-neutral-300 dark:bg-neutral-700'}`}
                   >
-                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isAmatore ? 'right-1' : 'left-1'}`}></div>
+                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-[#ffffff] transition-all ${isAmatore ? 'right-1' : 'left-1'}`}></div>
                   </button>
                 </div>
 
                 {/* International Toggle */}
-                <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2.5">
+                <div className="flex items-center justify-between bg-neutral-50 dark:bg-neutral-950/50 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-2.5">
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t('international_shooter_label')}</span>
-                    <span className="text-[9px] text-slate-400 font-medium leading-none">{t('international_shooter_desc')}</span>
+                    <span className="text-[10px] font-black text-neutral-700 dark:text-neutral-300 uppercase tracking-widest leading-none mb-1">{t('international_shooter_label')}</span>
+                    <span className="text-[9px] text-neutral-500 dark:text-neutral-400 font-medium leading-none">{t('international_shooter_desc')}</span>
                   </div>
                   <button
                     type="button"
@@ -5935,24 +5935,24 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         setIsAmatore(false);
                       }
                     }}
-                    className={`w-10 h-5 rounded-full transition-all relative cursor-pointer ${isInternational ? 'bg-orange-600' : 'bg-slate-700'}`}
+                    className={`w-10 h-5 rounded-full transition-all relative cursor-pointer ${isInternational ? 'bg-orange-600' : 'bg-neutral-300 dark:bg-neutral-700'}`}
                   >
-                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isInternational ? 'right-1' : 'left-1'}`}></div>
+                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-[#ffffff] transition-all ${isInternational ? 'right-1' : 'left-1'}`}></div>
                   </button>
                 </div>
 
                 {/* Email Verification Toggle */}
-                <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-2.5">
+                <div className="flex items-center justify-between bg-neutral-50 dark:bg-neutral-950/50 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-2.5">
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t('verified_email_label_desc')}</span>
-                    <span className="text-[9px] text-slate-400 font-medium leading-none">{t('verified_email_status_desc')}</span>
+                    <span className="text-[10px] font-black text-neutral-700 dark:text-neutral-300 uppercase tracking-widest leading-none mb-1">{t('verified_email_label_desc')}</span>
+                    <span className="text-[9px] text-neutral-500 dark:text-neutral-400 font-medium leading-none">{t('verified_email_status_desc')}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setIsEmailVerified(!isEmailVerified)}
-                    className={`w-10 h-5 rounded-full transition-all relative cursor-pointer ${isEmailVerified ? 'bg-emerald-600' : 'bg-slate-700'}`}
+                    className={`w-10 h-5 rounded-full transition-all relative cursor-pointer ${isEmailVerified ? 'bg-emerald-600' : 'bg-neutral-300 dark:bg-neutral-700'}`}
                   >
-                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${isEmailVerified ? 'right-1' : 'left-1'}`}></div>
+                    <div className={`absolute top-1 w-3 h-3 rounded-full bg-[#ffffff] transition-all ${isEmailVerified ? 'right-1' : 'left-1'}`}></div>
                   </button>
                 </div>
               </div>
@@ -5962,36 +5962,36 @@ const UserManagement: React.FC<UserManagementProps> = ({
             {isInternational && !isNonFitav && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
                 <div>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('nationality')}</label>
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('nationality')}</label>
                   <input 
                     type="text" 
                     value={nationality} 
                     disabled={isSocietyReadOnly}
                     onChange={e => setNationality(e.target.value)} 
                     placeholder={t('nationality_placeholder')}
-                    className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
+                    className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 text-sm focus:border-orange-600 outline-none transition-all ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('international_id_label')}</label>
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('international_id_label')}</label>
                   <input 
                     type="text" 
                     value={internationalId} 
                     disabled={isSocietyReadOnly}
                     onChange={e => setInternationalId(e.target.value)} 
                     placeholder={t('international_id_placeholder')}
-                    className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
+                    className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 text-sm focus:border-orange-600 outline-none transition-all ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('original_club_label')}</label>
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('original_club_label')}</label>
                   <input 
                     type="text" 
                     value={originalClub} 
                     disabled={isSocietyReadOnly}
                     onChange={e => setOriginalClub(e.target.value)} 
                     placeholder={t('original_club_placeholder')}
-                    className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
+                    className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 text-sm focus:border-orange-600 outline-none transition-all ${isSocietyReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} 
                   />
                 </div>
               </div>
@@ -6000,19 +6000,19 @@ const UserManagement: React.FC<UserManagementProps> = ({
             {/* Row 5: Email (sola lettura per Società), Password (nascosta per Società) */}
             <div className={`grid grid-cols-1 ${currentUser?.role === 'admin' ? 'md:grid-cols-2' : ''} gap-4`}>
               <div>
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center justify-between gap-2">
+                <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1 flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5">
-                    {isSocietyReadOnly && <i className="fas fa-lock text-amber-400 text-[9px]"></i>}
+                    {isSocietyReadOnly && <i className="fas fa-lock text-amber-500 dark:text-amber-400 text-[9px]"></i>}
                     <span>{t('email')}</span>
                     {isSocietyReadOnly && (
-                      <span className="text-[9px] font-bold text-slate-400 normal-case tracking-normal">(sola lettura)</span>
+                      <span className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 normal-case tracking-normal">(sola lettura)</span>
                     )}
                   </span>
                   {editingUser && isMaskedValue(email) && isSuperAdminAccount(currentUser) && (
                     <button
                       type="button"
                       onClick={() => setEditRevealModal({ field: 'email', loading: false, error: null })}
-                      className="text-[9px] font-black uppercase tracking-wide text-orange-400 hover:text-orange-300 cursor-pointer flex items-center gap-1"
+                      className="text-[9px] font-black uppercase tracking-wide text-orange-600 dark:text-orange-400 hover:text-orange-500 dark:hover:text-orange-300 cursor-pointer flex items-center gap-1"
                     >
                       <i className="fas fa-eye text-[9px]"></i> Mostra
                     </button>
@@ -6025,10 +6025,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   readOnly={isSocietyReadOnly || (!!editingUser && isMaskedValue(email))}
                   disabled={isSocietyReadOnly}
                   onChange={e => setEmail(e.target.value)}
-                  className={`w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-white text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${(isSocietyReadOnly || (!!editingUser && isMaskedValue(email))) ? 'opacity-75 cursor-not-allowed font-mono' : ''}`}
+                  className={`w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all min-w-0 ${(isSocietyReadOnly || (!!editingUser && isMaskedValue(email))) ? 'opacity-75 cursor-not-allowed font-mono' : ''}`}
                 />
                 {editingUser && isMaskedValue(email) && (
-                  <p className="text-[10px] text-slate-500 mt-1 ml-1">
+                  <p className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-1 ml-1">
                     {isSuperAdminAccount(currentUser)
                       ? 'Email protetta: clicca "Mostra" per visualizzarla o modificarla.'
                       : 'Email protetta: solo il Super Admin può visualizzarla o modificarla.'}
@@ -6037,13 +6037,13 @@ const UserManagement: React.FC<UserManagementProps> = ({
               </div>
               {currentUser?.role === 'admin' && (
                 <div>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('password_label')} {editingUser ? t('password_change_notice') : `(${t('optional') || 'Opzionale'})`}</label>
+                  <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest ml-1">{t('password_label')} {editingUser ? t('password_change_notice') : `(${t('optional') || 'Opzionale'})`}</label>
                   <div className="relative">
-                    <input type={showPassword ? "text" : "password"} required={false} value={password} onChange={e => setPassword(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 pr-10 text-white text-sm focus:border-orange-600 outline-none transition-all" />
+                    <input type={showPassword ? "text" : "password"} required={false} value={password} onChange={e => setPassword(e.target.value)} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2 pr-10 text-neutral-900 dark:text-[#ffffff] text-sm focus:border-orange-600 outline-none transition-all" />
                     <button 
                       type="button" 
                       onClick={() => setShowPassword(!showPassword)} 
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 transition-colors"
                     >
                       <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
                     </button>
@@ -6055,21 +6055,21 @@ const UserManagement: React.FC<UserManagementProps> = ({
         </form>
       </div>
 
-          <div className="sticky bottom-0 bg-slate-900/95 backdrop-blur-sm py-4 border-t border-slate-800 mt-8 flex justify-end gap-3 shrink-0 px-6 sm:px-8">
+          <div className="sticky bottom-0 bg-neutral-50/95 dark:bg-neutral-950/95 backdrop-blur-sm py-4 border-t border-neutral-200 dark:border-neutral-800 mt-8 flex justify-end gap-3 shrink-0 px-6 sm:px-8">
             {isSocietyReadOnly ? (
               <button
                 type="button"
                 onClick={() => { setShowUserForm(false); setEditingUser(null); setName(''); setSurname(''); setEmail(''); setPassword(''); setRole('user'); setCategory(''); setQualification(''); setShooterCode(''); setUserAvatar(''); setBirthDate(''); setPhone(''); setIsCacciatore(false); setIsAmatore(false); }}
-                className="px-6 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-slate-800 text-white hover:bg-slate-700"
+                className="px-6 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700"
               >
                 Chiudi
               </button>
             ) : (
               <>
-                <button type="button" onClick={() => { setShowUserForm(false); setEditingUser(null); setName(''); setSurname(''); setEmail(''); setPassword(''); setRole('user'); setCategory(''); setQualification(''); setShooterCode(''); setUserAvatar(''); setBirthDate(''); setPhone(''); setIsCacciatore(false); setIsAmatore(false); }} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-slate-800 text-white hover:bg-slate-700">
+                <button type="button" onClick={() => { setShowUserForm(false); setEditingUser(null); setName(''); setSurname(''); setEmail(''); setPassword(''); setRole('user'); setCategory(''); setQualification(''); setShooterCode(''); setUserAvatar(''); setBirthDate(''); setPhone(''); setIsCacciatore(false); setIsAmatore(false); }} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700">
                   {t('cancel')}
                 </button>
-                <button type="submit" form="admin-user-form" className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-orange-600 text-white hover:bg-orange-500 shadow-lg shadow-orange-600/20">
+                <button type="submit" form="admin-user-form" className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all bg-orange-600 text-[#ffffff] hover:bg-orange-500 shadow-lg shadow-orange-600/20">
                   {editingUser ? t('save') : t('create_label')}
                 </button>
               </>
@@ -6083,8 +6083,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
       {/* Bulk actions and filters context indicator bar */}
       {(currentUser?.role === 'admin' && (selectedUserIds.length > 0 || (hasBulkActionFilters && sortedUsers.length > 0))) && (
-        <div className="mb-6 p-4 rounded-2xl bg-slate-900 border border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 animate-in slide-in-from-top-3 duration-200">
-          <div className="flex items-center gap-2.5 text-xs font-bold text-slate-300">
+        <div className="mb-6 p-4 rounded-2xl bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 animate-in slide-in-from-top-3 duration-200">
+          <div className="flex items-center gap-2.5 text-xs font-bold text-neutral-700 dark:text-neutral-300">
             <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
             {selectedUserIds.length > 0 ? (
               <span>Selezionati <strong>{selectedUserIds.length}</strong> tiratori. Puoi cancellarli tutti insieme o deselezionarli.</span>
@@ -6100,7 +6100,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
               <button
                 type="button"
                 onClick={() => handleRunFitavLookup({ userIds: selectedUserIds.slice(0, 50), onlyIncomplete: filterIncomplete })}
-                className="w-full sm:w-auto px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white border border-cyan-500 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-cyan-600/10"
+                className="w-full sm:w-auto px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-[#ffffff] border border-cyan-500 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-cyan-600/10"
                 title="Cerca Società, Data di nascita e Categorie su Banca Dati FITAV (max 50 per lotto)"
               >
                 <i className="fas fa-globe"></i> Cerca su FITAV ({Math.min(selectedUserIds.length, 50)})
@@ -6116,7 +6116,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     .map(u => u.id);
                   handleRunFitavLookup({ userIds: batchIds, onlyIncomplete: true });
                 }}
-                className="w-full sm:w-auto px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white border border-cyan-500 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-cyan-600/10"
+                className="w-full sm:w-auto px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-[#ffffff] border border-cyan-500 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-cyan-600/10"
                 title="Cerca nella Banca Dati FITAV i profili incompleti (max 50 per lotto, salvaguardando quelli completi)"
               >
                 <i className="fas fa-globe"></i> Cerca Incompleti su FITAV ({Math.min(sortedUsers.filter(u => isUserIncomplete(u) && (u.shooter_code || (u.name && u.surname))).length, 50)})
@@ -6125,7 +6125,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
             {selectedUserIds.length > 0 && (
               <button 
                 onClick={() => handleBulkDelete()}
-                className="w-full sm:w-auto px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white border border-red-500 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-red-600/10"
+                className="w-full sm:w-auto px-4 py-2.5 bg-red-600 hover:bg-red-500 text-[#ffffff] border border-red-500 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-red-600/10"
               >
                 <i className="fas fa-trash"></i> Elimina selezionati ({selectedUserIds.length})
               </button>
@@ -6133,7 +6133,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
             {hasBulkActionFilters && sortedUsers.filter(u => !isSuperAdminAccount(u) && (isSuperAdminAccount(currentUser) || u.role !== 'admin')).length > 0 && (
               <button 
                 onClick={handleDeleteAllFiltered}
-                className="w-full sm:w-auto px-4 py-2.5 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white border border-red-500/20 hover:border-red-500 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-4 py-2.5 bg-red-600/10 hover:bg-red-600 text-red-600 dark:text-red-500 hover:text-[#ffffff] border border-red-500/20 hover:border-red-500 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 <i className="fas fa-user-minus"></i> Elimina filtrati ({sortedUsers.filter(u => !isSuperAdminAccount(u) && (isSuperAdminAccount(currentUser) || u.role !== 'admin')).length})
               </button>
@@ -6141,7 +6141,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
             {selectedUserIds.length > 0 && (
               <button 
                 onClick={() => setSelectedUserIds([])}
-                className="w-full sm:w-auto px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer text-center"
+                className="w-full sm:w-auto px-4 py-2.5 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer text-center"
               >
                 Annulla
               </button>
@@ -6150,7 +6150,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
         </div>
       )}
 
-      <div className="relative bg-slate-900/50 border border-slate-800 rounded-2xl sm:rounded-3xl overflow-hidden">
+      <div className="relative bg-[#ffffff] dark:bg-neutral-900/50 border border-neutral-200 dark:border-neutral-800 rounded-2xl overflow-hidden shadow-sm">
         <div
           ref={tableScrollRef}
           onScroll={handleTableScroll}
@@ -6158,7 +6158,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
         >
           <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-slate-800 text-[10px] font-black text-slate-500 uppercase tracking-widest">
+            <tr className="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-950/40 text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">
               <th className="py-3 px-4 w-12 text-center">
                 {currentUser?.role === 'admin' && (() => {
                   const selectableUsers = sortedUsers.filter(u => !isSuperAdminAccount(u) && (isSuperAdminAccount(currentUser) || u.role !== 'admin'));
@@ -6175,33 +6175,33 @@ const UserManagement: React.FC<UserManagementProps> = ({
                           setSelectedUserIds(prev => prev.filter(id => !visibleIds.includes(id)));
                         }
                       }}
-                      className="w-4 h-4 rounded border-slate-700 bg-slate-850 text-orange-600 focus:ring-orange-500 cursor-pointer"
+                      className="w-4 h-4 rounded border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-orange-600 focus:ring-orange-500 cursor-pointer"
                     />
                   );
                 })()}
               </th>
-              <th className="py-3 px-4 cursor-pointer hover:text-slate-300 transition-colors group" onClick={() => requestUserSort('name')}>
+              <th className="py-3 px-4 cursor-pointer hover:text-neutral-900 dark:hover:text-neutral-200 transition-colors group" onClick={() => requestUserSort('name')}>
                 {t('name')} {userSortConfig?.key === 'name' ? (userSortConfig?.direction === 'asc' ? <i className="fas fa-sort-up ml-1 text-orange-500"></i> : <i className="fas fa-sort-down ml-1 text-orange-500"></i>) : <i className="fas fa-sort ml-1 opacity-0 group-hover:opacity-50"></i>}
               </th>
-              <th className="py-3 px-4 cursor-pointer hover:text-slate-300 transition-colors group" onClick={() => requestUserSort('shooter_code')}>
+              <th className="py-3 px-4 cursor-pointer hover:text-neutral-900 dark:hover:text-neutral-200 transition-colors group" onClick={() => requestUserSort('shooter_code')}>
                 {t('shooter_code')} {userSortConfig?.key === 'shooter_code' ? (userSortConfig?.direction === 'asc' ? <i className="fas fa-sort-up ml-1 text-orange-500"></i> : <i className="fas fa-sort-down ml-1 text-orange-500"></i>) : <i className="fas fa-sort ml-1 opacity-0 group-hover:opacity-50"></i>}
               </th>
               {currentUser?.role !== 'society' && (
-                <th className="py-3 px-4 cursor-pointer hover:text-slate-300 transition-colors group" onClick={() => requestUserSort('society')}>
+                <th className="py-3 px-4 cursor-pointer hover:text-neutral-900 dark:hover:text-neutral-200 transition-colors group" onClick={() => requestUserSort('society')}>
                   {t('society_label')} {userSortConfig?.key === 'society' ? (userSortConfig?.direction === 'asc' ? <i className="fas fa-sort-up ml-1 text-orange-500"></i> : <i className="fas fa-sort-down ml-1 text-orange-500"></i>) : <i className="fas fa-sort ml-1 opacity-0 group-hover:opacity-50"></i>}
                 </th>
               )}
-              <th className="py-3 px-4 cursor-pointer hover:text-slate-300 transition-colors group" onClick={() => requestUserSort('category')}>
+              <th className="py-3 px-4 cursor-pointer hover:text-neutral-900 dark:hover:text-neutral-200 transition-colors group" onClick={() => requestUserSort('category')}>
                 {t('cat_qual_short')} {userSortConfig?.key === 'category' ? (userSortConfig?.direction === 'asc' ? <i className="fas fa-sort-up ml-1 text-orange-500"></i> : <i className="fas fa-sort-down ml-1 text-orange-500"></i>) : <i className="fas fa-sort ml-1 opacity-0 group-hover:opacity-50"></i>}
               </th>
-              <th className="py-3 px-4 cursor-pointer hover:text-slate-300 transition-colors group" onClick={() => requestUserSort('email')}>
+              <th className="py-3 px-4 cursor-pointer hover:text-neutral-900 dark:hover:text-neutral-200 transition-colors group" onClick={() => requestUserSort('email')}>
                 {t('email')} {userSortConfig?.key === 'email' ? (userSortConfig?.direction === 'asc' ? <i className="fas fa-sort-up ml-1 text-orange-500"></i> : <i className="fas fa-sort-down ml-1 text-orange-500"></i>) : <i className="fas fa-sort ml-1 opacity-0 group-hover:opacity-50"></i>}
               </th>
               <th className="py-3 px-4">
                 {t('phone')}
               </th>
               {currentUser?.role !== 'society' && (
-                <th className="py-3 px-4 cursor-pointer hover:text-slate-300 transition-colors group" onClick={() => requestUserSort('role')}>
+                <th className="py-3 px-4 cursor-pointer hover:text-neutral-900 dark:hover:text-neutral-200 transition-colors group" onClick={() => requestUserSort('role')}>
                   {t('role')} {userSortConfig?.key === 'role' ? (userSortConfig?.direction === 'asc' ? <i className="fas fa-sort-up ml-1 text-orange-500"></i> : <i className="fas fa-sort-down ml-1 text-orange-500"></i>) : <i className="fas fa-sort ml-1 opacity-0 group-hover:opacity-50"></i>}
                 </th>
               )}
@@ -6229,7 +6229,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
             ))}
             {sortedUsers.length === 0 && (
               <tr>
-                <td colSpan={currentUser?.role === 'society' ? 7 : 9} className="py-8 px-4 text-center text-slate-400 text-sm">
+                <td colSpan={currentUser?.role === 'society' ? 7 : 9} className="py-8 px-4 text-center text-neutral-500 dark:text-neutral-400 text-sm">
                   <div className="flex flex-col items-center justify-center gap-3">
                     <span className="italic">{t('no_users_found')}</span>
                     {(currentUser?.role === 'admin' || (currentUser?.role === 'society' && canFitavImport)) && !loading && (userSearchTerm.trim().length >= 2 || (currentUser?.role === 'admin' && userFilterSociety.trim().length > 0)) && (
@@ -6243,7 +6243,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                             autoSearch: true,
                           })
                         }
-                        className="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-black uppercase tracking-wider shadow-lg flex items-center gap-2 cursor-pointer transition-all"
+                        className="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-[#ffffff] text-xs font-black uppercase tracking-wider shadow-lg flex items-center gap-2 cursor-pointer transition-all"
                       >
                         <i className="fas fa-globe"></i>
                         {userSearchTerm.trim().length >= 2
@@ -6266,14 +6266,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
           const pillLeft = floatingBarRect.left + (floatingBarRect.width - pillWidth) / 2;
           return (
             <div
-              className="hidden lg:flex fixed bottom-4 z-40 items-center gap-2.5 px-2.5 py-2 rounded-full bg-slate-900/90 [.light-theme_&]:bg-white/95 backdrop-blur-xl border border-slate-700/70 [.light-theme_&]:border-slate-200 shadow-[0_12px_32px_rgba(0,0,0,0.45)] [.light-theme_&]:shadow-[0_10px_28px_rgba(15,23,42,0.14)] select-none"
+              className="hidden lg:flex fixed bottom-4 z-40 items-center gap-2.5 px-2.5 py-2 rounded-full bg-[#ffffff]/95 dark:bg-neutral-900/90 backdrop-blur-xl border border-neutral-200 dark:border-neutral-700/70 shadow-[0_10px_28px_rgba(15,23,42,0.14)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] select-none"
               style={{ left: `${pillLeft}px`, width: `${pillWidth}px` }}
             >
               <button
                 type="button"
                 onClick={() => scrollTableHorizontally(-260)}
                 disabled={!canScrollLeft}
-                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer text-slate-300 [.light-theme_&]:text-slate-600 hover:bg-orange-600 hover:text-white disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-slate-300 [.light-theme_&]:disabled:hover:text-slate-600 disabled:cursor-default"
+                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer text-neutral-600 dark:text-neutral-300 hover:bg-orange-600 hover:text-[#ffffff] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-600 dark:disabled:hover:text-neutral-300 disabled:cursor-default"
                 title="Scorri a sinistra"
                 aria-label="Scorri a sinistra"
               >
@@ -6291,7 +6291,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 aria-label="Scorrimento orizzontale tabella utenti"
                 className="relative flex-1 h-4 flex items-center cursor-pointer group"
               >
-                <div className="w-full h-1.5 rounded-full bg-slate-800/90 [.light-theme_&]:bg-slate-200 relative overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-neutral-200 dark:bg-neutral-800/90 relative overflow-hidden">
                   <div
                     onPointerDown={handleThumbPointerDown}
                     className={`absolute top-0 bottom-0 rounded-full bg-orange-500 transition-colors cursor-grab active:cursor-grabbing ${
@@ -6311,7 +6311,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 type="button"
                 onClick={() => scrollTableHorizontally(260)}
                 disabled={!canScrollRight}
-                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer text-slate-300 [.light-theme_&]:text-slate-600 hover:bg-orange-600 hover:text-white disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-slate-300 [.light-theme_&]:disabled:hover:text-slate-600 disabled:cursor-default"
+                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer text-neutral-600 dark:text-neutral-300 hover:bg-orange-600 hover:text-[#ffffff] disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-neutral-600 dark:disabled:hover:text-neutral-300 disabled:cursor-default"
                 title="Scorri a destra"
                 aria-label="Scorri a destra"
               >
@@ -6325,15 +6325,15 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
       {/* User Pagination Controls */}
       {totalUsers > usersPerPage && (
-        <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900/50 p-3 sm:p-4 rounded-2xl border border-slate-800/50">
-          <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+        <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#ffffff] dark:bg-neutral-900/50 p-3 sm:p-4 rounded-2xl border border-neutral-200 dark:border-neutral-800/50 shadow-sm">
+          <div className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">
             {t('page_indicator').replace('{{page}}', String(usersPage)).replace('{{total}}', String(Math.ceil(totalUsers / usersPerPage)))}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-full">
             <button
               onClick={() => setUsersPage(prev => Math.max(1, prev - 1))}
               disabled={usersPage === 1}
-              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-slate-700 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-slate-700"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 flex items-center justify-center hover:bg-neutral-200 dark:hover:bg-neutral-700 hover:text-neutral-900 dark:hover:text-[#ffffff] transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-neutral-200 dark:border-neutral-700"
             >
               <i className="fas fa-chevron-left text-xs sm:text-sm"></i>
             </button>
@@ -6358,8 +6358,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     onClick={() => setUsersPage(pageNum)}
                     className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl text-xs font-black transition-all border ${
                       usersPage === pageNum 
-                        ? 'bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-600/20' 
-                        : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700 hover:text-white'
+                        ? 'bg-orange-600 text-[#ffffff] border-orange-500 shadow-lg shadow-orange-600/20' 
+                        : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-200 dark:hover:bg-neutral-700 hover:text-neutral-900 dark:hover:text-[#ffffff]'
                     }`}
                   >
                     {pageNum}
@@ -6371,7 +6371,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
             <button
               onClick={() => setUsersPage(prev => Math.min(Math.ceil(totalUsers / usersPerPage), prev + 1))}
               disabled={usersPage === Math.ceil(totalUsers / usersPerPage)}
-              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-slate-700 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-slate-700"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 flex items-center justify-center hover:bg-neutral-200 dark:hover:bg-neutral-700 hover:text-neutral-900 dark:hover:text-[#ffffff] transition-all disabled:opacity-30 disabled:cursor-not-allowed border border-neutral-200 dark:border-neutral-700"
             >
               <i className="fas fa-chevron-right text-xs sm:text-sm"></i>
             </button>
@@ -6380,16 +6380,16 @@ const UserManagement: React.FC<UserManagementProps> = ({
       )}
 
       {selectedUser && createPortal(
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, () => setSelectedUser(null))}>
-          <div className="bg-slate-950 border border-slate-800 rounded-3xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl relative" onClick={e => e.stopPropagation()}>
-            <div className="relative min-h-[160px] bg-slate-900 bg-gradient-to-br from-slate-900 to-slate-950 border-b border-slate-800 flex items-end p-4 sm:p-6 overflow-hidden">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[1200] flex items-center justify-center p-4" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, () => setSelectedUser(null))}>
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl relative" onClick={e => e.stopPropagation()}>
+            <div className="relative min-h-[160px] bg-neutral-50 dark:bg-neutral-950 border-b border-neutral-200 dark:border-neutral-800 flex items-end p-4 sm:p-6 overflow-hidden">
               {/* Decorative background elements */}
               <div className="absolute top-0 right-0 w-64 h-64 bg-orange-600/10 rounded-full blur-3xl -mr-32 -mt-32"></div>
               <div className="absolute bottom-0 left-0 w-32 h-32 bg-blue-600/5 rounded-full blur-3xl -ml-16 -mb-16"></div>
               
               <button 
                 onClick={() => setSelectedUser(null)} 
-                className="absolute top-3 right-3 sm:top-4 sm:right-4 w-12 h-12 rounded-2xl bg-slate-800 text-slate-400 hover:bg-red-600 hover:text-white transition-all flex items-center justify-center shadow-lg z-20"
+                className="absolute top-3 right-3 sm:top-4 sm:right-4 w-12 h-12 rounded-2xl bg-[#ffffff] dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700 hover:bg-red-600 hover:text-[#ffffff] transition-all flex items-center justify-center shadow-lg z-20"
               >
                 <i className="fas fa-times text-lg"></i>
               </button>
@@ -6397,7 +6397,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
               <div className="relative z-10 w-full pr-10 sm:pr-0">
                 <div className="flex items-end gap-4 translate-y-6">
                   <div 
-                    className={`w-24 h-24 rounded-2xl bg-slate-900 border-4 border-slate-950 flex items-center justify-center shadow-xl overflow-hidden ${
+                    className={`w-24 h-24 rounded-2xl bg-[#ffffff] dark:bg-neutral-900 border-4 border-neutral-200 dark:border-neutral-800 flex items-center justify-center shadow-xl overflow-hidden ${
                       selectedUser.is_logged_in 
                         ? 'border-green-500 shadow-[0_0_15px_rgba(34,197,94,0.4)]' 
                         : ''
@@ -6406,23 +6406,23 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     {selectedUser.avatar ? (
                       <img src={selectedUser.avatar} alt="Avatar" className="w-full h-full object-cover" />
                     ) : (
-                      <i className="fas fa-user text-3xl text-slate-600"></i>
+                      <i className="fas fa-user text-3xl text-neutral-400 dark:text-neutral-600"></i>
                     )}
                   </div>
                   <div className="mb-2">
-                    <h2 className="text-xl sm:text-2xl font-black text-white leading-tight uppercase italic tracking-tighter break-words">{selectedUser.name} {selectedUser.surname}</h2>
+                    <h2 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-[#ffffff] leading-tight uppercase italic tracking-tighter break-words">{selectedUser.name} {selectedUser.surname}</h2>
                     <div className="flex items-center gap-3 mt-1 flex-wrap">
                       {isSuperAdminAccount(selectedUser) ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-1 rounded-md uppercase bg-amber-500/20 text-amber-400 border border-amber-500/40">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-1 rounded-md uppercase bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/40">
                           <i className="fas fa-crown text-[9px]"></i> Super Admin
                         </span>
                       ) : (
-                        <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase ${selectedUser.role === 'admin' ? 'bg-orange-500/20 text-orange-500' : selectedUser.role === 'society' ? 'bg-blue-500/20 text-blue-500' : 'bg-slate-800 text-slate-400'}`}>
+                        <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase ${selectedUser.role === 'admin' ? 'bg-orange-500/20 text-orange-600 dark:text-orange-500' : selectedUser.role === 'society' ? 'bg-blue-500/20 text-blue-600 dark:text-blue-500' : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-400'}`}>
                           {selectedUser.role === 'user' ? 'Tiratore' : selectedUser.role === 'society' ? 'Società' : 'Admin'}
                         </span>
                       )}
                       {selectedUser.is_logged_in && (
-                        <span className="text-[10px] font-bold px-2 py-1 rounded-md uppercase bg-green-500/20 text-green-500 flex items-center gap-1">
+                        <span className="text-[10px] font-bold px-2 py-1 rounded-md uppercase bg-green-500/20 text-green-600 dark:text-green-500 flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span> Online
                         </span>
                       )}
@@ -6435,9 +6435,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
             <div className="p-6 pt-10 space-y-6 max-h-[70vh] overflow-y-auto custom-scrollbar">
               <div className="grid grid-cols-2 gap-4">
                 {selectedUser.email && (
-                  <div className="col-span-2 bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('email')}</p>
-                    <div className="text-sm font-bold text-white break-all">
+                  <div className="col-span-2 bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800/80">
+                    <p className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-1">{t('email')}</p>
+                    <div className="text-sm font-bold text-neutral-900 dark:text-[#ffffff] break-all">
                       <MaskedContactReveal
                         value={selectedUser.email}
                         field="email"
@@ -6450,9 +6450,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   </div>
                 )}
                 {selectedUser.claim_status === 'pending' && selectedUser.pending_claim_email && (
-                  <div className="col-span-2 bg-cyan-950/30 rounded-2xl p-4 border border-cyan-500/30">
-                    <p className="text-[10px] font-black text-cyan-400 uppercase tracking-widest mb-1">Email richiesta attivazione</p>
-                    <div className="text-sm font-bold text-white break-all">
+                  <div className="col-span-2 bg-cyan-500/10 rounded-2xl p-4 border border-cyan-500/30">
+                    <p className="text-[10px] font-black text-cyan-700 dark:text-cyan-400 uppercase tracking-widest mb-1">Email richiesta attivazione</p>
+                    <div className="text-sm font-bold text-neutral-900 dark:text-[#ffffff] break-all">
                       <MaskedContactReveal
                         value={selectedUser.pending_claim_email}
                         field="pending_claim_email"
@@ -6465,9 +6465,9 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   </div>
                 )}
                 {selectedUser.phone && (
-                  <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('phone')}</p>
-                    <div className="text-sm font-bold text-white">
+                  <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800/80">
+                    <p className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-1">{t('phone')}</p>
+                    <div className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">
                       <MaskedContactReveal
                         value={selectedUser.phone}
                         field="phone"
@@ -6480,62 +6480,62 @@ const UserManagement: React.FC<UserManagementProps> = ({
                   </div>
                 )}
                 {selectedUser.birth_date && (
-                  <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('birth_date')}</p>
-                    <p className="text-sm font-bold text-white">
+                  <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800/80">
+                    <p className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-1">{t('birth_date')}</p>
+                    <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">
                       {new Date(selectedUser.birth_date).toLocaleDateString(language === 'it' ? 'it-IT' : 'en-US')}
                     </p>
                   </div>
                 )}
                 {selectedUser.society && (
-                  <div className="col-span-2 bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('club')}</p>
-                    <p className="text-sm font-bold text-white flex items-center gap-2">
+                  <div className="col-span-2 bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800/80">
+                    <p className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-1">{t('club')}</p>
+                    <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff] flex items-center gap-2">
                       <i className="fas fa-building text-orange-500"></i>
                       {selectedUser.society}
                       {societies.find(s => s.name === selectedUser.society)?.code && (
-                        <span className="text-slate-400">({societies.find(s => s.name === selectedUser.society)?.code})</span>
+                        <span className="text-neutral-500 dark:text-neutral-400">({societies.find(s => s.name === selectedUser.society)?.code})</span>
                       )}
                     </p>
                   </div>
                 )}
                 {selectedUser.shooter_code && (
-                  <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">
+                  <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800/80">
+                    <p className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-1">
                       {selectedUser.role === 'society' ? t('club_code') : t('shooter_code')}
                     </p>
-                    <p className="text-sm font-bold text-white uppercase">{selectedUser.shooter_code}</p>
+                    <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff] uppercase">{selectedUser.shooter_code}</p>
                   </div>
                 )}
                 {getUserCategory(selectedUser) && !((currentUser?.role === 'admin' || currentUser?.role === 'society') && !selectedUser.is_cacciatore && !selectedUser.is_amatore && selectedUser.discipline_categories) && (
-                  <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('category')}</p>
-                    <p className="text-sm font-bold text-white uppercase">{getUserCategory(selectedUser)}</p>
+                  <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800/80">
+                    <p className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-1">{t('category')}</p>
+                    <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff] uppercase">{getUserCategory(selectedUser)}</p>
                   </div>
                 )}
                 {selectedUser.qualification && (
-                  <div className={`bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50 ${((currentUser?.role === 'admin' || currentUser?.role === 'society') && !selectedUser.is_cacciatore && !selectedUser.is_amatore && selectedUser.discipline_categories) ? 'col-span-2' : ''}`}>
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{t('qualification')}</p>
-                    <p className="text-sm font-bold text-white">{selectedUser.qualification}</p>
+                  <div className={`bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800/80 ${((currentUser?.role === 'admin' || currentUser?.role === 'society') && !selectedUser.is_cacciatore && !selectedUser.is_amatore && selectedUser.discipline_categories) ? 'col-span-2' : ''}`}>
+                    <p className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-1">{t('qualification')}</p>
+                    <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">{selectedUser.qualification}</p>
                   </div>
                 )}
                 {(currentUser?.role === 'admin' || currentUser?.role === 'society') && !selectedUser.is_cacciatore && !selectedUser.is_amatore && (selectedUser.role === 'user' || selectedUser.role === 'admin') && (
-                    <div className="col-span-2 bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50">
-                        <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Discipline Categories</p>
-                        <p className="text-sm font-bold text-white">{selectedUser.discipline_categories || 'Nessuna'}</p>
+                    <div className="col-span-2 bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800/80">
+                        <p className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-1">Discipline Categories</p>
+                        <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff]">{selectedUser.discipline_categories || 'Nessuna'}</p>
                     </div>
                 )}
                 {Array.isArray(selectedUser.scheduled_categories) && selectedUser.scheduled_categories.length > 0 && (
                   <div className="col-span-2 bg-amber-500/10 rounded-2xl p-4 border border-amber-500/30 space-y-2">
-                    <p className="text-[10px] font-black text-amber-300 uppercase tracking-widest flex items-center gap-1.5">
+                    <p className="text-[10px] font-black text-amber-700 dark:text-amber-300 uppercase tracking-widest flex items-center gap-1.5">
                       <i className="fas fa-clock"></i> Aggiornamenti Categoria Programmati
                     </p>
                     <div className="space-y-1.5">
                       {selectedUser.scheduled_categories.map((sc: any) => (
-                        <div key={sc.id} className="text-xs text-amber-100 flex flex-wrap items-center gap-1.5">
-                          <span className="font-black text-amber-300">Dal {formatDateIt(sc.effective_date)}:</span>
+                        <div key={sc.id} className="text-xs text-amber-800 dark:text-amber-100 flex flex-wrap items-center gap-1.5">
+                          <span className="font-black text-amber-700 dark:text-amber-300">Dal {formatDateIt(sc.effective_date)}:</span>
                           <span>{formatScheduledDisciplinesText(sc)}</span>
-                          <i className="fas fa-arrow-right text-[10px] text-amber-400"></i>
+                          <i className="fas fa-arrow-right text-[10px] text-amber-600 dark:text-amber-400"></i>
                           <span className="font-black">{sc.new_category || sc.new_discipline_categories}</span>
                         </div>
                       ))}
@@ -6545,12 +6545,12 @@ const UserManagement: React.FC<UserManagementProps> = ({
               </div>
             </div>
 
-            <div className="sticky bottom-0 bg-slate-900/95 backdrop-blur-sm p-6 border-t border-slate-800 flex flex-wrap gap-3">
+            <div className="sticky bottom-0 bg-neutral-50/95 dark:bg-neutral-950/95 backdrop-blur-sm p-6 border-t border-neutral-200 dark:border-neutral-800 flex flex-wrap gap-3">
               {currentUser?.role === 'admin' && selectedUser.role !== 'society' && (selectedUser.shooter_code || (selectedUser.name && selectedUser.surname)) && (
                 <button
                   type="button"
                   onClick={() => handleRunFitavLookup({ userIds: [selectedUser.id] })}
-                  className="flex-1 py-4 rounded-2xl bg-cyan-600 text-white font-black text-xs uppercase tracking-widest hover:bg-cyan-500 transition-all flex items-center justify-center gap-2 border border-cyan-500 shadow-lg cursor-pointer"
+                  className="flex-1 py-4 rounded-2xl bg-cyan-600 text-[#ffffff] font-black text-xs uppercase tracking-widest hover:bg-cyan-500 transition-all flex items-center justify-center gap-2 border border-cyan-500 shadow-lg cursor-pointer"
                   title="Cerca Società, Data di nascita e Categorie su FITAV.it"
                 >
                   <i className="fas fa-globe"></i> Cerca FITAV
@@ -6570,7 +6570,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       setShowUserForm(true);
                     }} 
                     disabled={!canEditSelected}
-                    className="flex-1 py-4 rounded-2xl bg-slate-800 text-white font-black text-xs uppercase tracking-widest hover:bg-slate-700 transition-all flex items-center justify-center gap-2 border border-slate-700 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 py-4 rounded-2xl bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-[#ffffff] font-black text-xs uppercase tracking-widest hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-all flex items-center justify-center gap-2 border border-neutral-200 dark:border-neutral-700 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
                     title={
                       !canEditSelected
                         ? (currentUser?.role === 'society' ? 'Non modificabile dalla società' : 'Solo il Super Admin può modificare altri Admin')
@@ -6595,7 +6595,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       handleDelete(selectedUser.id);
                     }} 
                     disabled={!canDeleteSelected}
-                    className="flex-1 py-4 rounded-2xl bg-red-900/30 text-red-500 font-black text-xs uppercase tracking-widest hover:bg-red-900/50 transition-all flex items-center justify-center gap-2 border border-red-900/50 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 py-4 rounded-2xl bg-red-500/10 text-red-600 dark:text-red-500 font-black text-xs uppercase tracking-widest hover:bg-red-500/20 transition-all flex items-center justify-center gap-2 border border-red-500/30 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
                     title={selectedIsSuperAdmin ? t('cannot_delete_main_account') : (!canDeleteSelected ? 'Solo il Super Admin può eliminare altri Admin' : t('delete'))}
                   >
                     <i className="fas fa-trash-alt"></i> {t('delete')}
@@ -6608,14 +6608,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
       , document.body)}
 
       {isImporting && createPortal(
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex flex-col items-center justify-center p-4">
-          <div className="relative flex flex-col items-center max-w-sm text-center">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[9999] flex flex-col items-center justify-center p-4">
+          <div className="relative flex flex-col items-center max-w-sm text-center bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 shadow-2xl">
             {/* Spinning custom circular animation */}
-            <div className="w-16 h-16 rounded-full border-4 border-slate-800 border-t-orange-500 animate-spin mb-6"></div>
-            <h3 className="text-xl font-black text-white uppercase italic tracking-wider mb-2">
+            <div className="w-16 h-16 rounded-full border-4 border-neutral-200 dark:border-neutral-800 border-t-orange-500 animate-spin mb-6"></div>
+            <h3 className="text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase italic tracking-wider mb-2">
               Elaborazione in Corso
             </h3>
-            <p className="text-slate-400 text-sm">
+            <p className="text-neutral-500 dark:text-neutral-400 text-sm">
               Il sistema sta analizzando, creando e aggiornando i profili dei tiratori. Non chiudere questa pagina.
             </p>
           </div>
@@ -6623,23 +6623,23 @@ const UserManagement: React.FC<UserManagementProps> = ({
       , document.body)}
 
       {importResults && createPortal(
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[9990] flex items-center justify-center p-4" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, () => setImportResults(null))}>
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[9990] flex items-center justify-center p-4" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, () => setImportResults(null))}>
           <div 
-            className="bg-slate-950 border border-slate-800/80 rounded-3xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl relative" 
+            className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl relative" 
             onClick={e => e.stopPropagation()}
           >
             {/* Header with decorative visuals */}
-            <div className="relative bg-slate-900 border-b border-slate-800/60 p-6 flex items-center justify-between overflow-hidden">
+            <div className="relative bg-neutral-50 dark:bg-neutral-950/60 border-b border-neutral-200 dark:border-neutral-800 p-6 flex items-center justify-between overflow-hidden">
               <div className="absolute top-0 right-0 w-48 h-48 bg-orange-600/10 rounded-full blur-3xl -mr-24 -mt-24"></div>
               <div className="relative z-10">
-                <h3 className="text-lg font-black text-white uppercase italic tracking-wider flex items-center gap-2">
+                <h3 className="text-lg font-black text-neutral-900 dark:text-[#ffffff] uppercase italic tracking-wider flex items-center gap-2">
                   <i className="fas fa-file-import text-orange-500"></i> Risultato Importazione
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">Sintesi dell'elaborazione del file Excel</p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">Sintesi dell'elaborazione del file Excel</p>
               </div>
               <button 
                 onClick={() => setImportResults(null)} 
-                className="relative z-10 w-10 h-10 rounded-xl bg-slate-800 hover:bg-red-600/20 hover:text-red-500 text-slate-400 transition-all flex items-center justify-center shadow-md cursor-pointer"
+                className="relative z-10 w-10 h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-red-600/20 hover:text-red-500 text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700 transition-all flex items-center justify-center shadow-md cursor-pointer"
               >
                 <i className="fas fa-times text-md"></i>
               </button>
@@ -6649,40 +6649,40 @@ const UserManagement: React.FC<UserManagementProps> = ({
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {/* Summary KPIs */}
               <div className="grid grid-cols-3 gap-3">
-                <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50 text-center">
-                  <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-1">Nuovi Caricati</p>
-                  <p className="text-2xl font-black text-white">{importResults.created}</p>
+                <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800 text-center">
+                  <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-500 uppercase tracking-widest mb-1">Nuovi Caricati</p>
+                  <p className="text-2xl font-black text-neutral-900 dark:text-[#ffffff]">{importResults.created}</p>
                 </div>
-                <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50 text-center">
-                  <p className="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-1">Aggiornati</p>
-                  <p className="text-2xl font-black text-white">{importResults.updated}</p>
+                <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800 text-center">
+                  <p className="text-[10px] font-black text-blue-600 dark:text-blue-500 uppercase tracking-widest mb-1">Aggiornati</p>
+                  <p className="text-2xl font-black text-neutral-900 dark:text-[#ffffff]">{importResults.updated}</p>
                 </div>
-                <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800/50 text-center">
-                  <p className="text-[10px] font-black text-red-500 uppercase tracking-widest mb-1">Errori</p>
-                  <p className="text-2xl font-black text-white">{importResults.errors}</p>
+                <div className="bg-neutral-50 dark:bg-neutral-950/60 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800 text-center">
+                  <p className="text-[10px] font-black text-red-600 dark:text-red-500 uppercase tracking-widest mb-1">Errori</p>
+                  <p className="text-2xl font-black text-neutral-900 dark:text-[#ffffff]">{importResults.errors}</p>
                 </div>
               </div>
 
               {/* Updates Details Log */}
               {importResults.updatedDetails && importResults.updatedDetails.length > 0 && (
                 <div className="space-y-3">
-                  <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                  <h4 className="text-xs font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-wider flex items-center gap-2">
                     <i className="fas fa-exchange-alt text-blue-500"></i> Dettaglio Utenti Aggiornati
                   </h4>
-                  <div className="border border-slate-800 rounded-2xl divide-y divide-slate-800 max-h-72 overflow-y-auto bg-slate-900/10 shrink-0">
+                  <div className="border border-neutral-200 dark:border-neutral-800 rounded-2xl divide-y divide-neutral-200 dark:divide-neutral-800 max-h-72 overflow-y-auto bg-neutral-50/50 dark:bg-neutral-950/40 shrink-0">
                     {importResults.updatedDetails.map((userDetail: any, idx: number) => (
                       <div key={idx} className="p-4 space-y-2">
                         <div className="flex items-center justify-between flex-wrap gap-2">
-                          <p className="text-sm font-black text-white uppercase italic tracking-tight">
+                          <p className="text-sm font-black text-neutral-900 dark:text-[#ffffff] uppercase italic tracking-tight">
                             {userDetail.name} {userDetail.surname}
                           </p>
-                          <span className="text-[10px] font-medium text-slate-400">
+                          <span className="text-[10px] font-medium text-neutral-500 dark:text-neutral-400">
                             {userDetail.email}
                           </span>
                         </div>
                         <ul className="space-y-1 pl-3 border-l-2 border-orange-500/40">
                           {userDetail.changes.map((change: string, changeIdx: number) => (
-                            <li key={changeIdx} className="text-xs text-slate-200 flex items-center gap-2 leading-relaxed">
+                            <li key={changeIdx} className="text-xs text-neutral-700 dark:text-neutral-200 flex items-center gap-2 leading-relaxed">
                               <span className="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0"></span>
                               <span>{change}</span>
                             </li>
@@ -6696,10 +6696,10 @@ const UserManagement: React.FC<UserManagementProps> = ({
             </div>
 
             {/* Action button at bottom */}
-            <div className="p-6 bg-slate-900/90 border-t border-slate-800 flex justify-end">
+            <div className="p-6 bg-neutral-50 dark:bg-neutral-950/60 border-t border-neutral-200 dark:border-neutral-800 flex justify-end">
               <button 
                 onClick={() => setImportResults(null)}
-                className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-black text-xs uppercase tracking-widest transition-all shadow-lg cursor-pointer"
+                className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-[#ffffff] font-black text-xs uppercase tracking-widest transition-all shadow-lg cursor-pointer"
               >
                 Chiudi
               </button>
@@ -6709,26 +6709,26 @@ const UserManagement: React.FC<UserManagementProps> = ({
       , document.body)}
 
       {validationRows && createPortal(
-        <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[9980] flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[9980] flex items-center justify-center p-4">
           <div 
-            className="bg-slate-950 border border-slate-800 rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl relative"
+            className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl relative"
           >
             {/* Header */}
-            <div className="relative bg-slate-900 border-b border-slate-800 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between overflow-hidden gap-4">
+            <div className="relative bg-neutral-50 dark:bg-neutral-950/60 border-b border-neutral-200 dark:border-neutral-800 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between overflow-hidden gap-4">
               <div className="absolute top-0 right-0 w-64 h-64 bg-orange-600/10 rounded-full blur-3xl -mr-32 -mt-32"></div>
               <div className="relative z-10">
-                <h3 className="text-xl font-black text-white uppercase italic tracking-wider flex items-center gap-2">
+                <h3 className="text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase italic tracking-wider flex items-center gap-2">
                   <i className="fas fa-user-check text-orange-500 animate-pulse"></i> Validazione Importazione Utenti
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">Risolvi le omonime e decidi se integrare i profili o sdoppiarli prima del salvataggio finale</p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">Risolvi le omonime e decidi se integrare i profili o sdoppiarli prima del salvataggio finale</p>
               </div>
               <div className="relative z-10 shrink-0 flex items-center gap-3">
-                <span className="bg-slate-800 border border-slate-700 text-xs text-slate-300 font-bold px-3 py-1.5 rounded-xl">
+                <span className="bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-xs text-neutral-700 dark:text-neutral-300 font-bold px-3 py-1.5 rounded-xl">
                   {validationRows.length} tiratori trovati nel file
                 </span>
                 <button 
                   onClick={() => setValidationRows(null)} 
-                  className="w-10 h-10 rounded-xl bg-slate-800 hover:bg-red-600/20 hover:text-red-500 text-slate-400 transition-all flex items-center justify-center shadow-md cursor-pointer"
+                  className="w-10 h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-red-600/20 hover:text-red-500 text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700 transition-all flex items-center justify-center shadow-md cursor-pointer"
                 >
                   <i className="fas fa-times text-md"></i>
                 </button>
@@ -6736,19 +6736,19 @@ const UserManagement: React.FC<UserManagementProps> = ({
             </div>
 
             {/* Tabs for quick filtering */}
-            <div className="bg-slate-900/40 border-b border-slate-800/80 p-4 flex gap-3 overflow-x-auto shrink-0 justify-center">
+            <div className="bg-neutral-50/70 dark:bg-neutral-900/40 border-b border-neutral-200 dark:border-neutral-800/80 p-4 flex gap-3 overflow-x-auto shrink-0 justify-center">
               <button
                 type="button"
                 onClick={() => setImportFilterTab('all')}
                 className={`px-4 py-2 rounded-xl border text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
                   importFilterTab === 'all'
-                    ? 'border-slate-700 bg-slate-800 text-white shadow-lg'
-                    : 'border-slate-800/60 bg-slate-950/40 text-slate-400 hover:border-slate-800 hover:text-slate-300'
+                    ? 'border-neutral-900 dark:border-neutral-700 bg-neutral-900 dark:bg-neutral-800 text-[#ffffff] shadow-lg'
+                    : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-950/40 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700 hover:text-neutral-900 dark:hover:text-neutral-200'
                 }`}
               >
                 <span>Tutti</span>
                 <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${
-                  importFilterTab === 'all' ? 'bg-orange-600 text-white' : 'bg-slate-800 text-slate-400'
+                  importFilterTab === 'all' ? 'bg-orange-600 text-[#ffffff]' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
                 }`}>
                   {validationRows.length}
                 </span>
@@ -6759,14 +6759,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 onClick={() => setImportFilterTab('update')}
                 className={`px-4 py-2 rounded-xl border text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
                   importFilterTab === 'update'
-                    ? 'border-blue-500/50 bg-blue-900/40 text-blue-200 shadow-[0_0_15px_rgba(59,130,246,0.1)]'
-                    : 'border-slate-800/60 bg-slate-950/40 text-slate-400 hover:border-blue-500/30 hover:text-blue-400/80'
+                    ? 'border-blue-500/50 bg-blue-500/15 text-blue-700 dark:text-blue-200 shadow-[0_0_15px_rgba(59,130,246,0.1)]'
+                    : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-950/40 text-neutral-600 dark:text-neutral-400 hover:border-blue-500/30 hover:text-blue-600 dark:hover:text-blue-400'
                 }`}
               >
                 <i className="fas fa-sync-alt"></i>
                 <span>Da Aggiornare</span>
                 <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${
-                  importFilterTab === 'update' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400'
+                  importFilterTab === 'update' ? 'bg-blue-600 text-[#ffffff]' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
                 }`}>
                   {validationRows.filter((v: any) => v.decisionAction === 'update').length}
                 </span>
@@ -6777,14 +6777,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 onClick={() => setImportFilterTab('create')}
                 className={`px-4 py-2 rounded-xl border text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
                   importFilterTab === 'create'
-                    ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.1)]'
-                    : 'border-slate-800/60 bg-slate-950/40 text-slate-400 hover:border-emerald-500/30 hover:text-emerald-400/80'
+                    ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.1)]'
+                    : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-950/40 text-neutral-600 dark:text-neutral-400 hover:border-emerald-500/30 hover:text-emerald-600 dark:hover:text-emerald-400'
                 }`}
               >
                 <i className="fas fa-plus"></i>
                 <span>Nuovi</span>
                 <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${
-                  importFilterTab === 'create' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400'
+                  importFilterTab === 'create' ? 'bg-emerald-600 text-[#ffffff]' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
                 }`}>
                   {validationRows.filter((v: any) => v.decisionAction === 'create').length}
                 </span>
@@ -6795,14 +6795,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 onClick={() => setImportFilterTab('conflict')}
                 className={`px-4 py-2 rounded-xl border text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
                   importFilterTab === 'conflict'
-                    ? 'border-orange-500/50 bg-orange-500/10 text-orange-400 shadow-[0_0_15px_rgba(249,115,22,0.1)]'
-                    : 'border-slate-800/60 bg-slate-950/40 text-slate-400 hover:border-orange-500/30 hover:text-orange-400/80'
+                    ? 'border-orange-500/50 bg-orange-500/15 text-orange-700 dark:text-orange-400 shadow-[0_0_15px_rgba(249,115,22,0.1)]'
+                    : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-950/40 text-neutral-600 dark:text-neutral-400 hover:border-orange-500/30 hover:text-orange-600 dark:hover:text-orange-400'
                 }`}
               >
                 <i className="fas fa-exclamation-triangle"></i>
                 <span>Conflitti</span>
                 <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${
-                  importFilterTab === 'conflict' ? 'bg-orange-600 text-white' : 'bg-slate-800 text-slate-400'
+                  importFilterTab === 'conflict' ? 'bg-orange-600 text-[#ffffff]' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
                 }`}>
                   {validationRows.filter((v: any) => v.state === 'conflict_omonimia').length}
                 </span>
@@ -6813,14 +6813,14 @@ const UserManagement: React.FC<UserManagementProps> = ({
                 onClick={() => setImportFilterTab('lady')}
                 className={`px-4 py-2 rounded-xl border text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
                   importFilterTab === 'lady'
-                    ? 'border-pink-500/50 bg-pink-500/10 text-pink-400 shadow-[0_0_15px_rgba(236,72,153,0.1)]'
-                    : 'border-slate-800/60 bg-slate-950/40 text-slate-400 hover:border-pink-500/30 hover:text-pink-400/80'
+                    ? 'border-pink-500/50 bg-pink-500/15 text-pink-700 dark:text-pink-400 shadow-[0_0_15px_rgba(236,72,153,0.1)]'
+                    : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-950/40 text-neutral-600 dark:text-neutral-400 hover:border-pink-500/30 hover:text-pink-600 dark:hover:text-pink-400'
                 }`}
               >
-                <i className="fas fa-venus text-pink-400"></i>
+                <i className="fas fa-venus text-pink-500 dark:text-pink-400"></i>
                 <span>Lady</span>
                 <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${
-                  importFilterTab === 'lady' ? 'bg-pink-600 text-white' : 'bg-slate-800 text-slate-400'
+                  importFilterTab === 'lady' ? 'bg-pink-600 text-[#ffffff]' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
                 }`}>
                   {validationRows.filter((v: any) => v.user?.qualification === 'LAD').length}
                 </span>
@@ -6848,19 +6848,19 @@ const UserManagement: React.FC<UserManagementProps> = ({
                     key={index} 
                     className={`border rounded-2xl transition-all overflow-hidden ${
                       isConflict 
-                        ? 'border-orange-500 bg-orange-500/[0.02] shadow-[0_0_20px_rgba(249,115,22,0.05)]' 
+                        ? 'border-orange-500 bg-orange-500/[0.03] shadow-[0_0_20px_rgba(249,115,22,0.05)]' 
                         : isUpdate 
-                          ? 'border-blue-500/40 bg-blue-500/[0.01]' 
-                          : 'border-slate-800/80 bg-slate-950'
+                          ? 'border-blue-500/40 bg-blue-500/[0.02]' 
+                          : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-950'
                     }`}
                   >
                     {/* State banner */}
                     <div className={`px-4 py-2 border-b flex items-center justify-between gap-3 text-xs font-black uppercase tracking-widest ${
                       isConflict 
-                        ? 'bg-orange-500/10 border-orange-500/30 text-orange-400' 
+                        ? 'bg-orange-500/10 border-orange-500/30 text-orange-700 dark:text-orange-400' 
                         : isUpdate 
-                          ? 'bg-blue-900/40 border-blue-500/50 text-blue-200' 
-                          : 'bg-emerald-500/5 border-emerald-500/10 text-emerald-400'
+                          ? 'bg-blue-500/15 border-blue-500/40 text-blue-700 dark:text-blue-200' 
+                          : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400'
                     }`}>
                       <span className="flex items-center gap-2">
                         {isConflict && <i className="fas fa-exclamation-triangle"></i>}
@@ -6878,28 +6878,28 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       {isConflict ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           {/* File data (excel) */}
-                          <div className="bg-slate-900/60 rounded-xl p-4 border border-slate-800">
-                            <h5 className="text-[10px] font-black text-orange-500 uppercase tracking-widest mb-3">Da file caricato (Excel)</h5>
+                          <div className="bg-[#ffffff] dark:bg-neutral-900/60 rounded-xl p-4 border border-neutral-200 dark:border-neutral-800">
+                            <h5 className="text-[10px] font-black text-orange-600 dark:text-orange-500 uppercase tracking-widest mb-3">Da file caricato (Excel)</h5>
                             <div className="space-y-2">
-                              <p className="text-sm font-black text-white italic">{v.user.name} {v.user.surname}</p>
-                              <div className="grid grid-cols-2 gap-2 text-xs text-slate-300">
-                                <div><span className="text-slate-400">Codice:</span> <span className="font-mono uppercase">{v.user.shooter_code || 'Non inserito'}</span></div>
-                                <div><span className="text-slate-400">Email:</span> <span>{v.user.email}</span></div>
-                                <div><span className="text-slate-400">Società:</span> <span className="italic">{v.user.society || 'Nessuna'}</span></div>
-                                <div><span className="text-slate-400">Qualifica:</span> <span>{v.user.qualification || 'Nessuna'}</span></div>
+                              <p className="text-sm font-black text-neutral-900 dark:text-[#ffffff] italic">{v.user.name} {v.user.surname}</p>
+                              <div className="grid grid-cols-2 gap-2 text-xs text-neutral-700 dark:text-neutral-300">
+                                <div><span className="text-neutral-500 dark:text-neutral-400">Codice:</span> <span className="font-mono uppercase">{v.user.shooter_code || 'Non inserito'}</span></div>
+                                <div><span className="text-neutral-500 dark:text-neutral-400">Email:</span> <span>{v.user.email}</span></div>
+                                <div><span className="text-neutral-500 dark:text-neutral-400">Società:</span> <span className="italic">{v.user.society || 'Nessuna'}</span></div>
+                                <div><span className="text-neutral-500 dark:text-neutral-400">Qualifica:</span> <span>{v.user.qualification || 'Nessuna'}</span></div>
                               </div>
                             </div>
                           </div>
 
                           {/* Existing data (db) */}
-                          <div className="bg-slate-900/50 rounded-xl p-4 border border-slate-800/60">
-                            <h5 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Esistente nel database</h5>
+                          <div className="bg-[#ffffff] dark:bg-neutral-900/50 rounded-xl p-4 border border-neutral-200 dark:border-neutral-800/60">
+                            <h5 className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-3">Esistente nel database</h5>
                             <div className="space-y-2">
-                              <p className="text-sm font-black text-slate-200 italic">{v.existing?.name} {v.existing?.surname}</p>
-                              <div className="grid grid-cols-2 gap-2 text-xs text-slate-300 font-medium">
-                                <div><span className="text-slate-400">Codice:</span> <span className="font-mono uppercase">{v.existing?.shooter_code || 'Non impostato'}</span></div>
-                                <div><span className="text-slate-400">Email:</span> <span>{v.existing?.email}</span></div>
-                                <div><span className="text-slate-400">Società:</span> <span className="italic">{v.existing?.society || 'Nessuna'}</span></div>
+                              <p className="text-sm font-black text-neutral-800 dark:text-neutral-200 italic">{v.existing?.name} {v.existing?.surname}</p>
+                              <div className="grid grid-cols-2 gap-2 text-xs text-neutral-700 dark:text-neutral-300 font-medium">
+                                <div><span className="text-neutral-500 dark:text-neutral-400">Codice:</span> <span className="font-mono uppercase">{v.existing?.shooter_code || 'Non impostato'}</span></div>
+                                <div><span className="text-neutral-500 dark:text-neutral-400">Email:</span> <span>{v.existing?.email}</span></div>
+                                <div><span className="text-neutral-500 dark:text-neutral-400">Società:</span> <span className="italic">{v.existing?.society || 'Nessuna'}</span></div>
                               </div>
                             </div>
                           </div>
@@ -6907,24 +6907,24 @@ const UserManagement: React.FC<UserManagementProps> = ({
                       ) : (
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                           <div>
-                            <p className="text-sm font-black text-white italic flex items-center gap-2">
+                            <p className="text-sm font-black text-neutral-900 dark:text-[#ffffff] italic flex items-center gap-2">
                               {v.user.name} {v.user.surname}
                               {v.user.qualification === 'LAD' && (
-                                <span className="inline-flex items-center gap-1 bg-pink-500/10 text-pink-400 border border-pink-500/30 font-black uppercase text-[9px] tracking-wider px-2 py-0.5 rounded-md shadow-[0_0_10px_rgba(236,72,153,0.1)] animate-pulse">
+                                <span className="inline-flex items-center gap-1 bg-pink-500/10 text-pink-600 dark:text-pink-400 border border-pink-500/30 font-black uppercase text-[9px] tracking-wider px-2 py-0.5 rounded-md shadow-[0_0_10px_rgba(236,72,153,0.1)] animate-pulse">
                                   <i className="fas fa-venus text-[10px]"></i> Qualifica Lady
                                 </span>
                               )}
                             </p>
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-slate-300">
-                              <span><i className="fas fa-envelope text-slate-400 mr-1"></i> {v.user.email}</span>
-                              {v.user.shooter_code && <span><i className="fas fa-id-card text-slate-400 mr-1 font-mono"></i> <span className="uppercase">{v.user.shooter_code}</span></span>}
-                              {v.user.society && <span><i className="fas fa-building text-slate-400 mr-1"></i> <span className="italic">{v.user.society}</span></span>}
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-neutral-600 dark:text-neutral-300">
+                              <span><i className="fas fa-envelope text-neutral-400 mr-1"></i> {v.user.email}</span>
+                              {v.user.shooter_code && <span><i className="fas fa-id-card text-neutral-400 mr-1 font-mono"></i> <span className="uppercase">{v.user.shooter_code}</span></span>}
+                              {v.user.society && <span><i className="fas fa-building text-neutral-400 mr-1"></i> <span className="italic">{v.user.society}</span></span>}
                             </div>
                           </div>
                           {isUpdate && v.existing && (
-                            <div className="text-xs text-slate-400 flex items-center gap-1">
+                            <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-1">
                               <span>Aggiornerà il profilo:</span>
-                              <span className="font-bold text-slate-200 bg-slate-900 border border-slate-800 px-2 py-1 rounded-lg">
+                              <span className="font-bold text-neutral-800 dark:text-neutral-200 bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-2 py-1 rounded-lg">
                                 ID {v.existing.id} - {v.existing.name} {v.existing.surname}
                               </span>
                             </div>
@@ -6936,25 +6936,25 @@ const UserManagement: React.FC<UserManagementProps> = ({
                         const diffs = getProposedChanges(v);
                         if (diffs.length === 0) {
                           return (
-                            <div className="bg-slate-900/30 border border-slate-800/60 rounded-xl p-3 text-xs text-slate-300 italic mt-2">
-                              <i className="fas fa-info-circle text-slate-400 mr-2"></i>
+                            <div className="bg-neutral-100/70 dark:bg-neutral-900/30 border border-neutral-200 dark:border-neutral-800/60 rounded-xl p-3 text-xs text-neutral-600 dark:text-neutral-300 italic mt-2">
+                              <i className="fas fa-info-circle text-neutral-400 mr-2"></i>
                               Tutti i dati personali nel database coincidono con il file Excel. Nessuna modifica necessaria.
                             </div>
                           );
                         }
                         return (
-                          <div className="bg-blue-950/20 border border-blue-500/20 rounded-xl p-4 space-y-2 animate-in fade-in duration-300 mt-2">
-                            <h6 className="text-[10px] font-black text-blue-400 uppercase tracking-widest flex items-center gap-1.5">
+                          <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 space-y-2 animate-in fade-in duration-300 mt-2">
+                            <h6 className="text-[10px] font-black text-blue-700 dark:text-blue-400 uppercase tracking-widest flex items-center gap-1.5">
                               <i className="fas fa-exchange-alt"></i> Modifiche personali che verranno salvate:
                             </h6>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
                               {diffs.map((d, dIdx) => (
-                                <div key={dIdx} className="bg-slate-950/45 border border-slate-800/40 rounded-lg p-2.5 flex flex-col justify-between text-xs hover:border-blue-500/10 transition-colors">
-                                  <span className="text-slate-400 font-extrabold uppercase text-[9px] tracking-wider mb-1">{d.label}</span>
+                                <div key={dIdx} className="bg-[#ffffff] dark:bg-neutral-950/60 border border-neutral-200 dark:border-neutral-800 rounded-lg p-2.5 flex flex-col justify-between text-xs hover:border-blue-500/30 transition-colors">
+                                  <span className="text-neutral-500 dark:text-neutral-400 font-extrabold uppercase text-[9px] tracking-wider mb-1">{d.label}</span>
                                   <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="text-slate-300 line-through truncate max-w-[120px]" title={d.oldVal}>{d.oldVal}</span>
+                                    <span className="text-neutral-600 dark:text-neutral-300 line-through truncate max-w-[120px]" title={d.oldVal}>{d.oldVal}</span>
                                     <i className="fas fa-arrow-right text-[10px] text-blue-500"></i>
-                                    <span className="text-blue-400 font-bold truncate max-w-[150px]" title={d.newVal}>{d.newVal}</span>
+                                    <span className="text-blue-700 dark:text-blue-400 font-bold truncate max-w-[150px]" title={d.newVal}>{d.newVal}</span>
                                   </div>
                                 </div>
                               ))}
@@ -6965,8 +6965,8 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
                       {/* Interactive Choice (Only for Conflict & optionally Customizable) */}
                       {isConflict && (
-                        <div className="border-t border-slate-800/60 pt-4 space-y-4">
-                          <label className="block text-xs font-black text-slate-400 uppercase tracking-widest">
+                        <div className="border-t border-neutral-200 dark:border-neutral-800/60 pt-4 space-y-4">
+                          <label className="block text-xs font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">
                             Seleziona l'azione corretta da applicare:
                           </label>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -6981,18 +6981,18 @@ const UserManagement: React.FC<UserManagementProps> = ({
                               }}
                               className={`flex items-start gap-3 p-4 rounded-xl border transition-all text-left ${
                                 v.decisionAction === 'update'
-                                  ? 'border-blue-500 bg-blue-500/10 shadow-[0_0_15px_rgba(59,130,246,0.15)] text-white'
-                                  : 'border-slate-800 bg-slate-900/30 text-slate-400 hover:border-slate-700 hover:bg-slate-900/60'
+                                  ? 'border-blue-500 bg-blue-500/10 shadow-[0_0_15px_rgba(59,130,246,0.15)] text-neutral-900 dark:text-[#ffffff]'
+                                  : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-900/30 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-900/60'
                               }`}
                             >
                               <div className="mt-1">
-                                <span className={`w-4 h-4 rounded-full border flex items-center justify-center ${v.decisionAction === 'update' ? 'border-blue-500 text-blue-500' : 'border-slate-600'}`}>
+                                <span className={`w-4 h-4 rounded-full border flex items-center justify-center ${v.decisionAction === 'update' ? 'border-blue-500 text-blue-500' : 'border-neutral-400 dark:border-neutral-600'}`}>
                                   {v.decisionAction === 'update' && <span className="w-2 h-2 rounded-full bg-blue-500"></span>}
                                 </span>
                               </div>
                               <div>
                                 <h6 className="text-xs font-black uppercase tracking-wider mb-1">Unisci ed Aggiorna Profilo</h6>
-                                <p className="text-[10px] leading-relaxed text-slate-400">
+                                <p className="text-[10px] leading-relaxed text-neutral-500 dark:text-neutral-400">
                                   Integrazione sicura. Aggiorna i dati del tiratore esistente ({v.existing?.name} {v.existing?.surname}) con i dati caricati.
                                 </p>
                               </div>
@@ -7016,18 +7016,18 @@ const UserManagement: React.FC<UserManagementProps> = ({
                               }}
                               className={`flex items-start gap-3 p-4 rounded-xl border transition-all text-left ${
                                 v.decisionAction === 'create'
-                                  ? 'border-orange-500 bg-orange-500/10 shadow-[0_0_15px_rgba(249,115,22,0.15)] text-white'
-                                  : 'border-slate-800 bg-slate-900/30 text-slate-400 hover:border-slate-700 hover:bg-slate-900/60'
+                                  ? 'border-orange-500 bg-orange-500/10 shadow-[0_0_15px_rgba(249,115,22,0.15)] text-neutral-900 dark:text-[#ffffff]'
+                                  : 'border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-900/30 text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-900/60'
                               }`}
                             >
                               <div className="mt-1">
-                                <span className={`w-4 h-4 rounded-full border flex items-center justify-center ${v.decisionAction === 'create' ? 'border-orange-500 text-orange-500' : 'border-slate-600'}`}>
+                                <span className={`w-4 h-4 rounded-full border flex items-center justify-center ${v.decisionAction === 'create' ? 'border-orange-500 text-orange-500' : 'border-neutral-400 dark:border-neutral-600'}`}>
                                   {v.decisionAction === 'create' && <span className="w-2 h-2 rounded-full bg-orange-500"></span>}
                                 </span>
                               </div>
                               <div>
                                 <h6 className="text-xs font-black uppercase tracking-wider mb-1">Registra come Nuovo Tiratore</h6>
-                                <p className="text-[10px] leading-relaxed text-slate-400">
+                                <p className="text-[10px] leading-relaxed text-neutral-500 dark:text-neutral-400">
                                   Gestione Omonimia. Lascia intatto il tiratore esistente e crea una nuova ed indipendente scheda personale.
                                 </p>
                               </div>
@@ -7036,11 +7036,11 @@ const UserManagement: React.FC<UserManagementProps> = ({
 
                           {/* Email Customization Field if 'create' is active for this row */}
                           {v.decisionAction === 'create' && (
-                            <div className="bg-slate-900/70 border border-slate-800 p-4 rounded-xl space-y-2 animate-in slide-in-from-top-2 duration-200">
-                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
+                            <div className="bg-[#ffffff] dark:bg-neutral-900/70 border border-neutral-200 dark:border-neutral-800 p-4 rounded-xl space-y-2 animate-in slide-in-from-top-2 duration-200">
+                              <label className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest block">
                                 <i className="fas fa-key text-orange-500 mr-1"></i> E-mail d'Accesso Unica del Nuovo Profilo (Omonimo)
                               </label>
-                              <p className="text-[10px] text-slate-400">
+                              <p className="text-[10px] text-neutral-500 dark:text-neutral-400">
                                 Poiché l'e-mail deve essere univoca per ciascun tiratore, per consentire l'accesso separato a Pippo e Pippo2, abbiamo generato un indirizzo e-mail unico di login. Puoi modificarlo liberamente:
                               </p>
                               <input 
@@ -7052,7 +7052,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                   copy[index].decisionEmail = e.target.value;
                                   setValidationRows(copy);
                                 }}
-                                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:border-orange-500 focus:outline-none transition-all font-semibold"
+                                className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-4 py-2.5 text-xs text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-orange-500 focus:outline-none transition-all font-semibold"
                                 placeholder="Inserisci un'email unica di login"
                               />
                             </div>
@@ -7066,16 +7066,16 @@ const UserManagement: React.FC<UserManagementProps> = ({
             </div>
 
             {/* Actions Footer */}
-            <div className="p-6 bg-slate-900 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-6 bg-neutral-50 dark:bg-neutral-950/60 border-t border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <button 
                 onClick={() => setValidationRows(null)}
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-xs uppercase tracking-widest transition-all cursor-pointer text-center"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700 font-black text-xs uppercase tracking-widest transition-all cursor-pointer text-center"
               >
                 Annulla Importazione
               </button>
               <button 
                 onClick={handleSaveImportedUsers}
-                className="w-full sm:w-auto px-10 py-3.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-black text-xs uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-10 py-3.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-[#ffffff] font-black text-xs uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
               >
                 <i className="fas fa-check-circle"></i> Conferma ed Elabora {validationRows.length} Utenti
               </button>

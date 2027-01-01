@@ -860,17 +860,17 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-200 p-4 md:p-8 relative overflow-x-hidden">
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 p-4 md:p-8 relative overflow-x-hidden">
       {/* Global Saving/Generating Overlay */}
       {(isSaving || isGenerating || isLoading) && (
-        <div className="fixed inset-0 z-[100] bg-slate-950/20 backdrop-blur-[2px] cursor-wait pointer-events-auto" />
+        <div className="fixed inset-0 z-[100] bg-neutral-950/20 backdrop-blur-[2px] cursor-wait pointer-events-auto" />
       )}
       
       {/* Header */}
       <div className="max-w-7xl mx-auto mb-8">
         <button 
           onClick={onClose}
-          className="flex items-center gap-2 text-slate-400 hover:text-orange-500 transition-colors mb-4 group"
+          className="flex items-center gap-2 text-neutral-500 dark:text-neutral-400 hover:text-orange-500 transition-colors mb-4 group"
         >
           <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
           <span className="text-sm font-bold uppercase tracking-widest">Torna alle Gare</span>
@@ -898,10 +898,10 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
               )}
               <EventCodeBadge event={event} user={user} />
             </div>
-            <h1 className="text-xl md:text-2xl font-black text-white uppercase tracking-tight leading-none">
+            <h1 className="text-xl md:text-2xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight leading-none">
               {event.name}
             </h1>
-            <p className="text-slate-400 mt-2 font-medium flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="text-neutral-500 dark:text-neutral-400 mt-2 font-medium flex flex-wrap items-center gap-x-4 gap-y-2">
               <span className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-orange-500" />
                 {new Date(event.start_date).toLocaleDateString('it-IT')}
@@ -916,14 +916,14 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800 overflow-x-auto no-scrollbar w-full md:w-fit">
+          <div className="flex items-center gap-1.5 bg-[#ffffff] dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto no-scrollbar w-full md:w-fit">
             <button
               onClick={() => handleTabChange('registrations')}
               disabled={isLoading || isSaving || isGenerating}
               className={`px-4 sm:px-6 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap relative ${
                 activeTab === 'registrations' 
-                  ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' 
-                  : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'
+                  ? 'bg-orange-600 text-[#ffffff] shadow-lg shadow-orange-600/20' 
+                  : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/50'
               } disabled:opacity-50`}
             >
               Iscritti ({registrations.length})
@@ -933,8 +933,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
               disabled={isLoading || isSaving || isGenerating}
               className={`px-4 sm:px-6 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap relative ${
                 activeTab === 'squads' 
-                  ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' 
-                  : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'
+                  ? 'bg-orange-600 text-[#ffffff] shadow-lg shadow-orange-600/20' 
+                  : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/50'
               } disabled:opacity-50`}
             >
               Batterie ({displayedSquads.length})
@@ -944,8 +944,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
               disabled={isLoading || isSaving || isGenerating}
               className={`px-4 sm:px-6 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap relative ${
                 activeTab === 'teams' 
-                  ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' 
-                  : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'
+                  ? 'bg-orange-600 text-[#ffffff] shadow-lg shadow-orange-600/20' 
+                  : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/50'
               } disabled:opacity-50`}
             >
               {t('teams_label')} ({teams.length})
@@ -955,8 +955,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
               disabled={isLoading || isSaving || isGenerating}
               className={`px-4 sm:px-6 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap relative ${
                 activeTab === 'results' 
-                  ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' 
-                  : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'
+                  ? 'bg-orange-600 text-[#ffffff] shadow-lg shadow-orange-600/20' 
+                  : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/50'
               } disabled:opacity-50`}
             >
               Classifiche
@@ -971,27 +971,27 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
             {/* Registrations Toolbar */}
             <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
               <div className="relative w-full md:w-96">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400 dark:text-neutral-500" />
                 <input 
                   type="text"
                   placeholder="Cerca tiratore o codice..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl py-3 pl-12 pr-4 text-sm focus:outline-none focus:border-orange-500/50 transition-colors"
+                  className="w-full bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl py-3 pl-12 pr-4 text-sm text-neutral-900 dark:text-[#ffffff] placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:outline-none focus:border-orange-500/50 transition-colors"
                 />
               </div>
               
               <div className="flex items-center gap-3 w-full md:w-auto">
                 <button 
                   onClick={fetchData}
-                  className="flex-1 md:flex-none px-4 py-3 rounded-xl bg-slate-900 [.light-theme_&]:bg-slate-100 border border-slate-800 [.light-theme_&]:border-slate-200 text-slate-400 [.light-theme_&]:text-slate-600 hover:text-slate-200 [.light-theme_&]:hover:text-black transition-colors flex items-center justify-center gap-2"
+                  className="flex-1 md:flex-none px-4 py-3 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-[#ffffff] transition-colors flex items-center justify-center gap-2"
                 >
                   <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
                   <span className="text-[10px] font-black uppercase tracking-widest">{t('refresh')}</span>
                 </button>
                 <button 
                   onClick={handleExportExcel}
-                  className="flex-1 md:flex-none px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 hover:bg-slate-800 hover:text-slate-200 [.light-theme_&]:bg-slate-100 [.light-theme_&]:border-slate-200 [.light-theme_&]:text-slate-600 [.light-theme_&]:hover:bg-slate-200 [.light-theme_&]:hover:text-black transition-colors flex items-center justify-center gap-2"
+                  className="flex-1 md:flex-none px-4 py-3 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-[#ffffff] transition-colors flex items-center justify-center gap-2"
                 >
                   <Download className="w-4 h-4" />
                   <span className="text-[10px] font-black uppercase tracking-widest">Scarica in Excel</span>
@@ -1000,34 +1000,34 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
             </div>
 
             {/* Registrations Table */}
-            <div className="bg-slate-900/30 border border-slate-800 rounded-3xl overflow-hidden">
+            <div className="bg-[#ffffff] dark:bg-neutral-900/30 border border-neutral-200 dark:border-neutral-800 rounded-2xl overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-bottom border-slate-800 bg-slate-900/50">
-                      <th className="px-4 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">Pett.</th>
-                      <th className="px-4 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest">Tiratore</th>
-                      <th className="px-4 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest">Codice</th>
-                      <th className="px-4 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest">Società</th>
-                      <th className="px-4 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest">Dettagli</th>
-                      <th className="px-4 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest">Contatti</th>
-                      <th className="px-4 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right">Azioni</th>
+                    <tr className="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/50">
+                      <th className="px-4 py-3 text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest text-center">Pett.</th>
+                      <th className="px-4 py-3 text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">Tiratore</th>
+                      <th className="px-4 py-3 text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">Codice</th>
+                      <th className="px-4 py-3 text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">Società</th>
+                      <th className="px-4 py-3 text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">Dettagli</th>
+                      <th className="px-4 py-3 text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">Contatti</th>
+                      <th className="px-4 py-3 text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest text-right">Azioni</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/50">
+                  <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800/50">
                     {filteredRegistrations.map((reg) => {
                       const isQualReg = /qualif/i.test(reg.registration_type || '');
                       const catDisplay = formatDisplayValue(reg.category, 'category');
                       const qualDisplay = formatDisplayValue(reg.qualification, 'qualification', isQualReg);
                       return (
-                      <tr key={reg.id} className="hover:bg-slate-800/20 transition-colors">
+                      <tr key={reg.id} className="hover:bg-neutral-50 dark:hover:bg-neutral-800/20 transition-colors">
                         <td className="px-4 py-3 text-center">
                           {reg.bib_number ? (
-                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-orange-600 text-[10px] font-black text-white shadow-lg shadow-orange-600/20">
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-orange-600 text-[10px] font-black text-[#ffffff] shadow-lg shadow-orange-600/20">
                               {reg.bib_number}
                             </span>
                           ) : (
-                            <span className="text-slate-700 text-[10px] font-black uppercase tracking-widest">—</span>
+                            <span className="text-neutral-400 dark:text-neutral-600 text-[10px] font-black uppercase tracking-widest">—</span>
                           )}
                         </td>
                         <td className="px-4 py-3">
@@ -1036,11 +1036,11 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                               <User className="w-4 h-4" />
                             </div>
                             <div className="min-w-0">
-                              <p className="text-[11px] font-bold text-white uppercase tracking-tight whitespace-nowrap">{reg.last_name} {reg.first_name}</p>
-                              <p className="text-[10px] text-slate-500 uppercase font-black tracking-widest whitespace-nowrap">
+                              <p className="text-[11px] font-bold text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight whitespace-nowrap">{reg.last_name} {reg.first_name}</p>
+                              <p className="text-[10px] text-neutral-500 dark:text-neutral-400 uppercase font-black tracking-widest whitespace-nowrap">
                                 {formatDateDisplay(reg.registration_day)}
                                 {reg.original_registration_day && reg.original_registration_day !== reg.registration_day && (
-                                  <span className="text-slate-600 font-normal"> ({formatDateDisplay(reg.original_registration_day)})</span>
+                                  <span className="text-neutral-400 dark:text-neutral-500 font-normal"> ({formatDateDisplay(reg.original_registration_day)})</span>
                                 )}
                                 <span className="ml-1 text-orange-500/80 text-[8px] font-bold">
                                   - {(() => {
@@ -1052,7 +1052,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                       };
                                       const current = formatS(reg.shooting_session);
                                       if (reg.original_shooting_session && reg.original_shooting_session !== reg.shooting_session) {
-                                        return <>{current} <span className="text-slate-600 font-normal">({formatS(reg.original_shooting_session)})</span></>;
+                                        return <>{current} <span className="text-neutral-400 dark:text-neutral-500 font-normal">({formatS(reg.original_shooting_session)})</span></>;
                                       }
                                       return current;
                                     })()}
@@ -1062,10 +1062,10 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                           </div>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <span className="font-mono text-xs text-slate-400">{reg.shooter_code || 'N/D'}</span>
+                          <span className="font-mono text-xs text-neutral-500 dark:text-neutral-400">{reg.shooter_code || 'N/D'}</span>
                         </td>
                         <td className="px-4 py-3">
-                          <span className="text-[11px] font-bold text-slate-300 uppercase">{reg.society || 'N/D'}</span>
+                          <span className="text-[11px] font-bold text-neutral-700 dark:text-neutral-300 uppercase">{reg.society || 'N/D'}</span>
                         </td>
                         <td className="px-4 py-3">
                           <div className="space-y-1">
@@ -1077,7 +1077,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                               ) : (
                                 <>
                                   {catDisplay && (
-                                    <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                                    <span className="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-[9px] font-black text-neutral-600 dark:text-neutral-300 uppercase tracking-widest">
                                       {catDisplay}
                                     </span>
                                   )}
@@ -1089,7 +1089,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                 </>
                               )}
                             </div>
-                            <p className="text-[10px] text-slate-500 italic truncate max-w-[150px]">
+                            <p className="text-[10px] text-neutral-500 dark:text-neutral-400 italic truncate max-w-[150px]">
                               {reg.shotgun_brand}
                             </p>
                           </div>
@@ -1108,7 +1108,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                 token={token}
                                 compact
                                 showIcon
-                                className="text-slate-500"
+                                className="text-neutral-500 dark:text-neutral-400"
                               />
                             )}
                             {reg.phone && (
@@ -1123,7 +1123,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                 token={token}
                                 compact
                                 showIcon
-                                className="text-slate-500"
+                                className="text-neutral-500 dark:text-neutral-400"
                               />
                             )}
                           </div>
@@ -1132,14 +1132,14 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                           <div className="flex items-center justify-end gap-2">
                             <button 
                               onClick={() => handleEditRegistration(reg)}
-                              className="w-8 h-8 rounded-lg bg-orange-600 text-white flex items-center justify-center hover:bg-orange-500 transition-all shadow-lg shadow-orange-600/20"
+                              className="w-8 h-8 rounded-lg bg-orange-600 text-[#ffffff] flex items-center justify-center hover:bg-orange-500 transition-all shadow-lg shadow-orange-600/20"
                               title="Modifica iscrizione"
                             >
                               <Edit3 className="w-4 h-4" />
                             </button>
                             <button 
                               onClick={() => handleDeleteRegistration(reg)}
-                              className="w-8 h-8 rounded-lg bg-red-600 text-white flex items-center justify-center hover:bg-red-500 transition-all shadow-lg shadow-red-600/20"
+                              className="w-8 h-8 rounded-lg bg-red-600 text-[#ffffff] flex items-center justify-center hover:bg-red-500 transition-all shadow-lg shadow-red-600/20"
                               title="Elimina iscrizione"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -1160,22 +1160,22 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
         {activeTab === 'squads' && (
           <div className="space-y-8">
             {/* Squads Controls */}
-            <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-4">
+            <div className="bg-[#ffffff] dark:bg-neutral-900/50 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 shadow-sm">
               <div className="flex flex-col gap-4">
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
                   <div className="w-full">
                     <div className="flex items-center justify-between mb-2">
-                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest">Numero Campi</label>
+                      <label className="block text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">Numero Campi</label>
                       <button 
                         onClick={() => {
                           setUseFieldsCapacity(!useFieldsCapacity);
                           setHasUnsavedChanges(true);
                         }}
-                        className={`flex items-center gap-2 px-2 py-1 rounded-lg transition-all ${useFieldsCapacity ? 'bg-orange-500/20 text-orange-400' : 'bg-slate-800 text-slate-500'}`}
+                        className={`flex items-center gap-2 px-2 py-1 rounded-lg transition-all ${useFieldsCapacity ? 'bg-orange-500/20 text-orange-500 dark:text-orange-400' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400'}`}
                       >
                         <span className="text-[9px] font-bold uppercase">{useFieldsCapacity ? 'ON' : 'OFF'}</span>
-                        <div className={`w-6 h-3 rounded-full relative transition-colors ${useFieldsCapacity ? 'bg-orange-500' : 'bg-slate-700'}`}>
-                          <div className={`absolute top-0.5 w-2 h-2 rounded-full bg-white transition-all ${useFieldsCapacity ? 'left-3.5' : 'left-0.5'}`} />
+                        <div className={`w-6 h-3 rounded-full relative transition-colors ${useFieldsCapacity ? 'bg-orange-500' : 'bg-neutral-300 dark:bg-neutral-700'}`}>
+                          <div className={`absolute top-0.5 w-2 h-2 rounded-full bg-[#ffffff] transition-all ${useFieldsCapacity ? 'left-3.5' : 'left-0.5'}`} />
                         </div>
                       </button>
                     </div>
@@ -1189,14 +1189,14 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                           setRoundsCount(val);
                           setHasUnsavedChanges(true);
                         }}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-orange-500/50 text-white appearance-none"
+                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-orange-500/50 text-neutral-900 dark:text-[#ffffff] appearance-none"
                       >
                         {Array.from({ length: maxPossibleFields }, (_, i) => i + 1).map(n => (
                           <option key={n} value={n}>{n} {n === 1 ? 'Campo' : 'Campi'}</option>
                         ))}
                       </select>
                     </div>
-                    <p className="mt-1.5 text-[9px] text-slate-500 leading-tight">
+                    <p className="mt-1.5 text-[9px] text-neutral-500 dark:text-neutral-400 leading-tight">
                       {useFieldsCapacity 
                         ? `Capacità: ${fieldsCount * 6} posti per orario (${maxPossibleFields} campi max)` 
                         : "Capacità: default 6 posti per orario (fissa)"}
@@ -1205,13 +1205,13 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
 
                   {/* Hidden Rounds setting - synchronized with fieldsCount */}
                   <div className="hidden">
-                    <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Numero Serie (Giri)</label>
+                    <label className="block text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-2">Numero Serie (Giri)</label>
                     <div className="relative">
                       <RefreshCw className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-orange-500" />
                       <select
                         value={roundsCount}
                         onChange={(e) => setRoundsCount(parseInt(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-orange-500/50 text-white appearance-none"
+                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-orange-500/50 text-neutral-900 dark:text-[#ffffff] appearance-none"
                       >
                         {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
                           <option key={n} value={n}>{n} {n === 1 ? 'Serie' : 'Serie'}</option>
@@ -1221,7 +1221,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                   </div>
                   
                   <div className="w-full">
-                    <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Orario Inizio</label>
+                    <label className="block text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-2">Orario Inizio</label>
                     <div className="relative group">
                       <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                         <Clock className="w-3.5 h-3.5 text-orange-500 group-focus-within:scale-110 transition-transform" />
@@ -1230,13 +1230,13 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                         type="time"
                         value={startTime}
                         onChange={(e) => setStartTime(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-orange-500/50 text-white [.light-theme_&]:bg-white [.light-theme_&]:border-slate-200 [.light-theme_&]:text-slate-900 appearance-none"
+                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-orange-500/50 text-neutral-900 dark:text-[#ffffff] appearance-none"
                       />
                     </div>
                   </div>
 
                   <div className="w-full">
-                    <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Orario Fine</label>
+                    <label className="block text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-2">Orario Fine</label>
                     <div className="relative group">
                       <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                         <Clock className="w-3.5 h-3.5 text-orange-500 group-focus-within:scale-110 transition-transform" />
@@ -1245,19 +1245,19 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                         type="time"
                         value={endTime}
                         onChange={(e) => setEndTime(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-orange-500/50 text-white [.light-theme_&]:bg-white [.light-theme_&]:border-slate-200 [.light-theme_&]:text-slate-900 appearance-none"
+                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-orange-500/50 text-neutral-900 dark:text-[#ffffff] appearance-none"
                       />
                     </div>
                   </div>
 
                   <div className="w-full">
-                    <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Giorno Iscritti</label>
+                    <label className="block text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-2">Giorno Iscritti</label>
                     <div className="relative">
                       <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-orange-500" />
                       <select
                         value={genDay}
                         onChange={(e) => setGenDay(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-orange-500/50 text-white appearance-none"
+                        className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-orange-500/50 text-neutral-900 dark:text-[#ffffff] appearance-none"
                       >
                         <option value="all">Tutti i giorni</option>
                         {eventDays.map(day => (
@@ -1270,7 +1270,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                   <div className="w-full">
                     <button
                       onClick={handleSaveSettings}
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-800 text-white font-black text-[10px] uppercase tracking-widest hover:bg-slate-700 transition-all flex items-center justify-center gap-2 border border-slate-700 hover:border-slate-500"
+                      className="w-full px-4 py-2.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 font-black text-[10px] uppercase tracking-widest hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-all flex items-center justify-center gap-2 border border-neutral-200 dark:border-neutral-700"
                     >
                       <Save className="w-3.5 h-3.5" />
                       Salva Impos.
@@ -1278,13 +1278,13 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 justify-end pt-2 border-t border-slate-800/50">
+                <div className="flex flex-wrap items-center gap-2 justify-end pt-2 border-t border-neutral-200 dark:border-neutral-800">
                   <button
                     onClick={() => setShowTimes(!showTimes)}
                     className={`flex-1 sm:flex-none px-4 py-2.5 rounded-xl border transition-all text-[10px] font-black uppercase tracking-widest flex items-center gap-2 ${
                       showTimes 
                         ? 'bg-orange-600/20 border-orange-500/30 text-orange-500 shadow-lg shadow-orange-600/5' 
-                        : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
+                        : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-200 dark:hover:bg-neutral-700'
                     }`}
                   >
                     <Clock className="w-3.5 h-3.5" />
@@ -1293,7 +1293,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                   <button
                     onClick={handleAddSquad}
                     disabled={genDay === 'all'}
-                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-800 text-white font-black text-[10px] uppercase tracking-widest hover:bg-slate-700 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 font-black text-[10px] uppercase tracking-widest hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     title={genDay === 'all' ? "Seleziona un giorno specifico per aggiungere una batteria" : ""}
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -1302,14 +1302,14 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                   <button
                     onClick={handleGenerate}
                     disabled={isGenerating || isSaving || registrations.length === 0 || genDay === 'all'}
-                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-orange-600 text-white font-black text-[10px] uppercase tracking-widest hover:bg-orange-500 transition-all shadow-lg shadow-orange-600/20 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-orange-600 text-[#ffffff] font-black text-[10px] uppercase tracking-widest hover:bg-orange-500 transition-all shadow-lg shadow-orange-600/20 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     title={genDay === 'all' ? "Seleziona un giorno specifico per generare le batterie" : ""}
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isGenerating || isSaving ? 'animate-spin' : ''}`} />
                     {isSaving ? 'Salvataggio...' : 'Genera'}
                   </button>
                   {availablePrintFields.length > 1 && (
-                    <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 [.light-theme_&]:bg-white [.light-theme_&]:border-slate-200">
+                    <div className="flex items-center gap-1.5 bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-xl px-3 py-2">
                       <Target className="w-3.5 h-3.5 text-orange-500 shrink-0" />
                       <select
                         value={printField}
@@ -1317,11 +1317,11 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                           setPrintField(e.target.value === 'all' ? 'all' : Number(e.target.value))
                         }
                         aria-label="Filtra stampa per campo"
-                        className="bg-transparent text-[10px] font-black uppercase tracking-widest text-white [.light-theme_&]:text-slate-900 focus:outline-none cursor-pointer"
+                        className="bg-transparent text-[10px] font-black uppercase tracking-widest text-neutral-900 dark:text-[#ffffff] focus:outline-none cursor-pointer"
                       >
-                        <option value="all" className="bg-slate-950 text-white">Tutti i campi</option>
+                        <option value="all" className="bg-[#ffffff] dark:bg-neutral-950 text-neutral-900 dark:text-[#ffffff]">Tutti i campi</option>
                         {availablePrintFields.map((f) => (
-                          <option key={f} value={f} className="bg-slate-950 text-white">
+                          <option key={f} value={f} className="bg-[#ffffff] dark:bg-neutral-950 text-neutral-900 dark:text-[#ffffff]">
                             Campo {f}
                           </option>
                         ))}
@@ -1335,7 +1335,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                       setShowOrderPreview(true);
                     }}
                     disabled={filteredPrintSquads.length === 0 || isSaving}
-                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-800 text-white font-black text-[10px] uppercase tracking-widest hover:bg-slate-700 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 font-black text-[10px] uppercase tracking-widest hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Ordine di Tiro
@@ -1418,13 +1418,13 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
             {/* Squads Grid */}
             
             {unassignedRegistrations.length > 0 && (
-              <div className="bg-slate-900/30 border border-slate-800 rounded-3xl p-6">
-                <h3 className="text-xl font-black text-white uppercase tracking-tight mb-4">Tiratori da Assegnare ({unassignedRegistrations.length})</h3>
+              <div className="bg-[#ffffff] dark:bg-neutral-900/30 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 shadow-sm">
+                <h3 className="text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight mb-4">Tiratori da Assegnare ({unassignedRegistrations.length})</h3>
                 <div className="flex flex-wrap gap-2">
                   {unassignedRegistrations.map(reg => (
-                    <div key={reg.id} className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
+                    <div key={reg.id} className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3 flex flex-col gap-2">
                       <div className="flex items-center gap-3">
-                        <span className="text-xs font-bold text-slate-200 uppercase tracking-tight">
+                        <span className="text-xs font-bold text-neutral-800 dark:text-neutral-200 uppercase tracking-tight">
                           {reg.last_name} {reg.first_name}
                           {(() => {
                             const isQual = /qualif/i.test(reg.registration_type || '');
@@ -1432,17 +1432,17 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                               ? (formatDisplayValue(reg.qualification, 'qualification', true) || 'N/D')
                               : [formatDisplayValue(reg.category, 'category'), formatDisplayValue(reg.qualification, 'qualification')].filter(Boolean).join(' - ');
                             return label ? (
-                              <span className="ml-2 text-[10px] text-slate-500 font-medium">({label})</span>
+                              <span className="ml-2 text-[10px] text-neutral-500 dark:text-neutral-400 font-medium">({label})</span>
                             ) : null;
                           })()}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex flex-col">
-                          <span className="text-[9px] font-black text-slate-600 uppercase tracking-widest">
+                          <span className="text-[9px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">
                             {formatDateDisplay(reg.registration_day)}
                           </span>
-                          <span className="text-[8px] font-bold text-orange-500/60 uppercase">
+                          <span className="text-[8px] font-bold text-orange-500/80 uppercase">
                             - {(() => {
                                 if (/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(reg.shooting_session)) return reg.shooting_session;
                                 return (reg.shooting_session?.toLowerCase() === 'morning' || reg.shooting_session === 'Mattina' || reg.shooting_session === t('morning')) ? t('morning_short') : 
@@ -1460,7 +1460,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                 e.target.value = "";
                               }
                             }}
-                            className="bg-slate-900 border border-slate-800 text-[9px] font-black uppercase tracking-widest text-orange-500 rounded px-2 py-1 focus:outline-none focus:border-orange-500/50 transition-colors"
+                            className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 text-[9px] font-black uppercase tracking-widest text-orange-500 rounded px-2 py-1 focus:outline-none focus:border-orange-500/50 transition-colors"
                             defaultValue=""
                           >
                             <option value="" disabled>ASSEGNA</option>
@@ -1489,7 +1489,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
               }).length > 0 && (
                 <div className="space-y-6">
                   <div className="flex items-center gap-4">
-                    <div className="h-px flex-1 bg-red-900/30"></div>
+                    <div className="h-px flex-1 bg-red-500/30"></div>
                     <div className="flex flex-col items-center gap-1">
                       <div className="flex items-center gap-4">
                         <h3 className="text-sm font-black text-red-500 uppercase tracking-[0.3em]">Batterie Non Associate (ALL)</h3>
@@ -1528,14 +1528,14 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                               );
                             }
                           }}
-                          className="px-3 py-1 rounded-lg bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white [.light-theme_&]:bg-red-50 [.light-theme_&]:border-red-200 text-[10px] font-black uppercase tracking-widest border border-red-500/20 transition-all"
+                          className="px-3 py-1 rounded-lg bg-red-500/10 hover:bg-red-500 text-red-600 dark:text-red-500 hover:text-[#ffffff] text-[10px] font-black uppercase tracking-widest border border-red-500/20 transition-all"
                         >
                           Elimina Tutte
                         </button>
                       </div>
-                      <p className="text-[10px] font-bold text-slate-600">Queste batterie non appariranno nel PDF o negli statini specifici per giorno</p>
+                      <p className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400">Queste batterie non appariranno nel PDF o negli statini specifici per giorno</p>
                     </div>
-                    <div className="h-px flex-1 bg-red-900/30"></div>
+                    <div className="h-px flex-1 bg-red-500/30"></div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -1544,14 +1544,14 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                       return !nd || nd === 'all';
                     }).map((squad) => {
                       return (
-                        <div key={squad.id} className="bg-slate-900/30 border border-red-900/20 rounded-3xl p-4 hover:border-red-900/40 transition-all group relative">
+                        <div key={squad.id} className="bg-[#ffffff] dark:bg-neutral-900/30 border border-red-500/25 rounded-2xl p-4 hover:border-red-500/40 transition-all group relative shadow-sm">
                           {/* Common Squad Card Body (Abstracting would be better but keeping it compatible with existing structure) */}
                           <div className="flex flex-col gap-3 mb-6">
                             <div className="flex items-start justify-between gap-4">
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center flex-wrap gap-2">
-                                  <div className="flex items-center gap-1.5 bg-slate-950 px-2 py-1 rounded-xl border border-slate-800">
-                                    <span className="text-sm font-black text-slate-500">B</span>
+                                  <div className="flex items-center gap-1.5 bg-neutral-100 dark:bg-neutral-950 px-2 py-1 rounded-xl border border-neutral-200 dark:border-neutral-800">
+                                    <span className="text-sm font-black text-neutral-500 dark:text-neutral-400">B</span>
                                     <input 
                                       type="number"
                                       placeholder="1"
@@ -1562,7 +1562,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                         setHasUnsavedChanges(true);
                                       }}
                                       disabled={squad.is_locked}
-                                      className="w-10 bg-transparent text-sm font-black text-white focus:outline-none disabled:opacity-50"
+                                      className="w-10 bg-transparent text-sm font-black text-neutral-900 dark:text-[#ffffff] focus:outline-none disabled:opacity-50"
                                     />
                                   </div>
                                   <span className="text-[9px] font-black text-red-500 bg-red-500/10 px-2 py-1 rounded-lg uppercase tracking-widest border border-red-500/20">
@@ -1572,8 +1572,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                 
                                 <div className="flex items-center gap-4 mt-3">
                                   <div className="flex items-center gap-1.5">
-                                    <Target className="w-3 h-3 text-slate-600" />
-                                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Campo</span>
+                                    <Target className="w-3 h-3 text-neutral-400 dark:text-neutral-500" />
+                                    <span className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">Campo</span>
                                     <input 
                                       type="number"
                                       placeholder="1"
@@ -1584,11 +1584,11 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                         setHasUnsavedChanges(true);
                                       }}
                                       disabled={squad.is_locked}
-                                      className="w-8 bg-slate-950 border border-slate-800 rounded px-1 py-0.5 text-[10px] font-bold text-white focus:outline-none focus:ring-1 focus:ring-orange-500"
+                                      className="w-8 bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded px-1 py-0.5 text-[10px] font-bold text-neutral-900 dark:text-[#ffffff] focus:outline-none focus:ring-1 focus:ring-orange-500"
                                     />
                                   </div>
                                   <div className="flex items-center gap-1.5">
-                                    <Clock className="w-3 h-3 text-slate-600" />
+                                    <Clock className="w-3 h-3 text-neutral-400 dark:text-neutral-500" />
                                     <input 
                                       type="time"
                                       value={squad.start_time}
@@ -1597,7 +1597,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                         setHasUnsavedChanges(true);
                                       }}
                                       disabled={squad.is_locked}
-                                      className="bg-slate-950 border border-slate-800 rounded px-1 py-0.5 text-[10px] font-bold text-white focus:outline-none focus:ring-1 focus:ring-orange-500"
+                                      className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded px-1 py-0.5 text-[10px] font-bold text-neutral-900 dark:text-[#ffffff] focus:outline-none focus:ring-1 focus:ring-orange-500"
                                     />
                                   </div>
                                 </div>
@@ -1608,8 +1608,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                   onClick={() => toggleSquadLock(Number(squad.id), !!squad.is_locked)}
                                   className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${
                                     squad.is_locked 
-                                      ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' 
-                                      : 'bg-slate-950 border border-slate-800 text-slate-500 hover:text-orange-500 hover:border-orange-500/50 [.light-theme_&]:bg-white [.light-theme_&]:border-slate-200'
+                                      ? 'bg-orange-600 text-[#ffffff] shadow-lg shadow-orange-600/20' 
+                                      : 'bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400 hover:text-orange-500 hover:border-orange-500/50'
                                   }`}
                                   title={squad.is_locked ? "Sblocca batteria" : "Blocca batteria"}
                                 >
@@ -1620,8 +1620,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                     disabled={squad.is_locked}
                                     className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${
                                       squad.is_locked 
-                                        ? 'bg-slate-900 border border-slate-800 text-slate-800 cursor-not-allowed opacity-30' 
-                                        : 'bg-slate-950 border border-slate-800 text-slate-500 hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30'
+                                        ? 'bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-300 dark:text-neutral-700 cursor-not-allowed opacity-30' 
+                                        : 'bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400 hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30'
                                     }`}
                                     title={squad.is_locked ? "Batteria bloccata" : "Elimina batteria"}
                                   >
@@ -1631,8 +1631,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                             </div>
                           </div>
 
-                          <div className="bg-slate-950/20 border border-slate-800/30 border-dashed rounded-xl p-4 text-center">
-                            <p className="text-[10px] font-black text-slate-700 uppercase tracking-widest">
+                          <div className="bg-neutral-50 dark:bg-neutral-950/20 border border-neutral-200 dark:border-neutral-800/30 border-dashed rounded-xl p-4 text-center">
+                            <p className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">
                               {squad.members.length} Tiratori Presenti
                             </p>
                           </div>
@@ -1654,21 +1654,21 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                 if (orphanSquads.length === 0) return null;
 
                 return (
-                  <div className="p-6 bg-red-950/20 border border-red-900/30 rounded-3xl space-y-4 mb-8">
+                  <div className="p-6 bg-red-500/10 border border-red-500/30 rounded-2xl space-y-4 mb-8">
                     <div className="flex items-center gap-3 text-red-500">
                       <AlertTriangle className="w-5 h-5" />
                       <h3 className="font-black uppercase tracking-tight">Batterie Orfane Rilevate</h3>
                     </div>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-neutral-600 dark:text-neutral-400">
                       Sono state trovate {orphanSquads.length} batterie con date non corrispondenti ai giorni della gara. 
                       Queste batterie potrebbero impedire la duplicazione corretta.
                     </p>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {orphanSquads.map(squad => (
-                        <div key={squad.id} className="bg-slate-900/50 border border-red-900/20 p-3 rounded-xl flex items-center justify-between">
+                        <div key={squad.id} className="bg-[#ffffff] dark:bg-neutral-900/50 border border-red-500/20 p-3 rounded-xl flex items-center justify-between">
                           <div>
-                            <p className="text-[10px] font-black text-white">B{squadNumberMap.get(squad.id) || squad.squad_number} - R{squad.round_number || 1}</p>
-                            <p className="text-[9px] text-red-400 font-bold">{squad.squad_day || 'Senza Data'}</p>
+                            <p className="text-[10px] font-black text-neutral-900 dark:text-[#ffffff]">B{squadNumberMap.get(squad.id) || squad.squad_number} - R{squad.round_number || 1}</p>
+                            <p className="text-[9px] text-red-500 dark:text-red-400 font-bold">{squad.squad_day || 'Senza Data'}</p>
                           </div>
                           <button 
                             onClick={() => handleRemoveSquad(squad.id)}
@@ -1697,9 +1697,9 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                     return (
                       <div key={day} className="space-y-6">
                         <div className="flex items-center gap-4">
-                          <div className="h-px flex-1 bg-slate-800"></div>
+                          <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800"></div>
                           <div className="flex items-center gap-4">
-                            <h3 className="text-sm font-black text-slate-500 uppercase tracking-[0.3em]">{formatDateDisplay(day)}</h3>
+                            <h3 className="text-sm font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-[0.3em]">{formatDateDisplay(day)}</h3>
                             <div className="flex items-center gap-2">
                               {roundsCount > 1 && (
                                 <button
@@ -1708,7 +1708,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                   className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all flex items-center gap-1.5 ${
                                     isDayR1Locked 
                                       ? 'bg-orange-600/10 text-orange-500 border-orange-500/30 hover:bg-orange-600/20' 
-                                      : 'bg-slate-900 border-slate-800 text-slate-600 opacity-50 cursor-not-allowed'
+                                      : 'bg-neutral-100 dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-400 dark:text-neutral-600 opacity-50 cursor-not-allowed'
                                   }`}
                                   title={!isDayR1Locked ? "Blocca tutte le batterie della Serie 1 per questo giorno prima di duplicare" : "Duplica Serie 1 per questo giorno"}
                                 >
@@ -1722,8 +1722,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                 disabled={isGenerating || isSaving || dayR1.length === 0}
                                 className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all flex items-center gap-1.5 ${
                                   isDayR1Locked 
-                                    ? 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700' 
-                                    : 'bg-green-600/10 text-green-500 border-green-500/30 hover:bg-green-600/20'
+                                    ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-200 dark:hover:bg-neutral-700' 
+                                    : 'bg-emerald-600/10 text-emerald-600 dark:text-emerald-500 border-emerald-500/30 hover:bg-emerald-600/20'
                                 }`}
                               >
                                 {isDayR1Locked ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
@@ -1731,7 +1731,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                               </button>
                             </div>
                           </div>
-                          <div className="h-px flex-1 bg-slate-800"></div>
+                          <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800"></div>
                         </div>
 
                     <div className="space-y-10">
@@ -1752,15 +1752,15 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                               {squadsInRound.map((squad) => {
                                 const sOriginalIdx = squads.findIndex(s => s.id === squad.id);
                                 return (
-                                  <div key={squad.id} className="bg-slate-900/30 border border-slate-800 rounded-3xl p-4 hover:border-slate-700 transition-all group relative">
+                                  <div key={squad.id} className="bg-[#ffffff] dark:bg-neutral-900/30 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 hover:border-neutral-300 dark:hover:border-neutral-700 transition-all group relative shadow-sm">
                                     {/* Squad Card Content */}
                                     <div className="flex flex-col gap-3 mb-6">
                                       <div className="flex items-start justify-between gap-4">
                                         <div className="flex-1 min-w-0">
                                           <div className="flex items-center flex-wrap gap-2">
-                                            <div className="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1 rounded-xl border border-slate-800">
-                                              <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Batt.</span>
-                                              <span className="text-sm font-black text-white">
+                                            <div className="flex items-center gap-1.5 bg-neutral-100 dark:bg-neutral-950 px-2.5 py-1 rounded-xl border border-neutral-200 dark:border-neutral-800">
+                                              <span className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">Batt.</span>
+                                              <span className="text-sm font-black text-neutral-900 dark:text-[#ffffff]">
                                                 {squadNumberMap.get(squad.id) || squad.squad_number}
                                               </span>
                                             </div>
@@ -1773,8 +1773,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                           
                                           <div className="flex items-center gap-4 mt-3">
                                             <div className="flex items-center gap-1.5">
-                                              <Target className="w-3 h-3 text-slate-600" />
-                                              <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Campo</span>
+                                              <Target className="w-3 h-3 text-neutral-400 dark:text-neutral-500" />
+                                              <span className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">Campo</span>
                                               <input 
                                                 type="number"
                                                 placeholder="1"
@@ -1785,12 +1785,12 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                                   setHasUnsavedChanges(true);
                                                 }}
                                                 disabled={squad.is_locked}
-                                                className="w-8 bg-slate-950 border border-slate-800 rounded px-1 py-0.5 text-[10px] font-bold text-white focus:outline-none focus:ring-1 focus:ring-orange-500"
+                                                className="w-8 bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded px-1 py-0.5 text-[10px] font-bold text-neutral-900 dark:text-[#ffffff] focus:outline-none focus:ring-1 focus:ring-orange-500"
                                               />
                                             </div>
                                             {showTimes && (
                                               <div className="flex items-center gap-1.5">
-                                                <Clock className="w-3 h-3 text-slate-600" />
+                                                <Clock className="w-3 h-3 text-neutral-400 dark:text-neutral-500" />
                                                 <input 
                                                   type="time"
                                                   value={squad.start_time}
@@ -1799,7 +1799,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                                     setHasUnsavedChanges(true);
                                                   }}
                                                   disabled={squad.is_locked}
-                                                  className="bg-slate-950 border border-slate-800 rounded px-1 py-0.5 text-[10px] font-bold text-white focus:outline-none focus:ring-1 focus:ring-orange-500 [.light-theme_&]:bg-white [.light-theme_&]:border-slate-200 [.light-theme_&]:text-slate-900"
+                                                  className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded px-1 py-0.5 text-[10px] font-bold text-neutral-900 dark:text-[#ffffff] focus:outline-none focus:ring-1 focus:ring-orange-500"
                                                 />
                                               </div>
                                             )}
@@ -1811,8 +1811,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                             onClick={() => toggleSquadLock(Number(squad.id), !!squad.is_locked)}
                                             className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${
                                               squad.is_locked 
-                                                ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/20' 
-                                                : 'bg-slate-950 border border-slate-800 text-slate-500 hover:text-orange-500 hover:border-orange-500/50 [.light-theme_&]:bg-white [.light-theme_&]:border-slate-200'
+                                                ? 'bg-orange-600 text-[#ffffff] shadow-lg shadow-orange-600/20' 
+                                                : 'bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400 hover:text-orange-500 hover:border-orange-500/50'
                                             }`}
                                           >
                                             {squad.is_locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
@@ -1844,7 +1844,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                               setAutoAction('print');
                                               setSelectedSquadsForSheet([teamData]);
                                             }}
-                                            className="w-8 h-8 rounded-xl bg-slate-950 border border-slate-800 text-slate-500 flex items-center justify-center hover:text-orange-500 hover:border-orange-500/50 [.light-theme_&]:bg-white [.light-theme_&]:border-slate-200 transition-all"
+                                            className="w-8 h-8 rounded-xl bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400 flex items-center justify-center hover:text-orange-500 hover:border-orange-500/50 transition-all"
                                           >
                                             <Printer className="w-3.5 h-3.5" />
                                           </button>
@@ -1853,8 +1853,8 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                             disabled={squad.is_locked}
                                             className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${
                                               squad.is_locked 
-                                                ? 'bg-slate-900 border border-slate-800 text-slate-800 cursor-not-allowed opacity-30' 
-                                                : 'bg-slate-950 border border-slate-800 text-slate-500 hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30'
+                                                ? 'bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-300 dark:text-neutral-700 cursor-not-allowed opacity-30' 
+                                                : 'bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400 hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30'
                                             }`}
                                           >
                                             <Trash2 className="w-3.5 h-3.5" />
@@ -1873,17 +1873,17 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                             key={pos}
                                             className={`flex flex-col sm:flex-row sm:items-center justify-between p-2.5 rounded-xl border transition-all group/member gap-2 ${
                                               member 
-                                                ? 'bg-slate-950/50 border-slate-800/80' 
-                                                : 'bg-slate-950/20 border-slate-800/30 border-dashed'
+                                                ? 'bg-neutral-50 dark:bg-neutral-950/50 border-neutral-200 dark:border-neutral-800/80' 
+                                                : 'bg-neutral-50/50 dark:bg-neutral-950/20 border-neutral-200 dark:border-neutral-800/30 border-dashed'
                                             }`}
                                           >
                                             <div className="flex items-center gap-3 min-w-0 w-full sm:flex-1">
-                                              <span className="w-5 h-5 rounded-lg bg-slate-900 text-[9px] font-black text-slate-600 flex items-center justify-center border border-slate-800 shrink-0">
+                                              <span className="w-5 h-5 rounded-lg bg-[#ffffff] dark:bg-neutral-900 text-[9px] font-black text-neutral-500 dark:text-neutral-400 flex items-center justify-center border border-neutral-200 dark:border-neutral-800 shrink-0">
                                                 {pos}
                                               </span>
                                               {member ? (
                                                 <div className="truncate flex-1 min-w-0">
-                                                  <p className="text-xs font-bold text-white truncate group-hover/member:text-orange-400 transition-colors">
+                                                  <p className="text-xs font-bold text-neutral-900 dark:text-[#ffffff] truncate group-hover/member:text-orange-500 dark:group-hover/member:text-orange-400 transition-colors">
                                                     #{member.bib_number} {member.last_name} {member.first_name}
                                                   </p>
                                                   {(() => {
@@ -1892,14 +1892,14 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                                       ? (formatDisplayValue(member.qualification, 'qualification', true) || 'N/D')
                                                       : [formatDisplayValue(member.category, 'category'), formatDisplayValue(member.qualification, 'qualification')].filter(Boolean).join(' - ');
                                                     return label ? (
-                                                      <p className="text-[9px] font-medium text-slate-500 uppercase tracking-widest mt-0.5 truncate">
+                                                      <p className="text-[9px] font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mt-0.5 truncate">
                                                         {label}
                                                       </p>
                                                     ) : null;
                                                   })()}
                                                 </div>
                                               ) : (
-                                                <span className="text-[9px] font-black text-slate-800 uppercase tracking-widest italic text-slate-700">Vuoto</span>
+                                                <span className="text-[9px] font-black text-neutral-400 dark:text-neutral-600 uppercase tracking-widest italic">Vuoto</span>
                                               )}
                                             </div>
 
@@ -1913,7 +1913,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                                         e.target.value = "";
                                                       }
                                                     }}
-                                                    className="bg-slate-900 border border-slate-800 text-[9px] font-black text-slate-400 rounded-lg h-7 px-2 focus:outline-none focus:border-orange-500 transition-colors cursor-pointer appearance-none min-w-[32px] text-center hover:text-orange-500 [.light-theme_&]:bg-white [.light-theme_&]:border-slate-200"
+                                                    className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-[9px] font-black text-neutral-600 dark:text-neutral-400 rounded-lg h-7 px-2 focus:outline-none focus:border-orange-500 transition-colors cursor-pointer appearance-none min-w-[32px] text-center hover:text-orange-500"
                                                     defaultValue=""
                                                     disabled={squad.is_locked}
                                                   >
@@ -1922,7 +1922,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                                       <option key={p} value={p}>{p + 1}</option>
                                                     ))}
                                                   </select>
-                                                  <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-slate-950 text-[8px] font-bold text-slate-500 px-1.5 py-0.5 rounded border border-slate-800 opacity-0 group-hover/tool:opacity-100 pointer-events-none transition-opacity uppercase tracking-widest">Pos</div>
+                                                  <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-[#ffffff] dark:bg-neutral-950 text-[8px] font-bold text-neutral-600 dark:text-neutral-400 px-1.5 py-0.5 rounded border border-neutral-200 dark:border-neutral-800 opacity-0 group-hover/tool:opacity-100 pointer-events-none transition-opacity uppercase tracking-widest shadow-sm">Pos</div>
                                                 </div>
 
                                                 <div className="relative group/tool">
@@ -1935,7 +1935,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                                         e.target.value = "";
                                                       }
                                                     }}
-                                                    className="bg-slate-900 border border-slate-800 text-[9px] font-black text-slate-400 rounded-lg h-7 px-2 focus:outline-none focus:border-orange-500 transition-colors cursor-pointer appearance-none min-w-[32px] text-center hover:text-orange-500 [.light-theme_&]:bg-white [.light-theme_&]:border-slate-200"
+                                                    className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-[9px] font-black text-neutral-600 dark:text-neutral-400 rounded-lg h-7 px-2 focus:outline-none focus:border-orange-500 transition-colors cursor-pointer appearance-none min-w-[32px] text-center hover:text-orange-500"
                                                     defaultValue=""
                                                     disabled={squad.is_locked}
                                                   >
@@ -1951,13 +1951,13 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                                       )
                                                     ))}
                                                   </select>
-                                                  <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-slate-950 text-[8px] font-bold text-slate-500 px-1.5 py-0.5 rounded border border-slate-800 opacity-0 group-hover/tool:opacity-100 pointer-events-none transition-opacity uppercase tracking-widest whitespace-nowrap">Sposta</div>
+                                                  <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-[#ffffff] dark:bg-neutral-950 text-[8px] font-bold text-neutral-600 dark:text-neutral-400 px-1.5 py-0.5 rounded border border-neutral-200 dark:border-neutral-800 opacity-0 group-hover/tool:opacity-100 pointer-events-none transition-opacity uppercase tracking-widest whitespace-nowrap shadow-sm">Sposta</div>
                                                 </div>
 
                                                 <button
                                                   onClick={() => sOriginalIdx !== -1 && handleRemoveMemberFromSquad(sOriginalIdx, memberIdx)}
                                                   disabled={squad.is_locked}
-                                                  className="w-7 h-7 rounded-lg flex items-center justify-center bg-slate-900 border border-slate-800 text-slate-500 hover:text-red-500 hover:border-red-500/30 transition-all disabled:opacity-30"
+                                                  className="w-7 h-7 rounded-lg flex items-center justify-center bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400 hover:text-red-500 hover:border-red-500/30 transition-all disabled:opacity-30"
                                                   title="Rimuovi"
                                                 >
                                                   <X className="w-3.5 h-3.5" />
@@ -1982,11 +1982,11 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
 
               {displayedSquads.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-20 text-center">
-                  <div className="w-16 h-16 rounded-full bg-slate-900 flex items-center justify-center mb-4">
-                    <Users className="w-8 h-8 text-slate-700" />
+                  <div className="w-16 h-16 rounded-full bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center mb-4">
+                    <Users className="w-8 h-8 text-neutral-400 dark:text-neutral-600" />
                   </div>
-                  <h3 className="text-lg font-black text-white uppercase tracking-tight">Nessuna batteria</h3>
-                  <p className="text-slate-500 text-sm mt-2 max-w-sm">
+                  <h3 className="text-lg font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight">Nessuna batteria</h3>
+                  <p className="text-neutral-500 dark:text-neutral-400 text-sm mt-2 max-w-sm">
                     {genDay === 'all' 
                       ? "Non ci sono batterie divise per giorno. Seleziona un giorno per iniziarle."
                       : "Utilizza il pannello sopra per generare le batterie o aggiungerne una manualmente."}
@@ -1999,18 +1999,18 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
 
         {activeTab === 'teams' && (
           <div className="space-y-8">
-            <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-6 md:p-8">
+            <div className="bg-[#ffffff] dark:bg-neutral-900/50 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 md:p-8 shadow-sm">
               <div className="flex items-center justify-between mb-8">
                 <div>
-                  <h2 className="text-xl font-black text-white uppercase tracking-tight">{t('teams_managed_title')}</h2>
-                  <p className="text-xs text-slate-500 mt-1 uppercase tracking-widest font-bold">Riepilogo squadre inviate dalle società</p>
+                  <h2 className="text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight">{t('teams_managed_title')}</h2>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 uppercase tracking-widest font-bold">Riepilogo squadre inviate dalle società</p>
                 </div>
               </div>
 
               {teams.length === 0 ? (
-                <div className="text-center py-20 bg-slate-950/50 rounded-2xl border border-slate-800/50 border-dashed">
-                  <Users className="w-12 h-12 text-slate-700 mx-auto mb-4 opacity-50" />
-                  <p className="text-slate-500 font-bold uppercase tracking-widest text-xs">Nessuna squadra inviata per questa gara</p>
+                <div className="text-center py-20 bg-neutral-50 dark:bg-neutral-950/50 rounded-2xl border border-neutral-200 dark:border-neutral-800 border-dashed">
+                  <Users className="w-12 h-12 text-neutral-400 dark:text-neutral-600 mx-auto mb-4 opacity-50" />
+                  <p className="text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-widest text-xs">Nessuna squadra inviata per questa gara</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-8">
@@ -2019,17 +2019,17 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                     return (
                       <div key={socName} className="space-y-4">
                         <div className="flex items-center gap-3 px-2">
-                          <div className="h-px flex-1 bg-slate-800"></div>
-                          <h3 className="text-xs font-black text-orange-500 uppercase tracking-[0.25em] bg-slate-900 px-4 py-1.5 rounded-full border border-slate-800 shadow-sm">{socName}</h3>
-                          <div className="h-px flex-1 bg-slate-800"></div>
+                          <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800"></div>
+                          <h3 className="text-xs font-black text-orange-500 uppercase tracking-[0.25em] bg-[#ffffff] dark:bg-neutral-900 px-4 py-1.5 rounded-full border border-neutral-200 dark:border-neutral-800 shadow-sm">{socName}</h3>
+                          <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800"></div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                           {socTeams.map(team => {
                             return (
-                              <div key={team.id} className="bg-slate-950/50 border border-slate-800 rounded-2xl overflow-hidden group hover:border-orange-500/30 transition-all flex flex-col shadow-xl">
-                                <div className="p-4 bg-slate-900 border-b border-slate-800 flex justify-between items-center">
+                              <div key={team.id} className="bg-neutral-50 dark:bg-neutral-950/50 border border-neutral-200 dark:border-neutral-800 rounded-2xl overflow-hidden group hover:border-orange-500/30 transition-all flex flex-col shadow-sm">
+                                <div className="p-4 bg-[#ffffff] dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 flex justify-between items-center">
                                   <div className="flex-1">
-                                    <h4 className="text-sm font-black text-white uppercase tracking-tight flex items-center gap-2">
+                                    <h4 className="text-sm font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight flex items-center gap-2">
                                       {team.name}
                                       {team.type && <span className="text-[9px] text-orange-500 bg-orange-600/10 px-1.5 py-0.5 rounded-full">{team.type === 'A' || team.type.includes('(A)') || team.type.includes('_A') ? 'A' : team.type === 'B' || team.type.includes('(B)') || team.type.includes('_B') ? 'B' : team.type}</span>}
                                     </h4>
@@ -2054,15 +2054,15 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                                     const displayQual = u?.qualification || teamMember?.qualification;
 
                                     return (
-                                      <div key={mId} className="flex items-center gap-3 py-1.5 border-b border-slate-800/30 last:border-0">
-                                        <span className="text-[9px] font-black text-slate-600">{mIdx + 1}.</span>
+                                      <div key={mId} className="flex items-center gap-3 py-1.5 border-b border-neutral-200 dark:border-neutral-800/40 last:border-0">
+                                        <span className="text-[9px] font-black text-neutral-400 dark:text-neutral-500">{mIdx + 1}.</span>
                                         <div className="flex-1 min-w-0">
-                                          <p className="text-[11px] font-black text-slate-200 uppercase truncate">
+                                          <p className="text-[11px] font-black text-neutral-800 dark:text-neutral-200 uppercase truncate">
                                             {displayName}
                                           </p>
                                           <div className="flex gap-2">
-                                            {displayCat && <span className="text-[8px] font-bold text-slate-500 uppercase">{displayCat}</span>}
-                                            {displayQual && <span className="text-[8px] font-bold text-slate-500 uppercase">{displayQual}</span>}
+                                            {displayCat && <span className="text-[8px] font-bold text-neutral-500 dark:text-neutral-400 uppercase">{displayCat}</span>}
+                                            {displayQual && <span className="text-[8px] font-bold text-neutral-500 dark:text-neutral-400 uppercase">{displayQual}</span>}
                                           </div>
                                         </div>
                                       </div>
@@ -2084,12 +2084,12 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
 
         {activeTab === 'results' && (
           <div className="space-y-6">
-            <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-8 text-center">
+            <div className="bg-[#ffffff] dark:bg-neutral-900/50 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-8 text-center shadow-sm">
               <div className="w-20 h-20 rounded-full bg-orange-600/10 text-orange-500 flex items-center justify-center text-3xl mx-auto mb-6 shadow-inner border border-orange-500/20">
                 <i className="fas fa-trophy"></i>
               </div>
-              <h3 className="text-2xl font-black text-white uppercase tracking-tight mb-4">Gestione Classifiche e Risultati</h3>
-              <p className="text-slate-400 text-sm max-w-md mx-auto mb-8 leading-relaxed">
+              <h3 className="text-2xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight mb-4">Gestione Classifiche e Risultati</h3>
+              <p className="text-neutral-500 dark:text-neutral-400 text-sm max-w-md mx-auto mb-8 leading-relaxed">
                 Utilizza il sistema avanzato per inserire i punteggi, gestire le categorie, le qualifiche e generare le classifiche ufficiali in PDF.
               </p>
               
@@ -2100,7 +2100,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                       onClick={() => {
                         setManagingResultsEvent?.(event);
                       }}
-                      className="px-8 py-4 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white font-black text-sm uppercase tracking-widest transition-all shadow-lg shadow-orange-600/20 flex items-center gap-3 group"
+                      className="px-8 py-4 rounded-2xl bg-orange-600 hover:bg-orange-500 text-[#ffffff] font-black text-sm uppercase tracking-widest transition-all shadow-lg shadow-orange-600/20 flex items-center gap-3 group"
                     >
                       <i className="fas fa-edit group-hover:rotate-12 transition-transform"></i>
                       Gestisci Risultati
@@ -2130,7 +2130,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                             }
                           );
                         }}
-                        className="px-8 py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black text-sm uppercase tracking-widest transition-all shadow-lg shadow-blue-600/20 flex items-center gap-3 group"
+                        className="px-8 py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-[#ffffff] font-black text-sm uppercase tracking-widest transition-all shadow-lg shadow-blue-600/20 flex items-center gap-3 group"
                       >
                         <i className="fas fa-unlock group-hover:-rotate-12 transition-transform"></i>
                         Riapri Classifica
@@ -2143,7 +2143,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                       setViewingResultsEvent?.(event);
                       onClose();
                     }}
-                    className="px-8 py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-black text-sm uppercase tracking-widest transition-all shadow-lg flex items-center gap-3 group"
+                    className="px-8 py-4 rounded-2xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-800 dark:text-[#ffffff] font-black text-sm uppercase tracking-widest transition-all border border-neutral-200 dark:border-neutral-700 shadow-sm flex items-center gap-3 group"
                   >
                     <i className="fas fa-eye group-hover:scale-110 transition-transform"></i>
                     Vedi Classifica
@@ -2153,23 +2153,23 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
             </div>
 
             {results.length > 0 && (
-              <div className="bg-slate-900/30 border border-slate-800/50 rounded-3xl p-6">
-                <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-6 flex items-center gap-2">
+              <div className="bg-[#ffffff] dark:bg-neutral-900/30 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 shadow-sm">
+                <h4 className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-[0.2em] mb-6 flex items-center gap-2">
                   <i className="fas fa-info-circle text-orange-500"></i>
                   Riepilogo Risultati Caricati
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="bg-slate-950/50 rounded-2xl p-4 border border-slate-800/50">
-                    <p className="text-[10px] font-black text-slate-600 uppercase tracking-widest mb-1">Tiratori con Risultato</p>
-                    <p className="text-2xl font-black text-white">{results.filter(r => !r.is_registered_only).length}</p>
+                  <div className="bg-neutral-50 dark:bg-neutral-950/50 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800">
+                    <p className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-1">Tiratori con Risultato</p>
+                    <p className="text-2xl font-black text-neutral-900 dark:text-[#ffffff]">{results.filter(r => !r.is_registered_only).length}</p>
                   </div>
-                  <div className="bg-slate-950/50 rounded-2xl p-4 border border-slate-800/50">
-                    <p className="text-[10px] font-black text-slate-600 uppercase tracking-widest mb-1">Punteggio Massimo</p>
+                  <div className="bg-neutral-50 dark:bg-neutral-950/50 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800">
+                    <p className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-1">Punteggio Massimo</p>
                     <p className="text-2xl font-black text-orange-500">{Math.max(...results.filter(r => !r.is_registered_only).map(r => r.totalscore || 0), 0)}</p>
                   </div>
-                  <div className="bg-slate-950/50 rounded-2xl p-4 border border-slate-800/50">
-                    <p className="text-[10px] font-black text-slate-600 uppercase tracking-widest mb-1">Stato Gara</p>
-                    <p className="text-sm font-bold text-white uppercase tracking-tight">
+                  <div className="bg-neutral-50 dark:bg-neutral-950/50 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800">
+                    <p className="text-[10px] font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest mb-1">Stato Gara</p>
+                    <p className="text-sm font-bold text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight">
                       {event.status === 'validated' ? 'Convalidata' : 'In Corso'}
                     </p>
                   </div>
@@ -2189,12 +2189,12 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
 
       {/* Swap Modal */}
       {swapConfig && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full">
-            <h3 className="text-xl font-black text-white uppercase tracking-tight mb-4">Scambia Tiratore</h3>
-            <p className="text-sm text-slate-400 mb-6">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
+          <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 max-w-md w-full shadow-2xl">
+            <h3 className="text-xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight mb-4">Scambia Tiratore</h3>
+            <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-6">
               La batteria di destinazione è piena. Seleziona il tiratore con cui scambiare 
-              <strong className="text-white ml-1">
+              <strong className="text-neutral-900 dark:text-[#ffffff] ml-1">
                 {squads[swapConfig.fromSquadIndex].members[swapConfig.fromMemberIndex].last_name} {squads[swapConfig.fromSquadIndex].members[swapConfig.fromMemberIndex].first_name}
               </strong>:
             </p>
@@ -2203,23 +2203,23 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
                 <button
                   key={mIdx}
                   onClick={() => handleSwapMember(mIdx)}
-                  className="w-full flex items-center justify-between p-3 bg-slate-950/50 border border-slate-800/50 rounded-xl hover:bg-slate-800 hover:border-slate-700 transition-all text-left group"
+                  className="w-full flex items-center justify-between p-3 bg-neutral-50 dark:bg-neutral-950/50 border border-neutral-200 dark:border-neutral-800 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 transition-all text-left group"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="w-5 h-5 rounded bg-slate-900 text-[10px] font-black text-slate-500 flex items-center justify-center border border-slate-800">
+                    <span className="w-5 h-5 rounded bg-[#ffffff] dark:bg-neutral-900 text-[10px] font-black text-neutral-500 dark:text-neutral-400 flex items-center justify-center border border-neutral-200 dark:border-neutral-800">
                       {member.position}
                     </span>
-                    <span className="text-xs font-bold text-slate-200 uppercase tracking-tight">
+                    <span className="text-xs font-bold text-neutral-800 dark:text-neutral-200 uppercase tracking-tight">
                       {member.last_name} {member.first_name}
                     </span>
                   </div>
-                  <RefreshCw className="w-4 h-4 text-slate-500 group-hover:text-orange-500 transition-colors" />
+                  <RefreshCw className="w-4 h-4 text-neutral-400 dark:text-neutral-500 group-hover:text-orange-500 transition-colors" />
                 </button>
               ))}
             </div>
             <button
               onClick={() => setSwapConfig(null)}
-              className="mt-6 w-full py-3 rounded-xl bg-slate-800 text-white font-black text-xs uppercase tracking-widest hover:bg-slate-700 transition-all"
+              className="mt-6 w-full py-3 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 font-black text-xs uppercase tracking-widest hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 transition-all"
             >
               Annulla
             </button>

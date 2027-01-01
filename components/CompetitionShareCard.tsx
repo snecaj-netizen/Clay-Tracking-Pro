@@ -367,7 +367,7 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
           <button 
             onClick={() => handleShare('share')}
             disabled={isGenerating}
-            className="col-span-2 bg-gradient-to-r from-orange-600 to-rose-600 hover:from-orange-500 hover:to-rose-500 text-white font-black py-4 rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-lg shadow-orange-600/15 disabled:opacity-50"
+            className="col-span-2 bg-gradient-to-r from-orange-600 to-rose-600 hover:from-orange-500 hover:to-rose-500 text-[#ffffff] font-black py-4 rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-lg shadow-orange-600/15 disabled:opacity-50"
           >
             {isGenerating ? (
               <i className="fas fa-spinner fa-spin"></i>
@@ -382,15 +382,15 @@ export const CompetitionShareCard: React.FC<CompetitionShareCardProps> = ({ even
           <button 
             onClick={() => handleShare('download')}
             disabled={isGenerating}
-            className="bg-white hover:bg-slate-100 text-slate-900 font-black py-3.5 rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-95 border border-slate-250 disabled:opacity-50 shadow-sm"
+            className="bg-[#ffffff] hover:bg-neutral-100 text-neutral-900 font-black py-3.5 rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-95 border border-neutral-200 disabled:opacity-50 shadow-sm"
           >
-            <Download className="w-4 h-4 text-slate-700" />
+            <Download className="w-4 h-4 text-neutral-700" />
             <span className="text-[10px] uppercase tracking-widest font-black">Salva Immagine</span>
           </button>
           
           <button 
             onClick={onClose}
-            className="bg-slate-800 hover:bg-slate-700 text-white font-black py-3.5 rounded-2xl text-[10px] uppercase tracking-widest transition-all active:scale-95 shadow-sm"
+            className="bg-neutral-800 hover:bg-neutral-700 text-[#ffffff] font-black py-3.5 rounded-2xl text-[10px] uppercase tracking-widest transition-all active:scale-95 shadow-sm"
           >
             Annulla
           </button>

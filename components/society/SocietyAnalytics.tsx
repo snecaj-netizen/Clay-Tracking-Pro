@@ -298,7 +298,7 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
 
   if (loading && !data) {
     return (
-      <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-3xl p-12 flex flex-col items-center justify-center gap-3 text-neutral-500 dark:text-neutral-400">
+      <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-12 flex flex-col items-center justify-center gap-3 text-neutral-500 dark:text-neutral-400">
         <i className="fas fa-circle-notch fa-spin text-2xl text-amber-500"></i>
         <span className="text-xs font-bold uppercase tracking-wider">Elaborazione KPI &amp; Analytics società...</span>
       </div>
@@ -460,7 +460,7 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
       </div>
 
       {/* Event Participants Chart (ONLY events WITH results) + Notice for events WITHOUT results */}
-      <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-3xl p-5 sm:p-6 space-y-5">
+      <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h3 className="text-base font-black text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">
@@ -584,7 +584,7 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
       </div>
 
       {/* Monthly Trend Chart */}
-      <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-3xl p-5 sm:p-6 space-y-4">
+      <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 space-y-4">
         <div>
           <h3 className="text-base font-black text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">
             <i className="fas fa-chart-line text-amber-500"></i>
@@ -652,7 +652,7 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
 
       {/* Discipline & Category Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 space-y-4">
           <h3 className="text-base font-black text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">
             <i className="fas fa-crosshairs text-orange-600 dark:text-orange-400"></i>
             <span>Media per Disciplina</span>
@@ -694,7 +694,7 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
           )}
         </div>
 
-        <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 space-y-4">
           <div>
             <h3 className="text-base font-black text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">
               <i className="fas fa-layer-group text-sky-500"></i>
@@ -737,7 +737,7 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
 
       {/* Top 5 Shooters & Club Records */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="lg:col-span-2 bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h3 className="text-base font-black text-neutral-900 dark:text-[#ffffff] tracking-tight flex items-center gap-2">
@@ -812,7 +812,7 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
           )}
         </div>
 
-        <div className="rounded-3xl border border-amber-400/60 dark:border-amber-500/40 bg-gradient-to-br from-amber-50 to-[#ffffff] dark:from-amber-950/30 dark:to-neutral-900 p-5 sm:p-6 space-y-4">
+        <div className="rounded-2xl border border-amber-400/60 dark:border-amber-500/40 bg-gradient-to-br from-amber-50 to-[#ffffff] dark:from-amber-950/30 dark:to-neutral-900 p-5 sm:p-6 space-y-4">
           <div>
             <div className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
               <i className="fas fa-crown"></i>

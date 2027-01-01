@@ -1095,30 +1095,26 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
   const theme = colorClasses[step.color] || colorClasses.orange;
 
   return createPortal(
-    <div className="fixed inset-0 z-[2000] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-0 sm:p-4 md:p-6 overflow-hidden">
+    <div className="fixed inset-0 z-[2000] bg-black/80 backdrop-blur-md flex items-center justify-center p-0 sm:p-4 md:p-6 overflow-hidden">
       {/* Outer Card Container: Fullscreen on mobile, centered modal dialog on tablet/desktop */}
-      <div className="relative w-full h-full sm:h-auto sm:max-h-[90vh] sm:max-w-4xl bg-slate-900 border-0 sm:border sm:border-slate-800 sm:rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden">
-        
-        {/* Background Ambient Glow */}
-        <div className={`absolute -top-32 -right-32 w-64 h-64 ${theme.glow} rounded-full blur-3xl pointer-events-none`}></div>
-        <div className={`absolute -bottom-32 -left-32 w-64 h-64 ${theme.glow} rounded-full blur-3xl pointer-events-none`}></div>
+      <div className="relative w-full h-full sm:h-auto sm:max-h-[90vh] sm:max-w-4xl bg-[#ffffff] dark:bg-neutral-950 border-0 sm:border sm:border-neutral-200 dark:sm:border-neutral-800 sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
 
         {/* Top Header Bar */}
-        <div className="relative z-20 flex items-center justify-between px-5 py-4 border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md shrink-0">
+        <div className="relative z-20 flex items-center justify-between px-5 py-4 border-b border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-900 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className={`w-8 h-8 rounded-xl ${theme.bg} ${theme.text} flex items-center justify-center font-bold text-sm border ${theme.border}`}>
               <i className={`fas ${step.icon}`}></i>
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500 dark:text-neutral-400">
                   {role === 'admin'
                     ? (isItalian ? 'Tour Admin' : 'Admin Tour')
                     : role === 'society'
                       ? (isItalian ? 'Tour Società TAV' : 'Shooting Club Tour')
                       : (isItalian ? 'Tour Tiratore' : 'Shooter Tour')}
                 </span>
-                <span className="text-slate-600 text-[10px]">•</span>
+                <span className="text-neutral-400 dark:text-neutral-600 text-[10px]">•</span>
                 <span className={`text-[10px] font-bold ${theme.text}`}>
                   {currentStep + 1} / {steps.length}
                 </span>
@@ -1128,15 +1124,15 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
 
           <button
             onClick={onClose}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-white transition-all text-xs font-black uppercase tracking-wider border border-slate-600 active:scale-95 shadow-sm"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-900 dark:text-[#ffffff] transition-all text-xs font-black uppercase tracking-wider border border-neutral-200 dark:border-neutral-700 active:scale-95"
           >
             <span>{t('skip')}</span>
-            <i className="fas fa-times text-xs text-orange-400"></i>
+            <i className="fas fa-times text-xs text-orange-500"></i>
           </button>
         </div>
 
         {/* Progress Bar Header */}
-        <div className="w-full bg-slate-950 h-1 relative shrink-0">
+        <div className="w-full bg-neutral-200 dark:bg-neutral-900 h-1 relative shrink-0">
           <motion.div
             className="bg-gradient-to-r from-orange-500 to-amber-500 h-full"
             initial={{ width: 0 }}
@@ -1159,7 +1155,6 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
               {/* Left Column: Visual Preview Card */}
               <div className="md:col-span-5 flex flex-col justify-center">
                 <div className="relative group">
-                  <div className={`absolute -inset-1 rounded-2xl ${theme.glow} blur-xl opacity-75 group-hover:opacity-100 transition duration-500`}></div>
                   <div className="relative">
                     {renderVisualPreview()}
                   </div>
@@ -1169,28 +1164,28 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
               {/* Right Column: Step Info & Highlights */}
               <div className="md:col-span-7 flex flex-col justify-between text-left space-y-4 sm:space-y-5">
                 <div>
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800/90 border border-slate-700/80 text-[10px] font-black tracking-widest text-orange-400 uppercase mb-3">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/25 text-[10px] font-black tracking-widest text-[#c2410c] dark:text-[#fb923c] uppercase mb-3">
                     <i className={`fas ${step.icon}`}></i>
                     <span>{step.tag}</span>
                   </div>
 
-                  <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-white uppercase tracking-tight leading-tight mb-3">
+                  <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-neutral-900 dark:text-[#ffffff] uppercase tracking-tight leading-tight mb-3">
                     {step.title}
                   </h2>
 
-                  <p className="text-slate-200 text-sm sm:text-base leading-relaxed mb-4">
+                  <p className="text-neutral-700 dark:text-neutral-300 text-sm sm:text-base leading-relaxed mb-4">
                     {step.description}
                   </p>
                 </div>
 
                 {/* Bullet Highlights */}
-                <div className="space-y-2.5 bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
-                  <div className="text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                    <i className="fas fa-check-double text-orange-400"></i>
+                <div className="space-y-2.5 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4">
+                  <div className="text-[11px] font-bold text-neutral-700 dark:text-neutral-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                    <i className="fas fa-check-double text-orange-500"></i>
                     <span>{isItalian ? "In evidenza in questa sezione:" : "Highlights:"}</span>
                   </div>
                   {step.highlights.map((item, idx) => (
-                    <div key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-slate-100 font-medium">
+                    <div key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-neutral-800 dark:text-neutral-200 font-medium">
                       <span className={`w-2 h-2 rounded-full ${theme.bg} ${theme.text} mt-1.5 shrink-0 border ${theme.border}`}></span>
                       <span className="leading-snug">{item}</span>
                     </div>
@@ -1202,7 +1197,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
         </div>
 
         {/* Footer Navigation Bar */}
-        <div className="relative z-20 px-5 py-4 border-t border-slate-800/80 bg-slate-900/90 backdrop-blur-md flex items-center justify-between gap-4 shrink-0">
+        <div className="relative z-20 px-5 py-4 border-t border-neutral-200 dark:border-neutral-800 bg-[#ffffff] dark:bg-neutral-900 flex items-center justify-between gap-4 shrink-0">
           {/* Step Dots */}
           <div className="flex items-center gap-1.5">
             {steps.map((_, i) => (
@@ -1210,7 +1205,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
                 key={i}
                 onClick={() => setCurrentStep(i)}
                 className={`h-2 rounded-full transition-all duration-300 ${
-                  i === currentStep ? 'w-6 bg-orange-500' : 'w-2 bg-slate-700 hover:bg-slate-600'
+                  i === currentStep ? 'w-6 bg-orange-500' : 'w-2 bg-neutral-300 dark:bg-neutral-700 hover:bg-neutral-400 dark:hover:bg-neutral-600'
                 }`}
                 title={`Vai al passaggio ${i + 1}`}
               />
@@ -1222,7 +1217,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
             {currentStep > 0 && (
               <button
                 onClick={handlePrev}
-                className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider transition-all border border-slate-700/60 active:scale-95 flex items-center gap-1.5"
+                className="bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 font-bold py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider transition-all border border-neutral-200 dark:border-neutral-700 active:scale-95 flex items-center gap-1.5"
               >
                 <i className="fas fa-arrow-left"></i>
                 <span className="hidden sm:inline">{isItalian ? 'Precedente' : 'Previous'}</span>
@@ -1231,7 +1226,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, user, societyName
 
             <button
               onClick={handleNext}
-              className="bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-[#ffffff] font-black py-2.5 px-6 sm:px-8 rounded-xl transition-all active:scale-95 text-xs uppercase tracking-wider shadow-lg shadow-orange-600/25 flex items-center gap-2"
+              className="bg-orange-600 hover:bg-orange-500 text-[#ffffff] font-black py-2.5 px-6 sm:px-8 rounded-xl transition-all active:scale-95 text-xs uppercase tracking-wider flex items-center gap-2"
             >
               <span>{currentStep === steps.length - 1 ? t('start_now') : t('stepper_next')}</span>
               <i className={`fas ${currentStep === steps.length - 1 ? 'fa-rocket' : 'fa-arrow-right'}`}></i>

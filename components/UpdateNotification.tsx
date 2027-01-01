@@ -195,45 +195,43 @@ const UpdateNotification: React.FC = () => {
           transition={{ type: 'spring', stiffness: 350, damping: 25 }}
           className="fixed bottom-24 left-4 right-4 sm:left-auto sm:right-8 sm:w-96 z-[10000]"
         >
-          <div className="bg-[#0f172a] [.light-theme_&]:bg-[#ffffff] border border-[#f97316]/40 [.light-theme_&]:border-[#fdba74] rounded-2xl p-5 shadow-2xl shadow-[#000000]/40 [.light-theme_&]:shadow-[#0f172a]/15 backdrop-blur-xl relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-[#f97316]/10 blur-3xl rounded-full -mr-16 -mt-16 pointer-events-none" />
-            
+          <div className="bg-[#ffffff] dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 shadow-2xl relative overflow-hidden">
             <div className="flex items-start gap-4 relative">
-              <div className="w-11 h-11 rounded-full bg-[#ea580c]/15 [.light-theme_&]:bg-[#fff7ed] border border-[#f97316]/30 [.light-theme_&]:border-[#fed7aa] flex items-center justify-center text-[#fb923c] [.light-theme_&]:text-[#ea580c] shrink-0">
+              <div className="w-11 h-11 rounded-xl bg-orange-600/10 border border-orange-500/25 flex items-center justify-center text-[#c2410c] dark:text-[#fb923c] shrink-0">
                 <svg className="w-5 h-5 animate-spin" style={{ animationDuration: '6s' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                 </svg>
               </div>
               
               <div className="flex-1 min-w-0">
-                <h4 className="text-[#ffffff] [.light-theme_&]:text-[#0f172a] font-bold text-sm tracking-tight mb-1">
+                <h4 className="text-neutral-900 dark:text-[#ffffff] font-bold text-sm tracking-tight mb-1">
                   Nuova Versione Disponibile
                 </h4>
                 
                 {updateInfo?.hasMajorUpdate && updateInfo.changeDescription ? (
                   <>
-                    <p className="text-[#cbd5e1] [.light-theme_&]:text-[#475569] text-xs leading-relaxed mb-2">
+                    <p className="text-neutral-600 dark:text-neutral-300 text-xs leading-relaxed mb-2">
                       Nuove funzionalità e miglioramenti importanti:
                     </p>
-                    <ul className="space-y-1 mb-4 text-[11px] text-[#cbd5e1] [.light-theme_&]:text-[#475569]">
+                    <ul className="space-y-1 mb-4 text-[11px] text-neutral-600 dark:text-neutral-300">
                       <li className="flex items-start gap-1.5">
-                        <span className="text-[#fb923c] [.light-theme_&]:text-[#ea580c] font-bold">•</span>
+                        <span className="text-[#c2410c] dark:text-[#fb923c] font-bold">•</span>
                         <span>{updateInfo.changeDescription}</span>
                       </li>
                     </ul>
                   </>
                 ) : (
-                  <p className="text-[#cbd5e1] [.light-theme_&]:text-[#475569] text-xs leading-relaxed mb-4">
+                  <p className="text-neutral-600 dark:text-neutral-300 text-xs leading-relaxed mb-4">
                     Sono stati fatti dei miglioramenti generali di stabilità, velocità e prestazioni.
                   </p>
                 )}
                 
-                <div className="flex gap-2.5">
+                <div className="flex gap-2">
                   <button 
                     type="button"
                     onClick={handleUpdate}
                     disabled={isUpdating}
-                    className="flex-1 bg-[#ea580c] hover:bg-[#f97316] text-[#ffffff] text-xs font-bold py-2.5 px-4 rounded-xl transition duration-150 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-[#ea580c]/25 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70"
+                    className="flex-1 bg-orange-600 hover:bg-orange-700 text-[#ffffff] text-xs font-bold py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70"
                   >
                     <span>{isUpdating ? 'Aggiornamento...' : 'Aggiorna Ora'}</span>
                     {!isUpdating && (
@@ -246,7 +244,7 @@ const UpdateNotification: React.FC = () => {
                     type="button"
                     onClick={() => setUpdateAvailable(false)}
                     disabled={isUpdating}
-                    className="px-3.5 bg-[#1e293b] hover:bg-[#334155] text-[#e2e8f0] border border-[#334155] [.light-theme_&]:bg-[#f1f5f9] [.light-theme_&]:hover:bg-[#e2e8f0] [.light-theme_&]:text-[#334155] [.light-theme_&]:border-[#cbd5e1] text-xs font-semibold py-2.5 rounded-xl transition duration-150 disabled:opacity-50"
+                    className="px-3.5 bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-800 text-xs font-semibold py-2.5 rounded-xl transition-colors disabled:opacity-50"
                   >
                     Dopo
                   </button>
