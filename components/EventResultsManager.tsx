@@ -2825,20 +2825,16 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
     
     currentY += 15;
 
-    const pdfMaxSeriesCount = React.useMemo(() => {
-      if (results.length === 0) return eventSeriesCount;
-      let maxCount = eventSeriesCount;
-      results.forEach(r => {
-        if (Array.isArray(r.scores)) {
-          for (let i = r.scores.length - 1; i >= eventSeriesCount; i--) {
-            if (r.scores[i] !== undefined && r.scores[i] !== null && Number(r.scores[i]) > 0) {
-              if (i + 1 > maxCount) maxCount = i + 1;
-            }
+    let pdfMaxSeriesCount = eventSeriesCount;
+    results.forEach(r => {
+      if (Array.isArray(r.scores)) {
+        for (let i = r.scores.length - 1; i >= eventSeriesCount; i--) {
+          if (r.scores[i] !== undefined && r.scores[i] !== null && Number(r.scores[i]) > 0) {
+            if (i + 1 > pdfMaxSeriesCount) pdfMaxSeriesCount = i + 1;
           }
         }
-      });
-      return maxCount;
-    }, [results, eventSeriesCount]);
+      }
+    });
 
     const renderTable = (title: string, data: any[]) => {
       doc.setFontSize(12);
