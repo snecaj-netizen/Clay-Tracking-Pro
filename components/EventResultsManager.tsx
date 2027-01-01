@@ -2855,9 +2855,16 @@ const EventResultsManager: React.FC<EventResultsManagerProps> = ({ event, token,
             r.scores && r.scores[i] !== undefined ? r.scores[i] : '-'
           );
           
+            const rQual = getShooterQualification(r);
+            let effectivePref = event.ranking_preference_override || r.ranking_preference_override || r.ranking_preference || 'categoria';
+            if (effectivePref === 'qualifica' && !rQual) {
+              effectivePref = 'categoria';
+            }
             const catDisp = formatDisplayValue(r.category_at_time || r.category, 'category');
-            const qualDisp = formatDisplayValue(getShooterQualification(r), 'qualification');
-            const displayStr = [catDisp, qualDisp].filter(Boolean).join('/');
+            const qualDisp = formatDisplayValue(rQual, 'qualification');
+            const displayStr = effectivePref === 'qualifica'
+              ? (qualDisp || catDisp)
+              : (catDisp || qualDisp);
             
             return [
               `${index + 1}${isPrize ? ' (P)' : ''}`,
