@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { handleBackdropMouseDown, handleBackdropClick } from '../../lib/modalBackdrop';
 import {
   Download,
   Copy,
@@ -2109,7 +2110,8 @@ export const SocialReelStudio: React.FC<SocialReelStudioProps> = ({
       {deletingProject && (
         <div
           className="fixed inset-0 z-[1300] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setDeletingProject(null)}
+          onMouseDown={handleBackdropMouseDown}
+          onClick={(e) => handleBackdropClick(e, () => setDeletingProject(null))}
         >
           <div
             className="w-full max-w-sm rounded-2xl bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-6 space-y-4 shadow-xl"

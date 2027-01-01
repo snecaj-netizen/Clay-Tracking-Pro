@@ -6,6 +6,7 @@ import StatsCharts from './StatsCharts';
 import ShareCard from './ShareCard';
 import { calculateRTE } from '../ratingUtils';
 import { isMakeABreak } from '../lib/makeABreak';
+import { handleBackdropMouseDown, handleBackdropClick } from '../lib/modalBackdrop';
 import { useLanguage } from '../contexts/LanguageContext';
 
 const formatEventDates = (startDate: any, endDate: any, singleDate?: any) => {
@@ -903,7 +904,8 @@ const Dashboard: React.FC<DashboardProps> = ({
         return createPortal(
           <div 
             className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[3000] overflow-y-auto cursor-pointer animate-fade-in"
-            onClick={() => setSelectedRegionalRanking(null)}
+            onMouseDown={handleBackdropMouseDown}
+            onClick={(e) => handleBackdropClick(e, () => setSelectedRegionalRanking(null))}
           >
             <div 
               className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-5xl max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-6 relative my-8 cursor-default scroll-smooth"
@@ -1575,7 +1577,8 @@ const Dashboard: React.FC<DashboardProps> = ({
       {selectedTrialDetails && createPortal(
         <div 
           className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[3100] cursor-pointer animate-fade-in"
-          onClick={() => setSelectedTrialDetails(null)}
+          onMouseDown={handleBackdropMouseDown}
+          onClick={(e) => handleBackdropClick(e, () => setSelectedTrialDetails(null))}
         >
           <div 
             className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md shadow-2xl p-6 space-y-4 relative overflow-hidden cursor-default"

@@ -26,13 +26,28 @@ export default defineConfig(({ mode }) => {
           includeAssets: ['icon.svg', 'app-logo.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'sw-push.js'],
           workbox: {
             maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-            globPatterns: ['**/*.{js,css,html,svg,png,ico,json}'],
-            globIgnores: ['**/sw-push.js'],
+            globPatterns: ['**/*.{js,css,svg,png,ico,json}'],
+            globIgnores: ['**/sw-push.js', '**/index.html'],
             importScripts: ['/sw-push.js'],
             cleanupOutdatedCaches: true,
             clientsClaim: true,
             skipWaiting: true,
+            navigateFallback: null,
             navigateFallbackDenylist: [/^\/api\//, /\.xlsx$/],
+            runtimeCaching: [
+              {
+                urlPattern: ({ request }) => request.mode === 'navigate',
+                handler: 'NetworkFirst',
+                options: {
+                  cacheName: 'pages-network-first',
+                  networkTimeoutSeconds: 3,
+                  expiration: {
+                    maxEntries: 10,
+                    maxAgeSeconds: 24 * 60 * 60,
+                  },
+                },
+              },
+            ],
           },
           manifest: {
             id: '/',

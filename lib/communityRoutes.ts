@@ -96,6 +96,15 @@ export async function initCommunityTables(pool: Pool): Promise<void> {
       PRIMARY KEY (proposal_id, user_id)
     );
 
+    CREATE TABLE IF NOT EXISTS community_proposal_alt_votes (
+      proposal_id INTEGER NOT NULL REFERENCES community_proposals(id) ON DELETE CASCADE,
+      alt_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      voter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      vote TEXT NOT NULL CHECK (vote IN ('accepted', 'declined')),
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (proposal_id, alt_user_id, voter_id)
+    );
+
     CREATE TABLE IF NOT EXISTS community_messages (
       id SERIAL PRIMARY KEY,
       group_id INTEGER NOT NULL REFERENCES community_groups(id) ON DELETE CASCADE,
@@ -623,7 +632,7 @@ export function registerCommunityRoutes(app: Express, deps: CommunityRouteDeps):
         return res.status(403).json({ error: 'Accetta prima l\'invito per accedere al gruppo.' });
       }
 
-      const [membersRes, proposalsRes, responsesRes, messagesRes, config, todaySent] = await Promise.all([
+      const [membersRes, proposalsRes, responsesRes, altVotesRes, messagesRes, config, todaySent] = await Promise.all([
         pool.query(
           `SELECT m.user_id, m.role, m.status, m.joined_at,
                   u.name, u.surname, u.society, u.category, u.qualification
@@ -647,6 +656,14 @@ export function registerCommunityRoutes(app: Express, deps: CommunityRouteDeps):
            FROM community_proposal_responses pr
            JOIN community_proposals p ON p.id = pr.proposal_id
            JOIN users u ON u.id = pr.user_id
+           WHERE p.group_id = $1`,
+          [groupId]
+        ),
+        pool.query(
+          `SELECT av.proposal_id, av.alt_user_id, av.voter_id, av.vote, u.name, u.surname
+           FROM community_proposal_alt_votes av
+           JOIN community_proposals p ON p.id = av.proposal_id
+           JOIN users u ON u.id = av.voter_id
            WHERE p.group_id = $1`,
           [groupId]
         ),
@@ -677,10 +694,20 @@ export function registerCommunityRoutes(app: Express, deps: CommunityRouteDeps):
         countTodayMessages(pool, req.user.id),
       ]);
 
+      const altVotesByKey = new Map<string, any[]>();
+      for (const v of altVotesRes.rows) {
+        const key = `${v.proposal_id}:${v.alt_user_id}`;
+        if (!altVotesByKey.has(key)) altVotesByKey.set(key, []);
+        altVotesByKey.get(key)!.push(v);
+      }
+
       const responsesByProposal = new Map<number, any[]>();
       for (const r of responsesRes.rows) {
         if (!responsesByProposal.has(r.proposal_id)) responsesByProposal.set(r.proposal_id, []);
-        responsesByProposal.get(r.proposal_id)!.push(r);
+        responsesByProposal.get(r.proposal_id)!.push({
+          ...r,
+          alt_votes: r.response === 'alternative' ? (altVotesByKey.get(`${r.proposal_id}:${r.user_id}`) || []) : [],
+        });
       }
 
       const proposals = proposalsRes.rows.map((p: any) => ({
@@ -1167,6 +1194,159 @@ export function registerCommunityRoutes(app: Express, deps: CommunityRouteDeps):
       return res.json({ success: true });
     } catch (_err: any) {
       return res.status(500).json({ error: 'Errore nel salvataggio della risposta.' });
+    }
+  });
+
+  app.post('/api/community/proposals/:proposalId/alternatives/:altUserId/vote', authenticateToken, requireCommunityAccess, communityWriteLimiter, async (req: any, res: Response) => {
+    const proposalId = parseInt(req.params.proposalId, 10);
+    const altUserId = parseInt(req.params.altUserId, 10);
+    const vote = String(req.body?.vote || '').trim();
+    if (!Number.isInteger(proposalId) || !Number.isInteger(altUserId) || !['accepted', 'declined'].includes(vote)) {
+      return res.status(400).json({ error: 'Risposta alternativa non valida.' });
+    }
+    try {
+      const { rows: propRows } = await pool.query('SELECT * FROM community_proposals WHERE id = $1 LIMIT 1', [proposalId]);
+      if (propRows.length === 0) return res.status(404).json({ error: 'Proposta non trovata.' });
+      const prop = propRows[0];
+
+      const { rows: memCheck } = await pool.query(
+        "SELECT 1 FROM community_group_members WHERE group_id = $1 AND user_id = $2 AND status = 'accepted' LIMIT 1",
+        [prop.group_id, req.user.id]
+      );
+      if (memCheck.length === 0 && req.user.role !== 'admin') {
+        return res.status(403).json({ error: 'Non fai parte di questo gruppo.' });
+      }
+
+      const { rows: altRows } = await pool.query(
+        `SELECT pr.*, u.name AS alt_name, u.surname AS alt_surname
+         FROM community_proposal_responses pr
+         LEFT JOIN users u ON u.id = pr.user_id
+         WHERE pr.proposal_id = $1 AND pr.user_id = $2 AND pr.response = 'alternative'
+         LIMIT 1`,
+        [proposalId, altUserId]
+      );
+      if (altRows.length === 0) return res.status(404).json({ error: 'Alternativa non trovata.' });
+
+      await pool.query(
+        `INSERT INTO community_proposal_alt_votes (proposal_id, alt_user_id, voter_id, vote, updated_at)
+         VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
+         ON CONFLICT (proposal_id, alt_user_id, voter_id) DO UPDATE
+         SET vote = $4, updated_at = CURRENT_TIMESTAMP`,
+        [proposalId, altUserId, req.user.id, vote]
+      );
+
+      const userLabel = `${req.user.name || ''} ${req.user.surname || ''}`.trim() || 'Tiratore';
+      const altAuthor = `${altRows[0].alt_name || ''} ${altRows[0].alt_surname || ''}`.trim() || 'tiratore';
+      const voteText = vote === 'accepted' ? 'approva' : 'non può partecipare a';
+      const summary = `${userLabel} ${voteText} l'alternativa di ${altAuthor} per "${prop.title}"`;
+
+      await pool.query(
+        `INSERT INTO community_messages (group_id, sender_id, message_type, content, metadata)
+         VALUES ($1, $2, 'system', $3, $4)`,
+        [prop.group_id, req.user.id, summary, JSON.stringify({ event: 'alternative_vote', proposalId, altUserId, vote })]
+      );
+
+      const { rows: members } = await pool.query(
+        "SELECT user_id FROM community_group_members WHERE group_id = $1 AND status = 'accepted' AND user_id <> $2",
+        [prop.group_id, req.user.id]
+      );
+      const recipientIds = members.map((m: any) => Number(m.user_id));
+      if (recipientIds.length > 0) {
+        void sendPushNotification(
+          recipientIds,
+          { it: `Alternativa: "${prop.title}"`, en: `Alternative: "${prop.title}"` },
+          { it: summary.slice(0, 120), en: summary.slice(0, 120) },
+          '/le-tue-gare?tab=community'
+        );
+      }
+
+      return res.json({ success: true });
+    } catch (_err: any) {
+      return res.status(500).json({ error: 'Errore nel voto dell\'alternativa.' });
+    }
+  });
+
+  app.post('/api/community/proposals/:proposalId/alternatives/:altUserId/apply', authenticateToken, requireCommunityAccess, communityWriteLimiter, async (req: any, res: Response) => {
+    const proposalId = parseInt(req.params.proposalId, 10);
+    const altUserId = parseInt(req.params.altUserId, 10);
+    if (!Number.isInteger(proposalId) || !Number.isInteger(altUserId)) {
+      return res.status(400).json({ error: 'Parametri non validi.' });
+    }
+    try {
+      const { rows: propRows } = await pool.query('SELECT * FROM community_proposals WHERE id = $1 LIMIT 1', [proposalId]);
+      if (propRows.length === 0) return res.status(404).json({ error: 'Proposta non trovata.' });
+      const prop = propRows[0];
+
+      if (Number(prop.creator_id) !== Number(req.user.id) && req.user.role !== 'admin') {
+        return res.status(403).json({ error: 'Solo chi ha creato la proposta o l\'Admin può applicare un\'alternativa.' });
+      }
+
+      const { rows: altRows } = await pool.query(
+        `SELECT pr.*, u.name AS alt_name, u.surname AS alt_surname
+         FROM community_proposal_responses pr
+         LEFT JOIN users u ON u.id = pr.user_id
+         WHERE pr.proposal_id = $1 AND pr.user_id = $2 AND pr.response = 'alternative'
+         LIMIT 1`,
+        [proposalId, altUserId]
+      );
+      if (altRows.length === 0) return res.status(404).json({ error: 'Alternativa non trovata.' });
+      const alt = altRows[0];
+
+      const nextLocation = safeShortText(alt.alternative_location, 120) || prop.location;
+      const nextDate = safeShortText(alt.alternative_date, 20) || prop.proposed_date;
+      const nextTime = safeShortText(alt.alternative_time, 10) || prop.proposed_time || null;
+      const nextNotes = safeShortText(alt.note, 250) || prop.notes || null;
+
+      await pool.query(
+        `UPDATE community_proposals
+         SET location = $1, proposed_date = $2, proposed_time = $3, notes = $4
+         WHERE id = $5`,
+        [nextLocation, nextDate, nextTime, nextNotes, proposalId]
+      );
+
+      // Reset old responses & alternative votes so everyone confirms the updated proposal
+      await pool.query('DELETE FROM community_proposal_alt_votes WHERE proposal_id = $1', [proposalId]);
+      await pool.query('DELETE FROM community_proposal_responses WHERE proposal_id = $1', [proposalId]);
+
+      // Automatically mark both the applier and the alternative proposer as accepted
+      const autoAcceptIds = Array.from(new Set([Number(req.user.id), altUserId]));
+      for (const uid of autoAcceptIds) {
+        await pool.query(
+          `INSERT INTO community_proposal_responses (proposal_id, user_id, response, updated_at)
+           VALUES ($1, $2, 'accepted', CURRENT_TIMESTAMP)
+           ON CONFLICT (proposal_id, user_id) DO UPDATE SET response = 'accepted', updated_at = CURRENT_TIMESTAMP`,
+          [proposalId, uid]
+        );
+      }
+
+      const userLabel = `${req.user.name || ''} ${req.user.surname || ''}`.trim() || 'Organizzatore';
+      const detail = [nextLocation, nextDate, nextTime].filter(Boolean).join(' · ');
+      const summary = `${userLabel} ha aggiornato "${prop.title}" con l'alternativa: ${detail}. Confermate la vostra presenza!`;
+
+      await pool.query(
+        `INSERT INTO community_messages (group_id, sender_id, message_type, content, metadata)
+         VALUES ($1, $2, 'system', $3, $4)`,
+        [prop.group_id, req.user.id, summary, JSON.stringify({ event: 'alternative_applied', proposalId, altUserId })]
+      );
+
+      // Push ONLY (no email, per user preference)
+      const { rows: members } = await pool.query(
+        "SELECT user_id FROM community_group_members WHERE group_id = $1 AND status = 'accepted' AND user_id <> $2",
+        [prop.group_id, req.user.id]
+      );
+      const recipientIds = members.map((m: any) => Number(m.user_id));
+      if (recipientIds.length > 0) {
+        void sendPushNotification(
+          recipientIds,
+          { it: `Proposta aggiornata: "${prop.title}"`, en: `Proposal updated: "${prop.title}"` },
+          { it: `${detail} — Conferma la tua presenza!`, en: `${detail} — Confirm your attendance!` },
+          '/le-tue-gare?tab=community'
+        );
+      }
+
+      return res.json({ success: true });
+    } catch (_err: any) {
+      return res.status(500).json({ error: 'Errore nell\'applicazione dell\'alternativa.' });
     }
   });
 

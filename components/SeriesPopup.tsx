@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Competition, getSeriesLayout, Discipline } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
 import { isMakeABreak, getMakeABreakTargetInfo, getSeriesMaxScore, calculateSeriesScore } from '../lib/makeABreak';
+import { handleBackdropMouseDown, handleBackdropClick } from '../lib/modalBackdrop';
 
 interface SeriesPopupProps {
   competition: Competition;
@@ -126,7 +127,7 @@ const SeriesPopup: React.FC<SeriesPopupProps> = ({ competition, seriesIndex, onC
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 dark:bg-black/80 backdrop-blur-sm animate-in fade-in duration-200" onClick={onClose}>
+    <div className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 dark:bg-black/80 backdrop-blur-sm animate-in fade-in duration-200" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, onClose)}>
       <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-t-3xl sm:rounded-2xl p-5 sm:p-7 w-full max-w-md sm:max-w-lg md:max-w-xl shadow-2xl animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto custom-scrollbar" onClick={e => e.stopPropagation()}>
         <div className="sm:hidden flex justify-center pb-3">
           <div className="w-10 h-1 rounded-full bg-neutral-300 dark:bg-neutral-700" />

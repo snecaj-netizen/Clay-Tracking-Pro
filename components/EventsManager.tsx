@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { SocietyEvent, Discipline, normalizeDiscipline as normalizeDisciplineCode, getDisciplineAcronym } from '../types';
+import { handleBackdropMouseDown, handleBackdropClick } from '../lib/modalBackdrop';
 
 const isPdfPosterUrl = (url?: string | null) => !!url && (url.startsWith('data:application/pdf') || url.includes('type=pdf'));
 import { Target, Clock } from 'lucide-react';
@@ -3812,7 +3813,7 @@ const EventsManager: React.FC<EventsManagerProps> = ({
 
       {/* Event Detail Modal */}
       {selectedEvent && createPortal(
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4" onClick={() => setSelectedEvent(null)}>
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, () => setSelectedEvent(null))}>
           <div className="bg-slate-950 border border-slate-800 rounded-3xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl relative" onClick={e => e.stopPropagation()}>
             <div className="relative min-h-[160px] bg-slate-900 bg-gradient-to-br from-slate-900 to-slate-950 border-b border-slate-800 flex items-end p-4 sm:p-6 overflow-hidden">
               {/* Decorative background elements */}
@@ -4164,7 +4165,8 @@ const EventsManager: React.FC<EventsManagerProps> = ({
       {viewingPosterUrl && createPortal(
         <div 
           className="fixed inset-0 bg-black/95 backdrop-blur-md z-[2000] flex flex-col items-center justify-center p-4 animate-in fade-in duration-300"
-          onClick={() => setViewingPosterUrl(null)}
+          onMouseDown={handleBackdropMouseDown}
+          onClick={(e) => handleBackdropClick(e, () => setViewingPosterUrl(null))}
         >
           <div className="absolute top-4 right-4 flex items-center gap-2" onClick={e => e.stopPropagation()}>
             <button 

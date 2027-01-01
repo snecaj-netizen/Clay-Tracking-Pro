@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { getDisciplineAcronym } from '../types';
 import ProBadge, { isSafeHttpUrl } from './ProBadge';
 import { buildSocietyNavigationUrl } from '../lib/mapsUtils';
+import { handleBackdropMouseDown, handleBackdropClick } from '../lib/modalBackdrop';
 
 interface SocietyDetailModalProps {
   society: any;
@@ -30,7 +31,7 @@ const SocietyDetailModal: React.FC<SocietyDetailModalProps> = ({
   const activePlan: 'base' | 'pro' = String(society.plan || 'base').toLowerCase() === 'pro' ? 'pro' : 'base';
 
   return createPortal(
-    <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[1200] flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[1200] flex items-center justify-center p-4" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, onClose)}>
       <div className={`bg-[#ffffff] dark:bg-neutral-900 border ${activePlan === 'pro' ? 'border-amber-400/70 dark:border-amber-500/60 shadow-amber-500/10' : 'border-neutral-200 dark:border-neutral-800'} rounded-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200 shadow-xl relative`} onClick={e => e.stopPropagation()}>
         <div className={`relative min-h-[144px] ${activePlan === 'pro' ? 'bg-gradient-to-br from-amber-50 via-orange-50/60 to-neutral-50 dark:from-amber-950/35 dark:via-neutral-950 dark:to-neutral-950 border-b border-amber-300/60 dark:border-amber-600/40' : 'bg-neutral-50 dark:bg-neutral-950 border-b border-neutral-200 dark:border-neutral-800'} flex items-end p-4 sm:p-6`}>
           <button 

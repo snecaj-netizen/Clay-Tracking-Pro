@@ -5,6 +5,7 @@ import SocietySearch from '../SocietySearch';
 import { Competition, User, UserRole, Discipline, getSeriesLayout, getDisciplineAcronym, normalizeDiscipline } from '../../types';
 import { calculateRTE, shortenCategoryName } from '../../ratingUtils';
 import { isMakeABreak } from '../../lib/makeABreak';
+import { handleBackdropMouseDown, handleBackdropClick } from '../../lib/modalBackdrop';
 import { useAdmin } from '../../contexts/AdminContext';
 import { useUI } from '../../contexts/UIContext';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -460,7 +461,7 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
       )}
 
       {selectedShooterResults && createPortal(
-        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/90 backdrop-blur-md animate-in fade-in duration-300" onClick={() => setSelectedShooterResults(null)}>
+        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/90 backdrop-blur-md animate-in fade-in duration-300" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, () => setSelectedShooterResults(null))}>
           <div className="bg-slate-900 w-full h-full overflow-hidden flex flex-col shadow-2xl animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
             <div className="p-4 sm:p-6 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
               <div className="flex items-center gap-4 sm:gap-5">

@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Discipline, Competition, CompetitionLevel, Cartridge, CartridgeType, UsedCartridge, getSeriesLayout, SocietyEvent, normalizeDiscipline } from '../types';
 import { isMakeABreak, getMakeABreakTargetInfo, getSeriesMaxScore, calculateSeriesScore } from '../lib/makeABreak';
+import { handleBackdropMouseDown, handleBackdropClick } from '../lib/modalBackdrop';
 import SocietySearch from './SocietySearch';
 import ShooterSearch from './ShooterSearch';
 import { handleNetworkError } from './ConnectionStatus';
@@ -513,7 +514,8 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
   return createPortal(
     <div
       className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-sm z-[1200] flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden animate-in fade-in duration-200"
-      onClick={() => { if (!isSaving) onCancel(); }}
+      onMouseDown={handleBackdropMouseDown}
+      onClick={(e) => handleBackdropClick(e, () => { if (!isSaving) onCancel(); })}
     >
       <div
         className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-t-3xl sm:rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 flex flex-col max-h-[92dvh] sm:max-h-[90vh]"
@@ -625,7 +627,8 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
               {showEventSelector && createPortal(
                 <div 
                   className="fixed inset-0 z-[1300] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
-                  onClick={() => setShowEventSelector(false)}
+                  onMouseDown={handleBackdropMouseDown}
+                  onClick={(e) => handleBackdropClick(e, () => setShowEventSelector(false))}
                 >
                   <div 
                     className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-t-3xl sm:rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200"

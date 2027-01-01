@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'rea
 import { SocietyEvent, getDisciplineAcronym } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
 import { buildSocietyNavigationUrl, toSafeExternalUrl } from '../lib/mapsUtils';
+import { handleBackdropMouseDown, handleBackdropClick } from '../lib/modalBackdrop';
 import Auth from './Auth';
 import ShowcaseResultsSection from './ShowcaseResultsSection';
 import heroClayRange from '../src/assets/images/hero_clay_range_1797793548420.jpg';
@@ -2120,9 +2121,8 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
           className={`fixed inset-0 z-[3100] flex items-center justify-center p-4 animate-in fade-in duration-200 backdrop-blur-md ${
             isLight ? 'bg-neutral-950/45' : 'bg-black/75'
           }`}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setAuthModal({ open: false });
-          }}
+          onMouseDown={handleBackdropMouseDown}
+          onClick={(e) => handleBackdropClick(e, () => setAuthModal({ open: false }))}
         >
           <div className={`${t.modalBg} border rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto no-scrollbar shadow-2xl p-6 sm:p-8 animate-in zoom-in-95 duration-200`}>
             <div className="flex items-start justify-between gap-4 mb-6">
@@ -2367,9 +2367,8 @@ export const PublicShowcase: React.FC<PublicShowcaseProps> = ({
           className={`fixed inset-0 z-[3050] flex items-center justify-center p-4 animate-in fade-in duration-200 backdrop-blur-md ${
             isLight ? 'bg-neutral-950/45' : 'bg-black/75'
           }`}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setViewingSocietyKey(null);
-          }}
+          onMouseDown={handleBackdropMouseDown}
+          onClick={(e) => handleBackdropClick(e, () => setViewingSocietyKey(null))}
         >
           <div className={`${t.modalBg} border rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto no-scrollbar shadow-2xl animate-in zoom-in-95 duration-200`}>
             {/* Header */}

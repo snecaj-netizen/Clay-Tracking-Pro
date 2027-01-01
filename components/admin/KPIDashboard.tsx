@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { handleBackdropMouseDown, handleBackdropClick } from '../../lib/modalBackdrop';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -554,9 +555,8 @@ const KPIDashboard: React.FC<KPIDashboardProps> = () => {
         createPortal(
           <div
             className="fixed inset-0 bg-black/85 backdrop-blur-sm z-[9990] flex items-center justify-center p-3 sm:p-4"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setDetailModalType(null);
-            }}
+            onMouseDown={handleBackdropMouseDown}
+            onClick={(e) => handleBackdropClick(e, () => setDetailModalType(null))}
           >
             <div className="bg-slate-950 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200">
               {/* Header */}

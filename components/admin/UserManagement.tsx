@@ -5,6 +5,7 @@ import SocietySearch from '../SocietySearch';
 import { useAdmin } from '../../contexts/AdminContext';
 import { useUI } from '../../contexts/UIContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { handleBackdropMouseDown, handleBackdropClick } from '../../lib/modalBackdrop';
 import { compressImage } from '../../lib/imageCompressor';
 import { hasSectionAccess } from '../../lib/sectionAccess';
 import MaskedContactReveal, { ConfirmContactRevealModal, ContactRevealField } from '../MaskedContactReveal';
@@ -3751,7 +3752,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
       })(), document.body)}
 
       {showScheduledModal && createPortal(
-        <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[9980] flex items-center justify-center p-2 sm:p-4" onClick={() => setShowScheduledModal(false)}>
+        <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[9980] flex items-center justify-center p-2 sm:p-4" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, () => setShowScheduledModal(false))}>
           <div className="bg-slate-950 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="bg-slate-900 border-b border-slate-800 p-4 sm:p-6 flex items-center justify-between gap-3 shrink-0">
               <div>
@@ -6379,7 +6380,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
       )}
 
       {selectedUser && createPortal(
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4" onClick={() => setSelectedUser(null)}>
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[1200] flex items-center justify-center p-4" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, () => setSelectedUser(null))}>
           <div className="bg-slate-950 border border-slate-800 rounded-3xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl relative" onClick={e => e.stopPropagation()}>
             <div className="relative min-h-[160px] bg-slate-900 bg-gradient-to-br from-slate-900 to-slate-950 border-b border-slate-800 flex items-end p-4 sm:p-6 overflow-hidden">
               {/* Decorative background elements */}
@@ -6622,7 +6623,7 @@ const UserManagement: React.FC<UserManagementProps> = ({
       , document.body)}
 
       {importResults && createPortal(
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[9990] flex items-center justify-center p-4" onClick={() => setImportResults(null)}>
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[9990] flex items-center justify-center p-4" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, () => setImportResults(null))}>
           <div 
             className="bg-slate-950 border border-slate-800/80 rounded-3xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 shadow-2xl relative" 
             onClick={e => e.stopPropagation()}

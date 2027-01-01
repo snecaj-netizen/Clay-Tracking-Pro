@@ -592,6 +592,45 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
     }
   };
 
+  const handleVoteAlternative = async (proposalId: number, altUserId: number, vote: 'accepted' | 'declined') => {
+    try {
+      const res = await fetch(`/api/community/proposals/${proposalId}/alternatives/${altUserId}/vote`, {
+        method: 'POST',
+        headers: authHeaders(true),
+        body: JSON.stringify({ vote }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Errore nel voto');
+      triggerToast(vote === 'accepted' ? 'Alternativa approvata!' : 'Preferenza registrata', 'success');
+      if (selectedGroupId) await fetchGroupDetail(selectedGroupId, false);
+    } catch (err: any) {
+      triggerToast(err.message || 'Errore', 'error');
+    }
+  };
+
+  const handleApplyAlternative = (proposalId: number, altUserId: number, summary: string) => {
+    triggerConfirm(
+      'Applica alternativa',
+      `Vuoi aggiornare la proposta principale con questa alternativa (${summary})? Tutti i membri riceveranno una notifica Push per confermare la nuova data/luogo.`,
+      async () => {
+        try {
+          const res = await fetch(`/api/community/proposals/${proposalId}/alternatives/${altUserId}/apply`, {
+            method: 'POST',
+            headers: authHeaders(),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Errore nell\'applicazione');
+          triggerToast('Proposta aggiornata con l\'alternativa!', 'success');
+          if (selectedGroupId) await fetchGroupDetail(selectedGroupId, false);
+        } catch (err: any) {
+          triggerToast(err.message || 'Errore', 'error');
+        }
+      },
+      'Applica',
+      'primary'
+    );
+  };
+
   const handleLaunchChallenge = async (proposalId: number) => {
     try {
       const res = await fetch(`/api/community/proposals/${proposalId}/launch-challenge`, {
@@ -1112,7 +1151,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
                       {showProposalsStrip ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                     </button>
                     {showProposalsStrip && (
-                      <div className="px-4 pb-3 space-y-2 max-h-60 overflow-y-auto">
+                      <div className="px-4 pb-3 space-y-2 max-h-80 overflow-y-auto">
                         {groupDetail.proposals.map((p: any) => {
                           const myResp = (p.responses || []).find((r: any) => Number(r.user_id) === Number(user.id));
                           const accepted = (p.responses || []).filter((r: any) => r.response === 'accepted');
@@ -1208,6 +1247,97 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
                                   </button>
                                 )}
                               </div>
+                              {alts.length > 0 && (
+                                <div className="mt-2 pt-2 border-t border-amber-200/70 dark:border-amber-500/20 space-y-1.5">
+                                  <div className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                                    Alternative proposte ({alts.length})
+                                  </div>
+                                  {alts.map((alt: any) => {
+                                    const altVotes = Array.isArray(alt.alt_votes) ? alt.alt_votes : [];
+                                    const altAcc = altVotes.filter((v: any) => v.vote === 'accepted');
+                                    const altDec = altVotes.filter((v: any) => v.vote === 'declined');
+                                    const myAltVote = altVotes.find((v: any) => Number(v.voter_id) === Number(user.id));
+                                    const canApplyAlt = Number(p.creator_id) === Number(user.id) || isAdmin;
+                                    const altSummary = [alt.alternative_location, alt.alternative_date, alt.alternative_time]
+                                      .filter(Boolean)
+                                      .join(' · ');
+                                    return (
+                                      <div
+                                        key={`${p.id}-alt-${alt.user_id}`}
+                                        className="rounded-lg border border-amber-300/70 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/10 p-2.5 space-y-1.5"
+                                      >
+                                        <div className="flex flex-wrap items-start justify-between gap-2">
+                                          <div className="min-w-0">
+                                            <div className="text-[11px] font-black text-neutral-900 dark:text-white">
+                                              {alt.name} {alt.surname}
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-neutral-700 dark:text-neutral-300 mt-0.5">
+                                              {alt.alternative_location && (
+                                                <span className="inline-flex items-center gap-1">
+                                                  <MapPin className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
+                                                  {alt.alternative_location}
+                                                </span>
+                                              )}
+                                              {(alt.alternative_date || alt.alternative_time) && (
+                                                <span className="inline-flex items-center gap-1">
+                                                  <Clock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
+                                                  {alt.alternative_date || ''} {alt.alternative_time || ''}
+                                                </span>
+                                              )}
+                                            </div>
+                                            {alt.note && (
+                                              <p className="text-[10px] text-neutral-600 dark:text-neutral-400 italic mt-0.5">
+                                                &ldquo;{alt.note}&rdquo;
+                                              </p>
+                                            )}
+                                          </div>
+                                          <div className="flex items-center gap-1 text-[9px] font-bold shrink-0">
+                                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                                              ✓ {altAcc.length}
+                                            </span>
+                                            <span className="px-1.5 py-0.5 rounded bg-red-500/15 text-red-700 dark:text-red-300">
+                                              ✗ {altDec.length}
+                                            </span>
+                                          </div>
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          <button
+                                            type="button"
+                                            onClick={() => handleVoteAlternative(p.id, alt.user_id, 'accepted')}
+                                            className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase cursor-pointer transition-colors ${
+                                              myAltVote?.vote === 'accepted'
+                                                ? 'bg-emerald-600 text-white'
+                                                : 'border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15'
+                                            }`}
+                                          >
+                                            Accetto
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleVoteAlternative(p.id, alt.user_id, 'declined')}
+                                            className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase cursor-pointer transition-colors ${
+                                              myAltVote?.vote === 'declined'
+                                                ? 'bg-red-600 text-white'
+                                                : 'border border-red-500/40 text-red-700 dark:text-red-300 hover:bg-red-500/15'
+                                            }`}
+                                          >
+                                            Rifiuto
+                                          </button>
+                                          {canApplyAlt && (
+                                            <button
+                                              type="button"
+                                              onClick={() => handleApplyAlternative(p.id, alt.user_id, altSummary || 'nuova proposta')}
+                                              className="ml-auto px-2 py-0.5 rounded-md bg-amber-600 hover:bg-amber-500 text-white text-[9px] font-black uppercase cursor-pointer"
+                                            >
+                                              Applica alternativa
+                                            </button>
+                                          )}
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
                             </div>
                           );
                         })}

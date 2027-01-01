@@ -1,6 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '../contexts/LanguageContext';
+import { handleBackdropMouseDown, handleBackdropClick } from '../lib/modalBackdrop';
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -30,7 +31,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
   const isDanger = variant === 'danger';
 
   return createPortal(
-    <div className="fixed inset-0 z-[10050] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200" onClick={onCancel}>
+    <div className="fixed inset-0 z-[10050] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, onCancel)}>
       <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 sm:p-7 w-full max-w-sm shadow-xl animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-3.5 mb-5">
           <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-lg shrink-0 ${isDanger ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-orange-600/15 text-[#c2410c] dark:text-[#fb923c]'}`}>

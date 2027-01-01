@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, EyeOff, Lock, Copy, Check, Mail, Phone, ShieldAlert, Loader2, X } from 'lucide-react';
 import { isFitavPlaceholderEmail, isMaskedValue } from '../lib/privacyMask';
+import { handleBackdropMouseDown, handleBackdropClick } from '../lib/modalBackdrop';
 
 export type ContactRevealField = 'email' | 'pending_claim_email' | 'phone';
 
@@ -48,9 +49,15 @@ export const ConfirmContactRevealModal: React.FC<ConfirmContactRevealModalProps>
   return createPortal(
     <div
       className="fixed inset-0 z-[10060] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150"
+      onMouseDown={(e) => {
+        e.stopPropagation();
+        handleBackdropMouseDown(e);
+      }}
       onClick={(e) => {
         e.stopPropagation();
-        if (!loading) onCancel();
+        handleBackdropClick(e, () => {
+          if (!loading) onCancel();
+        });
       }}
     >
       <div

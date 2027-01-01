@@ -117,3 +117,9 @@ self.addEventListener('pushsubscriptionchange', function(event) {
     }
   })());
 });
+
+self.addEventListener('message', function(event) {
+  if (event && event.data && event.data.type === 'SKIP_WAITING' && typeof self.skipWaiting === 'function') {
+    self.skipWaiting();
+  }
+});

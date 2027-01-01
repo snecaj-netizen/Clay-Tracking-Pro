@@ -78,16 +78,40 @@ const UpdateNotification: React.FC = () => {
     if (isUpdating) return;
     setIsUpdating(true);
 
-    const cleanup = async () => {
-      try {
-        if ('serviceWorker' in navigator) {
-          const registrations = await navigator.serviceWorker.getRegistrations();
-          await Promise.allSettled(registrations.map((r) => r.update()));
+    const activateWaitingWorker = async (reg: ServiceWorkerRegistration) => {
+      if (reg.waiting) {
+        try {
+          reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+        } catch {
+          // Ignore
         }
-      } catch (error) {
-        console.error('Errore rimozione Service Worker:', error);
       }
 
+      const candidate = reg.installing || reg.waiting;
+      if (!candidate) return;
+
+      await new Promise<void>((resolve) => {
+        const timer = window.setTimeout(resolve, 2500);
+        const onStateChange = () => {
+          if (candidate.state === 'installed' && reg.waiting) {
+            try {
+              reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            } catch {
+              // Ignore
+            }
+          }
+          if (candidate.state === 'activated' || candidate.state === 'redundant') {
+            window.clearTimeout(timer);
+            candidate.removeEventListener('statechange', onStateChange);
+            resolve();
+          }
+        };
+        candidate.addEventListener('statechange', onStateChange);
+      });
+    };
+
+    const cleanup = async () => {
+      // 1. Delete all CacheStorage entries (Workbox / runtime caches)
       try {
         if ('caches' in window) {
           const cacheNames = await caches.keys();
@@ -97,6 +121,48 @@ const UpdateNotification: React.FC = () => {
         console.error('Errore pulizia cache:', error);
       }
 
+      // 2. Update Service Worker without unregistering (preserves Push subscription!)
+      try {
+        if ('serviceWorker' in navigator) {
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          await Promise.allSettled(
+            registrations.map(async (r) => {
+              await r.update();
+              await activateWaitingWorker(r);
+            })
+          );
+        }
+      } catch (error) {
+        console.error('Errore aggiornamento Service Worker:', error);
+      }
+
+      // 3. Force HTTP disk cache revalidation for HTML (equivalent to Ctrl+F5)
+      try {
+        const currentPath = window.location.pathname || '/';
+        await Promise.allSettled([
+          fetch(`${currentPath}${window.location.search || ''}`, {
+            cache: 'reload',
+            credentials: 'same-origin',
+            headers: {
+              'Cache-Control': 'no-cache, no-store, must-revalidate',
+              Pragma: 'no-cache',
+            },
+          }),
+          currentPath !== '/'
+            ? fetch('/', {
+                cache: 'reload',
+                credentials: 'same-origin',
+                headers: {
+                  'Cache-Control': 'no-cache, no-store, must-revalidate',
+                  Pragma: 'no-cache',
+                },
+              })
+            : Promise.resolve(),
+        ]);
+      } catch {
+        // Ignore network errors and still proceed with reload
+      }
+
       try {
         sessionStorage.clear();
       } catch {
@@ -104,10 +170,10 @@ const UpdateNotification: React.FC = () => {
       }
     };
 
-    // Never allow hanging SW/CacheStorage promises to block the page reload
+    // Never allow a slow network / hanging SW promise to trap the user forever
     await Promise.race([
       cleanup(),
-      new Promise<void>((resolve) => setTimeout(resolve, 700)),
+      new Promise<void>((resolve) => setTimeout(resolve, 4000)),
     ]);
 
     try {
@@ -117,14 +183,6 @@ const UpdateNotification: React.FC = () => {
     } catch {
       window.location.reload();
     }
-
-    setTimeout(() => {
-      try {
-        window.location.reload();
-      } catch {
-        // Ignore
-      }
-    }, 300);
   };
 
   return (

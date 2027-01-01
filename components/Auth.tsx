@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { handleBackdropMouseDown, handleBackdropClick } from '../lib/modalBackdrop';
 import heroClayRange from '../src/assets/images/hero_clay_range_1797793548420.jpg';
 
 const COUNTRIES = [
@@ -1620,9 +1621,8 @@ const Auth: React.FC<AuthProps> = ({
       {showInlineSocRequest && (
         <div
           className={`fixed inset-0 z-[3200] flex items-center justify-center p-4 text-left ${s.backdrop}`}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowInlineSocRequest(false);
-          }}
+          onMouseDown={handleBackdropMouseDown}
+          onClick={(e) => handleBackdropClick(e, () => setShowInlineSocRequest(false))}
         >
           <div className={`${s.card} border rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-7 animate-in zoom-in-95 duration-200`}>
             <div className="flex items-start justify-between gap-4 mb-5">
@@ -1806,9 +1806,8 @@ const Auth: React.FC<AuthProps> = ({
     return (
       <div
         className={`fixed inset-0 z-[3000] flex items-center justify-center p-4 animate-in fade-in duration-200 ${s.backdrop}`}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) onClose?.();
-        }}
+        onMouseDown={handleBackdropMouseDown}
+        onClick={(e) => handleBackdropClick(e, () => onClose?.())}
       >
         <div
           className={`${s.card} border rounded-2xl p-6 sm:p-8 w-full ${

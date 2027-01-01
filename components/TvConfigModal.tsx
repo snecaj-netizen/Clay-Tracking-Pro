@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { handleBackdropMouseDown, handleBackdropClick } from '../lib/modalBackdrop';
 import {
   Tv,
   X,
@@ -261,7 +262,8 @@ export const TvConfigModal: React.FC<TvConfigModalProps> = ({
   return createPortal(
     <div
       className="fixed inset-0 z-[9990] bg-[#0a0a0a]/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
-      onClick={onClose}
+      onMouseDown={handleBackdropMouseDown}
+      onClick={(e) => handleBackdropClick(e, onClose)}
       role="dialog"
       aria-modal="true"
       aria-labelledby="tv-config-modal-title"
