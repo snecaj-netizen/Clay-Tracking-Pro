@@ -27,6 +27,7 @@ import {
   ChevronDown,
   ChevronUp,
   AlertTriangle,
+  ArrowLeft,
 } from 'lucide-react';
 import { useUI } from '../contexts/UIContext';
 import { CommunityConfig, DEFAULT_COMMUNITY_CONFIG } from '../lib/communityConfig';
@@ -78,6 +79,16 @@ const parseMeta = (raw: any): any => {
   }
 };
 
+const getInitials = (label?: string | null) => {
+  const parts = String(label || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'C';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+};
+
+const checkIsMobileViewport = () =>
+  typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches;
+
 export const CommunityHub: React.FC<CommunityHubProps> = ({
   user,
   token,
@@ -113,7 +124,9 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
   const [groupDetail, setGroupDetail] = useState<any | null>(null);
   const [loadingGroup, setLoadingGroup] = useState(false);
-  const [showProposalsStrip, setShowProposalsStrip] = useState(true);
+  const [isMobile, setIsMobile] = useState<boolean>(checkIsMobileViewport);
+  const [showProposalsStrip, setShowProposalsStrip] = useState<boolean>(() => !checkIsMobileViewport());
+  const [showShareMenu, setShowShareMenu] = useState(false);
   const [groupMessageText, setGroupMessageText] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
 
@@ -341,14 +354,32 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
     return () => window.clearInterval(timer);
   }, [subTab, selectedThreadId, fetchThreadMessages]);
 
-  // Scroll to bottom when new messages arrive
+  // Track mobile breakpoint (< lg) for WhatsApp-style fullscreen chat view
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Collapse proposals strip and share menu whenever opening another group on mobile
+  useEffect(() => {
+    setShowShareMenu(false);
+    if (isMobile) setShowProposalsStrip(false);
+  }, [selectedGroupId, isMobile]);
+
+  // Scroll to bottom when new messages arrive or chat opens
+  useEffect(() => {
+    if (!groupDetail?.group?.id) return;
     groupMessagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [groupDetail?.messages?.length]);
+  }, [groupDetail?.group?.id, groupDetail?.messages?.length, isMobile]);
 
   useEffect(() => {
+    if (!selectedThreadId) return;
     dmMessagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [dmMessages.length]);
+  }, [selectedThreadId, dmMessages.length, isMobile]);
 
   const handleToggleAllowInvites = async () => {
     const next = !allowInvites;
@@ -888,35 +919,723 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
   };
 
   const remainingMessages = Math.max(0, config.maxMessagesPerDay - todaySent);
+  const isGroupChatFullscreen = isMobile && subTab === 'groups' && Boolean(selectedGroupId && groupDetail);
+  const isDirectChatFullscreen = isMobile && subTab === 'direct' && Boolean(activeThread);
+  const isAnyChatFullscreen = isGroupChatFullscreen || isDirectChatFullscreen;
+
+  // Lock body scroll on mobile while fullscreen chat overlay is active
+  useEffect(() => {
+    if (!isAnyChatFullscreen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isAnyChatFullscreen]);
+
+  const totalProposalsCount = groupDetail?.proposals?.length || 0;
+  const totalPendingAltsCount = useMemo(() => {
+    if (!groupDetail?.proposals) return 0;
+    return groupDetail.proposals.reduce(
+      (sum: number, p: any) => sum + (p.responses || []).filter((r: any) => r.response === 'alternative').length,
+      0
+    );
+  }, [groupDetail?.proposals]);
+
+  const groupChatPanel =
+    selectedGroupId && groupDetail ? (
+      <div
+        className={
+          isMobile
+            ? 'fixed inset-0 z-[1150] h-[100dvh] w-full bg-white dark:bg-neutral-900 flex flex-col overflow-hidden'
+            : 'rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden flex flex-col'
+        }
+      >
+        {/* Group Header */}
+        <div
+          className={`shrink-0 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-2 bg-neutral-50/90 dark:bg-neutral-950/90 ${
+            isMobile ? 'px-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5' : 'p-4 flex-wrap'
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            {isMobile && (
+              <button
+                type="button"
+                onClick={() => setSelectedGroupId(null)}
+                className="p-2 -ml-1 rounded-xl text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200/70 dark:hover:bg-neutral-800 shrink-0 cursor-pointer"
+                aria-label="Torna ai gruppi"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+            )}
+            {isMobile && (
+              <div className="w-9 h-9 rounded-full bg-orange-600/15 text-orange-700 dark:text-orange-300 border border-orange-500/25 flex items-center justify-center text-xs font-black shrink-0">
+                {getInitials(groupDetail.group.name)}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <h4 className="text-sm sm:text-base font-black text-neutral-900 dark:text-white truncate leading-tight">
+                {groupDetail.group.name}
+              </h4>
+              <p className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                {isMobile
+                  ? `${groupDetail.members.filter((m: any) => m.status === 'accepted').length} membri`
+                  : groupDetail.group.description || `${groupDetail.members.filter((m: any) => m.status === 'accepted').length} membri`}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setPropDate(new Date().toISOString().split('T')[0]);
+                setShowProposalModal(true);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[10px] font-black uppercase tracking-wide cursor-pointer"
+              title="Proponi allenamento o sfida"
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Proponi</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedInvitees([]);
+                setShooterSearchQ('');
+                setShowInviteModal(true);
+              }}
+              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-[10px] font-bold uppercase cursor-pointer"
+              title="Invita tiratori"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Invita</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowMembersModal(true)}
+              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-[10px] font-bold uppercase cursor-pointer"
+              title="Membri del gruppo"
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{groupDetail.members.filter((m: any) => m.status === 'accepted').length}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleLeaveOrDeleteGroup(Number(groupDetail.group.creator_id) === Number(user.id) || isAdmin)}
+              className="p-1.5 rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 cursor-pointer"
+              title={Number(groupDetail.group.creator_id) === Number(user.id) || isAdmin ? 'Elimina gruppo' : 'Esci dal gruppo'}
+            >
+              {Number(groupDetail.group.creator_id) === Number(user.id) || isAdmin ? (
+                <Trash2 className="w-3.5 h-3.5" />
+              ) : (
+                <LogOut className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Proposals strip (starts closed on mobile) */}
+        {totalProposalsCount > 0 && (
+          <div className="shrink-0 border-b border-neutral-200 dark:border-neutral-800 bg-orange-50/40 dark:bg-neutral-950/40">
+            <button
+              type="button"
+              onClick={() => setShowProposalsStrip((v) => !v)}
+              className="w-full px-3.5 sm:px-4 py-2 flex items-center justify-between gap-2 text-[10px] font-black uppercase tracking-wider text-orange-700 dark:text-orange-400 cursor-pointer"
+            >
+              <span className="flex items-center gap-1.5 min-w-0">
+                <Swords className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Proposte Allenamento &amp; Sfida ({totalProposalsCount})</span>
+                {!showProposalsStrip && totalPendingAltsCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[9px] font-black shrink-0">
+                    ↻ {totalPendingAltsCount} alt
+                  </span>
+                )}
+              </span>
+              {showProposalsStrip ? <ChevronUp className="w-3.5 h-3.5 shrink-0" /> : <ChevronDown className="w-3.5 h-3.5 shrink-0" />}
+            </button>
+            {showProposalsStrip && (
+              <div className={`px-3 sm:px-4 pb-3 space-y-2 overflow-y-auto ${isMobile ? 'max-h-[45dvh]' : 'max-h-80'}`}>
+                {groupDetail.proposals.map((p: any) => {
+                  const myResp = (p.responses || []).find((r: any) => Number(r.user_id) === Number(user.id));
+                  const accepted = (p.responses || []).filter((r: any) => r.response === 'accepted');
+                  const declined = (p.responses || []).filter((r: any) => r.response === 'declined');
+                  const alts = (p.responses || []).filter((r: any) => r.response === 'alternative');
+                  return (
+                    <div
+                      key={p.id}
+                      className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3 space-y-2"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-black text-neutral-900 dark:text-white flex items-center gap-1.5 flex-wrap">
+                            <span>{p.title}</span>
+                            {p.discipline && (
+                              <span className="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 text-[9px] font-bold">
+                                {p.discipline}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin className="w-3 h-3 text-orange-500" />
+                              {p.location}
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="w-3 h-3 text-orange-500" />
+                              {p.proposed_date} {p.proposed_time || ''}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold">
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                            ✓ {accepted.length}
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded bg-red-500/15 text-red-700 dark:text-red-300">
+                            ✗ {declined.length}
+                          </span>
+                          {alts.length > 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                              ↻ {alts.length}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {p.notes && (
+                        <p className="text-[11px] text-neutral-500 dark:text-neutral-400 italic">{p.notes}</p>
+                      )}
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => handleRespondProposal(p.id, 'accepted')}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase cursor-pointer transition-colors ${
+                            myResp?.response === 'accepted'
+                              ? 'bg-emerald-600 text-white'
+                              : 'border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15'
+                          }`}
+                        >
+                          Accetto
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRespondProposal(p.id, 'declined')}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase cursor-pointer transition-colors ${
+                            myResp?.response === 'declined'
+                              ? 'bg-red-600 text-white'
+                              : 'border border-red-500/40 text-red-700 dark:text-red-300 hover:bg-red-500/15'
+                          }`}
+                        >
+                          Rifiuto
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAltProposal(p);
+                            setAltDate(p.proposed_date || '');
+                            setAltTime(p.proposed_time || '');
+                            setAltLocation(p.location || '');
+                            setAltNote('');
+                          }}
+                          className="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/15 cursor-pointer"
+                        >
+                          Proponi alternativa
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleLaunchChallenge(p.id)}
+                          className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[10px] font-black uppercase cursor-pointer"
+                        >
+                          <Swords className="w-3 h-3" />
+                          <span>Lancia Sfida tra Amici</span>
+                        </button>
+                      </div>
+                      {alts.length > 0 && (
+                        <div className="pt-2 mt-1 border-t border-dashed border-amber-400/40 space-y-1.5">
+                          <div className="text-[10px] font-black uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                            Alternative proposte ({alts.length})
+                          </div>
+                          {alts.map((alt: any) => {
+                            const altVotes = Array.isArray(alt.alt_votes) ? alt.alt_votes : [];
+                            const altAcc = altVotes.filter((v: any) => v.vote === 'accepted');
+                            const altDec = altVotes.filter((v: any) => v.vote === 'declined');
+                            const myAltVote = altVotes.find((v: any) => Number(v.voter_id) === Number(user.id));
+                            const canApplyAlt = Number(p.creator_id) === Number(user.id) || isAdmin;
+                            const altSummary = [alt.alt_location, alt.alt_date, alt.alt_time].filter(Boolean).join(' · ');
+                            return (
+                              <div
+                                key={`alt-${p.id}-${alt.user_id}`}
+                                className="rounded-lg border border-amber-400/35 bg-amber-50/70 dark:bg-amber-500/10 p-2 space-y-1.5"
+                              >
+                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                  <div className="min-w-0 text-[11px] space-y-0.5">
+                                    <div className="font-black text-neutral-900 dark:text-white">
+                                      {alt.name} {alt.surname}
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-neutral-700 dark:text-neutral-300">
+                                      {alt.alt_location && (
+                                        <span className="inline-flex items-center gap-1">
+                                          <MapPin className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                                          {alt.alt_location}
+                                        </span>
+                                      )}
+                                      {(alt.alt_date || alt.alt_time) && (
+                                        <span className="inline-flex items-center gap-1">
+                                          <Clock className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                                          {alt.alt_date || ''} {alt.alt_time || ''}
+                                        </span>
+                                      )}
+                                    </div>
+                                    {alt.note && (
+                                      <p className="text-[10px] text-neutral-600 dark:text-neutral-400 italic">
+                                        {alt.note}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-1 text-[10px] font-bold">
+                                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                                      ✓ {altAcc.length}
+                                    </span>
+                                    <span className="px-1.5 py-0.5 rounded bg-red-500/15 text-red-700 dark:text-red-300">
+                                      ✗ {altDec.length}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleVoteAlternative(p.id, alt.user_id, 'accepted')}
+                                    className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase cursor-pointer transition-colors ${
+                                      myAltVote?.vote === 'accepted'
+                                        ? 'bg-emerald-600 text-white'
+                                        : 'border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15'
+                                    }`}
+                                  >
+                                    Accetto
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleVoteAlternative(p.id, alt.user_id, 'declined')}
+                                    className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase cursor-pointer transition-colors ${
+                                      myAltVote?.vote === 'declined'
+                                        ? 'bg-red-600 text-white'
+                                        : 'border border-red-500/40 text-red-700 dark:text-red-300 hover:bg-red-500/15'
+                                    }`}
+                                  >
+                                    Rifiuto
+                                  </button>
+                                  {canApplyAlt && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleApplyAlternative(p.id, alt.user_id, altSummary || 'nuova proposta')}
+                                      className="ml-auto px-2 py-0.5 rounded-md bg-amber-600 hover:bg-amber-500 text-white text-[9px] font-black uppercase cursor-pointer"
+                                    >
+                                      Applica alternativa
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Chat messages */}
+        <div
+          className={`space-y-2.5 overflow-y-auto bg-neutral-50/70 dark:bg-neutral-950/40 ${
+            isMobile ? 'flex-1 min-h-0 px-3 py-3' : 'p-4 max-h-[420px] min-h-[260px]'
+          }`}
+        >
+          {(groupDetail.messages || []).length === 0 ? (
+            <p className="text-center text-xs text-neutral-400 py-10">Nessun messaggio ancora. Inizia la conversazione!</p>
+          ) : (
+            (groupDetail.messages || []).map((m: any) => {
+              const meta = parseMeta(m.metadata);
+              const isMine = Number(m.sender_id) === Number(user.id);
+              if (m.message_type === 'system') {
+                return (
+                  <div key={m.id} className="text-center">
+                    <span className="inline-block px-3 py-1 rounded-full bg-neutral-200/70 dark:bg-neutral-800/80 text-[10px] font-semibold text-neutral-600 dark:text-neutral-400">
+                      {m.content}
+                    </span>
+                  </div>
+                );
+              }
+              if (m.message_type === 'proposal') {
+                return (
+                  <div key={m.id} className="rounded-xl border border-orange-300 dark:border-orange-500/35 bg-orange-50 dark:bg-orange-500/10 p-3 text-xs">
+                    <div className="font-black text-orange-700 dark:text-orange-300 uppercase text-[10px] flex items-center gap-1.5">
+                      <Calendar className="w-3 h-3" />
+                      <span>Proposta di {m.sender_name || 'Tiratore'}</span>
+                    </div>
+                    <p className="text-neutral-800 dark:text-neutral-200 font-semibold mt-1">{m.content}</p>
+                  </div>
+                );
+              }
+              return (
+                <div key={m.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
+                  <div
+                    className={`max-w-[85%] rounded-2xl px-3.5 py-2 shadow-sm border ${
+                      isMine
+                        ? 'bg-orange-600 text-white border-orange-600 rounded-br-md'
+                        : 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 border-neutral-200 dark:border-neutral-800 rounded-bl-md'
+                    }`}
+                  >
+                    {!isMine && (
+                      <div className="flex items-center justify-between gap-2 mb-0.5">
+                        <span className="text-[10px] font-black text-orange-600 dark:text-orange-400">
+                          {m.sender_name} {m.sender_surname}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setReportModal({
+                              targetUserId: m.sender_id,
+                              groupId: groupDetail.group.id,
+                              messageId: m.id,
+                              label: `${m.sender_name || ''} ${m.sender_surname || ''}`.trim(),
+                            })
+                          }
+                          className="text-neutral-400 hover:text-red-500 cursor-pointer"
+                          title="Segnala messaggio"
+                        >
+                          <Flag className="w-2.5 h-2.5" />
+                        </button>
+                      </div>
+                    )}
+                    {m.message_type === 'event_share' && meta ? (
+                      <div className={`rounded-xl p-2.5 my-1 text-xs ${isMine ? 'bg-white/15' : 'bg-neutral-100 dark:bg-neutral-800'}`}>
+                        <div className="flex items-center gap-1.5 font-black uppercase text-[9px] tracking-wider opacity-90">
+                          <Calendar className="w-3 h-3" />
+                          <span>{meta.squadNote ? 'Cerco compagni di batteria' : 'Gara condivisa'}</span>
+                        </div>
+                        <div className="font-black mt-0.5">{meta.name}</div>
+                        <div className="text-[10px] opacity-85">
+                          {meta.location} · {meta.start_date} {meta.discipline ? `· ${meta.discipline}` : ''}
+                        </div>
+                        {meta.squadNote && (
+                          <div className="text-[11px] font-semibold mt-1">{meta.squadNote}</div>
+                        )}
+                      </div>
+                    ) : m.message_type === 'result_share' && meta ? (
+                      <div className={`rounded-xl p-2.5 my-1 text-xs ${isMine ? 'bg-white/15' : 'bg-neutral-100 dark:bg-neutral-800'}`}>
+                        <div className="flex items-center gap-1.5 font-black uppercase text-[9px] tracking-wider opacity-90">
+                          <Trophy className="w-3 h-3" />
+                          <span>Risultato condiviso</span>
+                        </div>
+                        <div className="font-black mt-0.5">{meta.name}</div>
+                        <div className="text-sm font-black mt-0.5">
+                          {meta.score} / {meta.targets}
+                          {Number(meta.targets) > 0 && (
+                            <span className="text-[10px] font-bold opacity-85 ml-1.5">
+                              ({((Number(meta.score) / Number(meta.targets)) * 100).toFixed(1)}%)
+                            </span>
+                          )}
+                          {meta.position ? <span className="ml-2 text-[10px]">#{meta.position}°</span> : null}
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-sm whitespace-pre-wrap break-words leading-snug">{m.content}</p>
+                    )}
+                    <div className={`flex items-center gap-2 mt-1 ${isMine ? 'justify-end text-orange-100' : 'justify-between text-neutral-400'}`}>
+                      <span className="text-[9px]">{formatShortTime(m.created_at)}</span>
+                      {(isMine || isAdmin || Number(groupDetail.group.creator_id) === Number(user.id)) && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteGroupMessage(m.id)}
+                          className={`p-0.5 rounded transition-colors cursor-pointer ${
+                            isMine
+                              ? 'text-orange-100/80 hover:text-white'
+                              : 'text-neutral-400 hover:text-red-500'
+                          }`}
+                          title="Elimina messaggio"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+          <div ref={groupMessagesEndRef} />
+        </div>
+
+        {/* Composer */}
+        <form
+          onSubmit={handleSendGroupMessage}
+          className={`shrink-0 border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 space-y-2 ${
+            isMobile ? 'px-2.5 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))]' : 'p-3'
+          }`}
+        >
+          {(!isMobile || showShareMenu) && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowShareMenu(false);
+                    openShareModal('event');
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[10px] font-bold text-neutral-700 dark:text-neutral-300 hover:border-orange-500/50 hover:text-orange-600 dark:hover:text-orange-400 cursor-pointer"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Condividi Gara</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowShareMenu(false);
+                    openShareModal('result');
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[10px] font-bold text-neutral-700 dark:text-neutral-300 hover:border-orange-500/50 hover:text-orange-600 dark:hover:text-orange-400 cursor-pointer"
+                >
+                  <Trophy className="w-3.5 h-3.5" />
+                  <span>Condividi Risultato</span>
+                </button>
+              </div>
+              <span className="text-[10px] text-neutral-400 tabular-nums">
+                {groupMessageText.length}/{config.maxMessageLength} · rimasti oggi: {remainingMessages}
+              </span>
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            {isMobile && (
+              <button
+                type="button"
+                onClick={() => setShowShareMenu((v) => !v)}
+                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border transition-colors cursor-pointer ${
+                  showShareMenu
+                    ? 'bg-orange-600 text-white border-orange-600'
+                    : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 border-neutral-200 dark:border-neutral-700'
+                }`}
+                aria-label="Condividi gara o risultato"
+              >
+                {showShareMenu ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              </button>
+            )}
+            <input
+              type="text"
+              maxLength={config.maxMessageLength}
+              value={groupMessageText}
+              onChange={(e) => setGroupMessageText(e.target.value)}
+              placeholder={isMobile ? 'Messaggio...' : 'Scrivi al gruppo (solo testo)...'}
+              className={`flex-1 min-w-0 border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 px-3.5 py-2.5 text-sm text-neutral-900 dark:text-white focus:border-orange-500 outline-none ${
+                isMobile ? 'rounded-full' : 'rounded-xl py-2'
+              }`}
+            />
+            <button
+              type="submit"
+              disabled={sendingMsg || !groupMessageText.trim()}
+              className={`bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer ${
+                isMobile ? 'w-10 h-10 rounded-full' : 'px-4 py-2 rounded-xl'
+              }`}
+              aria-label="Invia messaggio"
+            >
+              <Send className="w-4 h-4" />
+              {!isMobile && <span>Invia</span>}
+            </button>
+          </div>
+        </form>
+      </div>
+    ) : null;
+
+  const directChatPanel = activeThread ? (
+    <div
+      className={
+        isMobile
+          ? 'fixed inset-0 z-[1150] h-[100dvh] w-full bg-white dark:bg-neutral-900 flex flex-col overflow-hidden'
+          : 'rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden flex flex-col'
+      }
+    >
+      <div
+        className={`shrink-0 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-2 bg-neutral-50/90 dark:bg-neutral-950/90 ${
+          isMobile ? 'px-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5' : 'p-4'
+        }`}
+      >
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          {isMobile && (
+            <button
+              type="button"
+              onClick={() => setSelectedThreadId(null)}
+              className="p-2 -ml-1 rounded-xl text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200/70 dark:hover:bg-neutral-800 shrink-0 cursor-pointer"
+              aria-label="Torna alle chat dirette"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+          )}
+          {isMobile && (
+            <div className="w-9 h-9 rounded-full bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 flex items-center justify-center text-xs font-black shrink-0">
+              {getInitials(`${activeThread.other_name} ${activeThread.other_surname}`)}
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <h4 className="text-sm font-black text-neutral-900 dark:text-white truncate leading-tight">
+              {activeThread.other_name} {activeThread.other_surname}
+            </h4>
+            <p className="text-[10px] text-neutral-500 dark:text-neutral-400 truncate">
+              {isMobile ? activeThread.other_society || 'Tiratore · Privato' : `${activeThread.other_society || 'Tiratore'} · Email e telefono nascosti`}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() =>
+              setReportModal({
+                targetUserId: activeThread.other_user_id,
+                label: `${activeThread.other_name} ${activeThread.other_surname}`,
+              })
+            }
+            className="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[10px] font-bold text-neutral-600 dark:text-neutral-300 hover:text-red-500 cursor-pointer"
+            title="Segnala"
+          >
+            <Flag className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Segnala</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              handleBlockUser(activeThread.other_user_id, `${activeThread.other_name} ${activeThread.other_surname}`)
+            }
+            className="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-lg border border-red-200 dark:border-red-500/30 text-[10px] font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 cursor-pointer"
+            title="Blocca"
+          >
+            <Ban className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Blocca</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              handleDeleteDirectThread(activeThread.id, `${activeThread.other_name} ${activeThread.other_surname}`)
+            }
+            className="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[10px] font-bold text-neutral-600 dark:text-neutral-300 hover:text-red-500 hover:border-red-300 dark:hover:border-red-500/40 cursor-pointer"
+            title="Elimina conversazione"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Elimina</span>
+          </button>
+        </div>
+      </div>
+
+      <div
+        className={`space-y-2.5 overflow-y-auto bg-neutral-50/70 dark:bg-neutral-950/40 ${
+          isMobile ? 'flex-1 min-h-0 px-3 py-3' : 'p-4 max-h-[380px] min-h-[240px]'
+        }`}
+      >
+        {dmMessages.length === 0 ? (
+          <p className="text-center text-xs text-neutral-400 py-10">Scrivi il primo messaggio!</p>
+        ) : (
+          dmMessages.map((m) => {
+            const isMine = Number(m.sender_id) === Number(user.id);
+            return (
+              <div key={m.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
+                <div
+                  className={`max-w-[85%] rounded-2xl px-3.5 py-2 border shadow-sm ${
+                    isMine
+                      ? 'bg-orange-600 text-white border-orange-600 rounded-br-md'
+                      : 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white border-neutral-200 dark:border-neutral-800 rounded-bl-md'
+                  }`}
+                >
+                  <p className="text-sm whitespace-pre-wrap break-words leading-snug">{m.content}</p>
+                  <div className={`flex items-center gap-2 mt-1 ${isMine ? 'justify-end text-orange-100' : 'justify-between text-neutral-400'}`}>
+                    <span className="text-[9px]">{formatShortTime(m.created_at)}</span>
+                    {(isMine || isAdmin) && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteDirectMessage(m.id)}
+                        className={`p-0.5 rounded transition-colors cursor-pointer ${
+                          isMine
+                            ? 'text-orange-100/80 hover:text-white'
+                            : 'text-neutral-400 hover:text-red-500'
+                        }`}
+                        title="Elimina messaggio"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+        <div ref={dmMessagesEndRef} />
+      </div>
+
+      <form
+        onSubmit={handleSendDirectMessage}
+        className={`shrink-0 border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 space-y-1.5 ${
+          isMobile ? 'px-2.5 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))]' : 'p-3'
+        }`}
+      >
+        {(!isMobile || dmText.length > config.maxMessageLength * 0.7) && (
+          <div className="text-right text-[10px] text-neutral-400 tabular-nums">
+            {dmText.length}/{config.maxMessageLength}
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            maxLength={config.maxMessageLength}
+            value={dmText}
+            onChange={(e) => setDmText(e.target.value)}
+            placeholder={isMobile ? 'Messaggio...' : 'Scrivi un messaggio privato...'}
+            className={`flex-1 min-w-0 border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 px-3.5 py-2.5 text-sm text-neutral-900 dark:text-white focus:border-orange-500 outline-none ${
+              isMobile ? 'rounded-full' : 'rounded-xl py-2'
+            }`}
+          />
+          <button
+            type="submit"
+            disabled={sendingMsg || !dmText.trim()}
+            className={`bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer ${
+              isMobile ? 'w-10 h-10 rounded-full' : 'px-4 py-2 rounded-xl'
+            }`}
+            aria-label="Invia messaggio"
+          >
+            <Send className="w-4 h-4" />
+            {!isMobile && <span>Invia</span>}
+          </button>
+        </div>
+      </form>
+    </div>
+  ) : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4 pb-20 lg:pb-0">
       {/* Top Banner + Sub-Tabs */}
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 sm:p-5 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
+      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3 sm:p-5 shadow-sm">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
             <h3 className="text-base sm:text-lg font-black text-neutral-900 dark:text-white flex items-center gap-2">
-              <Users className="w-5 h-5 text-orange-600 dark:text-orange-400" />
-              <span>Community &amp; Gruppi</span>
+              <Users className="w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0" />
+              <span className="truncate">Community &amp; Gruppi</span>
               {isAdmin && (
-                <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[9px] font-black uppercase tracking-wider">
+                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[9px] font-black uppercase tracking-wider shrink-0">
                   Test Admin
                 </span>
               )}
             </h3>
-            <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
+            <p className="hidden sm:block text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
               Organizza allenamenti e sfide, condividi gare e risultati e contatta altri tiratori senza esporre email o telefono.
             </p>
           </div>
-          <div className="flex items-center gap-2 text-[10px] font-bold text-neutral-600 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800/80 px-3 py-1.5 rounded-xl border border-neutral-200 dark:border-neutral-700 shrink-0 tabular-nums">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold text-neutral-600 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800/80 px-2.5 sm:px-3 py-1.5 rounded-xl border border-neutral-200 dark:border-neutral-700 shrink-0 tabular-nums">
             <Lock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>
-              Oggi: <strong className="text-neutral-900 dark:text-white">{todaySent}</strong> / {config.maxMessagesPerDay} msg
+              <span className="hidden sm:inline">Oggi: </span>
+              <strong className="text-neutral-900 dark:text-white">{todaySent}</strong>/{config.maxMessagesPerDay}
             </span>
           </div>
         </div>
 
-        <div className="mt-4 flex gap-1.5 bg-neutral-100 dark:bg-neutral-950 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto no-scrollbar">
+        <div className="mt-3 sm:mt-4 flex gap-1.5 bg-neutral-100 dark:bg-neutral-950 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => setSubTab('groups')}
@@ -978,7 +1697,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
                 setShooterSearchQ('');
                 setShowCreateGroup(true);
               }}
-              className="w-full py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+              className="hidden lg:flex w-full py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-black text-xs uppercase tracking-wider items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Nuovo Gruppo Tiratori</span>
@@ -986,17 +1705,17 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
 
             <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-800">
               {groups.length === 0 ? (
-                <div className="p-6 text-center space-y-2">
-                  <Users className="w-8 h-8 mx-auto text-neutral-300 dark:text-neutral-700" />
-                  <p className="text-xs font-bold text-neutral-700 dark:text-neutral-300">Nessun gruppo ancora</p>
-                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                    Crea un gruppo per invitare amici ad allenamenti e sfide.
+                <div className="p-8 text-center space-y-2">
+                  <Users className="w-9 h-9 mx-auto text-neutral-300 dark:text-neutral-700" />
+                  <p className="text-sm font-bold text-neutral-700 dark:text-neutral-300">Nessun gruppo ancora</p>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                    Tocca + per creare un gruppo e invitare amici ad allenamenti e sfide.
                   </p>
                 </div>
               ) : (
                 groups.map((g) => {
                   const isPending = g.my_status === 'pending';
-                  const isSelected = selectedGroupId === g.id;
+                  const isSelected = !isMobile && selectedGroupId === g.id;
                   return (
                     <div
                       key={g.id}
@@ -1008,30 +1727,49 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
                           ? 'bg-cyan-50/70 dark:bg-cyan-950/25'
                           : isSelected
                             ? 'bg-orange-50 dark:bg-orange-500/10 border-l-4 border-l-orange-500 cursor-pointer'
-                            : 'hover:bg-neutral-50 dark:hover:bg-neutral-800/50 cursor-pointer'
+                            : 'hover:bg-neutral-50 dark:hover:bg-neutral-800/50 active:bg-neutral-100 dark:active:bg-neutral-800 cursor-pointer'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="text-sm font-black text-neutral-900 dark:text-white truncate">{g.name}</div>
-                          <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 mt-0.5">
-                            <span>{g.member_count || 1} membri</span>
-                            {Number(g.completed_meetups || 0) > 0 && (
-                              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                                <Sparkles className="w-2.5 h-2.5" />
-                                {g.completed_meetups} uscite
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-11 h-11 rounded-full flex items-center justify-center text-sm font-black shrink-0 ${
+                            isPending
+                              ? 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300'
+                              : 'bg-orange-600/15 text-orange-700 dark:text-orange-300'
+                          }`}
+                        >
+                          {getInitials(g.name)}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="text-sm font-black text-neutral-900 dark:text-white truncate">{g.name}</div>
+                            {isPending ? (
+                              <span className="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 text-[9px] font-black uppercase shrink-0">
+                                Invito
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-semibold text-neutral-400 shrink-0 tabular-nums">
+                                {g.member_count || 1} membri
                               </span>
                             )}
                           </div>
+                          {!isPending && (
+                            <div className="flex items-center justify-between gap-2 mt-0.5">
+                              <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">
+                                {g.last_message || 'Apri la chat per iniziare'}
+                              </p>
+                              {Number(g.completed_meetups || 0) > 0 && (
+                                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
+                                  <Sparkles className="w-2.5 h-2.5" />
+                                  {g.completed_meetups}
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
-                        {isPending && (
-                          <span className="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 text-[9px] font-black uppercase shrink-0">
-                            Invito
-                          </span>
-                        )}
                       </div>
-                      {isPending ? (
-                        <div className="mt-2.5 flex items-center gap-2">
+                      {isPending && (
+                        <div className="mt-2.5 flex items-center gap-2 pl-14">
                           <button
                             type="button"
                             onClick={() => handleRespondInvite(g.id, true)}
@@ -1047,11 +1785,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
                             Rifiuta
                           </button>
                         </div>
-                      ) : g.last_message ? (
-                        <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate mt-1.5">
-                          {g.last_message}
-                        </p>
-                      ) : null}
+                      )}
                     </div>
                   );
                 })
@@ -1060,7 +1794,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
           </div>
 
           {/* Active group workspace */}
-          <div className="lg:col-span-8">
+          <div className="hidden lg:block lg:col-span-8">
             {!selectedGroupId || !groupDetail ? (
               <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-10 text-center space-y-2 h-full flex flex-col items-center justify-center min-h-[340px]">
                 {loadingGroup ? (
@@ -1076,444 +1810,25 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
                 )}
               </div>
             ) : (
-              <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden flex flex-col">
-                {/* Group Header */}
-                <div className="p-4 border-b border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-2 bg-neutral-50/70 dark:bg-neutral-950/60">
-                  <div className="min-w-0">
-                    <h4 className="text-sm sm:text-base font-black text-neutral-900 dark:text-white truncate">
-                      {groupDetail.group.name}
-                    </h4>
-                    {groupDetail.group.description && (
-                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
-                        {groupDetail.group.description}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPropDate(new Date().toISOString().split('T')[0]);
-                        setShowProposalModal(true);
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[10px] font-black uppercase tracking-wide cursor-pointer"
-                    >
-                      <Calendar className="w-3 h-3" />
-                      <span>Proponi</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedInvitees([]);
-                        setShooterSearchQ('');
-                        setShowInviteModal(true);
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-[10px] font-bold uppercase cursor-pointer"
-                    >
-                      <UserPlus className="w-3 h-3" />
-                      <span>Invita</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowMembersModal(true)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-[10px] font-bold uppercase cursor-pointer"
-                    >
-                      <Users className="w-3 h-3" />
-                      <span>{groupDetail.members.filter((m: any) => m.status === 'accepted').length}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleLeaveOrDeleteGroup(Number(groupDetail.group.creator_id) === Number(user.id) || isAdmin)}
-                      className="p-1.5 rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 cursor-pointer"
-                      title={Number(groupDetail.group.creator_id) === Number(user.id) || isAdmin ? 'Elimina gruppo' : 'Esci dal gruppo'}
-                    >
-                      {Number(groupDetail.group.creator_id) === Number(user.id) || isAdmin ? (
-                        <Trash2 className="w-3.5 h-3.5" />
-                      ) : (
-                        <LogOut className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Proposals strip */}
-                {groupDetail.proposals?.length > 0 && (
-                  <div className="border-b border-neutral-200 dark:border-neutral-800 bg-orange-50/40 dark:bg-neutral-950/40">
-                    <button
-                      type="button"
-                      onClick={() => setShowProposalsStrip((v) => !v)}
-                      className="w-full px-4 py-2 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-orange-700 dark:text-orange-400 cursor-pointer"
-                    >
-                      <span className="flex items-center gap-1.5">
-                        <Swords className="w-3.5 h-3.5" />
-                        <span>Proposte Allenamento &amp; Sfida ({groupDetail.proposals.length})</span>
-                      </span>
-                      {showProposalsStrip ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                    </button>
-                    {showProposalsStrip && (
-                      <div className="px-4 pb-3 space-y-2 max-h-80 overflow-y-auto">
-                        {groupDetail.proposals.map((p: any) => {
-                          const myResp = (p.responses || []).find((r: any) => Number(r.user_id) === Number(user.id));
-                          const accepted = (p.responses || []).filter((r: any) => r.response === 'accepted');
-                          const declined = (p.responses || []).filter((r: any) => r.response === 'declined');
-                          const alts = (p.responses || []).filter((r: any) => r.response === 'alternative');
-                          return (
-                            <div
-                              key={p.id}
-                              className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3 space-y-2"
-                            >
-                              <div className="flex flex-wrap items-start justify-between gap-2">
-                                <div className="min-w-0">
-                                  <div className="text-xs font-black text-neutral-900 dark:text-white flex items-center gap-1.5 flex-wrap">
-                                    <span>{p.title}</span>
-                                    {p.discipline && (
-                                      <span className="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 text-[9px] font-bold">
-                                        {p.discipline}
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
-                                    <span className="inline-flex items-center gap-1">
-                                      <MapPin className="w-3 h-3 text-orange-500" />
-                                      {p.location}
-                                    </span>
-                                    <span className="inline-flex items-center gap-1">
-                                      <Clock className="w-3 h-3 text-orange-500" />
-                                      {p.proposed_date} {p.proposed_time || ''}
-                                    </span>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1.5 text-[10px] font-bold">
-                                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                                    ✓ {accepted.length}
-                                  </span>
-                                  <span className="px-1.5 py-0.5 rounded bg-red-500/15 text-red-700 dark:text-red-300">
-                                    ✗ {declined.length}
-                                  </span>
-                                  {alts.length > 0 && (
-                                    <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">
-                                      ↻ {alts.length}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                              {p.notes && (
-                                <p className="text-[11px] text-neutral-500 dark:text-neutral-400 italic">{p.notes}</p>
-                              )}
-                              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                <button
-                                  type="button"
-                                  onClick={() => handleRespondProposal(p.id, 'accepted')}
-                                  className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase cursor-pointer transition-colors ${
-                                    myResp?.response === 'accepted'
-                                      ? 'bg-emerald-600 text-white'
-                                      : 'border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15'
-                                  }`}
-                                >
-                                  Accetto
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleRespondProposal(p.id, 'declined')}
-                                  className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase cursor-pointer transition-colors ${
-                                    myResp?.response === 'declined'
-                                      ? 'bg-red-600 text-white'
-                                      : 'border border-red-500/40 text-red-700 dark:text-red-300 hover:bg-red-500/15'
-                                  }`}
-                                >
-                                  Rifiuto
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setAltProposal(p);
-                                    setAltDate(p.proposed_date || '');
-                                    setAltTime(p.proposed_time || '');
-                                    setAltLocation(p.location || '');
-                                    setAltNote('');
-                                  }}
-                                  className="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/15 cursor-pointer"
-                                >
-                                  Alternativa
-                                </button>
-                                {accepted.length >= 1 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleLaunchChallenge(p.id)}
-                                    className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-orange-600 hover:bg-orange-600 dark:hover:bg-orange-500 text-white text-[10px] font-black uppercase cursor-pointer"
-                                  >
-                                    <Swords className="w-3 h-3" />
-                                    <span>{p.linked_challenge_id ? 'Apri Sfida' : 'Avvia Sfida'}</span>
-                                  </button>
-                                )}
-                              </div>
-                              {alts.length > 0 && (
-                                <div className="mt-2 pt-2 border-t border-amber-200/70 dark:border-amber-500/20 space-y-1.5">
-                                  <div className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">
-                                    Alternative proposte ({alts.length})
-                                  </div>
-                                  {alts.map((alt: any) => {
-                                    const altVotes = Array.isArray(alt.alt_votes) ? alt.alt_votes : [];
-                                    const altAcc = altVotes.filter((v: any) => v.vote === 'accepted');
-                                    const altDec = altVotes.filter((v: any) => v.vote === 'declined');
-                                    const myAltVote = altVotes.find((v: any) => Number(v.voter_id) === Number(user.id));
-                                    const canApplyAlt = Number(p.creator_id) === Number(user.id) || isAdmin;
-                                    const altSummary = [alt.alternative_location, alt.alternative_date, alt.alternative_time]
-                                      .filter(Boolean)
-                                      .join(' · ');
-                                    return (
-                                      <div
-                                        key={`${p.id}-alt-${alt.user_id}`}
-                                        className="rounded-lg border border-amber-300/70 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/10 p-2.5 space-y-1.5"
-                                      >
-                                        <div className="flex flex-wrap items-start justify-between gap-2">
-                                          <div className="min-w-0">
-                                            <div className="text-[11px] font-black text-neutral-900 dark:text-white">
-                                              {alt.name} {alt.surname}
-                                            </div>
-                                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-neutral-700 dark:text-neutral-300 mt-0.5">
-                                              {alt.alternative_location && (
-                                                <span className="inline-flex items-center gap-1">
-                                                  <MapPin className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
-                                                  {alt.alternative_location}
-                                                </span>
-                                              )}
-                                              {(alt.alternative_date || alt.alternative_time) && (
-                                                <span className="inline-flex items-center gap-1">
-                                                  <Clock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
-                                                  {alt.alternative_date || ''} {alt.alternative_time || ''}
-                                                </span>
-                                              )}
-                                            </div>
-                                            {alt.note && (
-                                              <p className="text-[10px] text-neutral-600 dark:text-neutral-400 italic mt-0.5">
-                                                &ldquo;{alt.note}&rdquo;
-                                              </p>
-                                            )}
-                                          </div>
-                                          <div className="flex items-center gap-1 text-[9px] font-bold shrink-0">
-                                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                                              ✓ {altAcc.length}
-                                            </span>
-                                            <span className="px-1.5 py-0.5 rounded bg-red-500/15 text-red-700 dark:text-red-300">
-                                              ✗ {altDec.length}
-                                            </span>
-                                          </div>
-                                        </div>
-                                        <div className="flex flex-wrap items-center gap-1.5">
-                                          <button
-                                            type="button"
-                                            onClick={() => handleVoteAlternative(p.id, alt.user_id, 'accepted')}
-                                            className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase cursor-pointer transition-colors ${
-                                              myAltVote?.vote === 'accepted'
-                                                ? 'bg-emerald-600 text-white'
-                                                : 'border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15'
-                                            }`}
-                                          >
-                                            Accetto
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() => handleVoteAlternative(p.id, alt.user_id, 'declined')}
-                                            className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase cursor-pointer transition-colors ${
-                                              myAltVote?.vote === 'declined'
-                                                ? 'bg-red-600 text-white'
-                                                : 'border border-red-500/40 text-red-700 dark:text-red-300 hover:bg-red-500/15'
-                                            }`}
-                                          >
-                                            Rifiuto
-                                          </button>
-                                          {canApplyAlt && (
-                                            <button
-                                              type="button"
-                                              onClick={() => handleApplyAlternative(p.id, alt.user_id, altSummary || 'nuova proposta')}
-                                              className="ml-auto px-2 py-0.5 rounded-md bg-amber-600 hover:bg-amber-500 text-white text-[9px] font-black uppercase cursor-pointer"
-                                            >
-                                              Applica alternativa
-                                            </button>
-                                          )}
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Chat messages */}
-                <div className="p-4 space-y-2.5 max-h-[420px] min-h-[260px] overflow-y-auto bg-neutral-50/50 dark:bg-neutral-950/30">
-                  {(groupDetail.messages || []).length === 0 ? (
-                    <p className="text-center text-xs text-neutral-400 py-10">Nessun messaggio ancora. Inizia la conversazione!</p>
-                  ) : (
-                    (groupDetail.messages || []).map((m: any) => {
-                      const meta = parseMeta(m.metadata);
-                      const isMine = Number(m.sender_id) === Number(user.id);
-                      if (m.message_type === 'system') {
-                        return (
-                          <div key={m.id} className="text-center">
-                            <span className="inline-block px-3 py-1 rounded-full bg-neutral-200/70 dark:bg-neutral-800/80 text-[10px] font-semibold text-neutral-600 dark:text-neutral-400">
-                              {m.content}
-                            </span>
-                          </div>
-                        );
-                      }
-                      if (m.message_type === 'proposal') {
-                        return (
-                          <div key={m.id} className="rounded-xl border border-orange-300 dark:border-orange-500/35 bg-orange-50 dark:bg-orange-500/10 p-3 text-xs">
-                            <div className="font-black text-orange-700 dark:text-orange-300 uppercase text-[10px] flex items-center gap-1.5">
-                              <Calendar className="w-3 h-3" />
-                              <span>Proposta di {m.sender_name || 'Tiratore'}</span>
-                            </div>
-                            <p className="text-neutral-800 dark:text-neutral-200 font-semibold mt-1">{m.content}</p>
-                          </div>
-                        );
-                      }
-                      return (
-                        <div key={m.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
-                          <div
-                            className={`max-w-[85%] rounded-2xl px-3.5 py-2 shadow-sm border ${
-                              isMine
-                                ? 'bg-orange-600 text-white border-orange-600'
-                                : 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 border-neutral-200 dark:border-neutral-800'
-                            }`}
-                          >
-                            {!isMine && (
-                              <div className="flex items-center justify-between gap-2 mb-0.5">
-                                <span className="text-[10px] font-black text-orange-600 dark:text-orange-400">
-                                  {m.sender_name} {m.sender_surname}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setReportModal({
-                                      targetUserId: m.sender_id,
-                                      groupId: groupDetail.group.id,
-                                      messageId: m.id,
-                                      label: `${m.sender_name || ''} ${m.sender_surname || ''}`.trim(),
-                                    })
-                                  }
-                                  className="text-neutral-400 hover:text-red-500 cursor-pointer"
-                                  title="Segnala messaggio"
-                                >
-                                  <Flag className="w-2.5 h-2.5" />
-                                </button>
-                              </div>
-                            )}
-
-                            {m.message_type === 'event_share' && meta ? (
-                              <div className={`rounded-xl p-2.5 my-1 text-xs ${isMine ? 'bg-white/15' : 'bg-neutral-100 dark:bg-neutral-800'}`}>
-                                <div className="flex items-center gap-1.5 font-black uppercase text-[9px] tracking-wider opacity-90">
-                                  <Calendar className="w-3 h-3" />
-                                  <span>{meta.squadNote ? 'Cerco compagni di batteria' : 'Gara condivisa'}</span>
-                                </div>
-                                <div className="font-black mt-0.5">{meta.name}</div>
-                                <div className="text-[10px] opacity-85">
-                                  {meta.location} · {meta.start_date} {meta.discipline ? `· ${meta.discipline}` : ''}
-                                </div>
-                                {meta.squadNote && (
-                                  <div className="text-[11px] font-semibold mt-1">{meta.squadNote}</div>
-                                )}
-                              </div>
-                            ) : m.message_type === 'result_share' && meta ? (
-                              <div className={`rounded-xl p-2.5 my-1 text-xs ${isMine ? 'bg-white/15' : 'bg-neutral-100 dark:bg-neutral-800'}`}>
-                                <div className="flex items-center gap-1.5 font-black uppercase text-[9px] tracking-wider opacity-90">
-                                  <Trophy className="w-3 h-3" />
-                                  <span>Risultato condiviso</span>
-                                </div>
-                                <div className="font-black mt-0.5">{meta.name}</div>
-                                <div className="text-sm font-black mt-0.5">
-                                  {meta.score} / {meta.targets}
-                                  {Number(meta.targets) > 0 && (
-                                    <span className="text-[10px] font-bold opacity-85 ml-1.5">
-                                      ({((Number(meta.score) / Number(meta.targets)) * 100).toFixed(1)}%)
-                                    </span>
-                                  )}
-                                  {meta.position ? <span className="ml-2 text-[10px]">#{meta.position}°</span> : null}
-                                </div>
-                              </div>
-                            ) : (
-                              <p className="text-xs sm:text-sm whitespace-pre-wrap break-words leading-snug">
-                                {m.content}
-                              </p>
-                            )}
-                            <div className={`flex items-center gap-2 mt-1 ${isMine ? 'justify-end text-orange-100' : 'justify-between text-neutral-400'}`}>
-                              <span className="text-[9px]">{formatShortTime(m.created_at)}</span>
-                              {(isMine || isAdmin || Number(groupDetail.group.creator_id) === Number(user.id)) && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteGroupMessage(m.id)}
-                                  className={`p-0.5 rounded transition-colors cursor-pointer ${
-                                    isMine
-                                      ? 'text-orange-100/80 hover:text-white'
-                                      : 'text-neutral-400 hover:text-red-500'
-                                  }`}
-                                  title="Elimina messaggio"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                  <div ref={groupMessagesEndRef} />
-                </div>
-
-                {/* Composer */}
-                <form onSubmit={handleSendGroupMessage} className="p-3 border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openShareModal('event')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[10px] font-bold text-neutral-700 dark:text-neutral-300 hover:border-orange-500/50 hover:text-orange-600 dark:hover:text-orange-400 cursor-pointer"
-                      >
-                        <Share2 className="w-3 h-3" />
-                        <span>Condividi Gara</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openShareModal('result')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[10px] font-bold text-neutral-700 dark:text-neutral-300 hover:border-orange-500/50 hover:text-orange-600 dark:hover:text-orange-400 cursor-pointer"
-                      >
-                        <Trophy className="w-3 h-3" />
-                        <span>Condividi Risultato</span>
-                      </button>
-                    </div>
-                    <span className="text-[10px] text-neutral-400 tabular-nums">
-                      {groupMessageText.length}/{config.maxMessageLength} · rimasti oggi: {remainingMessages}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      maxLength={config.maxMessageLength}
-                      value={groupMessageText}
-                      onChange={(e) => setGroupMessageText(e.target.value)}
-                      placeholder="Scrivi al gruppo (solo testo)..."
-                      className="flex-1 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 px-3.5 py-2 text-sm text-neutral-900 dark:text-white focus:border-orange-500 outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={sendingMsg || !groupMessageText.trim()}
-                      className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Invia</span>
-                    </button>
-                  </div>
-                </form>
-              </div>
+              !isMobile && groupChatPanel
             )}
           </div>
+          {isMobile && groupChatPanel && createPortal(groupChatPanel, document.body)}
+          {isMobile && selectedGroupId && !groupDetail && loadingGroup &&
+            createPortal(
+              <div className="fixed inset-0 z-[1150] h-[100dvh] w-full bg-white dark:bg-neutral-900 flex flex-col items-center justify-center gap-3">
+                <RefreshCw className="w-7 h-7 animate-spin text-orange-500" />
+                <p className="text-xs font-bold text-neutral-500 dark:text-neutral-400">Caricamento chat...</p>
+                <button
+                  type="button"
+                  onClick={() => setSelectedGroupId(null)}
+                  className="mt-2 px-4 py-1.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold text-neutral-700 dark:text-neutral-200 cursor-pointer"
+                >
+                  Indietro
+                </button>
+              </div>,
+              document.body
+            )}
         </div>
       )}
 
@@ -1527,58 +1842,61 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
                 setShooterSearchQ('');
                 setShowNewDmModal(true);
               }}
-              className="w-full py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+              className="hidden lg:flex w-full py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-black text-xs uppercase tracking-wider items-center justify-center gap-2 shadow-sm cursor-pointer"
             >
               <MessageCircle className="w-4 h-4" />
               <span>Contatta un Tiratore</span>
             </button>
             <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 divide-y divide-neutral-200 dark:divide-neutral-800 overflow-hidden">
               {threads.length === 0 ? (
-                <div className="p-6 text-center space-y-1.5">
-                  <MessageCircle className="w-8 h-8 mx-auto text-neutral-300 dark:text-neutral-700" />
-                  <p className="text-xs font-bold text-neutral-700 dark:text-neutral-300">Nessun messaggio diretto</p>
-                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                    Contatta un altro tiratore: email e telefono restano sempre nascosti.
+                <div className="p-8 text-center space-y-1.5">
+                  <MessageCircle className="w-9 h-9 mx-auto text-neutral-300 dark:text-neutral-700" />
+                  <p className="text-sm font-bold text-neutral-700 dark:text-neutral-300">Nessun messaggio diretto</p>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                    Tocca + per contattare un altro tiratore: email e telefono restano sempre nascosti.
                   </p>
                 </div>
               ) : (
-                threads.map((th) => (
-                  <div
-                    key={th.id}
-                    onClick={() => setSelectedThreadId(th.id)}
-                    className={`p-3.5 cursor-pointer transition-colors ${
-                      selectedThreadId === th.id
-                        ? 'bg-orange-50 dark:bg-orange-500/10 border-l-4 border-l-orange-500'
-                        : 'hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-black text-neutral-900 dark:text-white truncate">
-                        {th.other_name} {th.other_surname}
-                      </span>
-                      {Number(th.unread_count || 0) > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-cyan-500 text-slate-950 text-[9px] font-black">
-                          {th.unread_count}
-                        </span>
-                      )}
-                    </div>
-                    {th.other_society && (
-                      <div className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 truncate">
-                        {th.other_society}
+                threads.map((th) => {
+                  const fullName = `${th.other_name} ${th.other_surname}`.trim();
+                  return (
+                    <div
+                      key={th.id}
+                      onClick={() => setSelectedThreadId(th.id)}
+                      className={`p-3.5 cursor-pointer transition-colors ${
+                        !isMobile && selectedThreadId === th.id
+                          ? 'bg-orange-50 dark:bg-orange-500/10 border-l-4 border-l-orange-500'
+                          : 'hover:bg-neutral-50 dark:hover:bg-neutral-800/50 active:bg-neutral-100 dark:active:bg-neutral-800'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-full bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 flex items-center justify-center text-sm font-black shrink-0">
+                          {getInitials(fullName)}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-black text-neutral-900 dark:text-white truncate">
+                              {fullName}
+                            </span>
+                            {Number(th.unread_count || 0) > 0 && (
+                              <span className="px-1.5 py-0.5 rounded-full bg-cyan-500 text-slate-950 text-[9px] font-black shrink-0">
+                                {th.unread_count}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
+                            {th.last_message || th.other_society || 'Apri conversazione'}
+                          </p>
+                        </div>
                       </div>
-                    )}
-                    {th.last_message && (
-                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate mt-1">
-                        {th.last_message}
-                      </p>
-                    )}
-                  </div>
-                ))
+                    </div>
+                  );
+                })
               )}
             </div>
           </div>
 
-          <div className="lg:col-span-8">
+          <div className="hidden lg:block lg:col-span-8">
             {!activeThread ? (
               <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-10 text-center space-y-2 min-h-[300px] flex flex-col items-center justify-center">
                 <Lock className="w-9 h-9 text-neutral-300 dark:text-neutral-700" />
@@ -1588,121 +1906,10 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
                 </p>
               </div>
             ) : (
-              <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden flex flex-col">
-                <div className="p-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-2 bg-neutral-50/70 dark:bg-neutral-950/60">
-                  <div>
-                    <h4 className="text-sm font-black text-neutral-900 dark:text-white">
-                      {activeThread.other_name} {activeThread.other_surname}
-                    </h4>
-                    <p className="text-[10px] text-neutral-500 dark:text-neutral-400">
-                      {activeThread.other_society || 'Tiratore'} · Email e telefono nascosti
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setReportModal({
-                          targetUserId: activeThread.other_user_id,
-                          label: `${activeThread.other_name} ${activeThread.other_surname}`,
-                        })
-                      }
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[10px] font-bold text-neutral-600 dark:text-neutral-300 hover:text-red-500 cursor-pointer"
-                    >
-                      <Flag className="w-3 h-3" />
-                      <span>Segnala</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleBlockUser(activeThread.other_user_id, `${activeThread.other_name} ${activeThread.other_surname}`)
-                      }
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-500/30 text-[10px] font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 cursor-pointer"
-                    >
-                      <Ban className="w-3 h-3" />
-                      <span>Blocca</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleDeleteDirectThread(activeThread.id, `${activeThread.other_name} ${activeThread.other_surname}`)
-                      }
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[10px] font-bold text-neutral-600 dark:text-neutral-300 hover:text-red-500 hover:border-red-300 dark:hover:border-red-500/40 cursor-pointer"
-                      title="Elimina conversazione"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      <span className="hidden sm:inline">Elimina</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="p-4 space-y-2.5 max-h-[380px] min-h-[240px] overflow-y-auto bg-neutral-50/50 dark:bg-neutral-950/30">
-                  {dmMessages.length === 0 ? (
-                    <p className="text-center text-xs text-neutral-400 py-10">Scrivi il primo messaggio!</p>
-                  ) : (
-                    dmMessages.map((m) => {
-                      const isMine = Number(m.sender_id) === Number(user.id);
-                      return (
-                        <div key={m.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
-                          <div
-                            className={`max-w-[80%] rounded-2xl px-3.5 py-2 border shadow-sm ${
-                              isMine
-                                ? 'bg-orange-600 text-white border-orange-600'
-                                : 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white border-neutral-200 dark:border-neutral-800'
-                            }`}
-                          >
-                            <p className="text-xs sm:text-sm whitespace-pre-wrap break-words">{m.content}</p>
-                            <div className={`flex items-center gap-2 mt-1 ${isMine ? 'justify-end text-orange-100' : 'justify-between text-neutral-400'}`}>
-                              <span className="text-[9px]">{formatShortTime(m.created_at)}</span>
-                              {(isMine || isAdmin) && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteDirectMessage(m.id)}
-                                  className={`p-0.5 rounded transition-colors cursor-pointer ${
-                                    isMine
-                                      ? 'text-orange-100/80 hover:text-white'
-                                      : 'text-neutral-400 hover:text-red-500'
-                                  }`}
-                                  title="Elimina messaggio"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                  <div ref={dmMessagesEndRef} />
-                </div>
-
-                <form onSubmit={handleSendDirectMessage} className="p-3 border-t border-neutral-200 dark:border-neutral-800 space-y-1.5">
-                  <div className="text-right text-[10px] text-neutral-400 tabular-nums">
-                    {dmText.length}/{config.maxMessageLength}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      maxLength={config.maxMessageLength}
-                      value={dmText}
-                      onChange={(e) => setDmText(e.target.value)}
-                      placeholder="Scrivi un messaggio privato..."
-                      className="flex-1 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 px-3.5 py-2 text-sm text-neutral-900 dark:text-white focus:border-orange-500 outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={sendingMsg || !dmText.trim()}
-                      className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                      <span>Invia</span>
-                    </button>
-                  </div>
-                </form>
-              </div>
+              !isMobile && directChatPanel
             )}
           </div>
+          {isMobile && directChatPanel && createPortal(directChatPanel, document.body)}
         </div>
       )}
 
@@ -1899,7 +2106,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
       {/* === PORTALED MODALS === */}
       {(showCreateGroup || showInviteModal || showNewDmModal) &&
         createPortal(
-          <div className="fixed inset-0 z-[1100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[1250] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="w-full max-w-lg rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
               <div className="px-5 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
                 <h3 className="text-sm font-black uppercase tracking-wide text-neutral-900 dark:text-white">
@@ -2051,7 +2258,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
       {/* Proposal modal */}
       {showProposalModal &&
         createPortal(
-          <div className="fixed inset-0 z-[1100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[1250] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
             <form
               onSubmit={handleCreateProposal}
               className="w-full max-w-md rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-2xl overflow-hidden"
@@ -2143,7 +2350,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
       {/* Alternative proposal modal */}
       {altProposal &&
         createPortal(
-          <div className="fixed inset-0 z-[1100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[1250] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="w-full max-w-md rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-2xl p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-black uppercase text-neutral-900 dark:text-white">Proponi alternativa</h3>
@@ -2212,7 +2419,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
       {/* Share Event / Result Modal */}
       {shareModalMode &&
         createPortal(
-          <div className="fixed inset-0 z-[1100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[1250] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="w-full max-w-lg rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
               <div className="px-5 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
                 <h3 className="text-sm font-black uppercase text-neutral-900 dark:text-white">
@@ -2286,7 +2493,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
       {/* Members modal */}
       {showMembersModal && groupDetail &&
         createPortal(
-          <div className="fixed inset-0 z-[1100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[1250] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="w-full max-w-md rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-2xl overflow-hidden">
               <div className="px-5 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
                 <h3 className="text-sm font-black uppercase text-neutral-900 dark:text-white">
@@ -2334,7 +2541,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
       {/* Report modal */}
       {reportModal &&
         createPortal(
-          <div className="fixed inset-0 z-[1100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[1250] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
             <form
               onSubmit={handleSubmitReport}
               className="w-full max-w-md rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-2xl p-5 space-y-3"
@@ -2366,6 +2573,28 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
               </div>
             </form>
           </div>,
+          document.body
+        )}
+      {/* Mobile WhatsApp-style Floating Action Button (+) */}
+      {isMobile && !isAnyChatFullscreen && (subTab === 'groups' || subTab === 'direct') &&
+        createPortal(
+          <button
+            type="button"
+            onClick={() => {
+              setShooterSearchQ('');
+              if (subTab === 'groups') {
+                setSelectedInvitees([]);
+                setShowCreateGroup(true);
+              } else {
+                setShowNewDmModal(true);
+              }
+            }}
+            className="lg:hidden fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] sm:bottom-6 right-5 z-[990] w-14 h-14 rounded-2xl bg-orange-600 hover:bg-orange-500 active:scale-95 text-white shadow-xl shadow-orange-600/30 flex items-center justify-center transition-all cursor-pointer"
+            aria-label={subTab === 'groups' ? 'Nuovo gruppo tiratori' : 'Contatta un tiratore'}
+            title={subTab === 'groups' ? 'Nuovo gruppo tiratori' : 'Contatta un tiratore'}
+          >
+            <Plus className="w-6 h-6" />
+          </button>,
           document.body
         )}
     </div>
