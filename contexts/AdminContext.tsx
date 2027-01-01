@@ -84,6 +84,8 @@ interface AdminContextType {
   setFilterCategory: React.Dispatch<React.SetStateAction<string>>;
   filterQualification: string;
   setFilterQualification: React.Dispatch<React.SetStateAction<string>>;
+  filterLevel: string;
+  setFilterLevel: React.Dispatch<React.SetStateAction<string>>;
   fetchAllResults: (signal?: AbortSignal, isBackground?: boolean) => Promise<void>;
 
   // Global State
@@ -288,6 +290,7 @@ export const AdminProvider: React.FC<{
   const [filterDate, setFilterDate] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
   const [filterQualification, setFilterQualification] = useState('');
+  const [filterLevel, setFilterLevel] = useState('');
 
   // Global State
   const [loading, setLoading] = useState(true);
@@ -632,6 +635,7 @@ export const AdminProvider: React.FC<{
         discipline: filterDiscipline,
         location: filterLocation,
         year: filterYear,
+        level: filterLevel,
         category: filterCategory,
         qualification: filterQualification
       });
@@ -658,7 +662,7 @@ export const AdminProvider: React.FC<{
       if (!isBackground) setLoading(false);
       else setBackgroundLoading(false);
     }
-  }, [currentUser?.role, token, resultsPage, resultsPerPage, filterShooter, filterSociety, filterDiscipline, filterLocation, filterYear, filterCategory, filterQualification]);
+  }, [currentUser?.role, token, resultsPage, resultsPerPage, filterShooter, filterSociety, filterDiscipline, filterLocation, filterYear, filterLevel, filterCategory, filterQualification]);
 
   const fetchFilterOptions = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -853,7 +857,7 @@ export const AdminProvider: React.FC<{
       fetchAllResults(undefined, true);
       fetchTeamStats(undefined, true);
     }
-  }, [debouncedFilterShooter, filterSociety, filterDiscipline, filterLocation, filterYear, filterDate, filterMonth, filterCategory, filterQualification, resultsPage, fetchAllResults, fetchTeamStats, token, currentUser?.role]);
+  }, [debouncedFilterShooter, filterSociety, filterDiscipline, filterLocation, filterYear, filterLevel, filterDate, filterMonth, filterCategory, filterQualification, resultsPage, fetchAllResults, fetchTeamStats, token, currentUser?.role]);
 
   useEffect(() => {
     if (token && currentUser?.role === 'admin') {
@@ -867,7 +871,7 @@ export const AdminProvider: React.FC<{
     teams, setTeams, teamStats, setTeamStats, fetchTeams, fetchTeamStats,
     societies, setSocieties, selectedSociety, setSelectedSociety, societySearch, setSocietySearch, societyRegionSearch, setSocietyRegionSearch, societyViewMode, setSocietyViewMode, fetchSocieties,
     events, setEvents, fetchEvents,
-    allResults, setAllResults, totalResults, resultsPage, setResultsPage, resultsPerPage, filterShooter, setFilterShooter, filterSociety, setFilterSociety, filterDiscipline, setFilterDiscipline, filterLocation, setFilterLocation, filterYear, setFilterYear, filterMonth, setFilterMonth, filterDate, setFilterDate, filterCategory, setFilterCategory, filterQualification, setFilterQualification, fetchAllResults,
+    allResults, setAllResults, totalResults, resultsPage, setResultsPage, resultsPerPage, filterShooter, setFilterShooter, filterSociety, setFilterSociety, filterDiscipline, setFilterDiscipline, filterLocation, setFilterLocation, filterYear, setFilterYear, filterLevel, setFilterLevel, filterMonth, setFilterMonth, filterDate, setFilterDate, filterCategory, setFilterCategory, filterQualification, setFilterQualification, fetchAllResults,
     loading, setLoading, backgroundLoading, error, setError, handleRetry,
     activeTab, setActiveTab, hideInternalFAB, setHideInternalFAB, showUserForm, setShowUserForm, editingUser, setEditingUser, selectedUser, setSelectedUser, showProfilePassword, setShowProfilePassword, profileSubTab, setProfileSubTab, showSocietyForm, setShowSocietyForm, editingSociety, setEditingSociety, selectedTeamForSheet, setSelectedTeamForSheet, selectedTeamSheetAction, setSelectedTeamSheetAction, showTeamForm, setShowTeamForm, editingTeam, setEditingTeam, editingScore, setEditingScore, showFilters, setShowFilters, selectedShooterResults, setSelectedShooterResults, shareData, setShareData,
     personalNotificationSettings, setPersonalNotificationSettings, fetchPersonalNotificationSettings, updatePersonalNotificationSettings,

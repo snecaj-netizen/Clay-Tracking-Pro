@@ -45,6 +45,7 @@ export type AdminConsoleTab =
   | 'results'
   | 'regional-championships'
   | 'users'
+  | 'shooter-results'
   | 'societies'
   | 'team'
   | 'halloffame'
@@ -85,6 +86,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Anagrafiche & Gruppi',
     items: [
       { id: 'users', label: 'Utenti & Tiratori', icon: 'fa-users' },
+      { id: 'shooter-results', label: 'Risultati Tiratori', icon: 'fa-list-ol' },
       { id: 'societies', label: 'Società TAV', icon: 'fa-shield-alt' },
       { id: 'team', label: 'Squadre', icon: 'fa-users-cog' },
       { id: 'halloffame', label: 'Hall of Fame', icon: 'fa-medal' },
@@ -128,6 +130,7 @@ export function normalizeAdminConsoleTab(rawTab?: string | null): AdminConsoleTa
     case 'results':
     case 'regional-championships':
     case 'users':
+    case 'shooter-results':
     case 'societies':
     case 'team':
     case 'halloffame':
@@ -276,9 +279,6 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [eventsNewTrigger, setEventsNewTrigger] = useState(0);
   const [hideEventsFab, setHideEventsFab] = useState(false);
-  const [resultsMode, setResultsMode] = useState<'events' | 'individual'>(
-    initialEventViewMode === 'managed' || initialTab === 'event-results' ? 'events' : 'events'
-  );
   const [isLightMode, setIsLightMode] = useState(() => {
     if (typeof document === 'undefined') return true;
     document.documentElement.classList.remove('dark');
@@ -589,19 +589,6 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
         >
           <i className={`fas ${showTeamForm ? 'fa-times' : 'fa-plus'}`}></i>
           <span className="truncate">{showTeamForm ? 'Chiudi' : 'Nuova Squadra'}</span>
-        </button>
-      );
-    }
-    if (currentTab === 'results' && resultsMode === 'individual' && onEditCompetition) {
-      return (
-        <button
-          type="button"
-          onClick={() => onEditCompetition()}
-          className="px-2.5 sm:px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 sm:gap-2 max-w-[165px] sm:max-w-none truncate"
-        >
-          <i className="fas fa-plus"></i>
-          <span className="sm:hidden truncate">Nuovo Risultato</span>
-          <span className="hidden sm:inline">Aggiungi Risultato</span>
         </button>
       );
     }
@@ -978,68 +965,33 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
 
           {currentTab === 'results' && (
             <div className="space-y-6">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
-                      <i className="fas fa-tasks"></i>
-                    </div>
-                    <span>Gestisci Gare</span>
-                  </h2>
-                  <p className="text-slate-500 text-sm font-medium mt-1">
-                    Gestisci iscrizioni, ordini di tiro, pubblicazione sul portale e risultati individuali dei tiratori.
-                  </p>
-                </div>
-                <div className="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-1 p-1 bg-slate-900/60 border border-slate-800 rounded-xl shrink-0 max-w-full">
-                  <button
-                    type="button"
-                    onClick={() => setResultsMode('events')}
-                    className={`px-3 sm:px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all text-center leading-tight sm:whitespace-nowrap ${
-                      resultsMode === 'events'
-                        ? 'bg-orange-600 text-[#ffffff] shadow-sm'
-                        : 'text-slate-500 hover:text-orange-500'
-                    }`}
-                  >
-                    Gestione Gare
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setResultsMode('individual')}
-                    className={`px-3 sm:px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all text-center leading-tight sm:whitespace-nowrap ${
-                      resultsMode === 'individual'
-                        ? 'bg-orange-600 text-[#ffffff] shadow-sm'
-                        : 'text-slate-500 hover:text-orange-500'
-                    }`}
-                  >
-                    Risultati Individuali
-                  </button>
-                </div>
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+                    <i className="fas fa-tasks"></i>
+                  </div>
+                  <span>Gestisci Gare</span>
+                </h2>
+                <p className="text-slate-500 text-sm font-medium mt-1">
+                  Gestisci iscrizioni, ordini di tiro e pubblicazione delle gare sul portale.
+                </p>
               </div>
 
               <Suspense fallback={<SectionLoader />}>
-                {resultsMode === 'events' ? (
-                  <EventsManager
-                    user={currentUser}
-                    token={token}
-                    initialViewMode="managed"
-                    hideHeader={true}
-                    hideViewSwitcher={true}
-                    societies={societies}
-                    appSettings={appSettings}
-                    isSubPage={false}
-                    fullWidthMobile={true}
-                    newEventTrigger={eventsNewTrigger}
-                    onToggleFAB={setHideEventsFab}
-                    onRefresh={onRefresh}
-                  />
-                ) : (
-                  <ResultsManagement
-                    currentUser={currentUser}
-                    token={token}
-                    onEditCompetition={onEditCompetition}
-                    onDeleteCompetition={onDeleteCompetition}
-                  />
-                )}
+                <EventsManager
+                  user={currentUser}
+                  token={token}
+                  initialViewMode="managed"
+                  hideHeader={true}
+                  hideViewSwitcher={true}
+                  societies={societies}
+                  appSettings={appSettings}
+                  isSubPage={false}
+                  fullWidthMobile={true}
+                  newEventTrigger={eventsNewTrigger}
+                  onToggleFAB={setHideEventsFab}
+                  onRefresh={onRefresh}
+                />
               </Suspense>
             </div>
           )}
@@ -1058,6 +1010,31 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 onUserUpdate={onUserUpdate}
               />
             </Suspense>
+          )}
+
+          {currentTab === 'shooter-results' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-orange-600/20 text-orange-500 flex items-center justify-center text-lg shrink-0">
+                    <i className="fas fa-list-ol"></i>
+                  </div>
+                  <span>Risultati Tiratori</span>
+                </h2>
+                <p className="text-slate-500 text-sm font-medium mt-1">
+                  Consulta, filtra, modifica o elimina tutti i risultati individuali dei tiratori.
+                </p>
+              </div>
+
+              <Suspense fallback={<SectionLoader />}>
+                <ResultsManagement
+                  currentUser={currentUser}
+                  token={token}
+                  onEditCompetition={onEditCompetition}
+                  onDeleteCompetition={onDeleteCompetition}
+                />
+              </Suspense>
+            </div>
           )}
 
           {currentTab === 'societies' && (
@@ -1548,7 +1525,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
           document.body
         )}
       <ExpandingFAB
-        show={(currentTab === 'events' || (currentTab === 'results' && resultsMode === 'events')) && !hideEventsFab}
+        show={(currentTab === 'events' || currentTab === 'results') && !hideEventsFab}
         label={t('new_event') || 'Nuovo Evento'}
         onClick={() => setEventsNewTrigger((prev) => prev + 1)}
       />

@@ -11423,10 +11423,16 @@ app.get('/api/admin/all-results', authenticateToken, requireAdminOrSociety, asyn
     const discipline = rawDiscipline ? normalizeDisciplineBackend(rawDiscipline) : '';
     const location = req.query.location as string;
     const year = req.query.year as string;
+    const level = req.query.level as string;
     const category = req.query.category as string;
     const qualification = req.query.qualification as string;
 
-    let whereClauses: string[] = ["c.totalscore > 0"];
+    let whereClauses: string[] = [
+      "c.totalscore > 0",
+      "COALESCE(c.level, '') != 'Allenamento / Pratica'",
+      "COALESCE(c.discipline, '') NOT IN ('Allenamento', 'Allenamento / Pratica')",
+      "LOWER(COALESCE(c.name, '')) NOT LIKE '%allenamento%'"
+    ];
     let params: any[] = [];
 
     if (req.user.role === 'society') {
@@ -11463,6 +11469,11 @@ app.get('/api/admin/all-results', authenticateToken, requireAdminOrSociety, asyn
     if (year) {
       whereClauses.push("EXTRACT(YEAR FROM c.date::TIMESTAMP) = $" + (params.length + 1));
       params.push(parseInt(year));
+    }
+
+    if (level) {
+      whereClauses.push("c.level = $" + (params.length + 1));
+      params.push(level);
     }
 
     if (category) {
@@ -11582,8 +11593,15 @@ app.get('/api/admin/shooter-results/:userId', authenticateToken, requireAdminOrS
     const discipline = rawDiscipline ? normalizeDisciplineBackend(rawDiscipline) : '';
     const location = req.query.location as string;
     const year = req.query.year as string;
+    const level = req.query.level as string;
 
-    let whereClauses: string[] = ["c.user_id = $1", "c.totalscore > 0"];
+    let whereClauses: string[] = [
+      "c.user_id = $1",
+      "c.totalscore > 0",
+      "COALESCE(c.level, '') != 'Allenamento / Pratica'",
+      "COALESCE(c.discipline, '') NOT IN ('Allenamento', 'Allenamento / Pratica')",
+      "LOWER(COALESCE(c.name, '')) NOT LIKE '%allenamento%'"
+    ];
     let params: any[] = [userId];
 
     if (req.user.role === 'society') {
@@ -11622,22 +11640,57 @@ app.get('/api/admin/shooter-results/:userId', authenticateToken, requireAdminOrS
       params.push(parseInt(year));
     }
 
+    if (level) {
+      whereClauses.push("c.level = $" + (params.length + 1));
+      params.push(level);
+    }
+
     const whereString = "WHERE " + whereClauses.join(" AND ");
+
+    const safeParseJson = (val: any) => {
+      if (val === null || val === undefined || val === '') return undefined;
+      if (typeof val !== 'string') return val;
+      try { return JSON.parse(val); } catch { return undefined; }
+    };
 
     const resultsQuery = `
       SELECT 
-        c.*, 
+        c.id,
+        c.user_id,
+        c.name,
+        c.date,
+        c.enddate,
+        c.location,
+        c.discipline,
+        c.level,
+        c.totalscore,
+        c.totaltargets,
+        c.averageperseries,
+        c.position,
+        c.cost,
+        c.win,
+        c.notes,
+        c.weather,
+        c.scores,
+        c.detailedscores,
+        c.series_fields,
+        c.usedcartridges,
+        c.chokes,
+        c.event_id,
+        c.shoot_off,
+        c.team_id,
+        c.team_name,
+        c.ranking_preference,
         u.name as user_name, 
         u.surname as user_surname,
         u.society,
         u.category,
         u.qualification,
-        u.shooter_code,
-        u.avatar
+        u.shooter_code
       FROM competitions c
       JOIN users u ON c.user_id = u.id
       ${whereString}
-      ORDER BY c.date DESC
+      ORDER BY c.date DESC, c.id DESC
     `;
     const { rows } = await pool.query(resultsQuery, params);
     
@@ -11649,7 +11702,7 @@ app.get('/api/admin/shooter-results/:userId', authenticateToken, requireAdminOrS
       society: row.society,
       category: row.category,
       qualification: row.qualification,
-      avatar: row.avatar,
+      shooter_code: row.shooter_code,
       name: row.name,
       date: row.date,
       endDate: row.enddate,
@@ -11663,17 +11716,43 @@ app.get('/api/admin/shooter-results/:userId', authenticateToken, requireAdminOrS
       cost: row.cost,
       win: row.win,
       notes: row.notes,
-      weather: row.weather ? JSON.parse(row.weather) : undefined,
-      scores: JSON.parse(row.scores),
-      detailedScores: row.detailedscores ? JSON.parse(row.detailedscores) : undefined,
-      seriesImages: row.seriesimages ? JSON.parse(row.seriesimages) : undefined,
-      seriesFields: row.series_fields ? JSON.parse(row.series_fields) : undefined,
-      usedCartridges: row.usedcartridges ? JSON.parse(row.usedcartridges) : undefined,
+      weather: safeParseJson(row.weather),
+      scores: safeParseJson(row.scores) ?? [],
+      detailedScores: safeParseJson(row.detailedscores),
+      seriesFields: safeParseJson(row.series_fields),
+      usedCartridges: safeParseJson(row.usedcartridges),
+      chokes: safeParseJson(row.chokes),
+      eventId: row.event_id,
+      shootOff: row.shoot_off,
+      teamId: row.team_id,
       teamName: row.team_name,
       ranking_preference: row.ranking_preference
     }));
 
     res.json(comps);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/competitions/:id/series-images', authenticateToken, async (req: any, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT c.user_id, c.seriesimages, u.society as owner_society
+       FROM competitions c
+       JOIN users u ON c.user_id = u.id
+       WHERE c.id = $1`,
+      [req.params.id]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'Non trovato' });
+    const row = rows[0];
+    const hasAccess =
+      req.user.role === 'admin' ||
+      row.user_id === req.user.id ||
+      (req.user.role === 'society' && row.owner_society === req.user.society);
+    if (!hasAccess) return res.status(403).json({ error: 'Non autorizzato' });
+    const stripped = stripSeriesImagesForList(row.seriesimages, req.params.id) || [];
+    res.json({ seriesImages: stripped });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

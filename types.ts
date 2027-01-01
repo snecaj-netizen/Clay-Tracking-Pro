@@ -169,6 +169,7 @@ export enum TargetCount {
 }
 
 export enum CompetitionLevel {
+  PROVINCIAL = 'Provinciale',
   REGIONAL = 'Regionale',
   NATIONAL = 'Nazionale',
   INTERNATIONAL = 'Internazionale',

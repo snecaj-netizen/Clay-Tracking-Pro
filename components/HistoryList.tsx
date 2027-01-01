@@ -183,6 +183,7 @@ const HistoryList: React.FC<HistoryListProps> = ({
   const getLevelTextColor = (level: CompetitionLevel, discipline: Discipline) => {
     if (discipline === Discipline.TRAINING) return 'text-blue-600 dark:text-blue-400';
     switch (level) {
+      case CompetitionLevel.PROVINCIAL: return 'text-emerald-600 dark:text-emerald-400';
       case CompetitionLevel.REGIONAL: return 'text-blue-600 dark:text-blue-400';
       case CompetitionLevel.NATIONAL: return 'text-purple-600 dark:text-purple-400';
       case CompetitionLevel.INTERNATIONAL: return 'text-amber-600 dark:text-amber-400';
@@ -193,6 +194,7 @@ const HistoryList: React.FC<HistoryListProps> = ({
   const getLevelLabel = (level: CompetitionLevel, discipline: Discipline) => {
     if (discipline === Discipline.TRAINING) return t('training');
     switch (level) {
+      case CompetitionLevel.PROVINCIAL: return t('provincial');
       case CompetitionLevel.REGIONAL: return t('regional');
       case CompetitionLevel.NATIONAL: return t('national');
       case CompetitionLevel.INTERNATIONAL: return t('international');

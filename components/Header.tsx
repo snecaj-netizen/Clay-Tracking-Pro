@@ -137,7 +137,6 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
     { id: 'warehouse', label: t('warehouse'), icon: 'fa-box-open', visible: true },
     { id: 'gare', label: t('events'), icon: 'fa-calendar-alt', visible: true },
     { id: 'public-portal', label: t('results_portal') || 'Risultati Online', icon: 'fa-trophy', visible: true },
-    { id: 'la-mia-societa', label: t('managed_races'), icon: 'fa-building', visible: true },
     { id: 'societies', label: t('societies'), icon: 'fa-shield-alt', visible: true },
   ] : [
     { id: 'home', label: t('home'), icon: 'fa-home', visible: true },

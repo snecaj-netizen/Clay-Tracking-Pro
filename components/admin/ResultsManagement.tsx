@@ -17,13 +17,28 @@ interface ResultsManagementProps {
   onDeleteCompetition?: (id: string) => Promise<boolean | void> | void;
 }
 
+const safeParseArray = (val: any) => {
+  if (Array.isArray(val)) return val;
+  if (typeof val === 'string' && val.trim() !== '') {
+    try {
+      const parsed = JSON.parse(val);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+};
+
 // Result Row Component
 const ResultRow = React.memo(({ 
   result, 
-  onSelect 
+  onSelect,
+  isLoading
 }: { 
   result: any, 
-  onSelect: (result: any) => void 
+  onSelect: (result: any) => void,
+  isLoading?: boolean
 }) => {
   const { t } = useLanguage();
   return (
@@ -73,11 +88,13 @@ const ResultRow = React.memo(({
       </td>
       <td className="px-4 py-4 text-right rounded-r-2xl">
         <button 
+          type="button"
+          disabled={isLoading}
           onClick={() => onSelect(result)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600/20 text-orange-500 hover:bg-orange-600 hover:text-white border border-orange-600/40 hover:border-orange-500 transition-all ml-auto group-hover:scale-105 shadow-sm hover:shadow-orange-600/20"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600/20 text-orange-500 hover:bg-orange-600 hover:text-white border border-orange-600/40 hover:border-orange-500 transition-all ml-auto group-hover:scale-105 shadow-sm hover:shadow-orange-600/20 disabled:opacity-60 disabled:cursor-wait cursor-pointer"
           title={t('view_results')}
         >
-          <i className="fas fa-eye text-sm"></i>
+          <i className={`fas ${isLoading ? 'fa-spinner fa-spin' : 'fa-eye'} text-sm`}></i>
           <span className="text-[10px] font-black uppercase tracking-widest hidden sm:inline">{t('view_results')}</span>
         </button>
       </td>
@@ -93,12 +110,41 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
   const {
     societies, allResults, setAllResults, totalResults, resultsPage, setResultsPage, resultsPerPage,
     filterShooter, setFilterShooter, filterSociety, setFilterSociety, filterDiscipline, setFilterDiscipline, filterLocation, setFilterLocation, filterYear, setFilterYear,
-    filterDate, setFilterDate, filterMonth, setFilterMonth, filterCategory, setFilterCategory, filterQualification, setFilterQualification,
+    filterLevel, setFilterLevel, filterDate, setFilterDate, filterMonth, setFilterMonth, filterCategory, setFilterCategory, filterQualification, setFilterQualification,
     filterOptions, allUsers: shooters, selectedShooterResults, setSelectedShooterResults, setShareData,
     showFilters, setShowFilters
   } = useAdmin();
 
-  const hasActiveFilters = filterShooter !== '' || filterSociety !== '' || filterDiscipline !== '' || filterLocation !== '' || filterYear !== '' || filterDate !== '' || filterMonth !== '' || filterCategory !== '' || filterQualification !== '';
+  const [expandedResultKeys, setExpandedResultKeys] = React.useState<Record<string, boolean>>({});
+  const [isLoadingShooterResults, setIsLoadingShooterResults] = React.useState(false);
+  const [loadingShooterId, setLoadingShooterId] = React.useState<number | string | null>(null);
+  const [shooterResultsError, setShooterResultsError] = React.useState<string | null>(null);
+  const [editingCompId, setEditingCompId] = React.useState<string | number | null>(null);
+  const lastSelectedRef = React.useRef<any>(null);
+  const abortRef = React.useRef<AbortController | null>(null);
+  const reqSeqRef = React.useRef(0);
+
+  const toggleResultDetails = (key: string) => {
+    setExpandedResultKeys((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const closeShooterModal = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    reqSeqRef.current += 1;
+    setIsLoadingShooterResults(false);
+    setLoadingShooterId(null);
+    setShooterResultsError(null);
+    setSelectedShooterResults(null);
+  }, [setSelectedShooterResults]);
+
+  React.useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  const hasActiveFilters = filterShooter !== '' || filterSociety !== '' || filterDiscipline !== '' || filterLocation !== '' || filterYear !== '' || filterLevel !== '' || filterDate !== '' || filterMonth !== '' || filterCategory !== '' || filterQualification !== '';
   const totalPages = Math.ceil(totalResults / resultsPerPage);
 
   const handleFilterChange = (setter: React.Dispatch<React.SetStateAction<string>>) => (e: React.ChangeEvent<HTMLSelectElement | HTMLInputElement> | string) => {
@@ -108,60 +154,176 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
   };
 
   const handleSelectShooter = useCallback(async (result: any) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++reqSeqRef.current;
+
+    lastSelectedRef.current = result;
+    setExpandedResultKeys({});
+    setShooterResultsError(null);
+    setIsLoadingShooterResults(true);
+    setLoadingShooterId(result.userId);
+    setSelectedShooterResults({
+      userId: result.userId,
+      userName: result.userName,
+      userSurname: result.userSurname,
+      society: result.society,
+      category: result.category,
+      qualification: result.qualification,
+      shooter_code: result.shooter_code,
+      avatar: result.avatar,
+      results: [],
+      rte: result.rte,
+      rteCount: result.rteCount
+    });
+
     try {
-      const queryParams = new URLSearchParams({
-        search: filterShooter,
-        society: filterSociety,
-        discipline: filterDiscipline,
-        location: filterLocation,
-        year: filterYear,
-        date: filterDate,
-        month: filterMonth,
-        category: filterCategory,
-        qualification: filterQualification
+      const queryParams = new URLSearchParams();
+      if (filterShooter) queryParams.set('search', filterShooter);
+      if (filterSociety) queryParams.set('society', filterSociety);
+      if (filterDiscipline) queryParams.set('discipline', filterDiscipline);
+      if (filterLocation) queryParams.set('location', filterLocation);
+      if (filterYear) queryParams.set('year', filterYear);
+      if (filterLevel) queryParams.set('level', filterLevel);
+
+      const qs = queryParams.toString();
+      const res = await fetch(`/api/admin/shooter-results/${result.userId}${qs ? `?${qs}` : ''}`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+        signal: controller.signal
       });
-      const res = await fetch(`/api/admin/shooter-results/${result.userId}?${queryParams.toString()}`, {
+      if (seq !== reqSeqRef.current) return;
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      if (seq !== reqSeqRef.current) return;
+
+      const mappedResults = (Array.isArray(data) ? data : []).map((r: any) => ({
+        ...r,
+        totalScore: Number(r.totalScore ?? r.totalscore ?? 0),
+        totalTargets: Number(r.totalTargets ?? r.totaltargets ?? 0),
+        averagePerSeries: Number(r.averagePerSeries ?? r.averageperseries ?? 0),
+        detailedScores: Array.isArray(r.detailedScores) ? r.detailedScores : (typeof r.detailedscores === 'string' ? safeParseArray(r.detailedscores) : undefined),
+        seriesFields: Array.isArray(r.seriesFields) ? r.seriesFields : (typeof r.series_fields === 'string' ? safeParseArray(r.series_fields) : undefined),
+        scores: Array.isArray(r.scores) ? r.scores : safeParseArray(r.scores),
+        userId: r.userId ?? r.user_id,
+        userName: r.userName ?? r.user_name,
+        userSurname: r.userSurname ?? r.user_surname,
+        eventId: r.eventId ?? r.event_id,
+        shootOff: r.shootOff ?? r.shoot_off,
+        endDate: r.endDate ?? r.enddate,
+        avatar: result.avatar
+      }));
+
+      setSelectedShooterResults({
+        userId: result.userId,
+        userName: result.userName,
+        userSurname: result.userSurname,
+        society: result.society,
+        category: result.category,
+        qualification: result.qualification,
+        shooter_code: result.shooter_code,
+        avatar: result.avatar,
+        results: mappedResults,
+        rte: result.rte,
+        rteCount: result.rteCount
+      });
+    } catch (err: any) {
+      if (err?.name === 'AbortError' || seq !== reqSeqRef.current) return;
+      console.error("Error fetching shooter results:", err);
+      setShooterResultsError('Impossibile caricare i risultati del tiratore.');
+    } finally {
+      if (seq === reqSeqRef.current) {
+        setIsLoadingShooterResults(false);
+        setLoadingShooterId(null);
+      }
+    }
+  }, [token, filterShooter, filterSociety, filterDiscipline, filterLocation, filterYear, filterLevel, setSelectedShooterResults]);
+
+  const handleEditCompetitionClick = useCallback(async (comp: any) => {
+    if (!onEditCompetition) return;
+    if (comp?.seriesImages) {
+      onEditCompetition(comp);
+      return;
+    }
+    setEditingCompId(comp.id);
+    try {
+      const res = await fetch(`/api/competitions/${encodeURIComponent(String(comp.id))}/series-images`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
         const data = await res.json();
-        const mappedResults = (data || []).map((r: any) => ({
-          ...r,
-          totalScore: r.totalscore ?? r.totalScore,
-          totalTargets: r.totaltargets ?? r.totalTargets,
-          averagePerSeries: r.averageperseries ?? r.averagePerSeries,
-          detailedScores: typeof r.detailedscores === 'string' ? JSON.parse(r.detailedscores) : (r.detailedscores ?? r.detailedScores),
-          seriesImages: typeof r.seriesimages === 'string' ? JSON.parse(r.seriesimages) : (r.seriesimages ?? r.seriesImages),
-          usedCartridges: typeof r.usedcartridges === 'string' ? JSON.parse(r.usedcartridges) : (r.usedcartridges ?? r.usedCartridges),
-          scores: typeof r.scores === 'string' ? JSON.parse(r.scores) : (r.scores ?? r.scores),
-          weather: typeof r.weather === 'string' ? JSON.parse(r.weather) : (r.weather ?? r.weather),
-          chokes: typeof r.chokes === 'string' ? JSON.parse(r.chokes) : (r.chokes ?? r.chokes),
-          userId: r.user_id ?? r.userId,
-          userName: r.user_name ?? r.userName,
-          userSurname: r.user_surname ?? r.userSurname,
-          eventId: r.event_id ?? r.eventId,
-          shootOff: r.shoot_off ?? r.shootOff,
-          endDate: r.enddate ?? r.endDate
-        }));
-
-        setSelectedShooterResults({
-          userId: result.userId,
-          userName: result.userName,
-          userSurname: result.userSurname,
-          society: result.society,
-          category: result.category,
-          qualification: result.qualification,
-          shooter_code: result.shooter_code,
-          avatar: result.avatar,
-          results: mappedResults,
-          rte: result.rte,
-          rteCount: result.rteCount
-        });
+        onEditCompetition({ ...comp, seriesImages: data?.seriesImages });
+        return;
       }
     } catch (err) {
-      console.error("Error fetching shooter results:", err);
+      console.warn('Unable to load series images before edit:', err);
+    } finally {
+      setEditingCompId(null);
     }
-  }, [token, filterShooter, filterSociety, filterDiscipline, filterLocation, filterYear, filterDate, filterMonth, filterCategory, filterQualification, setSelectedShooterResults]);
+    onEditCompetition(comp);
+  }, [onEditCompetition, token]);
+
+  const modalData = React.useMemo(() => {
+    if (!selectedShooterResults) return null;
+
+    const validRaces = (selectedShooterResults.results || []).filter((r: any) => {
+      if (String(r.level || '') === 'Allenamento / Pratica') return false;
+      if (String(r.discipline || '') === 'Allenamento' || String(r.discipline || '') === 'Allenamento / Pratica') return false;
+      if (r.name?.toLowerCase().includes('allenamento')) return false;
+      return true;
+    });
+
+    const totalRaces = validRaces.length;
+    const nonMbRaces = validRaces.filter((r: any) => !isMakeABreak(r.discipline));
+    const aggScore = nonMbRaces.reduce((s: number, r: any) => s + Number(r.totalScore ?? r.totalscore ?? 0), 0);
+    const aggTargets = nonMbRaces.reduce((s: number, r: any) => s + Number(r.totalTargets ?? r.totaltargets ?? 0), 0);
+    const globalPct = aggTargets > 0 ? ((aggScore / aggTargets) * 100).toFixed(1) : null;
+    const totalTargetsAll = validRaces.reduce((s: number, r: any) => s + Number(r.totalTargets ?? r.totaltargets ?? 0), 0);
+    const totalScoreAll = validRaces.reduce((s: number, r: any) => s + Number(r.totalScore ?? r.totalscore ?? 0), 0);
+
+    const shooterRatings = totalRaces > 0
+      ? calculateRTE(
+          validRaces.map((r: any) => ({
+            ...r,
+            totalScore: Number(r.totalScore ?? r.totalscore ?? 0),
+            totalTargets: Number(r.totalTargets ?? r.totaltargets ?? 0),
+            averagePerSeries: Number(r.averagePerSeries ?? r.averageperseries ?? 0),
+            scores: Array.isArray(r.scores) ? r.scores : [],
+          })),
+          true
+        )
+      : [];
+    const bestRating = shooterRatings[0] || null;
+
+    const groupedByDiscipline = Object.entries(
+      validRaces.reduce((acc: Record<string, any[]>, r: any) => {
+        const disc = getDisciplineAcronym(r.discipline) || 'Altro';
+        if (!acc[disc]) acc[disc] = [];
+        acc[disc].push(r);
+        return acc;
+      }, {})
+    );
+
+    const socCode = societies.find((soc) => soc.name === selectedShooterResults.society)?.code;
+    const catShort = selectedShooterResults.category ? shortenCategoryName(selectedShooterResults.category) : '';
+    const qualShort = selectedShooterResults.qualification ? shortenCategoryName(selectedShooterResults.qualification) : '';
+
+    return {
+      totalRaces,
+      aggScore,
+      aggTargets,
+      globalPct,
+      totalTargetsAll,
+      totalScoreAll,
+      bestRating,
+      groupedByDiscipline,
+      socCode,
+      catShort,
+      qualShort
+    };
+  }, [selectedShooterResults, societies]);
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-6 shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-500 overflow-hidden">
@@ -348,11 +510,34 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
               </div>
             </div>
 
+            <div className="space-y-2">
+              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2 ml-1">
+                <i className="fas fa-trophy text-orange-500"></i>
+                {t('type_label')}
+              </label>
+              <div className="relative group">
+                <select 
+                  value={filterLevel} 
+                  onChange={handleFilterChange(setFilterLevel)} 
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white text-xs font-bold focus:border-orange-500 outline-none transition-all appearance-none cursor-pointer"
+                >
+                  <option value="">{t('all')}</option>
+                  <option value="Provinciale">{t('provincial')}</option>
+                  <option value="Regionale">{t('regional')}</option>
+                  <option value="Nazionale">{t('national')}</option>
+                  <option value="Internazionale">{t('international')}</option>
+                </select>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                  <i className="fas fa-chevron-down text-[10px]"></i>
+                </div>
+              </div>
+            </div>
+
             <div className="sm:col-span-2 lg:col-span-5 flex justify-end pt-2">
               <button 
                 onClick={() => {
                   setFilterShooter(''); setFilterSociety(''); setFilterDiscipline(''); setFilterLocation(''); setFilterYear('');
-                  setFilterDate(''); setFilterMonth(''); setFilterCategory(''); setFilterQualification('');
+                  setFilterLevel(''); setFilterDate(''); setFilterMonth(''); setFilterCategory(''); setFilterQualification('');
                   setResultsPage(1);
                 }}
                 className="text-[10px] font-black text-orange-500 uppercase tracking-widest hover:text-orange-400 transition-colors flex items-center gap-2"
@@ -392,7 +577,8 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
               <ResultRow 
                 key={result.userId} 
                 result={result} 
-                onSelect={handleSelectShooter} 
+                onSelect={handleSelectShooter}
+                isLoading={loadingShooterId === result.userId}
               />
             ))}
           </tbody>
@@ -460,277 +646,442 @@ const ResultsManagement: React.FC<ResultsManagementProps> = ({
         </div>
       )}
 
-      {selectedShooterResults && createPortal(
-        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/90 backdrop-blur-md animate-in fade-in duration-300" onMouseDown={handleBackdropMouseDown} onClick={(e) => handleBackdropClick(e, () => setSelectedShooterResults(null))}>
-          <div className="bg-slate-900 w-full h-full overflow-hidden flex flex-col shadow-2xl animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
-            <div className="p-4 sm:p-6 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
-              <div className="flex items-center gap-4 sm:gap-5">
-                <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-orange-600 flex items-center justify-center text-white text-xl sm:text-2xl font-black shadow-lg shadow-orange-600/20">
-                  {(selectedShooterResults.userName?.[0] || '')}{(selectedShooterResults.userSurname?.[0] || '')}
-                </div>
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
+      {selectedShooterResults && modalData && createPortal(
+        <div
+          className="fixed inset-0 z-[1200] flex items-center justify-center sm:p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
+          onMouseDown={handleBackdropMouseDown}
+          onClick={(e) => handleBackdropClick(e, closeShooterModal)}
+        >
+          <div
+            className="bg-slate-900 border border-slate-800 w-full h-[100dvh] sm:h-[90vh] sm:max-w-5xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="shrink-0 px-4 sm:px-6 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-5 pb-4 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                {selectedShooterResults.avatar ? (
+                  <img
+                    src={selectedShooterResults.avatar}
+                    alt={`${selectedShooterResults.userName} ${selectedShooterResults.userSurname}`}
+                    className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl object-cover border border-slate-700 shrink-0"
+                  />
+                ) : (
+                  <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-orange-600/15 border border-orange-500/30 flex items-center justify-center text-orange-500 text-base sm:text-xl font-black shrink-0">
+                    {(selectedShooterResults.userName?.[0] || '')}{(selectedShooterResults.userSurname?.[0] || '')}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <h2 className="text-base sm:text-xl font-black text-white uppercase tracking-tight truncate leading-tight">
                     {selectedShooterResults.userSurname || ''} {selectedShooterResults.userName || ''}
                   </h2>
-                  {selectedShooterResults.shooter_code && (
-                    <p className="text-[10px] font-bold text-orange-500 uppercase tracking-[0.2em] mt-1">
-                      {selectedShooterResults.shooter_code}
-                    </p>
-                  )}
-                  <p className="text-xs font-black text-orange-500 uppercase tracking-[0.2em] mt-1">
-                    {selectedShooterResults.society ? (
-                      <>
-                        {selectedShooterResults.society}
-                        {societies.find(soc => soc.name === selectedShooterResults.society)?.code && (
-                          <span className="ml-1">({societies.find(soc => soc.name === selectedShooterResults.society)?.code})</span>
-                        )}
-                      </>
-                    ) : t('no_society')}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-[11px]">
+                    <span className="font-semibold text-slate-400 truncate">
+                      {selectedShooterResults.society
+                        ? `${selectedShooterResults.society}${modalData.socCode ? ` (${modalData.socCode})` : ''}`
+                        : t('no_society')}
+                    </span>
+                    {(modalData.catShort || modalData.qualShort) && (
+                      <span className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold uppercase tracking-wider">
+                        {[modalData.catShort, modalData.qualShort].filter(Boolean).join(' · ')}
+                      </span>
+                    )}
+                    {selectedShooterResults.shooter_code && (
+                      <span className="text-[10px] font-bold text-orange-500 tabular-nums">
+                        #{selectedShooterResults.shooter_code}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
-              <div className="flex items-center gap-6 mr-8">
-                {(() => {
-                  const shooterRatings = calculateRTE(
-                    (selectedShooterResults.results || []).map((r: any) => ({
-                      ...r,
-                      totalScore: r.totalscore,
-                      totalTargets: r.totaltargets,
-                      averagePerSeries: r.averageperseries,
-                      scores: typeof r.scores === 'string' ? JSON.parse(r.scores) : r.scores,
-                    })),
-                    true // exclude Make a Break from RTE calculation for "Risultati gare" in "La mia società"
-                  );
-                  const bestRating = shooterRatings[0];
-                  if (!bestRating) return null;
-                  return (
-                    <div className="flex flex-col items-end">
-                      <div className="flex items-center justify-end gap-1.5 mb-1">
-                        <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{t('rating_rte_short')}</div>
-                        <div className="group relative">
-                          <i className="fas fa-info-circle text-[10px] text-slate-600 cursor-help hover:text-orange-500 transition-colors p-1"></i>
-                          <div className="absolute top-full right-0 mt-1 w-64 p-3 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl hidden group-hover:block pointer-events-none z-[100] text-[10px] font-medium text-slate-400 normal-case tracking-normal leading-relaxed text-left">
-                            <p className="mb-1 text-white font-bold">{t('technical_rating_excellence')}</p>
-                            {t('ranking_rte_label')}
-                          </div>
+              <button
+                type="button"
+                onClick={closeShooterModal}
+                className="w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-400 hover:bg-red-600 hover:border-red-600 hover:text-white transition-all flex items-center justify-center shrink-0 cursor-pointer"
+                aria-label="Chiudi"
+              >
+                <i className="fas fa-times text-sm"></i>
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 space-y-6 custom-scrollbar">
+              {isLoadingShooterResults ? (
+                <div className="space-y-6 animate-pulse">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <div key={i} className="rounded-2xl bg-slate-950/60 border border-slate-800 p-4 space-y-2.5">
+                        <div className="h-2.5 w-20 bg-slate-800 rounded"></div>
+                        <div className="h-7 w-16 bg-slate-800 rounded"></div>
+                        <div className="h-2.5 w-24 bg-slate-800/70 rounded"></div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <div key={i} className="rounded-2xl bg-slate-950/70 border border-slate-800 p-4 space-y-3">
+                        <div className="flex items-center gap-2">
+                          <div className="h-4 w-20 bg-slate-800 rounded"></div>
+                          <div className="h-4 w-16 bg-slate-800 rounded"></div>
+                        </div>
+                        <div className="h-4 w-3/4 bg-slate-800 rounded"></div>
+                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80">
+                          <div className="h-12 bg-slate-900 rounded-xl"></div>
+                          <div className="h-12 bg-slate-900 rounded-xl"></div>
+                          <div className="h-12 bg-slate-900 rounded-xl"></div>
                         </div>
                       </div>
-                      <div className="flex items-baseline gap-1.5">
-                        <span className={`text-4xl font-black ${bestRating.isProvvisorio ? 'text-slate-500' : 'text-amber-500'}`}>
-                          {bestRating.rating.toFixed(2)}
-                        </span>
-                        <span className="text-xs font-bold text-slate-500">
-                          /{normalizeDiscipline(bestRating.discipline) === Discipline.DCK ? '50' : '25'}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className={`text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-tighter border ${bestRating.isProvvisorio ? 'bg-slate-800 text-slate-500 border-slate-700' : 'bg-amber-500/10 text-amber-500 border-amber-500/20'}`}>
-                          {bestRating.isProvvisorio ? t('provvisional') : t('qualified')}
-                        </span>
-                        <span className="text-[8px] font-bold text-slate-600 uppercase">{getDisciplineAcronym(bestRating.discipline)}</span>
-                      </div>
-                    </div>
-                  );
-                })()}
-                <div className="h-12 w-[1px] bg-slate-800"></div>
-                <button 
-                  onClick={() => setSelectedShooterResults(null)}
-                  className="w-12 h-12 rounded-2xl bg-slate-800 text-slate-400 hover:bg-red-600 hover:text-white transition-all flex items-center justify-center shadow-lg"
-                >
-                  <i className="fas fa-times text-lg"></i>
-                </button>
-              </div>
-            </div>
-            
-            <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-              {Object.entries(
-                (selectedShooterResults.results || [])
-                  .filter((r: any) => {
-                    if (r.name?.toLowerCase().includes('allenamento')) return false;
-                    return true;
-                  })
-                  .reduce((acc: any, r: any) => {
-                    const disc = getDisciplineAcronym(r.discipline) || 'Altro';
-                    if (!acc[disc]) acc[disc] = [];
-                    acc[disc].push(r);
-                    return acc;
-                  }, {})
-              ).length === 0 ? (
-                <div className="text-center py-20">
-                  <p className="text-slate-500 font-bold">{t('no_races_found_shooter')}</p>
+                    ))}
+                  </div>
+                </div>
+              ) : shooterResultsError ? (
+                <div className="text-center py-16 rounded-2xl border border-dashed border-red-500/30 bg-red-500/5 space-y-3">
+                  <i className="fas fa-exclamation-triangle text-2xl text-red-500"></i>
+                  <p className="text-slate-300 text-sm font-bold">{shooterResultsError}</p>
+                  {lastSelectedRef.current && (
+                    <button
+                      type="button"
+                      onClick={() => handleSelectShooter(lastSelectedRef.current)}
+                      className="px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-black uppercase tracking-wider hover:bg-orange-500 transition-colors cursor-pointer"
+                    >
+                      Riprova
+                    </button>
+                  )}
                 </div>
               ) : (
-                Object.entries(
-                  (selectedShooterResults.results || [])
-                    .filter((r: any) => {
-                      if (r.name?.toLowerCase().includes('allenamento')) return false;
-                      return true;
-                    })
-                    .reduce((acc: any, r: any) => {
-                      const disc = getDisciplineAcronym(r.discipline) || 'Altro';
-                      if (!acc[disc]) acc[disc] = [];
-                      acc[disc].push(r);
-                      return acc;
-                    }, {})
-                ).map(([discipline, results]: [string, any]) => (
-                  <div key={discipline} className="mb-12 last:mb-0">
-                    <div className="flex items-center gap-4 mb-6">
-                      <h3 className="text-sm font-black text-white uppercase tracking-[0.3em] whitespace-nowrap">
-                        {discipline}
-                      </h3>
-                      <div className="h-[1px] flex-1 bg-gradient-to-r from-orange-500/50 to-transparent"></div>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                      {results.map((r: any, idx: number) => {
-                        const isMB = isMakeABreak(r.discipline);
-                        const layoutObj = getSeriesLayout(r.discipline as Discipline);
-                        const tps = isMB ? 60 : layoutObj.layout.reduce((a, b) => a + b, 0);
-                        const parsedScores = typeof r.scores === 'string' ? JSON.parse(r.scores) : (r.scores || []);
-                        const numSeries = parsedScores.length > 0 ? parsedScores.length : Math.ceil((r.totalTargets || 25) / 25);
-                        const maxTargetsOrPoints = isMB ? numSeries * 60 : r.totalTargets;
-                        const avg = r.averageperseries ?? r.averagePerSeries ?? (r.totalTargets > 0 ? (r.totalScore / (isMB ? numSeries : (r.totalTargets / tps))) : 0);
-                        
-                        return (
-                        <div key={idx} className="bg-slate-950 border border-slate-800 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-6 hover:border-orange-500/30 transition-all group relative overflow-hidden">
-                          <div className="absolute top-0 right-0 w-16 h-16 bg-orange-600/5 rounded-full -mr-8 -mt-8 blur-xl group-hover:bg-orange-600/10 transition-all"></div>
-                          <div className="flex-1 relative z-10">
-                            <div className="flex items-center gap-3 mb-2">
-                              <span className="px-2 py-1 rounded-lg bg-slate-900 text-[9px] font-black text-slate-400 uppercase tracking-widest border border-slate-800">
-                                {r.date}
-                              </span>
-                              <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest flex items-center gap-1 truncate max-w-[150px]">
-                                <i className="fas fa-map-marker-alt text-orange-500/50"></i>
-                                {r.location || 'Campo N.D.'}
-                              </span>
-                            </div>
-                            <h4 
-                              onClick={() => {
-                                if (onEditCompetition && (currentUser?.role === 'admin' || (currentUser?.role === 'society' && r.location === currentUser?.society))) {
-                                  onEditCompetition(r);
-                                }
-                              }}
-                              className="text-sm font-black text-white group-hover:text-orange-500 transition-colors uppercase tracking-tight truncate cursor-pointer"
+                <>
+                  {/* Top KPI Summary Strip */}
+                  {modalData.totalRaces > 0 && (
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                      <div className="rounded-2xl bg-slate-950/60 border border-slate-800 p-3.5 sm:p-4">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Gare disputate</p>
+                        <p className="text-2xl sm:text-3xl font-black text-white tabular-nums mt-1">{modalData.totalRaces}</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5">Esclusi allenamenti</p>
+                      </div>
+                      <div className="rounded-2xl bg-slate-950/60 border border-slate-800 p-3.5 sm:p-4">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Media globale</p>
+                        <p className="text-2xl sm:text-3xl font-black text-orange-500 tabular-nums mt-1">
+                          {modalData.globalPct !== null ? `${modalData.globalPct}%` : '—'}
+                        </p>
+                        <p className="text-[10px] text-slate-500 mt-0.5 tabular-nums">
+                          {modalData.aggTargets > 0 ? `${modalData.aggScore} / ${modalData.aggTargets} piattelli` : 'Solo prove a punti'}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl bg-slate-950/60 border border-slate-800 p-3.5 sm:p-4">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Totale punti / piattelli</p>
+                        <p className="text-2xl sm:text-3xl font-black text-white tabular-nums mt-1">{modalData.totalScoreAll}</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5 tabular-nums">su {modalData.totalTargetsAll} lanciati</p>
+                      </div>
+                      <div className="rounded-2xl bg-slate-950/60 border border-slate-800 p-3.5 sm:p-4">
+                        <div className="flex items-center justify-between gap-1">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{t('rating_rte_short')}</p>
+                          {modalData.bestRating && (
+                            <span
+                              className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase border ${
+                                modalData.bestRating.isProvvisorio
+                                  ? 'bg-slate-800 text-slate-500 border-slate-700'
+                                  : 'bg-amber-500/10 text-amber-500 border-amber-500/25'
+                              }`}
                             >
-                              {r.name}
-                            </h4>
-                            {r.detailedScores && r.detailedScores.length > 0 && (
-                              <div className="mt-3 flex flex-wrap gap-2">
-                                {r.detailedScores.map((series: boolean[], sIdx: number) => (
-                                  <div key={sIdx} className="flex gap-0.5 p-1.5 bg-slate-900/50 rounded-lg border border-slate-800/50">
-                                    {series.map((isHit: boolean, tIdx: number) => (
-                                      <div 
-                                        key={tIdx} 
-                                        className={`w-1.5 h-1.5 rounded-full ${isHit ? 'bg-[#a3e635]' : 'bg-[#ef4444]'}`}
-                                      />
-                                    ))}
+                              {modalData.bestRating.isProvvisorio ? t('provvisional') : t('qualified')}
+                            </span>
+                          )}
+                        </div>
+                        {modalData.bestRating ? (
+                          <>
+                            <p className="text-2xl sm:text-3xl font-black tabular-nums mt-1 text-white">
+                              <span className={modalData.bestRating.isProvvisorio ? 'text-slate-400' : 'text-amber-500'}>
+                                {modalData.bestRating.rating.toFixed(2)}
+                              </span>
+                              <span className="text-xs font-bold text-slate-500 ml-1">
+                                /{normalizeDiscipline(modalData.bestRating.discipline) === Discipline.DCK ? '50' : '25'}
+                              </span>
+                            </p>
+                            <p className="text-[10px] text-slate-500 mt-0.5 uppercase font-bold">
+                              {getDisciplineAcronym(modalData.bestRating.discipline)}
+                            </p>
+                          </>
+                        ) : (
+                          <p className="text-2xl font-black text-slate-500 mt-1">—</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Competitions grouped by discipline */}
+                  {modalData.groupedByDiscipline.length === 0 ? (
+                    <div className="text-center py-16 rounded-2xl border border-dashed border-slate-800 bg-slate-950/30">
+                      <i className="fas fa-trophy text-2xl text-slate-600 mb-3"></i>
+                      <p className="text-slate-400 text-sm font-bold">{t('no_races_found_shooter')}</p>
+                    </div>
+                  ) : (
+                    modalData.groupedByDiscipline.map(([discipline, results]: [string, any]) => (
+                      <div key={discipline} className="space-y-3">
+                        <div className="flex items-center gap-3">
+                          <span className="px-2.5 py-1 rounded-lg bg-orange-600/15 border border-orange-500/25 text-orange-500 text-[11px] font-black uppercase tracking-wider">
+                            {discipline}
+                          </span>
+                          <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                            {results.length} {results.length === 1 ? 'gara' : 'gare'}
+                          </span>
+                          <div className="h-px flex-1 bg-slate-800"></div>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                          {results.map((r: any, idx: number) => {
+                            const cardKey = `${discipline}-${r.id ?? idx}`;
+                            const isExpanded = Boolean(expandedResultKeys[cardKey]);
+                            const isMB = isMakeABreak(r.discipline);
+                            const layoutObj = getSeriesLayout(r.discipline as Discipline);
+                            const tps = isMB ? 60 : layoutObj.layout.reduce((a, b) => a + b, 0);
+                            const parsedScores: number[] = Array.isArray(r.scores) ? r.scores : [];
+                            const parsedDetailed: boolean[][] = Array.isArray(r.detailedScores) ? r.detailedScores : [];
+                            const parsedFields: string[] = Array.isArray(r.seriesFields) ? r.seriesFields : [];
+
+                            const scoreNum = Number(r.totalScore ?? r.totalscore ?? 0);
+                            const targetsNum = Number(r.totalTargets ?? r.totaltargets ?? 0);
+                            const numSeries = parsedScores.length > 0 ? parsedScores.length : Math.max(1, Math.ceil((targetsNum || 25) / 25));
+                            const maxTargetsOrPoints = isMB ? numSeries * 60 : targetsNum;
+                            const pct = maxTargetsOrPoints > 0 ? ((scoreNum / maxTargetsOrPoints) * 100).toFixed(1) : null;
+                            const avg = Number(
+                              r.averagePerSeries ??
+                              r.averageperseries ??
+                              (targetsNum > 0 ? scoreNum / (isMB ? numSeries : targetsNum / tps) : 0)
+                            );
+                            const hasDetails =
+                              parsedDetailed.length > 0 ||
+                              parsedScores.length > 0 ||
+                              Boolean(r.notes);
+                            const canEdit =
+                              Boolean(onEditCompetition) &&
+                              (currentUser?.role === 'admin' || (currentUser?.role === 'society' && r.location === currentUser?.society));
+                            const isEditingThis = editingCompId === r.id;
+
+                            return (
+                              <div
+                                key={cardKey}
+                                className="rounded-2xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition-colors overflow-hidden flex flex-col"
+                              >
+                                {/* KPI Summary Card Header (always visible) */}
+                                <div className="p-4 space-y-3">
+                                  <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                                        <span className="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-400 tabular-nums">
+                                          {r.date}
+                                        </span>
+                                        {r.level && (
+                                          <span className="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-[10px] font-semibold text-slate-400 truncate max-w-[140px]">
+                                            {r.level}
+                                          </span>
+                                        )}
+                                        {r.position ? (
+                                          <span className="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-[10px] font-black text-amber-500 tabular-nums">
+                                            #{r.position}°
+                                          </span>
+                                        ) : null}
+                                      </div>
+                                      <h4
+                                        onClick={() => {
+                                          if (canEdit) handleEditCompetitionClick(r);
+                                        }}
+                                        className={`text-sm font-black text-white leading-snug line-clamp-2 ${canEdit ? 'hover:text-orange-500 cursor-pointer transition-colors' : ''}`}
+                                      >
+                                        {r.name}
+                                      </h4>
+                                      <p className="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5 truncate">
+                                        <i className="fas fa-map-marker-alt text-orange-500/70 text-[10px]"></i>
+                                        <span className="truncate">{r.location || t('field_nd')}</span>
+                                      </p>
+                                    </div>
                                   </div>
-                                ))}
-                              </div>
-                            )}
-                            <div className="flex items-center gap-1 mt-1">
-                              <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{t('society_tav_label')}:</span>
-                              <span className="text-[9px] font-bold text-orange-500/80 uppercase tracking-widest truncate">{r.location || t('field_nd')}</span>
-                            </div>
-                          </div>
-                          
-                          <div className="flex items-center justify-between sm:justify-end gap-6 relative z-10">
-                            <div className="text-right">
-                              <div className="flex items-center justify-end gap-1 mb-0.5">
-                                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">{t('rating_rte_short')}</p>
-                                <div className="group relative">
-                                  <i className="fas fa-info-circle text-[8px] text-slate-600 cursor-help hover:text-orange-500 transition-colors"></i>
-                                  <div className="absolute top-full right-0 mt-1 w-48 p-2 bg-slate-900 border border-slate-800 rounded-lg shadow-2xl hidden group-hover:block pointer-events-none z-[100] text-[9px] font-medium text-slate-400 normal-case tracking-normal leading-relaxed text-left">
-                                    {t('rating_single_desc')}
+
+                                  {/* Compact KPI Row */}
+                                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80">
+                                    <div className="rounded-xl bg-slate-900/70 border border-slate-800/80 px-2.5 py-2">
+                                      <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">{t('score_label')}</p>
+                                      <p className="text-base sm:text-lg font-black text-white tabular-nums leading-tight mt-0.5">
+                                        {scoreNum}
+                                        <span className="text-[10px] font-bold text-slate-500">/{maxTargetsOrPoints}</span>
+                                      </p>
+                                    </div>
+                                    <div className="rounded-xl bg-slate-900/70 border border-slate-800/80 px-2.5 py-2">
+                                      <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Precisione</p>
+                                      <p className="text-base sm:text-lg font-black text-orange-500 tabular-nums leading-tight mt-0.5">
+                                        {pct !== null ? `${pct}%` : '—'}
+                                      </p>
+                                    </div>
+                                    <div className="rounded-xl bg-slate-900/70 border border-slate-800/80 px-2.5 py-2">
+                                      <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Media serie</p>
+                                      <p className="text-base sm:text-lg font-black text-white tabular-nums leading-tight mt-0.5">
+                                        {avg.toFixed(1)}
+                                        <span className="text-[10px] font-bold text-slate-500">/{tps}</span>
+                                      </p>
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
-                              <div className="flex items-baseline gap-1">
-                                <span className="text-xl font-black text-orange-500">
-                                  {avg.toFixed(2)}
-                                </span>
-                                <span className="text-slate-600 font-bold text-[10px]">/ {tps}</span>
-                              </div>
-                            </div>
-                            <div className="text-right">
-                              <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-0.5">{t('score_label')}</p>
-                              <div className="flex items-baseline gap-1">
-                                <span className="text-xl font-black text-white">{r.totalScore}</span>
-                                <span className="text-slate-600 font-black text-xs">/ {maxTargetsOrPoints}</span>
-                              </div>
-                            </div>
-                            
-                            { currentUser?.role === 'admin' && (
-                              <div className="flex gap-2">
-                                <button 
-                                  onClick={() => {
-                                    const userForShare: User = {
-                                      id: selectedShooterResults.userId,
-                                      name: selectedShooterResults.userName,
-                                      surname: selectedShooterResults.userSurname,
-                                      email: '',
-                                      role: UserRole.SHOOTER,
-                                      society: selectedShooterResults.society,
-                                      category: selectedShooterResults.category,
-                                      qualification: selectedShooterResults.qualification,
-                                      avatar: selectedShooterResults.avatar
-                                    };
-                                    setShareData({ comp: r, user: userForShare });
-                                  }}
-                                  className="w-9 h-9 rounded-xl bg-blue-600/10 text-blue-500 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-lg shadow-blue-600/5"
-                                  title={t('share')}
-                                >
-                                  <i className="fas fa-share-alt text-xs"></i>
-                                </button>
-                                
-                                <button 
-                                  onClick={() => {
-                                    if (onEditCompetition && (currentUser?.role === 'admin' || (currentUser?.role === 'society' && r.location === currentUser?.society))) {
-                                      onEditCompetition(r);
-                                    }
-                                  }}
-                                  className="w-9 h-9 rounded-xl bg-orange-600 text-white flex items-center justify-center hover:bg-orange-500 transition-all shadow-lg shadow-orange-600/20"
-                                  title={t('edit')}
-                                >
-                                  <i className="fas fa-edit text-xs"></i>
-                                </button>
 
-                                <button 
-                                  onClick={() => {
-                                    triggerConfirm(
-                                      t('delete_competition_title'),
-                                      t('confirm_delete_competition'),
-                                      async () => {
-                                        if (onDeleteCompetition) {
-                                          const success = await onDeleteCompetition(r.id);
-                                          if (success !== false) {
-                                            setAllResults(prev => prev.filter(res => res.id !== r.id));
-                                            setSelectedShooterResults((prev: any) => ({
-                                              ...prev,
-                                              results: prev.results.filter((res: any) => res.id !== r.id)
-                                            }));
-                                          }
-                                        }
-                                      },
-                                      t('delete'),
-                                      'danger'
-                                    );
-                                  }}
-                                  className="w-9 h-9 rounded-xl bg-red-600 text-white flex items-center justify-center hover:bg-red-500 transition-all shadow-lg shadow-red-600/20"
-                                  title={t('delete')}
-                                >
-                                  <i className="fas fa-trash-alt text-xs"></i>
-                                </button>
+                                {/* Footer: expand toggle + actions */}
+                                <div className="px-4 py-2.5 border-t border-slate-800/80 bg-slate-900/40 flex items-center justify-between gap-2">
+                                  {hasDetails ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleResultDetails(cardKey)}
+                                      className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400 hover:text-orange-500 transition-colors cursor-pointer"
+                                    >
+                                      <i className={`fas ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px]`}></i>
+                                      <span>{isExpanded ? 'Nascondi dettagli' : 'Dettagli serie e piattelli'}</span>
+                                    </button>
+                                  ) : (
+                                    <span className="text-[10px] font-medium text-slate-600">Nessun dettaglio serie</span>
+                                  )}
+
+                                  {currentUser?.role === 'admin' && (
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const userForShare: User = {
+                                            id: selectedShooterResults.userId,
+                                            name: selectedShooterResults.userName,
+                                            surname: selectedShooterResults.userSurname,
+                                            email: '',
+                                            role: UserRole.SHOOTER,
+                                            society: selectedShooterResults.society,
+                                            category: selectedShooterResults.category,
+                                            qualification: selectedShooterResults.qualification,
+                                            avatar: selectedShooterResults.avatar
+                                          };
+                                          setShareData({ comp: r, user: userForShare });
+                                        }}
+                                        className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 hover:bg-blue-600 hover:border-blue-600 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                                        title={t('share')}
+                                      >
+                                        <i className="fas fa-share-alt text-[11px]"></i>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={isEditingThis}
+                                        onClick={() => {
+                                          if (canEdit) handleEditCompetitionClick(r);
+                                        }}
+                                        className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 hover:bg-orange-600 hover:border-orange-600 hover:text-white flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60"
+                                        title={t('edit')}
+                                      >
+                                        <i className={`fas ${isEditingThis ? 'fa-spinner fa-spin' : 'fa-edit'} text-[11px]`}></i>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          triggerConfirm(
+                                            t('delete_competition_title'),
+                                            t('confirm_delete_competition'),
+                                            async () => {
+                                              if (onDeleteCompetition) {
+                                                const success = await onDeleteCompetition(r.id);
+                                                if (success !== false) {
+                                                  setAllResults(prev => prev.filter(res => res.id !== r.id));
+                                                  setSelectedShooterResults((prev: any) => prev ? ({
+                                                    ...prev,
+                                                    results: prev.results.filter((res: any) => res.id !== r.id)
+                                                  }) : prev);
+                                                }
+                                              }
+                                            },
+                                            t('delete'),
+                                            'danger'
+                                          );
+                                        }}
+                                        className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 hover:bg-red-600 hover:border-red-600 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                                        title={t('delete')}
+                                      >
+                                        <i className="fas fa-trash-alt text-[11px]"></i>
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+
+                                {/* Collapsible Series & Target Details */}
+                                {isExpanded && hasDetails && (
+                                  <div className="px-4 pb-4 pt-3 border-t border-slate-800/80 bg-slate-950 space-y-2.5 animate-in fade-in duration-150">
+                                    {parsedScores.length > 0 && (
+                                      <div className="space-y-2">
+                                        {parsedScores.map((sScore: number, sIdx: number) => {
+                                          const seriesDots = Array.isArray(parsedDetailed[sIdx]) ? parsedDetailed[sIdx] : [];
+                                          const fieldLabel = parsedFields[sIdx] || '';
+                                          return (
+                                            <div
+                                              key={sIdx}
+                                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2"
+                                            >
+                                              <div className="flex items-center gap-2">
+                                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                                                  Serie {sIdx + 1}
+                                                </span>
+                                                {fieldLabel && (
+                                                  <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[9px] font-bold text-slate-400">
+                                                    Campo {fieldLabel}
+                                                  </span>
+                                                )}
+                                              </div>
+                                              <div className="flex items-center gap-2.5">
+                                                {seriesDots.length > 0 && (
+                                                  <div className="flex flex-wrap gap-0.5">
+                                                    {seriesDots.map((isHit: boolean, tIdx: number) => (
+                                                      <span
+                                                        key={tIdx}
+                                                        className={`w-2 h-2 rounded-full ${isHit ? 'bg-[#84cc16]' : 'bg-[#ef4444]'}`}
+                                                        title={`Piattello ${tIdx + 1}: ${isHit ? 'Colpito' : 'Zero'}`}
+                                                      />
+                                                    ))}
+                                                  </div>
+                                                )}
+                                                <span className="text-xs font-black text-white tabular-nums min-w-[38px] text-right">
+                                                  {sScore}/{tps}
+                                                </span>
+                                              </div>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+
+                                    {parsedScores.length === 0 && parsedDetailed.length > 0 && (
+                                      <div className="flex flex-wrap gap-2">
+                                        {parsedDetailed.map((series: boolean[], sIdx: number) => (
+                                          <div
+                                            key={sIdx}
+                                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/70 border border-slate-800"
+                                          >
+                                            <span className="text-[9px] font-bold text-slate-500 uppercase">S{sIdx + 1}</span>
+                                            <div className="flex gap-0.5">
+                                              {series.map((isHit: boolean, tIdx: number) => (
+                                                <span
+                                                  key={tIdx}
+                                                  className={`w-2 h-2 rounded-full ${isHit ? 'bg-[#84cc16]' : 'bg-[#ef4444]'}`}
+                                                />
+                                              ))}
+                                            </div>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    )}
+
+                                    {r.notes && (
+                                      <p className="text-[11px] text-slate-400 italic bg-slate-900/40 rounded-lg px-3 py-2 border border-slate-800/70">
+                                        {r.notes}
+                                      </p>
+                                    )}
+                                  </div>
+                                )}
                               </div>
-                            )}
-                          </div>
+                            );
+                          })}
                         </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )
-              ))}
+                      </div>
+                    ))
+                  )}
+                </>
+              )}
             </div>
           </div>
         </div>,

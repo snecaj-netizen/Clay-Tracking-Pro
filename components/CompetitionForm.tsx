@@ -206,7 +206,8 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
     }
     
     // Map event type to competition level
-    if (event.type === 'Regionale') setLevel(CompetitionLevel.REGIONAL);
+    if (event.type === 'Provinciale') setLevel(CompetitionLevel.PROVINCIAL);
+    else if (event.type === 'Regionale') setLevel(CompetitionLevel.REGIONAL);
     else if (event.type === 'Nazionale') setLevel(CompetitionLevel.NATIONAL);
     else if (event.type === 'Internazionale') setLevel(CompetitionLevel.INTERNATIONAL);
     
@@ -728,6 +729,7 @@ const CompetitionForm: React.FC<CompetitionFormProps> = ({ initialData, prefillD
                         }
                       }
                     }} className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-4 py-2.5 text-neutral-900 dark:text-white text-sm focus:border-orange-500 outline-none transition-colors appearance-none">
+                      <option value={CompetitionLevel.PROVINCIAL}>Provinciale</option>
                       <option value={CompetitionLevel.REGIONAL}>Regionale</option>
                       <option value={CompetitionLevel.NATIONAL}>Nazionale</option>
                       <option value={CompetitionLevel.INTERNATIONAL}>Internazionale</option>

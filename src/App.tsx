@@ -1074,7 +1074,8 @@ const App: React.FC = () => {
       endDate: event.end_date ? event.end_date.split('T')[0] : undefined,
       discipline: event.discipline as Discipline,
       totalTargets: Number(event.targets) || 50,
-      level: event.type === 'Regionale' ? CompetitionLevel.REGIONAL : 
+      level: event.type === 'Provinciale' ? CompetitionLevel.PROVINCIAL :
+             event.type === 'Regionale' ? CompetitionLevel.REGIONAL : 
              event.type === 'Nazionale' ? CompetitionLevel.NATIONAL : 
              event.type === 'Internazionale' ? CompetitionLevel.INTERNATIONAL : 
              CompetitionLevel.REGIONAL,
