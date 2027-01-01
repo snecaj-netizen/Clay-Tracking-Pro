@@ -23,6 +23,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { compressImage } from '../lib/imageCompressor';
 import { generatePortalFlyer } from '../lib/pdfUtils';
 import { hasSectionAccess } from '../lib/sectionAccess';
+import { formatCategoryDisplay } from '../ratingUtils';
 
 type Tab = 'users' | 'settings' | 'profile' | 'team' | 'results' | 'event-results' | 'societies' | 'events' | 'halloffame' | 'notifications' | 'event-control' | 'regional-championships';
 
@@ -829,7 +830,7 @@ const AdminPanelInner: React.FC<AdminPanelProps> = ({
                               currentUser.discipline_categories.split(/\s+/).map((item: string, idx: number) => {
                                 const parts = item.split(':');
                                 const disc = parts[0] || '';
-                                const cat = parts[1] || '';
+                                const cat = formatCategoryDisplay(parts[1] || '', 'N/D');
                                 return (
                                   <span key={idx} className="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1 text-xs font-bold text-white uppercase flex items-center gap-1">
                                     <span className="text-slate-500">{disc}:</span>

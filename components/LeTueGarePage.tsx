@@ -5,6 +5,7 @@ import HistoryList from './HistoryList';
 import Dashboard from './Dashboard';
 import AICoachPage from './AICoachPage';
 import FriendlyChallenges from './FriendlyChallenges';
+import CommunityHub from './CommunityHub';
 import { useLanguage } from '../contexts/LanguageContext';
 import { isMakeABreak } from '../lib/makeABreak';
 import { hasSectionAccess } from '../lib/sectionAccess';
@@ -88,24 +89,25 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
   const { t } = useLanguage();
 
   const availableTabs = useMemo(() => {
-    const tabs: ('history' | 'report' | 'challenges' | 'coach')[] = [];
+    const tabs: ('history' | 'report' | 'challenges' | 'community' | 'coach')[] = [];
     if (user?.role !== 'society') {
       if (hasSectionAccess(appSettings, 'le_tue_gare', user)) tabs.push('history');
       if (hasSectionAccess(appSettings, 'report', user)) tabs.push('report');
       if (hasSectionAccess(appSettings, 'challenges', user)) tabs.push('challenges');
+      if (hasSectionAccess(appSettings, 'community', user)) tabs.push('community');
     }
     if (hasSectionAccess(appSettings, 'ai_coach', user)) tabs.push('coach');
     return tabs;
   }, [user, appSettings]);
 
-  const [activeTab, setActiveTab] = useState<'history' | 'report' | 'challenges' | 'coach'>(
-    (initialTab === 'history' || initialTab === 'report' || initialTab === 'challenges' || initialTab === 'coach') 
+  const [activeTab, setActiveTab] = useState<'history' | 'report' | 'challenges' | 'community' | 'coach'>(
+    (initialTab === 'history' || initialTab === 'report' || initialTab === 'challenges' || initialTab === 'community' || initialTab === 'coach') 
       ? initialTab 
       : 'history'
   );
 
   useEffect(() => {
-    if (initialTab && (initialTab === 'history' || initialTab === 'report' || initialTab === 'challenges' || initialTab === 'coach')) {
+    if (initialTab && (initialTab === 'history' || initialTab === 'report' || initialTab === 'challenges' || initialTab === 'community' || initialTab === 'coach')) {
       if (availableTabs.includes(initialTab)) {
         setActiveTab(initialTab);
       } else if (availableTabs.length > 0) {
@@ -140,7 +142,7 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
     }
   }, [activeTab]);
 
-  const handleTabChange = (newTab: 'history' | 'report' | 'challenges' | 'coach') => {
+  const handleTabChange = (newTab: 'history' | 'report' | 'challenges' | 'community' | 'coach') => {
     setActiveTab(newTab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -208,7 +210,7 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
               onClick={() => handleTabChange(tab)} 
               className={`flex-1 min-w-[100px] py-2 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap uppercase tracking-wider ${activeTab === tab ? 'bg-orange-600 text-white shadow-sm' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60'}`}
             >
-              {tab === 'history' ? t('competitions_trainings_tab') : tab === 'report' ? t('report_tab') : tab === 'challenges' ? 'Sfide tra Amici' : t('coach_ai_tab')}
+              {tab === 'history' ? t('competitions_trainings_tab') : tab === 'report' ? t('report_tab') : tab === 'challenges' ? 'Sfide tra Amici' : tab === 'community' ? 'Community' : t('coach_ai_tab')}
             </button>
           ))}
         </div>
@@ -292,6 +294,15 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
 
             {activeTab === 'challenges' && user?.role !== 'society' && (
               <FriendlyChallenges user={user} token={token} societies={societies} />
+            )}
+
+            {activeTab === 'community' && user?.role !== 'society' && (
+              <CommunityHub
+                user={user}
+                token={token}
+                societies={societies}
+                onOpenChallengesTab={() => handleTabChange('challenges')}
+              />
             )}
 
             {activeTab === 'coach' && (

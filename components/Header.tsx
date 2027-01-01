@@ -104,6 +104,7 @@ const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, onLogout, user
     hasSectionAccess(appSettings, 'le_tue_gare', user) ||
     hasSectionAccess(appSettings, 'report', user) ||
     hasSectionAccess(appSettings, 'challenges', user) ||
+    hasSectionAccess(appSettings, 'community', user) ||
     hasSectionAccess(appSettings, 'ai_coach', user);
 
   const canSeeWarehouse = hasSectionAccess(appSettings, 'warehouse', user);

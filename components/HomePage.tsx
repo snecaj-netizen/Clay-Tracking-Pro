@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { hasSectionAccess, getSectionConfig, SectionKey } from '../lib/sectionAccess';
 import NotificationBell from './NotificationBell';
+import { formatCategoryDisplay } from '../ratingUtils';
 
 interface HomePageProps {
   user: any;
@@ -128,6 +129,15 @@ const HomePage: React.FC<HomePageProps> = ({ user, token, onNavigate, appSetting
       description: isIt ? 'Sfide in tempo reale sul campo con gli amici' : 'Real-time range challenges with friends',
       roles: ['user', 'admin'],
       sectionKey: 'challenges',
+    },
+    {
+      id: 'le-tue-gare',
+      tab: 'community',
+      label: isIt ? 'Community & Gruppi' : 'Community & Groups',
+      icon: 'fa-comments',
+      description: isIt ? 'Gruppi tiratori, proposte allenamento, chat e messaggi diretti' : 'Shooter groups, training proposals, chat and direct messages',
+      roles: ['user', 'admin'],
+      sectionKey: 'community',
     },
     {
       id: 'le-tue-gare',
@@ -266,22 +276,12 @@ const HomePage: React.FC<HomePageProps> = ({ user, token, onNavigate, appSetting
                   : 'Personal Area'}
             </h1>
             {(() => {
-              const formatCatValue = (raw: string): string => {
-                const up = raw.trim().toUpperCase();
-                if (!up || up === 'N/D' || up === 'ND' || up === '-') return '';
-                if (up === 'ECCELLENZA' || up === 'E' || up === 'ECC') return 'E';
-                if (up.includes('PRIMA') || up === '1' || up === '1^' || up === '1*' || up === '1ª' || up === '1°') return '1ª';
-                if (up.includes('SECONDA') || up === '2' || up === '2^' || up === '2*' || up === '2ª' || up === '2°') return '2ª';
-                if (up.includes('TERZA') || up === '3' || up === '3^' || up === '3*' || up === '3ª' || up === '3°') return '3ª';
-                if (up.startsWith('CACC') || up === 'CA') return isIt ? 'Cacciatore' : 'Hunter';
-                if (up.startsWith('AMAT') || up === 'AM') return isIt ? 'Amatore' : 'Amateur';
-                return up;
-              };
+              const formatCatValue = (raw: string): string => formatCategoryDisplay(raw, '');
 
               const singleLabel = user?.is_cacciatore
-                ? isIt ? 'Cacciatore' : 'Hunter'
+                ? 'CACC'
                 : user?.is_amatore
-                  ? isIt ? 'Amatore' : 'Amateur'
+                  ? 'AMA'
                   : '';
 
               const entries: { disc: string; cat: string }[] = [];

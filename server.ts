@@ -26,6 +26,10 @@ import {
   isMaskedValue,
   isFitavPlaceholderEmail,
 } from './lib/privacyMask';
+import {
+  initCommunityTables,
+  registerCommunityRoutes,
+} from './lib/communityRoutes';
 
 let aiInstance: GoogleGenAI | null = null;
 function getGeminiClient(): GoogleGenAI {
@@ -2763,6 +2767,9 @@ const initDB = async () => {
     `).catch((err) => {
       console.error("Error creating contact_reveal_logs table:", err);
     });
+
+    // Community & Gruppi tables (gated by section_releases.community, Admin-only by default)
+    await initCommunityTables(pool);
 
     // Create friendly challenges table
     await pool.query(`
@@ -13745,6 +13752,19 @@ app.delete('/api/friendly-challenges/:id', authenticateToken, async (req: any, r
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
+});
+
+// Community & Gruppi routes (gated by section_releases.community; Admin-only by default)
+registerCommunityRoutes(app, {
+  pool,
+  authenticateToken,
+  requireAdmin,
+  createRateLimiter,
+  sendPushNotification,
+  sendAppEmail,
+  isSafeUserEmailForSend,
+  normalizeDisciplineBackend,
+  getAppBaseUrl: getSafeAppUrl,
 });
 
 app.get('/api/challenges/:id/ranking', authenticateToken, async (req, res) => {

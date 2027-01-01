@@ -9,6 +9,7 @@ import { compressImage } from '../../lib/imageCompressor';
 import { hasSectionAccess } from '../../lib/sectionAccess';
 import MaskedContactReveal, { ConfirmContactRevealModal, ContactRevealField } from '../MaskedContactReveal';
 import { isMaskedValue } from '../../lib/privacyMask';
+import { formatCategoryDisplay, formatQualificationDisplay } from '../../ratingUtils';
 
 interface UserManagementProps {
   currentUser: any;
@@ -53,11 +54,11 @@ export const getUserCategory = (u: any) => {
     for (const part of parts) {
       const [d, cat] = part.split(':');
       if (d && cat && d.toUpperCase() === 'PC') {
-        return cat;
+        return formatCategoryDisplay(cat, '');
       }
     }
   }
-  return u.category || '';
+  return formatCategoryDisplay(u.category, '');
 };
 
 const isSuperAdminAccount = (u: any): boolean => {
@@ -184,7 +185,7 @@ const UserRow = React.memo(({
               title={u.discipline_categories ? 'Categorie inserite' : 'Categorie mancanti'}
             />
         )}
-        {getUserCategory(u) || '-'} / {u.qualification || '-'}
+        {getUserCategory(u) || '-'} / {formatQualificationDisplay(u.qualification, undefined, true) || '-'}
         {Array.isArray(u.scheduled_categories) && u.scheduled_categories.length > 0 && (
           <span
             className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[9px] font-black uppercase"

@@ -236,17 +236,17 @@ const normalizeCategoryKey = (raw?: string | null): string => {
 const getCategoryTitle = (key: string, isIt: boolean): { title: string; short: string } => {
   switch (key) {
     case 'E':
-      return { title: isIt ? 'Eccellenza' : 'Excellence', short: isIt ? 'Ecc.' : 'Exc.' };
+      return { title: isIt ? 'Eccellenza' : 'Excellence', short: 'E' };
     case '1*':
-      return { title: isIt ? '1ª Categoria' : '1st Category', short: '1ª' };
+      return { title: isIt ? '1ª Categoria' : '1st Category', short: '1*' };
     case '2*':
-      return { title: isIt ? '2ª Categoria' : '2nd Category', short: '2ª' };
+      return { title: isIt ? '2ª Categoria' : '2nd Category', short: '2*' };
     case '3*':
-      return { title: isIt ? '3ª Categoria' : '3rd Category', short: '3ª' };
+      return { title: isIt ? '3ª Categoria' : '3rd Category', short: '3*' };
     case 'CACCIATORE':
-      return { title: isIt ? 'Cacciatori' : 'Hunters', short: isIt ? 'Cacciatori' : 'Hunters' };
+      return { title: isIt ? 'Cacciatori' : 'Hunters', short: 'CACC' };
     case 'AMATORE':
-      return { title: isIt ? 'Amatori' : 'Amateurs', short: isIt ? 'Amatori' : 'Amateurs' };
+      return { title: isIt ? 'Amatori' : 'Amateurs', short: 'AMA' };
     default:
       return { title: key, short: key };
   }
@@ -255,15 +255,15 @@ const getCategoryTitle = (key: string, isIt: boolean): { title: string; short: s
 const getQualificationTitle = (key: string, isIt: boolean): { title: string; short: string } => {
   switch (key) {
     case 'LADY':
-      return { title: 'Lady', short: 'Lady' };
+      return { title: 'Lady', short: 'LA' };
     case 'SG':
       return { title: isIt ? 'Settore Giovanile' : 'Youth Sector', short: 'SG' };
     case 'JUNIOR':
-      return { title: 'Junior', short: 'Junior' };
+      return { title: 'Junior', short: 'JU' };
     case 'VETERANI':
-      return { title: isIt ? 'Veterani' : 'Veterans', short: isIt ? 'Vet.' : 'Vet.' };
+      return { title: isIt ? 'Veterani' : 'Veterans', short: 'VE' };
     case 'MASTER':
-      return { title: 'Master', short: 'Master' };
+      return { title: 'Master', short: 'MA' };
     case 'PARALIMPICI':
       return { title: isIt ? 'Paralimpici' : 'Para-Trap', short: 'PT' };
     default:

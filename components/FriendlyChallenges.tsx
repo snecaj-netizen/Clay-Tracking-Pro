@@ -4,6 +4,7 @@ import ShooterSearch from './ShooterSearch';
 import SocietySearch from './SocietySearch';
 import { useUI } from '../contexts/UIContext';
 import { Discipline, getDisciplineAcronym, normalizeDiscipline } from '../types';
+import { resolveCategoryForDiscipline, formatCategoryDisplay } from '../ratingUtils';
 
 interface FriendlyChallengesProps {
   user: any;
@@ -42,7 +43,17 @@ const DISCIPLINES = [
   Discipline.TC,
 ];
 
-const CATEGORIES = ['Eccellenza', 'Prima', 'Seconda', 'Terza', 'Skeet', 'Master', 'Veterani', 'Lady', 'Settore Giovanile', 'Nessuna / Tempo Libero'];
+const CATEGORIES = ['E', '1*', '2*', '3*', 'CACC', 'AMA', 'N/D'];
+
+const formatFriendlyDisciplineCategory = (
+  shooterObj: any,
+  targetDiscipline: string | Discipline,
+  fallback = 'N/D'
+): string => {
+  if (!shooterObj) return fallback;
+  const resolved = resolveCategoryForDiscipline(shooterObj, targetDiscipline);
+  return formatCategoryDisplay(resolved, fallback);
+};
 
 const getFriendlySeriesLayout = (disciplineStr: string) => {
   const norm = normalizeDiscipline(disciplineStr);
@@ -88,7 +99,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
   const [isAddingShooterInline, setIsAddingShooterInline] = useState(false);
   const [inlineSearchValue, setInlineSearchValue] = useState<any[]>([]);
   const [inlineManualName, setInlineManualName] = useState('');
-  const [inlineManualCategory, setInlineManualCategory] = useState('Nessuna / Tempo Libero');
+  const [inlineManualCategory, setInlineManualCategory] = useState('N/D');
   
   // Create state
   const [challengeName, setChallengeName] = useState('');
@@ -100,7 +111,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
   // Custom manual manual shooter entry state
   const [searchShootersValue, setSearchShootersValue] = useState<any[]>([]);
   const [manualShooterName, setManualShooterName] = useState('');
-  const [manualShooterCategory, setManualShooterCategory] = useState('Nessuna / Tempo Libero');
+  const [manualShooterCategory, setManualShooterCategory] = useState('N/D');
 
   // Real-time shooting state
   const [activeShooterIdx, setActiveShooterIdx] = useState(0);
@@ -110,36 +121,35 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
   const [isSavingChallenge, setIsSavingChallenge] = useState(false);
 
   const navigateToViewState = (newState: 'list' | 'create' | 'shoot' | 'results', replace: boolean = false) => {
+    const currentHistState = window.history.state || {};
+
+    if (newState === 'list') {
+      setViewState('list');
+      setSelectedChallenge(null);
+      window.history.replaceState({ ...currentHistState, challengeViewState: undefined }, '');
+      return;
+    }
+
     if (newState === viewState) return;
 
-    const currentHistState = window.history.state || {};
-    
-    if (newState === 'list') {
-      if (currentHistState && currentHistState.challengeViewState) {
-        window.history.back();
-      } else {
-        setViewState('list');
-      }
+    const updatedState = {
+      ...currentHistState,
+      challengeViewState: newState
+    };
+    if (replace) {
+      window.history.replaceState(updatedState, '');
     } else {
-      const updatedState = {
-        ...currentHistState,
-        challengeViewState: newState
-      };
-      if (replace) {
-        window.history.replaceState(updatedState, '');
-      } else {
-        window.history.pushState(updatedState, '');
-      }
-      setViewState(newState);
+      window.history.pushState(updatedState, '');
     }
+    setViewState(newState);
   };
 
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
-      if (event.state && event.state.view === 'le-tue-gare' && event.state.tab === 'challenges') {
+      if (event.state && event.state.view === 'le-tue-gare') {
         const challengeState = event.state.challengeViewState || 'list';
         setViewState(challengeState);
-      } else if (!event.state || event.state.view !== 'le-tue-gare') {
+      } else {
         setViewState('list');
       }
     };
@@ -218,6 +228,44 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
     loadShootersList();
   }, [token]);
 
+  const findShooterProfile = (shooterId: number | string | undefined, shooterName?: string) => {
+    if (shooterId !== undefined && shooterId !== null) {
+      if (String(shooterId).startsWith('manual_')) return null;
+      const fromList = shootersList.find(s => String(s.id) === String(shooterId));
+      if (fromList) return fromList;
+      if (user && String(user.id) === String(shooterId)) return user;
+    }
+    if (shooterName) {
+      const normName = shooterName.trim().toLowerCase();
+      const fromList = shootersList.find(
+        s =>
+          `${s.surname || ''} ${s.name || ''}`.trim().toLowerCase() === normName ||
+          `${s.name || ''} ${s.surname || ''}`.trim().toLowerCase() === normName
+      );
+      if (fromList) return fromList;
+      if (user) {
+        const u1 = `${user.surname || ''} ${user.name || ''}`.trim().toLowerCase();
+        const u2 = `${user.name || ''} ${user.surname || ''}`.trim().toLowerCase();
+        if (normName === u1 || normName === u2) return user;
+      }
+    }
+    return null;
+  };
+
+  const getEffectiveShooterCategory = (
+    shooter: ChallengingShooter,
+    targetDiscipline: string | Discipline
+  ): string => {
+    if (shooter.id && String(shooter.id).startsWith('manual_')) {
+      return formatCategoryDisplay(shooter.category, 'N/D');
+    }
+    const profile = findShooterProfile(shooter.id, shooter.name);
+    if (profile) {
+      return formatFriendlyDisciplineCategory(profile, targetDiscipline, 'N/D');
+    }
+    return formatCategoryDisplay(shooter.category, 'N/D');
+  };
+
   // Sync creator as default selected shooter on mount
   useEffect(() => {
     if (user && selectedShooters.length === 0) {
@@ -225,7 +273,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
         {
           id: user.id,
           name: `${user.surname} ${user.name}`,
-          category: user.category || user.qualification || 'Nessuna / Tempo Libero',
+          category: formatFriendlyDisciplineCategory(user, discipline),
           qualification: user.qualification || '',
           scores: [0],
           hit_misses: [Array(25).fill(0)]
@@ -234,14 +282,40 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
     }
   }, [user]);
 
+  // Recalculate registered shooters' categories whenever discipline or shootersList changes
+  useEffect(() => {
+    setSelectedShooters(prev => {
+      if (prev.length === 0) return prev;
+      let changed = false;
+      const next = prev.map(s => {
+        if (s.id && String(s.id).startsWith('manual_')) return s;
+        const profile = findShooterProfile(s.id, s.name);
+        if (!profile) return s;
+        const resolvedCat = formatFriendlyDisciplineCategory(profile, discipline, 'N/D');
+        if (resolvedCat !== s.category) {
+          changed = true;
+          return { ...s, category: resolvedCat };
+        }
+        return s;
+      });
+      return changed ? next : prev;
+    });
+  }, [discipline, shootersList, user]);
+
   const handleStartEditChallenge = (c: FriendlyChallenge, e: React.MouseEvent) => {
     e.stopPropagation();
+    const normDisc = normalizeDiscipline(c.discipline) || Discipline.FO;
     setEditingChallengeId(c.id);
     setChallengeName(c.name);
-    setDiscipline(normalizeDiscipline(c.discipline) || Discipline.FO);
+    setDiscipline(normDisc);
     setLocation(c.location || '');
     setGroupByCategory(c.group_by_category || false);
-    setSelectedShooters(c.shooters || []);
+    setSelectedShooters(
+      (c.shooters || []).map(s => ({
+        ...s,
+        category: getEffectiveShooterCategory(s, normDisc),
+      }))
+    );
     setSearchShootersValue([]);
     navigateToViewState('create');
   };
@@ -257,7 +331,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
         {
           id: user.id,
           name: `${user.surname} ${user.name}`,
-          category: user.category || user.qualification || 'Nessuna / Tempo Libero',
+          category: formatFriendlyDisciplineCategory(user, discipline),
           qualification: user.qualification || '',
           scores: [0],
           hit_misses: [Array(25).fill(0)]
@@ -286,7 +360,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
         newShooter = {
           id: sObj.id,
           name: `${sObj.surname} ${sObj.name}`,
-          category: sObj.category || 'Nessuna / Tempo Libero',
+          category: formatFriendlyDisciplineCategory(sObj, selectedChallenge.discipline),
           qualification: sObj.qualification || '',
           scores: [],
           hit_misses: []
@@ -335,7 +409,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
         setIsAddingShooterInline(false);
         setInlineSearchValue([]);
         setInlineManualName('');
-        setInlineManualCategory('Nessuna / Tempo Libero');
+        setInlineManualCategory('N/D');
       } catch {
         triggerToast('Errore durante l\'aggiunta del tiratore', 'error');
       }
@@ -383,7 +457,10 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
         discipline,
         location: location || 'Campo Privato',
         group_by_category: groupByCategory,
-        shooters: mappedShooters,
+        shooters: mappedShooters.map(s => ({
+          ...s,
+          category: getEffectiveShooterCategory(s, discipline),
+        })),
       };
 
       try {
@@ -423,6 +500,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
       group_by_category: groupByCategory,
       shooters: selectedShooters.map(s => ({
         ...s,
+        category: getEffectiveShooterCategory(s, discipline),
         scores: [0],
         hit_misses: [Array(25).fill(-1)]
       })),
@@ -465,7 +543,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
           {
             id: user.id,
             name: `${user.surname} ${user.name}`,
-            category: user.category || user.qualification || 'Nessuna / Tempo Libero',
+            category: formatFriendlyDisciplineCategory(user, discipline),
             qualification: user.qualification || '',
             scores: [0],
             hit_misses: [Array(25).fill(0)]
@@ -543,7 +621,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
         return {
           id: sObj.id,
           name: `${sObj.surname} ${sObj.name}`,
-          category: sObj.category || 'Nessuna / Tempo Libero',
+          category: formatFriendlyDisciplineCategory(sObj, discipline),
           qualification: sObj.qualification || '',
           scores: [0],
           hit_misses: [Array(25).fill(0)]
@@ -557,7 +635,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
     const creatorObj: ChallengingShooter = {
       id: user.id,
       name: `${user.surname} ${user.name}`,
-      category: user.category || user.qualification || 'Nessuna / Tempo Libero',
+      category: formatFriendlyDisciplineCategory(user, discipline),
       qualification: user.qualification || '',
       scores: [0],
       hit_misses: [Array(25).fill(0)]
@@ -843,6 +921,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
     const filter = roundIdx ?? resultsRoundFilter;
     
     const list = selectedChallenge.shooters.map(s => {
+      const effectiveCategory = getEffectiveShooterCategory(s, selectedChallenge.discipline);
       if (filter === 'global') {
         let totalHits = 0;
         let totalShot = 0;
@@ -855,6 +934,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
         });
         return {
           ...s,
+          category: effectiveCategory,
           totalHits,
           totalShot
         };
@@ -865,6 +945,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
         const totalShot = (round && Array.isArray(round)) ? round.filter(x => x !== -1).length : 0;
         return {
           ...s,
+          category: effectiveCategory,
           totalHits: hitCount,
           totalShot: totalShot
         };
@@ -887,7 +968,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
     // Group by category
     const groups: Record<string, typeof sorted> = {};
     sorted.forEach(s => {
-      const cat = s.category || 'Nessuna / Tempo Libero';
+      const cat = formatCategoryDisplay(s.category, 'N/D');
       if (!groups[cat]) groups[cat] = [];
       groups[cat].push(s);
     });
@@ -1242,7 +1323,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                       >
                         <div className="space-y-0.5 min-w-0">
                           <p className="text-neutral-900 dark:text-[#ffffff] font-bold truncate">{idx + 1}. {s.name}</p>
-                          <p className="text-[10px] text-neutral-500 dark:text-neutral-400 uppercase font-semibold truncate">{s.category}</p>
+                          <p className="text-[10px] text-neutral-500 dark:text-neutral-400 uppercase font-semibold truncate">{getEffectiveShooterCategory(s, discipline)}</p>
                         </div>
                         {s.id !== user.id && (
                           <button
@@ -1400,7 +1481,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                           <p className={`text-xs truncate ${isActive ? 'text-neutral-900 dark:text-[#ffffff] font-extrabold' : 'text-neutral-800 dark:text-neutral-200'}`}>
                             {idx + 1}. {s.name}
                           </p>
-                          <p className="text-[10px] text-neutral-500 dark:text-neutral-400 uppercase font-semibold truncate">{s.category}</p>
+                          <p className="text-[10px] text-neutral-500 dark:text-neutral-400 uppercase font-semibold truncate">{getEffectiveShooterCategory(s, selectedChallenge.discipline)}</p>
                         </div>
                         <div className="text-right space-y-0.5 shrink-0 tabular-nums">
                           <p className="text-sm font-extrabold text-orange-600 dark:text-orange-400">{hits} <span className="text-[10px] text-neutral-500 dark:text-neutral-400 font-semibold">/ 25</span></p>
@@ -1510,7 +1591,7 @@ const FriendlyChallenges: React.FC<FriendlyChallengesProps> = ({ user, token, so
                     <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Tiratore Attivo</span>
                     <h5 className="text-base font-extrabold text-neutral-900 dark:text-[#ffffff] uppercase truncate">{selectedChallenge.shooters[activeShooterIdx].name}</h5>
                     <p className="text-xs text-neutral-500 dark:text-neutral-400 font-semibold uppercase mt-0.5">
-                      Categoria: <span className="text-orange-600 dark:text-orange-400 font-bold">{selectedChallenge.shooters[activeShooterIdx].category}</span>
+                      Categoria: <span className="text-orange-600 dark:text-orange-400 font-bold">{getEffectiveShooterCategory(selectedChallenge.shooters[activeShooterIdx], selectedChallenge.discipline)}</span>
                     </p>
                   </div>
                   <div className="text-center bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 px-3 py-1.5 rounded-xl flex flex-col items-center justify-center shrink-0">

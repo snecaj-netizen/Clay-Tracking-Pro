@@ -568,6 +568,10 @@ const App: React.FC = () => {
         
         if (path === '/le-tue-gare') {
           setView('le-tue-gare');
+          const tab = searchParams.get('tab');
+          if (tab) {
+            setLeTueGareTab(tab);
+          }
         } else if (path === '/home') {
           setView('home');
         } else if (path === '/privacy' || path === '/privacy-policy') {
@@ -596,6 +600,9 @@ const App: React.FC = () => {
           if (id) {
             setInitialEventId(id);
           }
+        } else if (path === '/community') {
+          setView('le-tue-gare');
+          setLeTueGareTab('community');
         } else if (path === '/challenges') {
           setView('le-tue-gare');
           setLeTueGareTab('challenges');
@@ -1524,6 +1531,7 @@ const App: React.FC = () => {
         !hasSectionAccess(appSettings, 'le_tue_gare', user) &&
         !hasSectionAccess(appSettings, 'report', user) &&
         !hasSectionAccess(appSettings, 'challenges', user) &&
+        !hasSectionAccess(appSettings, 'community', user) &&
         !hasSectionAccess(appSettings, 'ai_coach', user)
       ) {
         triggerToast('Sezione non abilitata per il tuo account', 'info');
@@ -1589,7 +1597,7 @@ const App: React.FC = () => {
     // Update browser history
     let newUrl = '/';
     if (newView === 'home') newUrl = '/home';
-    if (newView === 'le-tue-gare') newUrl = '/le-tue-gare';
+    if (newView === 'le-tue-gare') newUrl = tab ? `/le-tue-gare?tab=${tab}` : '/le-tue-gare';
     if (newView === 'admin-events') newUrl = '/admin/events';
     if (newView === 'admin-control') newUrl = '/admin/control';
     if (newView === 'admin') newUrl = tab ? `/admin?tab=${tab}` : '/admin';

@@ -3,6 +3,7 @@ export type SectionKey =
   | 'report'
   | 'warehouse'
   | 'challenges'
+  | 'community'
   | 'ai_coach'
   | 'gare_calendario'
   | 'gare_iscrizione'
@@ -105,6 +106,19 @@ export const APP_SECTIONS: AppSectionDefinition[] = [
     defaultConfig: {
       globalEnabled: true,
       tiratori: makeRule(true, 'all'),
+      societa: makeRule(false, 'all'),
+    },
+  },
+  {
+    key: 'community',
+    label: 'Community & Gruppi',
+    description: 'Gruppi permanenti di allenamento/sfide, proposte con accetta/rifiuta/alternativa, chat leggera di gruppo, condivisione gare e risultati e messaggi diretti nel rispetto della privacy. Spenta di default (solo Admin) per testarla prima del rilascio.',
+    group: 'tiratori',
+    supportsTiratori: true,
+    supportsSocieta: false,
+    defaultConfig: {
+      globalEnabled: false,
+      tiratori: makeRule(false, 'all'),
       societa: makeRule(false, 'all'),
     },
   },

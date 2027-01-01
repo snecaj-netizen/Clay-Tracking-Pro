@@ -14,6 +14,28 @@ const normalizeDisciplineCategoryValue = (catStr: string | null | undefined): st
   return upper;
 };
 
+/**
+ * Standard app-wide display formatter for categories:
+ * E, 1*, 2*, 3*, CACC, AMA, N/D (or fallback).
+ * Keeps internal canonical data values (e.g. 'Cacciatore'/'Amatore') untouched in DB/logic.
+ */
+export const formatCategoryDisplay = (
+  raw: string | null | undefined,
+  fallback = 'N/D'
+): string => {
+  if (!raw) return fallback;
+  const upper = String(raw).toUpperCase().trim();
+  if (!upper || upper === 'N/D' || upper === 'ND' || upper === '-' || upper === '—') return fallback;
+  const compact = upper.replace(/\s+/g, '').replace(/\./g, '');
+  if (compact === 'E' || compact === 'ECC' || compact === 'ECCELLENZA' || compact.startsWith('ECCELL')) return 'E';
+  if (compact === '1' || compact === '1*' || compact === '1^' || compact === '1ª' || compact === '1°' || compact === '1CAT' || compact.startsWith('PRIMA')) return '1*';
+  if (compact === '2' || compact === '2*' || compact === '2^' || compact === '2ª' || compact === '2°' || compact === '2CAT' || compact.startsWith('SECONDA')) return '2*';
+  if (compact === '3' || compact === '3*' || compact === '3^' || compact === '3ª' || compact === '3°' || compact === '3CAT' || compact.startsWith('TERZA')) return '3*';
+  if (compact === 'CA' || compact === 'CAC' || compact === 'CACC' || compact.startsWith('CACC')) return 'CACC';
+  if (compact === 'AM' || compact === 'AMA' || compact.startsWith('AMAT')) return 'AMA';
+  return upper;
+};
+
 export const getCategoryForDiscipline = (user: Pick<User, 'discipline_categories' | 'is_cacciatore' | 'is_amatore'> | undefined | null, discipline: Discipline | string): string | undefined => {
   if (!user || user.is_cacciatore || user.is_amatore) return undefined;
   if (!user.discipline_categories) return undefined;
@@ -155,28 +177,39 @@ export const INTL_TO_DOMESTIC: Record<string, string> = {
 
 export const shortenCategoryName = (name: string): string => {
   if (!name) return name;
-  const upper = name.toUpperCase();
-  
-  // Mapping of domestic labels to short codes
+  const upper = String(name).trim().toUpperCase();
+  if (!upper || upper === '-' || upper === '—') return '';
+  if (upper === 'N/D' || upper === 'ND') return 'N/D';
+  const compact = upper.replace(/\s+/g, '').replace(/\./g, '');
+
+  // Categories
+  if (compact === 'E' || compact === 'ECC' || compact === 'ECCELLENZA' || compact.startsWith('ECCELL')) return 'E';
+  if (compact === '1' || compact === '1*' || compact === '1^' || compact === '1ª' || compact === '1°' || compact === '1CAT' || compact.startsWith('PRIMA')) return '1*';
+  if (compact === '2' || compact === '2*' || compact === '2^' || compact === '2ª' || compact === '2°' || compact === '2CAT' || compact.startsWith('SECONDA')) return '2*';
+  if (compact === '3' || compact === '3*' || compact === '3^' || compact === '3ª' || compact === '3°' || compact === '3CAT' || compact.startsWith('TERZA')) return '3*';
+  if (compact === 'CA' || compact === 'CAC' || compact === 'CACC' || compact.startsWith('CACC')) return 'CACC';
+  if (compact === 'AM' || compact === 'AMA' || compact.startsWith('AMAT')) return 'AMA';
+
+  // Qualifications (domestic standard)
   const domesticMapping: Record<string, string> = {
-    'ECCELLENZA': 'E',
-    'PRIMA': '1*',
-    'SECONDA': '2*',
-    'TERZA': '3*',
     'VETERANI': 'VE',
+    'VET': 'VE',
     'MASTER': 'MA',
+    'MAS': 'MA',
     'SENIOR': 'SE',
+    'SEN': 'SE',
+    'SNR': 'SE',
     'JUNIOR': 'JU',
+    'JUN': 'JU',
+    'JUM': 'JU',
+    'JUW': 'JU',
     'LADY': 'LA',
+    'LAD': 'LA',
     'MANTENIMENTO': 'M'
   };
-  
-  if (domesticMapping[upper]) return domesticMapping[upper];
-  
-  // If it's an international code, we might want to return it as is or map it
-  // But shortenCategoryName is used generally. 
-  // Let's return the mapping if exists, else return original.
-  return upper; // Default to upper case for codes
+
+  if (domesticMapping[compact]) return domesticMapping[compact];
+  return upper;
 };
 
 const DOMESTIC_TO_INTL: Record<string, string> = {

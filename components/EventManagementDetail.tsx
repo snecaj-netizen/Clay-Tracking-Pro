@@ -13,7 +13,7 @@ import { EventRegistrationModal } from './EventRegistrationModal';
 import { BibPrintModal } from './BibPrintModal';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { resolveCategoryForDiscipline, formatQualificationDisplay, INTERNATIONAL_CODES as SHARED_INTL_CODES } from '../ratingUtils';
+import { resolveCategoryForDiscipline, formatQualificationDisplay, formatCategoryDisplay, INTERNATIONAL_CODES as SHARED_INTL_CODES } from '../ratingUtils';
 import { canAccessTvBoard } from '../lib/sectionAccess';
 import EventCodeBadge from './EventCodeBadge';
 import MaskedContactReveal from './MaskedContactReveal';
@@ -482,7 +482,7 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
     if (!shouldShowInternational && SHARED_INTL_CODES.includes(val.toUpperCase())) {
       return '';
     }
-    return val;
+    return formatCategoryDisplay(val, '');
   };
 
   const handleExportExcel = () => {

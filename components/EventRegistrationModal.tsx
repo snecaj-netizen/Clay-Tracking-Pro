@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { X, Save, Phone, Calendar, Target, Shield, Info, Users } from 'lucide-react';
 import { User, SocietyEvent, EventRegistration, Discipline } from '../types';
 import { isMakeABreak } from '../lib/makeABreak';
-import { resolveCategoryForDiscipline, formatQualificationDisplay } from '../ratingUtils';
+import { resolveCategoryForDiscipline, formatQualificationDisplay, formatCategoryDisplay } from '../ratingUtils';
 import ShooterSearch from './ShooterSearch';
 import { useUI } from '../contexts/UIContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -498,7 +498,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                 <p className="text-white font-bold">
                   {isQualificationReg
                     ? (formatQualificationDisplay(selectedShooter?.qualification, event.type, true) || 'N/D')
-                    : (selectedShooter ? resolveCategoryForDiscipline(selectedShooter, event.discipline) : 'N/D')}
+                    : (selectedShooter ? formatCategoryDisplay(resolveCategoryForDiscipline(selectedShooter, event.discipline), 'N/D') : 'N/D')}
                 </p>
               </div>
               <div>
@@ -601,7 +601,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                   </p>
                 ) : (
                   (() => {
-                    const resolvedCat = selectedShooter ? resolveCategoryForDiscipline(selectedShooter, event.discipline) : '-';
+                    const resolvedCat = selectedShooter ? formatCategoryDisplay(resolveCategoryForDiscipline(selectedShooter, event.discipline), 'N/D') : '-';
                     return (
                       <>
                         <p className="font-bold text-white">{resolvedCat}</p>
