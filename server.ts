@@ -12114,11 +12114,14 @@ app.put('/api/society/sponsor', authenticateToken, requireAdminOrSociety, async 
 });
 
 app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, async (req: any, res) => {
-  const isAdmin = req.user.role === 'admin';
-  const requestedSociety = isAdmin && typeof req.query?.society === 'string'
+  const isSuperAdmin = isSuperAdminUser(req.user);
+  if (req.user.role === 'admin' && !isSuperAdmin) {
+    return res.status(403).json({ error: 'Accesso riservato al Super Admin.' });
+  }
+  const requestedSociety = isSuperAdmin && typeof req.query?.society === 'string'
     ? req.query.society.trim()
     : '';
-  const targetName = isAdmin
+  const targetName = isSuperAdmin
     ? (requestedSociety || String(req.user.society || '').trim())
     : String(req.user.society || '').trim();
 
@@ -12144,7 +12147,7 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
       [targetName]
     );
     const society = socRows[0] || null;
-    if (!isAdmin && String(society?.plan || 'base').toLowerCase() !== 'pro') {
+    if (!isSuperAdmin && String(society?.plan || 'base').toLowerCase() !== 'pro') {
       return res.status(403).json({
         error: 'I KPI & Analytics avanzati sono riservati alle società con Piano PRO.',
       });
@@ -12659,6 +12662,8 @@ app.get('/api/society/analytics', authenticateToken, requireAdminOrSociety, asyn
     res.json({
       meta: {
         societyName: society?.name || targetName,
+        societyCode: socCode || null,
+        societyPlan: String(society?.plan || 'base').toLowerCase(),
         selectedYear,
         availableYears,
         selectedDiscipline,

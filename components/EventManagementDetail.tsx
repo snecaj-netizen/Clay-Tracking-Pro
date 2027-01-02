@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Users, RefreshCw, Save, Clock, Target, 
   ChevronLeft, User, Calendar,
@@ -50,6 +50,20 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
   const { triggerConfirm, triggerToast } = useUI();
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<'registrations' | 'squads' | 'teams' | 'results'>(initialTab as any || 'registrations');
+  const tabsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (tabsRef.current) {
+      const activeTabElement = tabsRef.current.querySelector(`[data-tab="${activeTab}"]`);
+      if (activeTabElement) {
+        activeTabElement.scrollIntoView({
+          behavior: 'smooth',
+          block: 'nearest',
+          inline: 'center'
+        });
+      }
+    }
+  }, [activeTab]);
   const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
   const [squads, setSquads] = useState<EventSquad[]>([]);
   const [results, setResults] = useState<any[]>([]);
@@ -860,14 +874,14 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 p-4 md:p-8 relative overflow-x-hidden">
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 p-4 md:p-8 relative overflow-x-clip">
       {/* Global Saving/Generating Overlay */}
       {(isSaving || isGenerating || isLoading) && (
         <div className="fixed inset-0 z-[100] bg-neutral-950/20 backdrop-blur-[2px] cursor-wait pointer-events-auto" />
       )}
       
       {/* Header */}
-      <div className="max-w-7xl mx-auto mb-8">
+      <div className="max-w-7xl mx-auto mb-4">
         <button 
           onClick={onClose}
           className="flex items-center gap-2 text-neutral-500 dark:text-neutral-400 hover:text-orange-500 transition-colors mb-4 group"
@@ -915,49 +929,65 @@ export const EventManagementDetail: React.FC<EventManagementDetailProps> = ({
               </span>
             </p>
           </div>
+        </div>
+      </div>
 
-          <div className="flex items-center gap-1.5 bg-[#ffffff] dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto no-scrollbar w-full md:w-fit">
+      {/* Sticky Tabs Strip */}
+      <div className="sticky top-[var(--header-top)] z-40 bg-[#ffffff]/95 dark:bg-neutral-950/95 backdrop-blur-md -mx-4 md:-mx-8 px-4 md:px-8 py-2.5 border-b border-neutral-200 dark:border-neutral-800 mb-6 transition-all duration-300">
+        <div className="max-w-7xl mx-auto">
+          <div
+            ref={tabsRef}
+            className="flex bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl gap-1 border border-neutral-200 dark:border-neutral-800 overflow-x-auto no-scrollbar scroll-shadows w-full md:w-fit"
+          >
             <button
+              type="button"
+              data-tab="registrations"
               onClick={() => handleTabChange('registrations')}
               disabled={isLoading || isSaving || isGenerating}
-              className={`px-4 sm:px-6 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap relative ${
-                activeTab === 'registrations' 
-                  ? 'bg-orange-600 text-[#ffffff] shadow-lg shadow-orange-600/20' 
-                  : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/50'
-              } disabled:opacity-50`}
+              className={`flex-1 md:flex-none min-w-[110px] px-4 sm:px-6 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all whitespace-nowrap disabled:opacity-50 ${
+                activeTab === 'registrations'
+                  ? 'bg-orange-600 text-white shadow-sm'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60'
+              }`}
             >
               Iscritti ({registrations.length})
             </button>
             <button
+              type="button"
+              data-tab="squads"
               onClick={() => handleTabChange('squads')}
               disabled={isLoading || isSaving || isGenerating}
-              className={`px-4 sm:px-6 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap relative ${
-                activeTab === 'squads' 
-                  ? 'bg-orange-600 text-[#ffffff] shadow-lg shadow-orange-600/20' 
-                  : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/50'
-              } disabled:opacity-50`}
+              className={`flex-1 md:flex-none min-w-[110px] px-4 sm:px-6 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all whitespace-nowrap disabled:opacity-50 ${
+                activeTab === 'squads'
+                  ? 'bg-orange-600 text-white shadow-sm'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60'
+              }`}
             >
               Batterie ({displayedSquads.length})
             </button>
             <button
+              type="button"
+              data-tab="teams"
               onClick={() => handleTabChange('teams')}
               disabled={isLoading || isSaving || isGenerating}
-              className={`px-4 sm:px-6 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap relative ${
-                activeTab === 'teams' 
-                  ? 'bg-orange-600 text-[#ffffff] shadow-lg shadow-orange-600/20' 
-                  : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/50'
-              } disabled:opacity-50`}
+              className={`flex-1 md:flex-none min-w-[110px] px-4 sm:px-6 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all whitespace-nowrap disabled:opacity-50 ${
+                activeTab === 'teams'
+                  ? 'bg-orange-600 text-white shadow-sm'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60'
+              }`}
             >
               {t('teams_label')} ({teams.length})
             </button>
             <button
+              type="button"
+              data-tab="results"
               onClick={() => handleTabChange('results')}
               disabled={isLoading || isSaving || isGenerating}
-              className={`px-4 sm:px-6 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap relative ${
-                activeTab === 'results' 
-                  ? 'bg-orange-600 text-[#ffffff] shadow-lg shadow-orange-600/20' 
-                  : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/50'
-              } disabled:opacity-50`}
+              className={`flex-1 md:flex-none min-w-[110px] px-4 sm:px-6 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all whitespace-nowrap disabled:opacity-50 ${
+                activeTab === 'results'
+                  ? 'bg-orange-600 text-white shadow-sm'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-[#ffffff] hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60'
+              }`}
             >
               Classifiche
             </button>

@@ -17,6 +17,7 @@ import ProBadge from '../ProBadge';
 interface SocietyAnalyticsProps {
   token: string;
   currentUser: any;
+  societyOverride?: string;
 }
 
 interface AnalyticsEventRow {
@@ -36,6 +37,8 @@ interface AnalyticsEventRow {
 interface SocietyAnalyticsData {
   meta: {
     societyName: string;
+    societyCode?: string | null;
+    societyPlan?: string;
     selectedYear: string;
     availableYears: string[];
     selectedDiscipline?: string;
@@ -226,24 +229,46 @@ const FilterDropdown: React.FC<{
   );
 };
 
-const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser }) => {
+const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({
+  token,
+  currentUser,
+  societyOverride,
+}) => {
   const [selectedYear, setSelectedYear] = useState<string>('ALL');
   const [selectedDiscipline, setSelectedDiscipline] = useState<string>('ALL');
   const [data, setData] = useState<SocietyAnalyticsData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
+  const prevSocietyRef = useRef<string | undefined>(societyOverride);
+
+  const effectiveSociety = (societyOverride ?? '').trim() || (
+    currentUser?.role === 'admin' ? String(currentUser?.society || '').trim() : ''
+  );
+
+  useEffect(() => {
+    if (prevSocietyRef.current !== societyOverride) {
+      prevSocietyRef.current = societyOverride;
+      setSelectedYear('ALL');
+      setSelectedDiscipline('ALL');
+    }
+  }, [societyOverride]);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
+      if (societyOverride !== undefined && !effectiveSociety) {
+        setData(null);
+        setLoading(false);
+        return;
+      }
       setLoading(true);
       setError('');
       try {
         const params = new URLSearchParams();
         if (selectedYear !== 'ALL') params.set('year', selectedYear);
         if (selectedDiscipline !== 'ALL') params.set('discipline', selectedDiscipline);
-        if (currentUser?.role === 'admin' && currentUser?.society) {
-          params.set('society', currentUser.society);
+        if (currentUser?.role === 'admin' && effectiveSociety) {
+          params.set('society', effectiveSociety);
         }
         const qs = params.toString();
         const res = await fetch(`/api/society/analytics${qs ? `?${qs}` : ''}`, {
@@ -264,7 +289,7 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
     return () => {
       cancelled = true;
     };
-  }, [token, selectedYear, selectedDiscipline, currentUser?.role, currentUser?.society]);
+  }, [token, selectedYear, selectedDiscipline, currentUser?.role, effectiveSociety, societyOverride]);
 
   const eventsWithResults = useMemo(() => {
     if (!data?.eventAttendance) return [];
@@ -324,7 +349,13 @@ const SocietyAnalytics: React.FC<SocietyAnalyticsProps> = ({ token, currentUser 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <ProBadge size="xs" variant="official" />
+            {(!data.meta.societyPlan || data.meta.societyPlan === 'pro') ? (
+              <ProBadge size="xs" variant="official" />
+            ) : (
+              <span className="px-2 py-0.5 rounded-md bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-[9px] font-black uppercase tracking-wider">
+                Piano Base
+              </span>
+            )}
             <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
               Dati Reali Esclusivi del Circolo
             </span>

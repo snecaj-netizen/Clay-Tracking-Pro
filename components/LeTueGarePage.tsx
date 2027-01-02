@@ -9,6 +9,7 @@ import CommunityHub from './CommunityHub';
 import { useLanguage } from '../contexts/LanguageContext';
 import { isMakeABreak } from '../lib/makeABreak';
 import { hasSectionAccess } from '../lib/sectionAccess';
+import { normalizeDiscipline } from '../types';
 
 interface LeTueGarePageProps {
   user: any;
@@ -122,8 +123,11 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
     }
   }, [availableTabs, activeTab]);
 
+  const currentYearStr = String(new Date().getFullYear());
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [showFilters, setShowFilters] = useState(false);
+  const [filterYear, setFilterYear] = useState<string>(currentYearStr);
+  const [filterLevel, setFilterLevel] = useState<string>('ALL');
   const [filterLocation, setFilterLocation] = useState('ALL');
   const [filterDiscipline, setFilterDiscipline] = useState('ALL');
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'CONCLUDED' | 'UPCOMING'>('ALL');
@@ -151,10 +155,45 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
     onTabChange?.(activeTab);
   }, [activeTab, onTabChange]);
 
+  const getCompYear = (dateVal: any): string => {
+    const m = String(dateVal || '').match(/^(\d{4})/);
+    if (m) return m[1];
+    const d = new Date(dateVal);
+    return Number.isNaN(d.getTime()) ? '' : String(d.getFullYear());
+  };
+
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (filterYear !== 'ALL') count++;
+    if (filterLevel !== 'ALL') count++;
+    if (filterDiscipline !== 'ALL') count++;
+    if (filterLocation !== 'ALL') count++;
+    if (filterStatus !== 'ALL') count++;
+    return count;
+  }, [filterYear, filterLevel, filterDiscipline, filterLocation, filterStatus]);
+
   const stats = useMemo(() => {
-    const totalGare = competitions.length;
+    const scoped = competitions.filter((c) => {
+      const matchYear = filterYear === 'ALL' || getCompYear(c.date) === filterYear;
+      const isTrain =
+        c.discipline === 'Allenamento / Pratica' ||
+        c.discipline === 'Allenamento' ||
+        c.level === 'Allenamento / Pratica';
+      const matchLevel =
+        filterLevel === 'ALL'
+          ? true
+          : filterLevel === 'Allenamento / Pratica'
+            ? isTrain
+            : !isTrain && String(c.level || '').toLowerCase() === filterLevel.toLowerCase();
+      const matchDisc =
+        filterDiscipline === 'ALL' ||
+        normalizeDiscipline(c.discipline) === normalizeDiscipline(filterDiscipline);
+      return matchYear && matchLevel && matchDisc;
+    });
+
+    const totalGare = scoped.length;
     // Consider only competitions that have results entered (score > 0)
-    const competitionsWithResults = competitions.filter(c => (c.totalScore || 0) > 0);
+    const competitionsWithResults = scoped.filter(c => (c.totalScore || 0) > 0);
     
     const totalPiattelli = competitionsWithResults.reduce((acc, c) => {
       const maxScore = isMakeABreak(c.discipline) ? ((c.scores && c.scores.length > 0) ? c.scores.length * 60 : Math.ceil((c.totalTargets || 100) / 25) * 60) : (c.totalTargets || 0);
@@ -164,7 +203,7 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
     const media = totalPiattelli > 0 ? (totalRotti / totalPiattelli * 100).toFixed(1) : '0.0';
     
     return { totalGare, totalRotti, media };
-  }, [competitions]);
+  }, [competitions, filterYear, filterLevel, filterDiscipline]);
 
   if (loading) {
     return <LeTueGareSkeleton />;
@@ -223,7 +262,12 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
               className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all border ${showFilters ? 'bg-orange-600/10 border-orange-500/40 text-[#c2410c] dark:text-[#fb923c]' : 'bg-neutral-100 dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-orange-600'}`}
             >
               <i className={`fas fa-sliders-h ${showFilters ? 'rotate-180 text-orange-600 dark:text-orange-400' : ''} transition-transform`}></i>
-              {t('filters_label')}
+              <span>{t('filters_label')}</span>
+              {activeFilterCount > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-md bg-orange-600 text-white text-[9px] font-black tabular-nums leading-none">
+                  {activeFilterCount}
+                </span>
+              )}
             </button>
 
             <div className="flex bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800">
@@ -270,6 +314,10 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
                 onViewModeChange={setViewMode}
                 showFiltersProp={showFilters}
                 onShowFiltersChange={setShowFilters}
+                filterYearProp={filterYear}
+                onFilterYearChange={setFilterYear}
+                filterLevelProp={filterLevel}
+                onFilterLevelChange={setFilterLevel}
                 filterDisciplineProp={filterDiscipline}
                 onFilterDisciplineChange={setFilterDiscipline}
                 filterLocationProp={filterLocation}
@@ -286,6 +334,12 @@ const LeTueGarePage: React.FC<LeTueGarePageProps> = ({
                 societies={societies}
                 events={events}
                 user={user} 
+                filterYearProp={filterYear}
+                onFilterYearChange={setFilterYear}
+                filterLevelProp={filterLevel}
+                onFilterLevelChange={setFilterLevel}
+                filterDisciplineProp={filterDiscipline}
+                onFilterDisciplineChange={setFilterDiscipline}
                 onAddClick={() => onNavigate('new')} 
                 onCoachClick={() => handleTabChange('coach')}
                 onNavigate={onNavigate}

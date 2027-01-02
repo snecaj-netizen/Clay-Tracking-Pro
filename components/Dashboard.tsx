@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Competition, Discipline, getDisciplineAcronym, isTrapDiscipline, normalizeDiscipline } from '../types';
+import { Competition, CompetitionLevel, Discipline, getDisciplineAcronym, isTrapDiscipline, normalizeDiscipline } from '../types';
 import StatsCharts from './StatsCharts';
 import ShareCard from './ShareCard';
 import { calculateRTE } from '../ratingUtils';
@@ -64,6 +64,12 @@ interface DashboardProps {
   onNavigate: (view: any, tab?: string, eventId?: string) => void;
   onEditRegistration?: (reg: any) => void;
   user?: any;
+  filterYearProp?: string;
+  onFilterYearChange?: (val: string) => void;
+  filterLevelProp?: string;
+  onFilterLevelChange?: (val: string) => void;
+  filterDisciplineProp?: string;
+  onFilterDisciplineChange?: (val: string) => void;
 }
 
 const Dashboard: React.FC<DashboardProps> = ({ 
@@ -74,7 +80,13 @@ const Dashboard: React.FC<DashboardProps> = ({
   onAddClick, 
   onCoachClick, 
   onEditRegistration,
-  user 
+  user,
+  filterYearProp,
+  onFilterYearChange,
+  filterLevelProp,
+  onFilterLevelChange,
+  filterDisciplineProp,
+  onFilterDisciplineChange
 }) => {
   const { t, language } = useLanguage();
   const [shareData, setShareData] = useState<{ comp: Competition, isPerfect?: boolean } | null>(null);
@@ -93,7 +105,27 @@ const Dashboard: React.FC<DashboardProps> = ({
   const [rankingFilter, setRankingFilter] = useState<string>('ALL');
   const [showModalScrollTop, setShowModalScrollTop] = useState(false);
   const [showRegulations, setShowRegulations] = useState(false);
-  const [regionalYearFilter, setRegionalYearFilter] = useState<string>(String(new Date().getFullYear()));
+  const currentYearStr = String(new Date().getFullYear());
+  const [internalFilterYear, setInternalFilterYear] = useState<string>(currentYearStr);
+  const filterYear = filterYearProp !== undefined ? filterYearProp : internalFilterYear;
+  const setFilterYear = onFilterYearChange || setInternalFilterYear;
+
+  const [internalFilterLevel, setInternalFilterLevel] = useState<string>('ALL');
+  const filterLevel = filterLevelProp !== undefined ? filterLevelProp : internalFilterLevel;
+  const setFilterLevel = onFilterLevelChange || setInternalFilterLevel;
+
+  const [internalFilterDiscipline, setInternalFilterDiscipline] = useState<string>('ALL');
+  const filterDiscipline = filterDisciplineProp !== undefined ? filterDisciplineProp : internalFilterDiscipline;
+  const setFilterDiscipline = onFilterDisciplineChange || setInternalFilterDiscipline;
+  const [showReportFilters, setShowReportFilters] = useState<boolean>(false);
+
+  const [regionalYearFilter, setRegionalYearFilter] = useState<string>(
+    filterYear === 'ALL' ? '' : filterYear
+  );
+
+  useEffect(() => {
+    setRegionalYearFilter(filterYear === 'ALL' ? '' : filterYear);
+  }, [filterYear]);
   const [selectedTrialDetails, setSelectedTrialDetails] = useState<{
     societyName: string;
     trialLabel: string;
@@ -249,15 +281,52 @@ const Dashboard: React.FC<DashboardProps> = ({
     return [...comps, ...regs].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   }, [competitions, userRegistrations]);
 
-  const compStats = React.useMemo(() => {
-    const gare = competitions.filter(c => c.discipline !== Discipline.TRAINING && c.totalScore > 0);
-    if (gare.length === 0) return null;
+  const getCompYear = (dateVal: any): string => {
+    const m = String(dateVal || '').match(/^(\d{4})/);
+    if (m) return m[1];
+    const d = new Date(dateVal);
+    return Number.isNaN(d.getTime()) ? '' : String(d.getFullYear());
+  };
 
-    const totalHits = gare.reduce((acc, c) => acc + c.totalScore, 0);
-    const totalCompletedSeries = gare.reduce((acc, c) => acc + c.scores.filter(s => s > 0).length, 0);
+  const availableReportYears = React.useMemo(() => {
+    const set = new Set<string>([currentYearStr]);
+    competitions.forEach((c) => {
+      const y = getCompYear(c.date);
+      if (y) set.add(y);
+    });
+    return Array.from(set).sort((a, b) => Number(b) - Number(a));
+  }, [competitions, currentYearStr]);
+
+  const filteredCompetitions = React.useMemo(() => {
+    return competitions.filter((c) => {
+      const matchYear = filterYear === 'ALL' || getCompYear(c.date) === filterYear;
+      const isTrain = c.discipline === Discipline.TRAINING || c.level === CompetitionLevel.TRAINING;
+      const matchLevel =
+        filterLevel === 'ALL'
+          ? true
+          : filterLevel === CompetitionLevel.TRAINING
+            ? isTrain
+            : !isTrain && String(c.level || '').toLowerCase() === filterLevel.toLowerCase();
+      const matchDisc =
+        filterDiscipline === 'ALL' ||
+        normalizeDiscipline(c.discipline) === normalizeDiscipline(filterDiscipline);
+      return matchYear && matchLevel && matchDisc;
+    });
+  }, [competitions, filterYear, filterLevel, filterDiscipline]);
+
+  const finishedRaces = React.useMemo(
+    () => filteredCompetitions.filter(c => c.discipline !== Discipline.TRAINING && c.totalScore > 0),
+    [filteredCompetitions]
+  );
+
+  const compStats = React.useMemo(() => {
+    if (finishedRaces.length === 0) return null;
+
+    const totalHits = finishedRaces.reduce((acc, c) => acc + c.totalScore, 0);
+    const totalCompletedSeries = finishedRaces.reduce((acc, c) => acc + c.scores.filter(s => s > 0).length, 0);
     const avg = totalCompletedSeries > 0 ? (totalHits / totalCompletedSeries) : 0;
     
-    const gareWithPosition = gare.filter(c => c.position && c.position > 0);
+    const gareWithPosition = finishedRaces.filter(c => c.position && c.position > 0);
     let bestPlacementComp = null;
     
     if (gareWithPosition.length > 0) {
@@ -271,11 +340,11 @@ const Dashboard: React.FC<DashboardProps> = ({
       }, null as Competition | null);
     }
     
-    return { count: gare.length, avg, bestPlacementComp };
-  }, [competitions]);
+    return { count: finishedRaces.length, avg, bestPlacementComp };
+  }, [finishedRaces]);
 
   const trainingStats = React.useMemo(() => {
-    const allenamenti = competitions.filter(c => c.discipline === Discipline.TRAINING && c.totalScore > 0);
+    const allenamenti = filteredCompetitions.filter(c => c.discipline === Discipline.TRAINING && c.totalScore > 0);
     if (allenamenti.length === 0) return null;
 
     const totalHits = allenamenti.reduce((acc, c) => acc + c.totalScore, 0);
@@ -284,17 +353,22 @@ const Dashboard: React.FC<DashboardProps> = ({
     const totalSeries = allenamenti.reduce((acc, c) => acc + c.scores.filter(s => s > 0).length, 0);
     
     return { count: allenamenti.length, avg, totalSeries };
-  }, [competitions]);
+  }, [filteredCompetitions]);
 
   const financial = React.useMemo(() => {
-    // I costi e le vincite rimangono calcolati su tutto, 
-    // assumendo che una gara pianificata possa avere già un costo d'iscrizione
-    const totalCost = competitions.reduce((acc, c) => acc + (c.cost || 0), 0);
-    const totalWin = competitions.reduce((acc, c) => acc + (c.win || 0), 0);
+    const totalCost = filteredCompetitions.reduce((acc, c) => acc + (c.cost || 0), 0);
+    const totalWin = filteredCompetitions.reduce((acc, c) => acc + (c.win || 0), 0);
     return { totalCost, totalWin, balance: totalWin - totalCost };
-  }, [competitions]);
+  }, [filteredCompetitions]);
 
-  const ratings = React.useMemo(() => calculateRTE(competitions), [competitions]);
+  const ratings = React.useMemo(() => calculateRTE(filteredCompetitions), [filteredCompetitions]);
+
+  const hasActiveReportFilters =
+    filterYear !== currentYearStr || filterLevel !== 'ALL' || filterDiscipline !== 'ALL';
+  const activeReportFilterCount =
+    (filterYear !== 'ALL' ? 1 : 0) +
+    (filterLevel !== 'ALL' ? 1 : 0) +
+    (filterDiscipline !== 'ALL' ? 1 : 0);
 
   const availableRegionalYears = React.useMemo(() => {
     const yearsSet = new Set<number>();
@@ -337,6 +411,133 @@ const Dashboard: React.FC<DashboardProps> = ({
 
   return (
     <div className="space-y-8">
+      {/* 0. Filtri Report */}
+      <div className="bg-[#ffffff] dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-3 sm:p-4">
+        <div className={`flex flex-wrap items-center justify-between gap-2 ${showReportFilters ? 'mb-3' : ''}`}>
+          <button
+            type="button"
+            onClick={() => setShowReportFilters((prev) => !prev)}
+            aria-expanded={showReportFilters}
+            className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-200 hover:text-[#c2410c] dark:hover:text-[#fb923c] transition-colors"
+          >
+            <i className={`fas fa-sliders-h text-[#c2410c] dark:text-[#fb923c] transition-transform ${showReportFilters ? 'rotate-180' : ''}`}></i>
+            <span>{language === 'it' ? 'Filtra Report' : 'Filter Report'}</span>
+            {activeReportFilterCount > 0 && (
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-orange-600/15 text-[#c2410c] dark:text-[#fb923c] text-[9px] font-black tabular-nums">
+                {activeReportFilterCount}
+              </span>
+            )}
+            <i className={`fas fa-chevron-down text-[9px] text-neutral-400 transition-transform ${showReportFilters ? 'rotate-180' : ''}`}></i>
+          </button>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 tabular-nums">
+              {filteredCompetitions.length} / {competitions.length} {language === 'it' ? 'gare' : 'events'}
+            </span>
+            {(hasActiveReportFilters || filterYear !== 'ALL') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFilterYear(hasActiveReportFilters ? currentYearStr : 'ALL');
+                  setFilterLevel('ALL');
+                  setFilterDiscipline('ALL');
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-[10px] font-bold uppercase tracking-wider text-[#c2410c] dark:text-[#fb923c] transition-colors"
+              >
+                <i className="fas fa-undo-alt text-[9px]"></i>
+                <span>{hasActiveReportFilters ? (t('reset_filters') || 'Reset') : (language === 'it' ? 'Tutti gli anni' : 'All years')}</span>
+              </button>
+            )}
+          </div>
+        </div>
+        {showReportFilters && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 animate-in slide-in-from-top-2 duration-150">
+          <div className="space-y-1">
+            <label className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">
+              {t('year_label')}
+            </label>
+            <div className="relative">
+              <select
+                value={filterYear}
+                onChange={(e) => setFilterYear(e.target.value)}
+                aria-label={t('year_label')}
+                className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3 pr-7 py-2 text-xs font-semibold text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none appearance-none cursor-pointer transition-colors"
+              >
+                <option value="ALL">{language === 'it' ? 'Tutti gli anni' : 'All years'}</option>
+                {availableReportYears.map((y) => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
+              <i className="fas fa-chevron-down text-[9px] text-neutral-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+          </div>
+          <div className="space-y-1">
+            <label className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">
+              {language === 'it' ? 'Tipo Gara' : 'Competition Type'}
+            </label>
+            <div className="relative">
+              <select
+                value={filterLevel}
+                onChange={(e) => setFilterLevel(e.target.value)}
+                aria-label={language === 'it' ? 'Tipo Gara' : 'Competition Type'}
+                className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3 pr-7 py-2 text-xs font-semibold text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none appearance-none cursor-pointer transition-colors"
+              >
+                <option value="ALL">{language === 'it' ? 'Tutte le gare' : 'All competitions'}</option>
+                <option value={CompetitionLevel.PROVINCIAL}>{t('provincial')}</option>
+                <option value={CompetitionLevel.REGIONAL}>{t('regional')}</option>
+                <option value={CompetitionLevel.NATIONAL}>{t('national')}</option>
+                <option value={CompetitionLevel.INTERNATIONAL}>{t('international')}</option>
+                <option value={CompetitionLevel.TRAINING}>{t('training')}</option>
+              </select>
+              <i className="fas fa-chevron-down text-[9px] text-neutral-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+          </div>
+          <div className="space-y-1">
+            <label className="text-[9px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider ml-1">
+              {t('discipline')}
+            </label>
+            <div className="relative">
+              <select
+                value={filterDiscipline}
+                onChange={(e) => setFilterDiscipline(e.target.value)}
+                aria-label={t('discipline')}
+                className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl px-3 pr-7 py-2 text-xs font-semibold text-neutral-900 dark:text-[#ffffff] focus:border-orange-500 outline-none appearance-none cursor-pointer transition-colors"
+              >
+                <option value="ALL">{t('all_disciplines')}</option>
+                {Object.values(Discipline)
+                  .filter((d) => (d as string) !== Discipline.TRAINING && (d as string) !== 'Allenamento / Pratica')
+                  .map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+              </select>
+              <i className="fas fa-chevron-down text-[9px] text-neutral-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+          </div>
+        </div>
+        )}
+      </div>
+
+      {filteredCompetitions.length === 0 && (
+        <div className="bg-[#ffffff] dark:bg-neutral-900 border border-dashed border-neutral-300 dark:border-neutral-700 rounded-2xl p-6 sm:p-8 text-center space-y-3">
+          <p className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+            {language === 'it'
+              ? `Nessun dato trovato per i filtri selezionati${filterYear !== 'ALL' ? ` (${filterYear})` : ''}`
+              : `No data found for the selected filters${filterYear !== 'ALL' ? ` (${filterYear})` : ''}`}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setFilterYear('ALL');
+              setFilterLevel('ALL');
+              setFilterDiscipline('ALL');
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-[10px] font-bold uppercase tracking-wider transition-colors"
+          >
+            <i className="fas fa-undo-alt text-[9px]"></i>
+            <span>{language === 'it' ? 'Mostra tutti gli anni' : 'Show all years'}</span>
+          </button>
+        </div>
+      )}
+
       {/* 1. Report Gare (Prestazioni in Gara) */}
       <div className="space-y-3">
         <div className="flex items-center gap-2 ml-1">
@@ -351,11 +552,9 @@ const Dashboard: React.FC<DashboardProps> = ({
           <div className="bg-[#ffffff] dark:bg-neutral-900 p-5 sm:p-6 rounded-2xl border border-neutral-200 dark:border-neutral-800">
             <p className="text-neutral-500 dark:text-neutral-400 text-xs font-bold mb-1 uppercase tracking-wider">
               {t('race_average')} {
-                competitions.filter(c => c.discipline !== Discipline.TRAINING && c.totalScore > 0)
-                  .every(c => c.discipline === Discipline.DCK)
+                finishedRaces.length > 0 && finishedRaces.every(c => c.discipline === Discipline.DCK)
                   ? '/50'
-                  : competitions.filter(c => c.discipline !== Discipline.TRAINING && c.totalScore > 0)
-                    .every(c => isMakeABreak(c.discipline))
+                  : finishedRaces.length > 0 && finishedRaces.every(c => isMakeABreak(c.discipline))
                   ? '/60'
                   : '/25'
               }
@@ -716,7 +915,7 @@ const Dashboard: React.FC<DashboardProps> = ({
       </div>
 
       {/* 3. Grafici Statistici */}
-      <StatsCharts competitions={competitions} />
+      <StatsCharts competitions={filteredCompetitions} />
 
       {/* 4. Bilancio Generale (Bilancio Finanziario) */}
       <div className="bg-[#ffffff] dark:bg-neutral-900 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">

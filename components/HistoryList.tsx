@@ -20,6 +20,10 @@ interface HistoryListProps {
   showFiltersProp?: boolean;
   onViewModeChange?: (mode: 'list' | 'calendar') => void;
   onShowFiltersChange?: (show: boolean) => void;
+  filterYearProp?: string;
+  onFilterYearChange?: (val: string) => void;
+  filterLevelProp?: string;
+  onFilterLevelChange?: (val: string) => void;
   filterDisciplineProp?: string;
   onFilterDisciplineChange?: (val: string) => void;
   filterLocationProp?: string;
@@ -41,6 +45,10 @@ const HistoryList: React.FC<HistoryListProps> = ({
   showFiltersProp = false,
   onViewModeChange,
   onShowFiltersChange,
+  filterYearProp,
+  onFilterYearChange,
+  filterLevelProp,
+  onFilterLevelChange,
   filterDisciplineProp = 'ALL',
   onFilterDisciplineChange,
   filterLocationProp = 'ALL',
@@ -78,6 +86,16 @@ const HistoryList: React.FC<HistoryListProps> = ({
   };
   
   // Stati filtri
+  const currentYearStr = String(new Date().getFullYear());
+
+  const [internalFilterYear, setInternalFilterYear] = useState<string>(currentYearStr);
+  const filterYear = filterYearProp !== undefined ? filterYearProp : internalFilterYear;
+  const setFilterYear = onFilterYearChange || setInternalFilterYear;
+
+  const [internalFilterLevel, setInternalFilterLevel] = useState<string>('ALL');
+  const filterLevel = filterLevelProp !== undefined ? filterLevelProp : internalFilterLevel;
+  const setFilterLevel = onFilterLevelChange || setInternalFilterLevel;
+
   const [internalFilterDiscipline, setInternalFilterDiscipline] = useState<string>('ALL');
   const filterDiscipline = filterDisciplineProp || internalFilterDiscipline;
   const setFilterDiscipline = onFilterDisciplineChange || setInternalFilterDiscipline;
@@ -92,7 +110,23 @@ const HistoryList: React.FC<HistoryListProps> = ({
 
   const [sortOrder, setSortOrder] = useState<'DESC' | 'ASC'>('DESC');
 
+  const getCompYear = (dateVal: any): string => {
+    const m = String(dateVal || '').match(/^(\d{4})/);
+    if (m) return m[1];
+    const d = new Date(dateVal);
+    return Number.isNaN(d.getTime()) ? '' : String(d.getFullYear());
+  };
+
   // Estrazione opzioni filtri dai dati reali
+  const availableYears = useMemo(() => {
+    const set = new Set<string>([currentYearStr]);
+    competitions.forEach((c) => {
+      const y = getCompYear(c.date);
+      if (y) set.add(y);
+    });
+    return Array.from(set).sort((a, b) => Number(b) - Number(a));
+  }, [competitions, currentYearStr]);
+
   const uniqueLocations = useMemo(() => {
     return Array.from(new Set(competitions.map(c => c.location).filter(Boolean))).sort();
   }, [competitions]);
@@ -103,6 +137,14 @@ const HistoryList: React.FC<HistoryListProps> = ({
     today.setHours(0, 0, 0, 0);
 
     return competitions.filter(c => {
+      const matchYear = filterYear === 'ALL' || getCompYear(c.date) === filterYear;
+      const isTrain = c.discipline === Discipline.TRAINING || c.level === CompetitionLevel.TRAINING;
+      const matchLevel =
+        filterLevel === 'ALL'
+          ? true
+          : filterLevel === CompetitionLevel.TRAINING
+            ? isTrain
+            : !isTrain && String(c.level || '').toLowerCase() === filterLevel.toLowerCase();
       const matchDisc = filterDiscipline === 'ALL' || normalizeDiscipline(c.discipline) === normalizeDiscipline(filterDiscipline);
       const matchLoc = filterLocation === 'ALL' || c.location === filterLocation;
       
@@ -116,9 +158,9 @@ const HistoryList: React.FC<HistoryListProps> = ({
         matchStatus = compDate > today || (compDate.getTime() === today.getTime() && c.totalScore === 0);
       }
 
-      return matchDisc && matchLoc && matchStatus;
+      return matchYear && matchLevel && matchDisc && matchLoc && matchStatus;
     });
-  }, [competitions, filterDiscipline, filterLocation, filterStatus]);
+  }, [competitions, filterYear, filterLevel, filterDiscipline, filterLocation, filterStatus]);
 
   const nextUpcomingCompId = useMemo(() => {
     const today = new Date();
@@ -236,9 +278,25 @@ const HistoryList: React.FC<HistoryListProps> = ({
   const renderListView = () => (
     <div className="space-y-3.5 pt-3">
       {sortedCompetitions.length === 0 ? (
-        <div className="bg-[#ffffff] dark:bg-neutral-900/60 border border-dashed border-neutral-300 dark:border-neutral-700 rounded-2xl p-12 text-center">
-          <i className="fas fa-search text-neutral-300 dark:text-neutral-700 text-3xl mb-3"></i>
+        <div className="bg-[#ffffff] dark:bg-neutral-900/60 border border-dashed border-neutral-300 dark:border-neutral-700 rounded-2xl p-10 text-center space-y-3">
+          <i className="fas fa-search text-neutral-300 dark:text-neutral-700 text-3xl"></i>
           <p className="text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-wider text-xs">{t('no_competitions_found_list')}</p>
+          {(filterYear !== 'ALL' || filterLevel !== 'ALL' || filterDiscipline !== 'ALL' || filterLocation !== 'ALL' || filterStatus !== 'ALL') && (
+            <button
+              type="button"
+              onClick={() => {
+                setFilterYear('ALL');
+                setFilterLevel('ALL');
+                setFilterDiscipline('ALL');
+                setFilterLocation('ALL');
+                setFilterStatus('ALL');
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 text-[10px] font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-200 transition-colors"
+            >
+              <i className="fas fa-undo-alt text-[#c2410c] dark:text-[#fb923c]"></i>
+              <span>{language === 'it' ? 'Mostra tutti gli anni' : 'Show all years'}</span>
+            </button>
+          )}
         </div>
       ) : (
         sortedCompetitions.map((comp) => {
@@ -808,7 +866,50 @@ const HistoryList: React.FC<HistoryListProps> = ({
 
       {showFilters && (
         <div className="mt-3 p-4 sm:p-5 bg-[#ffffff] dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm animate-in slide-in-from-top-3 duration-200 mb-5">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 sm:gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i className="fas fa-calendar-alt text-orange-500"></i>
+                {t('year_label')}
+              </label>
+              <select
+                value={filterYear}
+                onChange={(e) => {
+                  const nextYear = e.target.value;
+                  setFilterYear(nextYear);
+                  if (nextYear !== 'ALL' && /^\d{4}$/.test(nextYear)) {
+                    setCurrentMonth((prev) =>
+                      prev.getFullYear() === Number(nextYear) ? prev : new Date(Number(nextYear), prev.getMonth(), 1)
+                    );
+                    setSelectedDay(null);
+                  }
+                }}
+                className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white text-xs rounded-xl px-3.5 py-2.5 focus:border-orange-500 transition-colors appearance-none cursor-pointer font-semibold"
+              >
+                <option value="ALL">{language === 'it' ? 'Tutti gli anni' : 'All years'}</option>
+                {availableYears.map((y) => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i className="fas fa-trophy text-orange-500"></i>
+                {language === 'it' ? 'Tipo Gara' : 'Competition Type'}
+              </label>
+              <select
+                value={filterLevel}
+                onChange={(e) => setFilterLevel(e.target.value)}
+                className="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white text-xs rounded-xl px-3.5 py-2.5 focus:border-orange-500 transition-colors appearance-none cursor-pointer font-semibold"
+              >
+                <option value="ALL">{language === 'it' ? 'Tutte le gare' : 'All competitions'}</option>
+                <option value={CompetitionLevel.PROVINCIAL}>{t('provincial')}</option>
+                <option value={CompetitionLevel.REGIONAL}>{t('regional')}</option>
+                <option value={CompetitionLevel.NATIONAL}>{t('national')}</option>
+                <option value={CompetitionLevel.INTERNATIONAL}>{t('international')}</option>
+                <option value={CompetitionLevel.TRAINING}>{t('training')}</option>
+              </select>
+            </div>
             <div className="space-y-1.5">
               <label className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider flex items-center gap-1.5">
                 <i className="fas fa-crosshairs text-orange-500"></i>
@@ -882,10 +983,12 @@ const HistoryList: React.FC<HistoryListProps> = ({
             </div>
           </div>
 
-          {(filterDiscipline !== 'ALL' || filterLocation !== 'ALL' || filterStatus !== 'ALL' || sortOrder !== 'DESC') && (
+          {(filterYear !== currentYearStr || filterLevel !== 'ALL' || filterDiscipline !== 'ALL' || filterLocation !== 'ALL' || filterStatus !== 'ALL' || sortOrder !== 'DESC') && (
             <div className="mt-4 pt-3.5 border-t border-neutral-200 dark:border-neutral-800 flex justify-end">
               <button
                 onClick={() => {
+                  setFilterYear(currentYearStr);
+                  setFilterLevel('ALL');
                   setFilterDiscipline('ALL');
                   setFilterLocation('ALL');
                   setFilterStatus('ALL');

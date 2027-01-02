@@ -37,9 +37,11 @@ const SocietyRequestsPanel = lazy(() => import('./SocietyRequestsPanel'));
 const SocialReelStudio = lazy(() => import('./SocialReelStudio'));
 const PrivacyPolicyManager = lazy(() => import('./PrivacyPolicyManager'));
 const TermsOfServiceManager = lazy(() => import('./TermsOfServiceManager'));
+const SuperAdminSocietyDashboard = lazy(() => import('./SuperAdminSocietyDashboard'));
 
 export type AdminConsoleTab =
   | 'overview'
+  | 'society-dashboard'
   | 'events'
   | 'event-control'
   | 'results'
@@ -65,13 +67,17 @@ interface NavGroup {
     id: AdminConsoleTab;
     label: string;
     icon: string;
+    superAdminOnly?: boolean;
   }[];
 }
 
 const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Panoramica',
-    items: [{ id: 'overview', label: 'Dashboard Admin', icon: 'fa-chart-line' }],
+    items: [
+      { id: 'overview', label: 'Dashboard Admin', icon: 'fa-chart-line' },
+      { id: 'society-dashboard', label: 'Dashboard Società', icon: 'fa-building', superAdminOnly: true },
+    ],
   },
   {
     label: 'Gare & Competizioni',
@@ -125,6 +131,7 @@ export function normalizeAdminConsoleTab(rawTab?: string | null): AdminConsoleTa
     case 'regionali':
       return 'regional-championships';
     case 'overview':
+    case 'society-dashboard':
     case 'events':
     case 'event-control':
     case 'results':
@@ -354,31 +361,57 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
     }
   }, [currentUser]);
 
-  const currentTab = (activeTab || initialMappedTab) as AdminConsoleTab;
+  const isSuperAdmin = useMemo(
+    () =>
+      Boolean(currentUser?.is_super_admin) ||
+      String(currentUser?.email || '').trim().toLowerCase() === 'snecaj@gmail.com',
+    [currentUser?.is_super_admin, currentUser?.email]
+  );
+
+  const visibleNavGroups = useMemo(
+    () =>
+      NAV_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.filter((item) => !item.superAdminOnly || isSuperAdmin),
+      })).filter((group) => group.items.length > 0),
+    [isSuperAdmin]
+  );
+
+  const rawCurrentTab = (activeTab || initialMappedTab) as AdminConsoleTab;
+  const currentTab: AdminConsoleTab =
+    rawCurrentTab === 'society-dashboard' && !isSuperAdmin ? 'overview' : rawCurrentTab;
+
+  useEffect(() => {
+    if (!isSuperAdmin && rawCurrentTab === 'society-dashboard') {
+      setActiveTab('overview');
+    }
+  }, [isSuperAdmin, rawCurrentTab, setActiveTab]);
 
   const currentLocation = useMemo(() => {
-    for (const group of NAV_GROUPS) {
+    for (const group of visibleNavGroups) {
       const item = group.items.find((i) => i.id === currentTab);
       if (item) return { groupLabel: group.label, itemLabel: item.label };
     }
     return { groupLabel: 'Panoramica', itemLabel: 'Dashboard Admin' };
-  }, [currentTab]);
+  }, [currentTab, visibleNavGroups]);
 
   const handleSelectTab = useCallback(
     (tab: AdminConsoleTab) => {
-      setActiveTab(tab);
-      onTabChange?.(tab);
+      const safeTab: AdminConsoleTab =
+        tab === 'society-dashboard' && !isSuperAdmin ? 'overview' : tab;
+      setActiveTab(safeTab);
+      onTabChange?.(safeTab);
       setMobileMenuOpen(false);
       setIsHeaderVisible(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       try {
-        const nextUrl = tab === 'overview' ? '/admin' : `/admin?tab=${tab}`;
-        window.history.replaceState({ ...(window.history.state || {}), view: 'admin', tab }, '', nextUrl);
+        const nextUrl = safeTab === 'overview' ? '/admin' : `/admin?tab=${safeTab}`;
+        window.history.replaceState({ ...(window.history.state || {}), view: 'admin', tab: safeTab }, '', nextUrl);
       } catch {
         // Ignore history errors
       }
     },
-    [setActiveTab, setIsHeaderVisible, onTabChange]
+    [setActiveTab, setIsHeaderVisible, onTabChange, isSuperAdmin]
   );
 
   const toggleTheme = () => {
@@ -622,7 +655,7 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
 
       {/* Navigation Groups */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5 custom-scrollbar">
-        {NAV_GROUPS.map((group) => (
+        {visibleNavGroups.map((group) => (
           <div key={group.label}>
             <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
               {group.label}
@@ -921,6 +954,16 @@ const AdminConsoleInner: React.FC<AdminConsoleInnerProps> = ({
                 )}
               </section>
             </div>
+          )}
+
+          {currentTab === 'society-dashboard' && isSuperAdmin && (
+            <Suspense fallback={<SectionLoader />}>
+              <SuperAdminSocietyDashboard
+                token={token}
+                currentUser={currentUser}
+                societies={societies}
+              />
+            </Suspense>
           )}
 
           {currentTab === 'events' && (
